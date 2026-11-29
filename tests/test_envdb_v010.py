@@ -1,6 +1,6 @@
 """Release tests for MicroRhodoDB-Env v0.1.0 (the environmental companion database).
 
-Set MRDB_ENV_DB to the built database; tests skip when it is absent.
+Set MRDB_ENVDB to the built database; tests skip when it is absent.
 """
 import hashlib
 import os
@@ -9,7 +9,7 @@ import sqlite3
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV_DB = os.environ.get("MRDB_ENV_DB", os.path.join(REPO, "releases_env", "v0.1.0", "db", "microrhododb_env_v0.1.0.sqlite"))
+ENV_DB = os.environ.get("MRDB_ENVDB", os.path.join(REPO, "releases_env", "v0.1.0", "db", "microrhododb_env_v0.1.0.sqlite"))
 MRDB = os.path.join(REPO, "releases", "v1.6.2", "db", "microrhododb_v1.6.2.sqlite")
 MRDB_SHA256 = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
 ENVPKG = os.path.join(REPO, "envpkg", "gtdb_r232")

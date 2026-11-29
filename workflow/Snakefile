@@ -370,7 +370,7 @@ rule test_envdb_v010:
     output:
         touch(f"{ENVDB_OUT}/.tests_envdb_v010_passed")
     shell:
-        "MRDB_ENV_DB={input} python -m pytest -q {RP}tests/test_envdb_v010.py"
+        "MRDB_ENVDB={input} python -m pytest -q {RP}tests/test_envdb_v010.py"
 
 # ================================================================ MicroRhodoDB-Env v0.2.0 (GTDB R232 + MGnify; target all_envdb_v020)
 # Keeps the accessions of v0.1.0 (built by build_envdb_v010) and appends new sequences in SHA-256 order.
@@ -397,7 +397,7 @@ rule test_envdb_v020:
     output:
         touch(f"{ENVDB020_OUT}/.tests_envdb_v020_passed")
     shell:
-        "MRDB_ENV_DB={input.db} MRDB_ENV_PREV={input.previous} python -m pytest -q {RP}tests/test_envdb_v020.py"
+        "MRDB_ENVDB={input.db} MRDB_ENVDB_PREV={input.previous} python -m pytest -q {RP}tests/test_envdb_v020.py"
 
 # ================================================================ v1.5.0 (historical target)
 

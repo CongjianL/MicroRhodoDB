@@ -1,8 +1,8 @@
 """Release tests for MicroRhodoDB-Env v0.2.0 (GTDB R232 + MGnify catalogues).
 
 Environment:
-    MRDB_ENV_DB    v0.2.0 database under test (default releases_env/v0.2.0/db/microrhododb_env_v0.2.0.sqlite)
-    MRDB_ENV_PREV  v0.1.0 database whose accessions must be kept (default releases_env/v0.1.0/db/...)
+    MRDB_ENVDB    v0.2.0 database under test (default releases_env/v0.2.0/db/microrhododb_env_v0.2.0.sqlite)
+    MRDB_ENVDB_PREV  v0.1.0 database whose accessions must be kept (default releases_env/v0.1.0/db/...)
 Tests skip when a database is absent.
 """
 import hashlib
@@ -12,8 +12,8 @@ import sqlite3
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV_DB = os.environ.get("MRDB_ENV_DB", os.path.join(REPO, "releases_env/v0.2.0/db/microrhododb_env_v0.2.0.sqlite"))
-PREV = os.environ.get("MRDB_ENV_PREV", os.path.join(REPO, "releases_env/v0.1.0/db/microrhododb_env_v0.1.0.sqlite"))
+ENV_DB = os.environ.get("MRDB_ENVDB", os.path.join(REPO, "releases_env/v0.2.0/db/microrhododb_env_v0.2.0.sqlite"))
+PREV = os.environ.get("MRDB_ENVDB_PREV", os.path.join(REPO, "releases_env/v0.1.0/db/microrhododb_env_v0.1.0.sqlite"))
 MRDB = os.path.join(REPO, "releases", "v1.6.2", "db", "microrhododb_v1.6.2.sqlite")
 MRDB_SHA256 = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
 ENVPKGS = [os.path.join(REPO, "envpkg", d) for d in ("gtdb_r232", "mgnify")]
