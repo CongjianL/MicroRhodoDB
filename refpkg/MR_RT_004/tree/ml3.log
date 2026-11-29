@@ -1,0 +1,18 @@
+IQ-TREE multicore version 2.3.6 for MacOS ARM 64-bit built Dec 12 2024
+Developed by Bui Quang Minh, Nguyen Lam Tung, Olga Chernomor, Heiko Schmidt,
+Dominik Schrempf, Michael Woodhams, Ly Trong Nhan, Thomas Wong
+
+Host:    Mac-mini.local (SSE4.2, 32 GB RAM)
+Command: /Volumes/LexarSSD/mamba/envs/mrdb/bin/iqtree2 -rf_all ml3.trees --prefix ml3 -quiet -redo
+Seed:    883082 (Using SPRNG - Scalable Parallel Random Number Generator)
+Time:    Sat Nov 28 03:29:12 2026
+Kernel:  SSE2 - 1 threads (12 CPU cores detected)
+
+HINT: Use -nt option to specify number of threads because your CPU has 12 cores!
+HINT: -nt AUTO will automatically determine the best number of threads to use.
+
+Reading tree(s) file ml3.trees ...
+3 tree(s) loaded (0 rooted and 3 unrooted)
+Computing Robinson-Foulds distance...
+Robinson-Foulds distances printed to ml3.rfdist
+Date and Time: Sat Nov 28 03:29:12 2026

@@ -1,0 +1,12 @@
+key	value
+source	GTDB R232 species representatives, gtdb_proteins_aa_reps_r232.tar.gz (MD5 86de3eaaba22288ed6b6712b1c3fcac3); 199,923 genomes, 618,638,921 proteins
+profiles	PF01036.25, PF18761.8 and the five v1.6.2 family HMMs (rhodo7.hmm SHA-256 a65116a4af56cdb992d9dd94776b6588a24630a756aa2712f4985e23fd4d02e1)
+prefilter	HMMER 3.4 hmmsearch -E 1e-3 --domE 1e-3 -Z 618638921
+prefilter_class	pfam_typeI: PF01036 full-sequence score >= GA 24.6 and > PF18761; pfam_helio: PF18761 >= GA 26.7 and >= PF01036; family_only: family HMM E <= 1e-10 (bestrhodopsin: domain overlaps HMM 133-750 by >= 50 positions)
+scorer	tools/mrdb_search.py, release v1.6.2 (frozen v1.2 scorer; DIAMOND 2.1.10, HMMER 3.4)
+call	typeI: new sequence with typeI_detected_070 = yes, or release record that is a Type-I member or candidate; helio: provisional_status heliorhodopsin_like or release heliorhodopsin; other: remaining prefilter hits
+high_quality_genome	CheckM2 completeness >= 90 and contamination <= 5 (GTDB R232 metadata)
+habitat_keyword	keyword rules on GTDB isolation_source (habitat-summary.json); about 80% unknown
+placement_mr_rt_003	EPA-ng 0.3.8 --filter-max 7 on MR_RT_003 run1; models Q.pfam+F+R9 (primary), LG+G4, LG+R4; clade_call_qc rule of pipeline/v150/placement_assign.py
+placement_mr_ht_001	EPA-ng 0.3.8 on MR_HT_001 (Q.pfam+F+R8), heliorhodopsins only
+identity_rule	sequences compared by SHA-256 of the upper-cased sequence without '*'

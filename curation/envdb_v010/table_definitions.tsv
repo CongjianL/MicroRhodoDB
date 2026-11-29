@@ -1,0 +1,9 @@
+table_name	group	description
+env_sequence	core	One row per unique rhodopsin-family sequence found in the scanned genome collections (MRDBE accession), with frozen-scorer output, placements and the link to an identical MicroRhodoDB record.
+env_protein	core	One row per source protein (a sequence can occur in several genomes): genome, contig coordinates and Prodigal flags.
+env_genome	core	One row per scanned genome (all GTDB R232 species representatives, with or without hits): GTDB taxonomy, genome quality, habitat keyword and rhodopsin counts; the denominator for prevalence.
+scan_parameter	provenance	Search, thresholds, software and input checksums of the environmental scan.
+release_metadata	provenance	Version, sources, the MicroRhodoDB release the scan was scored against, counts and accession rule.
+v_env_typeI	views	Type-I rhodopsins: sequences scored typeI_member_like or typeI_candidate_like, plus sequences identical to a MicroRhodoDB Type-I member or candidate.
+v_env_heliorhodopsin	views	Heliorhodopsins: sequences scored heliorhodopsin_like, plus sequences identical to a MicroRhodoDB heliorhodopsin.
+v_env_prevalence_phylum	views	Per GTDB phylum: genomes, high-quality genomes, and the number and fraction of high-quality genomes carrying a Type-I rhodopsin or a heliorhodopsin.

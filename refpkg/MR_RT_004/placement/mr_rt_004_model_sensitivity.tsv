@@ -1,0 +1,3 @@
+primary	alternative	n	frac_same_best_edge	frac_same_clade_all	n_assigned_either	frac_same_clade_among_assigned	n_clade_changed_among_assigned	frac_same_subclade
+Q_pfam_F_R9	LG_G4	4996	0.9305444355484388	0.993795036028823	4443	0.9993247805536799	3	0.9963971176941553
+Q_pfam_F_R9	LG_R4	4996	0.9173338670936749	0.9945956765412329	4443	0.9986495611073599	6	0.9957966373098479
