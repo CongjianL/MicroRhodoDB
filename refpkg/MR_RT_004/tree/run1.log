@@ -1,0 +1,1139 @@
+IQ-TREE multicore version 2.3.6 for MacOS ARM 64-bit built Dec 12 2024
+Developed by Bui Quang Minh, Nguyen Lam Tung, Olga Chernomor, Heiko Schmidt,
+Dominik Schrempf, Michael Woodhams, Ly Trong Nhan, Thomas Wong
+
+Host:    Mac-mini.local (SSE4.2, 32 GB RAM)
+Command: iqtree2 -s MR_RT_004x.trim.faa -m Q.pfam+F+R9 -B 1000 -alrt 1000 -T 4 -seed 1603 --prefix run3 -quiet
+Seed:    1603 (Using SPRNG - Scalable Parallel Random Number Generator)
+Time:    Fri Nov 27 21:56:56 2026
+Kernel:  SSE2 - 4 threads (12 CPU cores detected)
+
+Reading alignment file MR_RT_004x.trim.faa ... Fasta format detected
+Reading fasta file: done in 0.00433779 secs using 80.2% CPU
+Alignment most likely contains protein sequences
+Alignment has 872 sequences with 534 columns, 534 distinct patterns
+513 parsimony-informative, 0 singleton sites, 21 constant sites
+                      Gap/Ambiguity  Composition  p-value
+Analyzing sequences: done in 0.000209093 secs using 265.9% CPU
+   1  A0A6A6UC61             51.69%    passed     51.04%
+   2  A0A6A6UWB9             51.69%    passed     23.17%
+   3  A0A6C2YMB8             50.19%    passed     62.50%
+   4  A0A6F8T163             53.18%    passed     96.14%
+   5  A0A812J1Q6             58.05%    passed      6.16%
+   6  A0A812RSB1             57.49%    passed      6.11%
+   7  A0A812RXI0             53.75%    failed      0.80%
+   8  A0AAV9X7P9             51.12%    failed      0.02%
+   9  A0AAW1NX46             50.94%    passed     51.62%
+  10  A0AAW1P3D3             58.43%    passed     97.47%
+  11  A0AAW1QLK9             52.62%    passed     64.55%
+  12  A0AAW1R3T5             52.06%    passed     90.77%
+  13  A0AAW1S3R0             53.75%    failed      4.19%
+  14  A0ABN9Q8I1             51.12%    passed      9.12%
+  15  A0ABP0R9C5             54.68%    passed     14.64%
+  16  A0ABP8YZL1             50.00%    failed      0.00%
+  17  A0ABP8ZIA9             50.19%    failed      2.47%
+  18  A0ABQ7GWT0             53.37%    failed      0.43%
+  19  A0ABR0IVF2             51.87%    passed     28.12%
+  20  A0ABR1H522             50.94%    failed      0.04%
+  21  A0ABR4NLF2             53.37%    failed      2.12%
+  22  A0ABS1DGV3             53.56%    failed      4.50%
+  23  A0ABS9KB67             51.69%    passed     58.78%
+  24  A0ABT1L4L3             56.18%    passed     39.35%
+  25  A0ABY5DH19             56.93%    passed     51.17%
+  26  A0ABY6UCX2             51.12%    failed      0.92%
+  27  A0ACC0V464             51.50%    passed     30.90%
+  28  A6W8Z2                 50.37%    passed      6.07%
+  29  B1YFV8                 53.00%    passed     86.20%
+  30  E8QX23                 50.56%    passed     17.30%
+  31  F4S3M3                 53.75%    passed     19.16%
+  32  F4S423                 50.75%    passed     54.21%
+  33  G3CEP6                 54.31%    passed     22.91%
+  34  G7DX39                 52.62%    passed     92.12%
+  35  G7E689                 50.75%    passed     53.43%
+  36  H2F487                 55.24%    passed     80.30%
+  37  K1Y8S4                 51.87%    passed     90.00%
+  38  L1K1C9                 58.24%    passed      6.48%
+  39  L8GFI6                 54.12%    failed      3.13%
+  40  Q2S2F8                 50.00%    passed     24.95%
+  41  R4X8C7                 52.25%    passed     93.15%
+  42  R7YZA4                 58.43%    passed     50.17%
+  43  S8ATN8                 51.50%    passed     81.64%
+  44  U2WRE0                 56.37%    passed     48.56%
+  45  A0A066VZ31             52.62%    failed      1.65%
+  46  A0A0A1TEI9             52.43%    passed     33.40%
+  47  A0A0B4P477             55.06%    passed      8.47%
+  48  A0A0B4P4Z1             55.81%    failed      4.49%
+  49  A0A0B4P501             55.62%    failed      2.00%
+  50  A0A0E9ND03             52.81%    passed     79.97%
+  51  A0A0G4H2B3             66.48%    passed     13.86%
+  52  A0A0M3DJN5             57.30%    failed      0.00%
+  53  A0A0M7BDG0             48.88%    passed      5.14%
+  54  A0A0P6XBM7             50.94%    passed     87.41%
+  55  A0A0U5H3H0             56.74%    failed      0.07%
+  56  A0A139AI58             56.55%    passed     90.77%
+  57  A0A139AMK5             54.12%    passed     97.96%
+  58  A0A150GCU3             54.12%    failed      3.01%
+  59  A0A164RFM6             51.69%    passed     22.74%
+  60  A0A164TIS9             52.06%    passed     92.99%
+  61  A0A165I1G2             50.56%    failed      2.72%
+  62  A0A165ZWW3             51.31%    passed     85.22%
+  63  A0A166G536             52.25%    failed      3.25%
+  64  A0A167J115             56.74%    passed     54.59%
+  65  A0A1C4Y292             55.99%    failed      0.01%
+  66  A0A1C6VFL1             56.74%    failed      0.20%
+  67  A0A1E3IU86             49.63%    failed      0.06%
+  68  A0A1G6KX45             54.12%    passed     17.63%
+  69  A0A1G6VL71             49.81%    passed     10.31%
+  70  A0A1H0HX60             56.18%    passed     74.85%
+  71  A0A1H1AHN6             51.69%    passed      7.72%
+  72  A0A1H2LSK4             50.56%    failed      3.75%
+  73  A0A1H3DR58             52.06%    passed     92.63%
+  74  A0A1H9MFN8             55.99%    passed     69.87%
+  75  A0A1I2SYD3             56.37%    failed      3.14%
+  76  A0A2J8A9R5             53.00%    failed      0.31%
+  77  A0A2P6NAM3             54.49%    passed      6.49%
+  78  A0A2P6NS35             53.93%    passed     54.47%
+  79  A0A2P6P0M2             55.81%    passed     25.41%
+  80  A0A2R5G2M3             52.06%    failed      0.00%
+  81  A0A2S4UYC7             57.30%    passed      7.91%
+  82  A0A2S7XS63             53.75%    passed     19.51%
+  83  A0A2S9WQT4             50.75%    passed     10.18%
+  84  A0A2T0T873             51.50%    passed     36.88%
+  85  A0A2T0WPG8             53.75%    failed      0.00%
+  86  A0A2W0HIA8             55.24%    passed     83.63%
+  87  A0A316V3M8             52.25%    passed     80.23%
+  88  A0A316VWF9             52.62%    passed     11.40%
+  89  A0A316ZC52             52.62%    passed     20.46%
+  90  A0A317XXK4             52.62%    passed     14.49%
+  91  A0A344TPP2             53.56%    passed     94.40%
+  92  A0A345UIE9             49.25%    passed     32.43%
+  93  A0A368NBE5             52.43%    failed      0.00%
+  94  A0A370TLN9             50.56%    passed     95.73%
+  95  A0A3A1U445             49.81%    failed      0.59%
+  96  A0A3A6QF82             56.37%    passed     25.61%
+  97  A0A3M0DRX9             56.37%    failed      0.50%
+  98  A0A3M0G769             51.50%    passed     54.66%
+  99  A0A3M7TXC9             50.94%    passed     20.33%
+ 100  A0A3N4LDD8             52.62%    passed     16.64%
+ 101  A0A3P3RCT8             53.18%    failed      0.14%
+ 102  A0A3R7HZW8             56.37%    passed      7.72%
+ 103  A0A401ZCY9             55.99%    passed     31.63%
+ 104  A0A402BK77             54.12%    passed     39.67%
+ 105  A0A418MFJ7             50.75%    passed     13.58%
+ 106  A0A418MHC2             53.37%    passed     72.79%
+ 107  A0A419RVP0             48.88%    failed      1.75%
+ 108  A0A433NPX7             54.87%    passed     73.67%
+ 109  A0A495R541             56.74%    passed     58.29%
+ 110  A0A498KU55             55.43%    passed      9.26%
+ 111  A0A4P8XNV2             55.62%    passed     68.89%
+ 112  A0A4Q2RG75             56.18%    passed     96.94%
+ 113  A0A4Q2U3N5             54.49%    passed     43.56%
+ 114  A0A4Z0PQC2             53.37%    passed     17.13%
+ 115  A0A4Z0PQJ0             53.37%    passed     81.38%
+ 116  A0A507C3K5             55.99%    failed      0.00%
+ 117  A0A517QXI7             54.12%    passed     49.39%
+ 118  A0A518EPB9             51.87%    passed     77.60%
+ 119  A0A542E5U8             50.00%    passed     83.13%
+ 120  A0A5A8CBR1             54.31%    passed     22.71%
+ 121  A0A5B1CMS2             47.75%    passed      5.90%
+ 122  A0A5B2VFD4             53.56%    passed     74.83%
+ 123  A0A5C6VX47             56.74%    failed      1.63%
+ 124  A0A5R9JAM4             56.55%    passed     99.01%
+ 125  A0A5S9IPH6             55.06%    passed     96.18%
+ 126  A0A699YQR3             71.91%    passed      6.05%
+ 127  A0A6A6U0X7             50.56%    passed      6.97%
+ 128  A0A6B0TBA9             56.93%    passed     41.93%
+ 129  A0A6B9F3Z3             54.31%    failed      0.00%
+ 130  A0A6G1I320             51.50%    failed      0.31%
+ 131  A0A6G8PUX7             55.99%    passed     13.56%
+ 132  A0A6G8QCE4             55.81%    passed     12.01%
+ 133  A0A6G9AW70             51.31%    passed     94.76%
+ 134  A0A6I1MRX8             57.68%    failed      0.00%
+ 135  A0A6N8FSK0             50.37%    passed     50.02%
+ 136  A0A7D3SP32             53.37%    failed      0.06%
+ 137  A0A7D3SQP7             53.00%    failed      0.45%
+ 138  A0A7J6KWM7             59.18%    failed      2.90%
+ 139  A0A7J6TLT2             53.93%    passed     30.51%
+ 140  A0A7J6U8X5             53.93%    passed     30.26%
+ 141  A0A7L5DT13             48.50%    passed     34.47%
+ 142  A0A7L5E652             48.69%    passed     13.06%
+ 143  A0A7S8CD58             57.12%    passed     10.05%
+ 144  A0A7T3FYM9             52.43%    passed      6.20%
+ 145  A0A7V7TUE7             52.06%    passed     96.85%
+ 146  A0A7W3PNF2             56.93%    failed      0.55%
+ 147  A0A7W7PWL5             50.00%    passed     35.35%
+ 148  A0A7Y3RLU6             50.56%    passed     87.44%
+ 149  A0A7Y9DX62             49.63%    passed     22.64%
+ 150  A0A812P3D1             58.80%    failed      0.00%
+ 151  A0A812QNS0             57.49%    passed     22.44%
+ 152  A0A812ZF79             53.18%    failed      4.07%
+ 153  A0A813C039             55.43%    failed      2.78%
+ 154  A0A815J0L9             54.12%    passed     41.81%
+ 155  A0A830ES07             56.55%    passed     22.67%
+ 156  A0A830H4C8             52.62%    failed      0.13%
+ 157  A0A830HGR1             53.18%    failed      0.02%
+ 158  A0A835SIX0             55.81%    failed      0.14%
+ 159  A0A835W2F1             58.05%    failed      0.62%
+ 160  A0A840I3S2             48.69%    passed     70.03%
+ 161  A0A844YF64             50.56%    passed     68.15%
+ 162  A0A846LRN5             50.94%    passed     88.64%
+ 163  A0A850H4I0             55.62%    passed     90.37%
+ 164  A0A897N9M2             56.18%    passed      5.49%
+ 165  A0A8A2U5A2             56.37%    passed     18.41%
+ 166  A0A8S9SVI8             56.74%    passed     63.56%
+ 167  A0A8U0IKM4             56.55%    failed      0.38%
+ 168  A0A917Q779             48.88%    passed     62.43%
+ 169  A0A927GGI4             50.56%    failed      2.18%
+ 170  A0A939K0M9             50.75%    failed      1.87%
+ 171  A0A977XLG0             52.25%    passed     48.20%
+ 172  A0A9P1FXY8             55.99%    failed      0.23%
+ 173  A0A9P1G2H7             55.43%    failed      1.75%
+ 174  A0A9P6VY39             50.75%    passed     15.35%
+ 175  A0A9Q4C304             56.55%    failed      1.25%
+ 176  A0A9Q4C3E6             56.74%    passed      6.81%
+ 177  A0A9Q4C5B5             52.06%    passed     32.65%
+ 178  A0A9R1CVJ5             56.18%    passed     81.08%
+ 179  A0A9W7ST28             51.87%    passed     33.36%
+ 180  A0A9X2RH94             49.63%    passed     62.72%
+ 181  A0A9X9ZA75             56.37%    passed     40.46%
+ 182  A0AA41UMI2             50.37%    failed      0.26%
+ 183  A0AA48QXY1             59.36%    passed     75.73%
+ 184  A0AAE0BCA2             53.18%    failed      0.07%
+ 185  A0AAE0BYX5             53.18%    passed      9.03%
+ 186  A0AAE0FQI2             58.05%    passed      9.90%
+ 187  A0AAE0KUF1             53.93%    failed      4.54%
+ 188  A0AAE0LD25             54.31%    failed      0.14%
+ 189  A0AAE3FWI5             56.55%    passed     56.75%
+ 190  A0AAJ6N6B2             53.18%    passed     65.25%
+ 191  A0AAP2RB57             57.68%    passed     36.43%
+ 192  A0AAV9GVW7             53.00%    passed     76.18%
+ 193  A0ABD5LYH2             56.74%    failed      2.26%
+ 194  A0ABD5SED7             53.00%    passed     35.25%
+ 195  A0ABD5XSM4             55.24%    failed      0.04%
+ 196  A0ABD6ALW2             56.55%    failed      0.78%
+ 197  A0ABD6CFL9             55.99%    passed     40.33%
+ 198  A0ABD6CM12             56.93%    failed      0.44%
+ 199  A0ABM8AE35             51.31%    failed      2.29%
+ 200  A0ABM8AJS7             55.99%    failed      4.25%
+ 201  Q6J4G7                 55.62%    passed     71.18%
+ 202  Q18DH5                 54.31%    passed      8.80%
+ 203  A0A553HJD1             51.31%    passed     79.93%
+ 204  O93743                 56.37%    passed      6.22%
+ 205  P42197                 56.18%    passed      9.32%
+ 206  P69051                 52.62%    passed     27.20%
+ 207  Q53496                 53.00%    passed     41.15%
+ 208  A0A021VV84             51.50%    passed     17.01%
+ 209  A0A060H1D7             53.37%    passed     11.98%
+ 210  A0A066X7B3             51.12%    passed     66.32%
+ 211  A0A0C3GTX8             50.56%    failed      0.69%
+ 212  A0A0C3TEH9             54.12%    failed      1.17%
+ 213  A0A0C9UI41             52.06%    passed     49.33%
+ 214  A0A0D2GJG4             50.56%    passed     84.37%
+ 215  A0A0D6EKB3             51.50%    passed     48.68%
+ 216  A0A0E9NKB4             51.87%    passed     47.72%
+ 217  A0A397Q9Z5             51.69%    passed     94.11%
+ 218  A0A3A5MJY4             50.37%    passed     29.96%
+ 219  A0A3E2H811             51.69%    failed      0.01%
+ 220  A0A3S9MUF4             48.69%    passed     34.91%
+ 221  A0A427XK24             52.62%    failed      1.16%
+ 222  A0A4Q7E4T5             51.31%    passed     61.32%
+ 223  A0A4T0FUL7             51.31%    passed      9.21%
+ 224  A0A507C357             53.37%    failed      0.24%
+ 225  A0A507C566             53.37%    failed      0.02%
+ 226  A0A507F303             53.75%    failed      0.08%
+ 227  A0A507F3A5             53.18%    failed      0.62%
+ 228  A0AAD5H3U4             52.25%    failed      0.87%
+ 229  A0AAE0ITE1             50.56%    passed     21.74%
+ 230  A0AAE1CGV7             51.31%    passed      6.33%
+ 231  A0AAJ0C278             50.56%    failed      0.15%
+ 232  A0AAN4R3L6             56.37%    passed     96.47%
+ 233  A0AAV1INW7             53.93%    passed     36.87%
+ 234  A0A1M4T7S7             51.87%    passed     25.21%
+ 235  A0A1M5IT15             53.18%    passed     90.38%
+ 236  A0A1M5MCT4             56.18%    failed      0.01%
+ 237  A0A1N6YNK0             52.06%    passed     51.73%
+ 238  A0A1Q9CKQ6             53.93%    failed      0.06%
+ 239  A0A1W2TMJ1             51.31%    passed     81.53%
+ 240  A0A218YXL1             51.69%    passed     67.10%
+ 241  A0A249L5J3             52.43%    passed     95.17%
+ 242  A0A259U296             56.18%    passed     60.92%
+ 243  A0A2A2FLP1             55.99%    failed      0.03%
+ 244  A0A2A2SI75             49.25%    passed     17.74%
+ 245  A0A2H4ZEW1             53.37%    passed     31.94%
+ 246  A0A0G4FEK1             53.75%    passed     99.16%
+ 247  A0A0G4GGE1             54.12%    passed     99.97%
+ 248  A0A0K0MNL8             56.55%    failed      1.58%
+ 249  A0A0L0DQZ0             57.30%    failed      0.82%
+ 250  A0A0P9F0Z2             50.37%    failed      4.87%
+ 251  A0A139HEK5             51.50%    passed      5.80%
+ 252  A0A139HP61             50.37%    passed     44.59%
+ 253  A0A177VAV2             50.75%    passed     87.82%
+ 254  A0A1B9I4X5             50.75%    failed      1.67%
+ 255  A0A1C3YMJ9             51.69%    passed     12.69%
+ 256  A0A1G1SUC6             49.06%    passed     91.72%
+ 257  A0A1P9WTB2             53.93%    failed      4.72%
+ 258  A0A1U7EZ03             56.37%    passed     24.83%
+ 259  A0A1U7NV99             50.56%    passed     99.61%
+ 260  A0A1V8SNI6             51.87%    passed     30.30%
+ 261  A0A1Y1HL70             54.31%    passed     95.41%
+ 262  A0A1Y1I8I9             54.68%    passed      7.72%
+ 263  A0A1Y1UDK0             51.69%    passed     13.90%
+ 264  A0A1Y1UJB4             50.56%    passed     15.50%
+ 265  A0A1Y2CSJ0             53.75%    failed      4.47%
+ 266  A0A218ZH68             50.56%    passed     19.16%
+ 267  A0A250X8V8             53.75%    passed     25.22%
+ 268  A0A271IX38             58.80%    passed      8.36%
+ 269  A0A2A2SBC3             52.06%    passed     63.37%
+ 270  A0A2J8A9T1             53.93%    failed      0.00%
+ 271  A0A2P6NND8             54.49%    passed     31.90%
+ 272  A0A2R5G0B6             52.43%    passed     12.98%
+ 273  A0A2R8CJ36             57.68%    passed     91.84%
+ 274  A0A2T3AUM2             51.69%    passed      8.85%
+ 275  A0A2X0PLK4             55.43%    passed     64.08%
+ 276  A0A316UQS6             50.94%    passed     89.67%
+ 277  A0A830HRR5             53.37%    failed      0.19%
+ 278  A0A836C3T9             55.81%    failed      0.97%
+ 279  A0A8H3F0J4             50.37%    passed     67.79%
+ 280  A0A8H3TVB8             52.62%    passed     37.04%
+ 281  A0A8H7T9E0             53.93%    passed     59.27%
+ 282  A0A8J4CXL9             53.93%    failed      0.89%
+ 283  A0A8J5XG16             56.74%    passed     16.68%
+ 284  A0A8T9MZ73             50.94%    passed     54.93%
+ 285  A0A917EVA4             50.75%    passed     44.26%
+ 286  A0A9E8ZCC3             55.43%    passed     34.84%
+ 287  A0A9P7Z2R9             50.56%    failed      0.34%
+ 288  A0A9P9GRI7             51.50%    passed     11.01%
+ 289  A0A9Q8PHB6             51.69%    failed      4.79%
+ 290  A0A9Q8TYU3             55.81%    passed     54.75%
+ 291  A0AA39CI59             51.50%    passed     56.95%
+ 292  A0A513ZS31             53.00%    failed      2.50%
+ 293  A0A513ZS42             53.00%    passed     18.83%
+ 294  A0A513ZS48             53.00%    passed     45.32%
+ 295  A0A513ZS49             53.37%    passed      5.77%
+ 296  A0A5C3EFI1             50.94%    failed      2.07%
+ 297  A0A5C3F6M7             51.12%    passed     59.53%
+ 298  A0A5N6KJ15             50.75%    passed     49.50%
+ 299  A0A699YRI6             47.00%    passed     12.01%
+ 300  A0A6A6NS17             54.49%    failed      0.08%
+ 301  A0ABM9RL04             56.93%    failed      0.00%
+ 302  A0ABN9Q5I1             55.24%    failed      0.00%
+ 303  A0ABP0HY01             53.75%    failed      0.30%
+ 304  A0ABP0IP57             52.43%    failed      0.24%
+ 305  A0ABP0P8M8             56.18%    failed      3.01%
+ 306  A0ABP0S708             56.93%    failed      2.37%
+ 307  A0ABP6XK90             56.37%    failed      0.00%
+ 308  A0ABP8W210             48.69%    failed      0.47%
+ 309  A0ABP8Z7N0             50.19%    passed     13.44%
+ 310  A0ABQ4EQK3             56.74%    failed      0.96%
+ 311  A0ABQ7G5D3             53.93%    passed     16.89%
+ 312  A0ABR5HG14             54.31%    passed     74.50%
+ 313  A0ABR7K021             57.49%    failed      0.00%
+ 314  A0ABR7MNE7             48.88%    passed     90.28%
+ 315  A0ABR9BWN3             57.12%    passed     87.54%
+ 316  A0ABR9UUA4             50.56%    passed     25.24%
+ 317  A0ABS2QRU6             55.43%    passed     22.37%
+ 318  A0ABT1VT19             55.81%    passed     85.85%
+ 319  A0ABT3JDE1             55.81%    failed      0.48%
+ 320  A0ABT8M6U9             60.11%    passed     34.12%
+ 321  A0ABU5KE82             50.19%    passed     24.05%
+ 322  A0ABU5LJT3             55.99%    passed     48.73%
+ 323  A0ABU8M976             50.00%    passed     43.39%
+ 324  A0ABV4GXJ7             49.63%    failed      0.02%
+ 325  A0ABW4LD18             49.44%    passed     24.70%
+ 326  A0ABW4LEU0             50.19%    passed     70.52%
+ 327  A0ABW4Q5W9             51.12%    passed     25.64%
+ 328  A0ABW6ADJ1             49.81%    failed      1.88%
+ 329  A0ABX2FPZ3             53.37%    passed     99.61%
+ 330  A0ABX5VSN1             55.06%    passed     37.17%
+ 331  A0ABY1EHF9             50.19%    passed     18.25%
+ 332  A0ABY5SZY8             56.37%    passed     64.73%
+ 333  A0ABY6P2U6             49.81%    passed     18.74%
+ 334  A0ABY8TPA0             54.87%    passed      5.60%
+ 335  A0AC59EXE7             59.36%    failed      0.00%
+ 336  A0ACB5PST1             56.93%    passed     94.55%
+ 337  A0ACC1R549             51.69%    passed     21.92%
+ 338  A0ACC2V3V0             52.25%    passed     87.61%
+ 339  A0ACC2VHJ0             51.87%    passed     42.34%
+ 340  A0ACC2WFR0             58.61%    passed     89.85%
+ 341  A0ACC3S8D6             50.56%    passed     16.35%
+ 342  A0ACC7E1Y1             57.12%    passed     17.94%
+ 343  A0ACD1E2V6             49.63%    passed     23.98%
+ 344  C0K2L2                 52.81%    passed     90.84%
+ 345  C8CHH8                 52.62%    passed     80.09%
+ 346  D1MER6                 54.49%    passed     91.36%
+ 347  D6U1J0                 55.81%    passed     98.26%
+ 348  D7CSE2                 51.12%    passed     67.25%
+ 349  D7CVU5                 55.24%    failed      0.76%
+ 350  D8TM14                 53.75%    failed      0.10%
+ 351  F2XWZ4                 53.75%    passed     71.27%
+ 352  F7PPX8                 55.81%    passed     32.15%
+ 353  F8UVI5                 53.18%    failed      0.86%
+ 354  G1K3Q0                 57.30%    passed     22.87%
+ 355  G4XT37                 54.87%    passed     50.10%
+ 356  G8HK99                 53.00%    failed      1.12%
+ 357  H2BW50                 50.19%    failed      0.03%
+ 358  H2EZZ5                 59.55%    failed      0.25%
+ 359  H2EZZ6                 57.87%    failed      3.79%
+ 360  I0IBH0                 48.69%    passed      9.06%
+ 361  I0IGJ9                 48.88%    passed     36.91%
+ 362  I2G4K9                 52.81%    passed     14.72%
+ 363  I4Y6X6                 51.31%    passed      6.93%
+ 364  J3NUV6                 54.49%    passed     80.54%
+ 365  K7QVE5                 51.69%    passed     26.29%
+ 366  L1I4V2                 55.06%    failed      0.56%
+ 367  L1IFZ3                 54.12%    failed      0.69%
+ 368  L1IMK0                 54.31%    failed      1.39%
+ 369  L1J9S4                 54.31%    passed     99.46%
+ 370  L1JDD0                 54.68%    failed      0.23%
+ 371  L1JGN9                 54.31%    failed      3.21%
+ 372  L1JQN0                 53.93%    passed     90.17%
+ 373  L1JSE8                 53.93%    passed     26.30%
+ 374  L1K4I3                 55.06%    passed      7.78%
+ 375  M0E6A6                 59.55%    failed      0.47%
+ 376  M1PA51                 52.81%    failed      0.15%
+ 377  M1PFK4                 53.37%    failed      0.19%
+ 378  M5G4F1                 51.50%    failed      0.02%
+ 379  M7SL81                 51.12%    passed     31.40%
+ 380  M7WZX8                 54.68%    passed     86.15%
+ 381  N1JJI1                 52.06%    failed      2.25%
+ 382  Q104L4                 53.00%    failed      0.70%
+ 383  Q2QCJ2                 54.68%    passed      9.82%
+ 384  Q2QCJ3                 54.12%    passed     21.86%
+ 385  Q2RZF4                 57.30%    passed     20.91%
+ 386  Q2RZM2                 57.12%    passed     77.37%
+ 387  Q8GZE7                 51.50%    passed     49.44%
+ 388  R4XB45                 55.62%    passed     93.96%
+ 389  S5DM51                 58.99%    passed     17.76%
+ 390  W3VSK1                 50.56%    passed     38.76%
+ 391  A0ACE2KNW0             48.50%    passed     29.06%
+ 392  A0ACE2LP12             56.37%    passed     55.61%
+ 393  A0ACG2HDS8             50.75%    failed      0.22%
+ 394  A0ACH3LEE6             51.31%    passed     21.62%
+ 395  A0A6P3CW41             56.74%    passed     68.89%
+ 396  A0AA82WPB4             57.30%    passed     35.88%
+ 397  A0ABF7PQ03             50.19%    passed     36.30%
+ 398  H9ZSC3                 51.69%    passed     24.58%
+ 399  I0YUS5                 55.24%    passed     80.30%
+ 400  P15647                 50.00%    passed     71.31%
+ 401  P94854                 54.12%    passed     31.57%
+ 402  Q18DH8                 52.81%    passed     64.38%
+ 403  Q1AUE6                 55.62%    passed     32.51%
+ 404  Q5V1N0                 51.69%    passed     36.80%
+ 405  Q5V4H7                 56.74%    passed     60.15%
+ 406  Q7NP59                 51.12%    passed     72.51%
+ 407  Q9AFF7                 55.43%    passed     65.70%
+ 408  Q9UW81                 50.37%    failed      0.07%
+ 409  W8VZW3                 50.75%    passed     18.15%
+ 410  A0A075VNF2             58.80%    passed     29.22%
+ 411  A0A0G9MK34             50.56%    passed     37.82%
+ 412  A0A0H3VWA0             51.87%    passed     11.89%
+ 413  A0A1C7DB83             50.56%    passed     41.97%
+ 414  A0A1D9E0H1             51.69%    passed     20.53%
+ 415  A0A1I3DJQ0             50.19%    passed     18.25%
+ 416  A0A2H4ZEW7             53.37%    passed      7.14%
+ 417  A0A2H4ZEW8             53.37%    passed     26.65%
+ 418  A0A411LJN5             55.81%    passed     81.32%
+ 419  A0A498H310             59.74%    passed     23.78%
+ 420  I4DST7                 55.06%    passed     10.99%
+ 421  A0A7D4UK75             52.25%    passed     73.79%
+ 422  A0A7U2HUJ7             51.69%    passed     39.82%
+ 423  A0A7U2HUL1             50.56%    passed     65.44%
+ 424  A0A840I7T6             50.75%    passed      9.95%
+ 425  A0A8X6EH36             56.55%    passed     74.41%
+ 426  A0ACD6B968             55.43%    passed     43.99%
+ 427  A0ABW8X909             56.74%    passed     63.56%
+ 428  A0ABX5PZH6             53.37%    passed     49.33%
+ 429  A0ABY3LD08             55.81%    passed     85.47%
+ 430  A4UHT4                 62.55%    passed     71.16%
+ 431  A7WQE1                 51.50%    passed     35.37%
+ 432  P0DMH7                 51.50%    passed     13.36%
+ 433  P02945                 52.62%    passed     78.30%
+ 434  P0DMH8                 56.74%    passed     36.35%
+ 435  B6ETT0                 50.94%    failed      0.57%
+ 436  D3SYH0                 51.69%    failed      2.45%
+ 437  E0WCL9                 55.24%    passed     93.86%
+ 438  E9M2D0                 53.00%    passed     84.96%
+ 439  F1D6U4                 54.87%    passed      9.07%
+ 440  M9RHM7                 52.06%    passed     98.11%
+ 441  O93741                 51.50%    passed     26.42%
+ 442  O93742                 51.69%    passed     45.22%
+ 443  P71411                 56.93%    failed      0.62%
+ 444  Q0FYH0                 50.56%    passed     41.68%
+ 445  Q2QCJ4                 54.68%    passed     45.93%
+ 446  Q5UXM9                 56.74%    passed     31.98%
+ 447  Q9HGT7                 50.56%    passed     68.83%
+ 448  Q70LL3                 51.87%    passed     40.25%
+ 449  S2D2R9                 53.93%    passed     26.46%
+ 450  S2D3K4                 50.19%    passed     13.99%
+ 451  A0A075VQ34             54.12%    passed     48.56%
+ 452  P42196                 56.37%    passed     26.49%
+ 453  Q9F7P4                 55.62%    passed     71.18%
+ 454  N0DKS8                 50.19%    failed      0.26%
+ 455  Q8RUT8                 53.00%    failed      0.29%
+ 456  A0A089ZH82             50.19%    failed      1.73%
+ 457  A0A0W0GG67             52.25%    passed     96.93%
+ 458  A0A143YUX7             51.50%    failed      0.18%
+ 459  A0ABU4B2X0             52.81%    failed      3.83%
+ 460  A0AB38BLM1             50.19%    failed      0.28%
+ 461  A0A2P6V4I5             66.10%    passed     45.83%
+ 462  A0A9E8S8N4             56.55%    failed      0.00%
+ 463  B5Y4Q4                 50.94%    failed      2.80%
+ 464  A0A3A5MKG8             53.18%    failed      4.59%
+ 465  A0A4R8X1F9             53.00%    failed      0.37%
+ 466  A0A2R5GFT6             61.05%    failed      2.61%
+ 467  A0A0L0D3S9             52.81%    passed      7.25%
+ 468  A0A0M0JPF9             48.50%    passed     59.55%
+ 469  A0ABP0LPA7             49.81%    failed      4.60%
+ 470  A0AAE0BL41             69.85%    passed      8.79%
+ 471  QBQ84358               62.36%    failed      0.80%
+ 472  QBQ84355               61.61%    failed      0.68%
+ 473  ENV_00416ab4ee85e275   59.93%    passed     14.66%
+ 474  ENV_006f99c54773af32   56.37%    passed      7.05%
+ 475  ENV_00e96240e4068723   53.93%    passed     19.76%
+ 476  ENV_0151e4e17ad35625   54.49%    failed      2.45%
+ 477  ENV_0160983fcd83222a   48.50%    passed     14.74%
+ 478  ENV_01af81206dc478e3   55.06%    failed      1.97%
+ 479  ENV_020dd2f8db2508ba   53.93%    passed     21.59%
+ 480  ENV_023d870e49ca215b   57.49%    passed     60.75%
+ 481  ENV_02cf885e1ccb74d5   59.55%    failed      1.59%
+ 482  ENV_03602f22fbb177c1   51.12%    passed     10.41%
+ 483  ENV_03afd600ba26b25a   61.80%    failed      0.00%
+ 484  ENV_03e75d5b9335015b   56.18%    passed      8.23%
+ 485  ENV_05dfeaa45012e6b6   56.55%    passed     55.66%
+ 486  ENV_05ff3dfdd854f7f7   56.37%    passed     12.05%
+ 487  ENV_066728ca1f847318   49.63%    passed     90.95%
+ 488  ENV_06a9fdbc7d18b58c   51.31%    passed     86.22%
+ 489  ENV_07a293ccce15556c   54.68%    passed     69.10%
+ 490  ENV_07c7f7818737e509   53.93%    failed      1.86%
+ 491  ENV_09246013cc46ac0b   48.31%    passed     41.01%
+ 492  ENV_09e90c189400e74b   49.25%    passed     57.67%
+ 493  ENV_0a399aa967e2038d   53.18%    passed     51.06%
+ 494  ENV_0a3c930ae097aba3   49.81%    passed     43.24%
+ 495  ENV_0a7b22cf1d2fa701   52.06%    passed     71.71%
+ 496  ENV_0b1bcab62d9fe99a   58.61%    failed      3.00%
+ 497  ENV_0bfeb878fadff957   55.06%    passed     16.51%
+ 498  ENV_0c9b24fc3412821c   56.37%    passed     77.97%
+ 499  ENV_0d05398043ab8893   55.43%    passed     96.32%
+ 500  ENV_0d173aa40767ba1e   62.36%    passed     20.64%
+ 501  ENV_0d6631156da8b204   55.06%    passed     25.62%
+ 502  ENV_0d8f617a64625fb7   50.75%    passed     57.60%
+ 503  ENV_0de6ffaac6be1320   53.56%    passed     72.19%
+ 504  ENV_0f0cfed3b79783f9   51.50%    passed     19.36%
+ 505  ENV_1135fb26ecc3e5d3   52.43%    passed     69.96%
+ 506  ENV_1161459d5866e4df   56.37%    passed     98.78%
+ 507  ENV_11af8cb330817445   55.62%    passed     17.22%
+ 508  ENV_1233571a018dee32   53.56%    passed     93.93%
+ 509  ENV_12957f97a294ae3f   62.92%    passed     94.76%
+ 510  ENV_14b9d9c866892d94   51.69%    passed      9.01%
+ 511  ENV_16622170cbdd53a4   56.55%    passed     29.68%
+ 512  ENV_169ca4268d11d04a   55.62%    failed      0.94%
+ 513  ENV_1757d7910633d59e   55.62%    passed     18.56%
+ 514  ENV_176fe3be36566d5a   54.87%    failed      0.01%
+ 515  ENV_186c64ce3cc2ff29   49.81%    passed     76.81%
+ 516  ENV_188b405fcb77720e   52.06%    passed     78.79%
+ 517  ENV_1989fc9ca8cd939e   55.24%    passed      6.38%
+ 518  ENV_19930700d3ec005a   54.87%    passed     44.26%
+ 519  ENV_19a5f7bb7f81fd72   49.25%    passed     19.83%
+ 520  ENV_1b4071d013860c00   57.30%    passed     62.97%
+ 521  ENV_1b4caf8a3e838c16   54.12%    failed      3.08%
+ 522  ENV_1bcc766435346071   55.62%    passed     38.52%
+ 523  ENV_1cd061fc44ec21d9   63.11%    passed      9.36%
+ 524  ENV_1dd7b8ab9d0f4101   52.06%    failed      0.24%
+ 525  ENV_1eeb65fefb5bacbb   53.37%    passed     70.16%
+ 526  ENV_1fc547fc780dc2ea   52.62%    passed      5.18%
+ 527  ENV_1fdc5ac3c4af62e4   55.43%    failed      0.90%
+ 528  ENV_20af293b366b96a9   50.75%    passed     28.15%
+ 529  ENV_20be0d6cb1e1876f   57.30%    passed     20.21%
+ 530  ENV_2174364f5d3d1421   52.81%    passed     70.16%
+ 531  ENV_219584bbf606157e   51.12%    passed     19.21%
+ 532  ENV_21deed1b85178b77   53.18%    failed      3.11%
+ 533  ENV_227d516674d69160   52.62%    passed     61.30%
+ 534  ENV_23e92b83d459fd72   58.05%    passed     48.67%
+ 535  ENV_241230fb068a83a0   50.00%    failed      0.45%
+ 536  ENV_25929231d1d96ec5   57.87%    passed     59.20%
+ 537  ENV_275576e7e22da28c   53.37%    passed     30.84%
+ 538  ENV_278f619101b098c2   51.50%    passed     84.48%
+ 539  ENV_27bf5930b530ee05   63.48%    failed      3.47%
+ 540  ENV_286ec4cf8793ea8f   53.37%    passed     50.70%
+ 541  ENV_2b998fe1fe4c996c   53.75%    passed     54.83%
+ 542  ENV_2d1cb1839a77f1ee   53.56%    passed     92.57%
+ 543  ENV_2e1a27aea26bd5b6   60.67%    failed      2.92%
+ 544  ENV_2e32e5c796be60a5   53.93%    failed      0.10%
+ 545  ENV_2e528314a3ac40aa   55.43%    passed     89.61%
+ 546  ENV_2e7324bb84c23633   54.12%    passed     53.50%
+ 547  ENV_30706592037f6b36   56.18%    passed     86.55%
+ 548  ENV_31d698f751c3dc09   53.75%    passed     78.52%
+ 549  ENV_325e2e374ef8ed77   54.68%    passed     33.77%
+ 550  ENV_33e56c4dbd7494c2   50.19%    passed     84.61%
+ 551  ENV_33fbbe9cda4af129   56.93%    failed      0.13%
+ 552  ENV_3566215a8842be7f   48.69%    failed      4.94%
+ 553  ENV_358ccbaccb59b0b2   48.88%    passed     26.83%
+ 554  ENV_365010229505838c   53.37%    failed      0.00%
+ 555  ENV_366ec876f705e6d5   54.12%    failed      0.00%
+ 556  ENV_3781128d2f5f3bb8   50.19%    failed      0.00%
+ 557  ENV_389854ad48dd2402   52.62%    passed     83.13%
+ 558  ENV_3995185dd432fe6a   48.69%    failed      0.19%
+ 559  ENV_3a0de5c9644fbfc5   53.37%    passed     74.33%
+ 560  ENV_3bd04934adfe0184   48.50%    passed     29.17%
+ 561  ENV_3cec1dd352cfd26a   57.49%    failed      4.17%
+ 562  ENV_3d3d9e3553112b84   51.50%    passed     61.89%
+ 563  ENV_3da00e6501735b93   62.36%    passed      5.90%
+ 564  ENV_3f298190a3a86edd   56.55%    failed      0.00%
+ 565  ENV_3f6a7d3c3e92de11   53.75%    passed     11.48%
+ 566  ENV_3faffb1a4ee9e4a9   49.81%    passed     53.55%
+ 567  ENV_4099cd7b7fa5a652   52.81%    passed     57.59%
+ 568  ENV_40f0c6991a9c2178   56.18%    failed      0.01%
+ 569  ENV_40f10c215144100e   56.37%    failed      0.00%
+ 570  ENV_422e98bd608f7651   53.56%    failed      2.92%
+ 571  ENV_425b747d7fa26502   49.63%    passed     12.52%
+ 572  ENV_438e7cb63c2b5f28   60.11%    passed     46.05%
+ 573  ENV_43dbf00e44d5401b   61.24%    passed     19.47%
+ 574  ENV_440b35dfc43d116b   53.56%    passed     40.87%
+ 575  ENV_44466ebc3ec75d49   56.55%    passed      5.10%
+ 576  ENV_45e96841e5cafed7   51.69%    passed     20.01%
+ 577  ENV_45f5e52a97070119   52.81%    passed     83.28%
+ 578  ENV_46990531ba452388   55.06%    passed     73.27%
+ 579  ENV_46a26b32cd208884   55.81%    failed      0.31%
+ 580  ENV_49f8d26f7e5d71f0   63.11%    passed      8.78%
+ 581  ENV_4a26ed5398335ea2   57.49%    passed     43.42%
+ 582  ENV_4a35b731f2244825   50.37%    passed     50.17%
+ 583  ENV_4b236897cf5eb4e9   55.99%    failed      0.00%
+ 584  ENV_4bb201bd293e908f   50.75%    passed     25.52%
+ 585  ENV_4bc3d8c60bdf2d55   52.06%    passed     20.31%
+ 586  ENV_4c4fae9549903e38   50.94%    passed     18.00%
+ 587  ENV_4d4c1e9fa652ec06   55.06%    passed     19.45%
+ 588  ENV_4dd2e0a27aff5af0   57.49%    passed     55.33%
+ 589  ENV_4e477f80bd37b4f4   50.56%    passed     43.38%
+ 590  ENV_4eeb4041535f1276   60.30%    failed      0.04%
+ 591  ENV_4f1896c6d62ef315   50.00%    failed      0.06%
+ 592  ENV_4f8e9b15a605d86c   68.35%    failed      0.00%
+ 593  ENV_51298de2aa5a4572   52.25%    passed     62.72%
+ 594  ENV_512bc51d23af8e16   55.99%    passed     24.01%
+ 595  ENV_51c5931b498ada32   54.49%    passed     47.62%
+ 596  ENV_51f9ad7ea75cccfb   59.74%    failed      1.94%
+ 597  ENV_52ad9e2f670a8660   52.06%    passed     63.13%
+ 598  ENV_5357662b4f6b9572   55.43%    passed     42.57%
+ 599  ENV_543acfc2ed08d892   64.04%    failed      0.00%
+ 600  ENV_549b70701bd17049   57.30%    failed      0.00%
+ 601  ENV_54b7d2455397c804   56.55%    passed     41.88%
+ 602  ENV_54e4db75a6eb0781   63.67%    passed     31.33%
+ 603  ENV_55b1b9438af012dc   53.00%    passed     61.55%
+ 604  ENV_55fb0c0ac118c420   52.62%    passed     50.87%
+ 605  ENV_562c3f83ada16f25   49.25%    passed      7.55%
+ 606  ENV_5671c42fbccd2075   50.75%    passed     96.28%
+ 607  ENV_58d1b023eccf3ecb   55.43%    passed     95.55%
+ 608  ENV_5919d3b7a591121f   56.55%    passed     21.19%
+ 609  ENV_595abc7454fec617   57.12%    failed      0.34%
+ 610  ENV_5b262891f58d1303   57.49%    failed      0.24%
+ 611  ENV_5b9f7f68a9626ccc   61.80%    failed      0.00%
+ 612  ENV_5d2becb690464a3e   55.24%    passed     43.71%
+ 613  ENV_5e1636af6c3d05eb   51.50%    passed      6.89%
+ 614  ENV_5f93c77e16790279   53.00%    failed      4.41%
+ 615  ENV_6018bbeae9350fa3   63.48%    failed      0.00%
+ 616  ENV_60ab024354af5484   50.56%    passed      7.92%
+ 617  ENV_623bd7b708d56260   51.69%    passed     13.46%
+ 618  ENV_62f67d0b84c42fbe   51.12%    passed     53.78%
+ 619  ENV_633424ac9ca1da60   52.25%    failed      0.71%
+ 620  ENV_63fb2084786b4fd3   52.62%    passed     65.78%
+ 621  ENV_6458fb27766dda26   64.79%    passed     10.15%
+ 622  ENV_6490444f1b0b065b   56.18%    passed     59.97%
+ 623  ENV_64d0a7adb7162662   56.37%    passed     42.77%
+ 624  ENV_658363c55abe049c   54.31%    passed     41.83%
+ 625  ENV_662ffd2b290c1741   48.69%    failed      0.20%
+ 626  ENV_664e05662b7b79c1   49.63%    passed     19.86%
+ 627  ENV_66d97f8a31cd3d7e   54.49%    passed     15.81%
+ 628  ENV_66e3a5858c3ebac8   55.43%    passed     15.64%
+ 629  ENV_66f6255f1b9b7d88   50.56%    passed     86.03%
+ 630  ENV_684d2314113f9774   64.04%    failed      1.40%
+ 631  ENV_69fb3178cc8c8f77   48.50%    passed     47.65%
+ 632  ENV_6a6c6a49a49ab6d2   59.93%    failed      0.00%
+ 633  ENV_6ade46550d707c0c   49.44%    passed     37.55%
+ 634  ENV_6b33befa6506a1f9   64.42%    failed      0.00%
+ 635  ENV_6b57645afc152312   55.24%    passed     38.82%
+ 636  ENV_6b7b5f813968c721   50.00%    passed     13.77%
+ 637  ENV_6bdc7fae5038e1b2   52.25%    failed      4.20%
+ 638  ENV_6c447d3072b19f73   57.30%    passed     70.31%
+ 639  ENV_6c5b28dba51c4e29   57.12%    failed      0.41%
+ 640  ENV_6d800dcb288d471b   56.93%    failed      0.10%
+ 641  ENV_6d917bef6c85b15e   56.37%    failed      2.08%
+ 642  ENV_6e3a91a45a60faa1   62.92%    failed      0.00%
+ 643  ENV_6e90b7489d8046bb   52.62%    passed     89.45%
+ 644  ENV_6f4cf437fcc61f30   51.31%    passed     21.11%
+ 645  ENV_6fc2c2ee0ff22674   55.43%    passed     10.67%
+ 646  ENV_6fe3ebb98369441c   55.81%    passed     15.10%
+ 647  ENV_70c89c033e972dd1   59.18%    failed      0.00%
+ 648  ENV_71727fd4c8fc49b2   50.37%    passed     40.80%
+ 649  ENV_7268c979a7dfc072   51.12%    passed      9.44%
+ 650  ENV_72a25e47464fa917   56.37%    passed     84.45%
+ 651  ENV_72d7d8155bfb1f59   57.12%    passed     26.09%
+ 652  ENV_742589237d50207f   59.93%    passed     78.73%
+ 653  ENV_74b4f29f46eaa790   56.18%    passed     18.64%
+ 654  ENV_75f62fa73bf36b0b   53.37%    failed      0.35%
+ 655  ENV_76a1d7d53ee3feac   49.25%    passed     78.63%
+ 656  ENV_7743a5a2570e9c3b   55.06%    passed     12.62%
+ 657  ENV_774804c38ed26b7a   52.62%    passed     95.46%
+ 658  ENV_7761c48590114b99   55.24%    passed     18.67%
+ 659  ENV_791e4a4af154a24b   51.12%    passed     46.13%
+ 660  ENV_795b783e390b731c   52.06%    passed     32.03%
+ 661  ENV_79609b1ca750df16   50.94%    passed      8.15%
+ 662  ENV_79bfcfa55d33c17a   54.31%    passed     46.39%
+ 663  ENV_7a8617df4d9c0aa6   56.18%    passed     77.43%
+ 664  ENV_7a91a1aa42ec9e43   50.00%    failed      0.43%
+ 665  ENV_7ace52d9fbd43d8e   54.87%    passed     44.44%
+ 666  ENV_7ba98f0861d68285   49.25%    passed     13.83%
+ 667  ENV_7c7eca648d011ead   55.06%    passed     21.62%
+ 668  ENV_7dc5a527c45e99c5   62.92%    failed      1.10%
+ 669  ENV_7f617ec8e9103bc7   56.74%    passed     13.26%
+ 670  ENV_7fac65fba603bc30   54.87%    passed     87.56%
+ 671  ENV_7ff6bd9ddf1fa986   52.06%    passed     49.33%
+ 672  ENV_807c812f6f660199   56.74%    passed     96.94%
+ 673  ENV_813166893045c8d2   61.61%    passed     63.97%
+ 674  ENV_81dbb954a15b941c   49.06%    failed      2.22%
+ 675  ENV_82aac22b816ef805   51.31%    passed     71.26%
+ 676  ENV_831d121869d7ba58   55.81%    failed      3.21%
+ 677  ENV_83d89d55dc12bbc7   53.37%    passed     71.53%
+ 678  ENV_84229a7832275138   52.25%    passed     44.87%
+ 679  ENV_8448cde9e4160c5b   52.06%    passed     29.64%
+ 680  ENV_84d3d03f551d4341   58.80%    failed      0.01%
+ 681  ENV_84fe3c179ef25ffa   59.18%    failed      0.00%
+ 682  ENV_854272021d577432   54.49%    passed     35.07%
+ 683  ENV_85eab0cca5a2bda8   54.87%    passed     45.11%
+ 684  ENV_86447a39fc20e05f   61.61%    failed      0.62%
+ 685  ENV_865b2f0341dc5940   56.93%    passed     55.41%
+ 686  ENV_876fe925fa5844a8   53.18%    passed     42.95%
+ 687  ENV_877f54373c840f9a   54.12%    failed      0.66%
+ 688  ENV_87b58d935e8797a8   63.48%    passed      5.02%
+ 689  ENV_88dff7f17d73e88b   52.43%    passed     44.31%
+ 690  ENV_88eabd0e43dc0d22   53.75%    failed      0.00%
+ 691  ENV_8b6153f6ee22e5f1   56.37%    passed     95.49%
+ 692  ENV_8bd6ffbadc1bb715   62.36%    passed     29.25%
+ 693  ENV_8bdd87720605cf87   56.74%    passed     60.42%
+ 694  ENV_8c05e15ba3d99f77   58.05%    passed     94.60%
+ 695  ENV_8c225cb5eabf667c   58.61%    passed      6.85%
+ 696  ENV_8c682060e9593d59   55.24%    passed     56.01%
+ 697  ENV_8cdf8406d58dc712   58.61%    failed      0.43%
+ 698  ENV_8f07a3cdd68144b8   53.18%    passed     59.71%
+ 699  ENV_8f48c309b0f6e92d   55.24%    passed     43.66%
+ 700  ENV_8f6696671fa2a78b   61.80%    passed     96.79%
+ 701  ENV_8faf333c30e060d3   54.87%    failed      0.00%
+ 702  ENV_90467451364dad47   52.06%    passed     84.94%
+ 703  ENV_90603f68161a07d5   57.49%    passed      7.83%
+ 704  ENV_90900ad1ff4ee27c   64.42%    failed      1.04%
+ 705  ENV_913bc05dd11980a8   48.69%    passed     10.02%
+ 706  ENV_9147dc5e2960d8f1   51.12%    failed      0.43%
+ 707  ENV_91a89bdec382efcf   56.74%    failed      3.41%
+ 708  ENV_92484ce602245059   51.69%    passed     44.53%
+ 709  ENV_93a61c3e62b9021a   52.81%    passed     98.91%
+ 710  ENV_93a63d0279594ee8   54.87%    failed      0.00%
+ 711  ENV_9561cb618d062b8d   51.69%    passed      6.30%
+ 712  ENV_95697bdc7a897f1e   54.31%    passed     23.59%
+ 713  ENV_95d548bda509d20e   54.12%    passed     21.40%
+ 714  ENV_961b1cf8430ad389   56.18%    passed     10.59%
+ 715  ENV_97116b3c0530f6c1   60.30%    passed     11.22%
+ 716  ENV_974bc05c9cbe4958   56.55%    passed      9.18%
+ 717  ENV_9778be19be3d36a5   57.12%    failed      0.01%
+ 718  ENV_97a3312abde942e5   57.30%    passed     38.39%
+ 719  ENV_983598e3999be7d2   56.55%    failed      0.00%
+ 720  ENV_99059825b47623c9   53.75%    passed      8.59%
+ 721  ENV_99e9fc2180453d35   53.18%    passed     70.54%
+ 722  ENV_9a6973a27e14672b   51.31%    passed     88.37%
+ 723  ENV_9ab4531a92b78c1c   65.73%    passed     56.25%
+ 724  ENV_9c582ca42ff2445a   56.18%    failed      0.01%
+ 725  ENV_9cae77e1b38e3644   49.25%    passed     44.94%
+ 726  ENV_9d301e947b3223ea   56.55%    passed     95.72%
+ 727  ENV_9e8c865ff182276b   52.43%    passed     31.50%
+ 728  ENV_9e9205005cb6aa83   57.12%    failed      0.02%
+ 729  ENV_9eb6ba8b10edd230   55.43%    failed      3.65%
+ 730  ENV_9ec05595a3a2daba   52.62%    passed     11.01%
+ 731  ENV_a03614491e44db52   50.37%    passed     81.34%
+ 732  ENV_a0ef6984435ece6b   56.37%    failed      1.45%
+ 733  ENV_a487265523a6177d   74.91%    passed     37.22%
+ 734  ENV_a529723cbd2cc20c   58.61%    passed      5.21%
+ 735  ENV_a535efbe2a9232ca   53.56%    passed     99.95%
+ 736  ENV_a5782ea4124798f1   53.93%    passed     38.40%
+ 737  ENV_a65049c06451859c   51.87%    passed     50.84%
+ 738  ENV_a6547ffc6ce9b56c   52.25%    passed     30.84%
+ 739  ENV_a7bc76325532d3b0   57.49%    passed     70.56%
+ 740  ENV_a93f782e768d698f   48.13%    failed      3.42%
+ 741  ENV_a9e4d00d2b36ad31   50.19%    passed     78.43%
+ 742  ENV_aa1215d6782a9c9a   57.12%    failed      0.40%
+ 743  ENV_aa2c6aebae8a6783   51.69%    passed     91.10%
+ 744  ENV_aa4221f564084878   56.18%    passed     81.70%
+ 745  ENV_aaedc4280b9bfdd3   49.25%    passed     53.01%
+ 746  ENV_ac39af09a8793089   56.74%    failed      0.70%
+ 747  ENV_acbfead2b23b76cd   60.30%    failed      0.46%
+ 748  ENV_acd9c68d59316ae3   55.62%    passed     55.38%
+ 749  ENV_ad370c182fb5678f   50.94%    passed     14.84%
+ 750  ENV_ad771b32d1cff565   54.87%    passed     16.16%
+ 751  ENV_ad7cc744fe2c25d9   55.43%    passed     11.58%
+ 752  ENV_ae480e3533e9ac22   57.12%    failed      0.87%
+ 753  ENV_ae85b0e4da9d0302   51.87%    passed     57.15%
+ 754  ENV_af4f5f3f090c9cb4   50.37%    passed     85.52%
+ 755  ENV_b0293311fe1c235e   51.31%    passed     38.42%
+ 756  ENV_b0be64af7033001c   54.12%    passed     42.58%
+ 757  ENV_b0f1512c93f019a0   62.36%    passed     44.88%
+ 758  ENV_b14d2d94c150b0a0   51.69%    passed     77.82%
+ 759  ENV_b28efa4df3d37c48   53.93%    failed      2.72%
+ 760  ENV_b4ffc873df30ffc4   53.56%    passed     90.59%
+ 761  ENV_b69c3be23a145255   53.37%    passed     64.13%
+ 762  ENV_b6f1d174267e761f   55.43%    passed      5.85%
+ 763  ENV_b7a768aeb451e6bc   53.18%    failed      2.61%
+ 764  ENV_b7ef07456ceda12e   52.62%    passed     86.18%
+ 765  ENV_b900ed926526d2aa   53.75%    passed     31.84%
+ 766  ENV_b946a46cb94756f2   60.30%    passed     14.73%
+ 767  ENV_b95516aa1c02fbe3   50.94%    passed     21.33%
+ 768  ENV_b9f00bc69bf3c3f3   50.75%    failed      0.06%
+ 769  ENV_ba9914214c023eb7   52.06%    passed     85.59%
+ 770  ENV_bb232ba545674efe   52.62%    passed     72.56%
+ 771  ENV_bc0884a70052fbb7   52.06%    passed     97.73%
+ 772  ENV_bc5f717932c0fd9c   56.74%    passed     24.78%
+ 773  ENV_bc70fe3d6583feea   56.93%    failed      0.03%
+ 774  ENV_bcc9a4e0885f0a54   49.06%    passed      5.27%
+ 775  ENV_bd065c38911eac6f   54.87%    passed      6.72%
+ 776  ENV_bd2ad827e5a8041e   54.31%    failed      0.23%
+ 777  ENV_be5cc6653afe6557   56.74%    passed     22.09%
+ 778  ENV_bf6009a8496cb0f9   55.99%    failed      0.77%
+ 779  ENV_c04c123e3d3f11ef   51.50%    passed     72.61%
+ 780  ENV_c083cd2a9b9fcfd3   48.50%    failed      3.85%
+ 781  ENV_c085a8bc08588dd8   51.87%    passed     71.69%
+ 782  ENV_c0b3a431527fb426   59.55%    passed     41.61%
+ 783  ENV_c18b764e7efb48da   53.93%    failed      0.04%
+ 784  ENV_c26cb3cc4c5f1a2a   53.00%    passed     93.10%
+ 785  ENV_c2e1ca6b168562c3   51.87%    passed     59.28%
+ 786  ENV_c309f646022476ff   54.68%    passed     83.56%
+ 787  ENV_c45e6880904d586d   52.06%    passed     96.10%
+ 788  ENV_c4c424012ed3eefa   56.55%    passed     36.65%
+ 789  ENV_c5fa3383fe2c1099   53.75%    passed     77.86%
+ 790  ENV_c67cf537f5c7969d   54.49%    failed      0.65%
+ 791  ENV_c7cf18243f35b6d1   64.98%    failed      0.08%
+ 792  ENV_c898485a6965ab16   57.87%    failed      0.01%
+ 793  ENV_ca02fe294f793614   56.93%    passed     92.64%
+ 794  ENV_ca15f3ed5e4da290   52.25%    passed     78.82%
+ 795  ENV_cb1e172febad664a   55.62%    failed      1.29%
+ 796  ENV_cceee1ce398162ad   58.99%    passed     12.38%
+ 797  ENV_cdb651e60d9cbaea   55.62%    passed     64.34%
+ 798  ENV_cde028ae3b640032   57.12%    failed      0.00%
+ 799  ENV_ce0ec4785e3015b5   51.50%    failed      1.23%
+ 800  ENV_ce774e91005f20fc   59.93%    passed     98.42%
+ 801  ENV_ceddd95c31e149aa   52.25%    passed     61.86%
+ 802  ENV_cf239425c53b92cf   55.43%    passed     53.64%
+ 803  ENV_cf2eb85bf2b672fd   57.30%    failed      0.00%
+ 804  ENV_cf7497dad2e33aa4   57.12%    passed     12.85%
+ 805  ENV_cfbb1acaa9ae15d7   55.24%    failed      1.51%
+ 806  ENV_cfdd953944692d4f   51.69%    passed     12.07%
+ 807  ENV_d0a081fd3d62cb39   64.98%    passed     16.11%
+ 808  ENV_d12900732e1e775e   56.93%    passed     40.05%
+ 809  ENV_d175662083a4e7a6   61.42%    failed      0.14%
+ 810  ENV_d1d6b009128ede7e   53.75%    passed     34.67%
+ 811  ENV_d369cfe3825806c8   55.06%    passed     66.92%
+ 812  ENV_d4fcf5250c37a944   49.25%    passed     67.89%
+ 813  ENV_d68338596f28a4a8   52.06%    passed     40.99%
+ 814  ENV_d743f002a48d03d4   57.49%    failed      4.05%
+ 815  ENV_d76359b5841d3681   51.50%    failed      0.52%
+ 816  ENV_d824dca7487f4b58   55.06%    passed     67.68%
+ 817  ENV_d8a44f36cf0540ad   49.81%    passed     16.39%
+ 818  ENV_d93167bd012e11d6   54.87%    failed      0.00%
+ 819  ENV_da65720d93cefffd   53.93%    passed     69.80%
+ 820  ENV_da6eaa7305394c84   52.06%    passed     34.91%
+ 821  ENV_db9c10db27ceb27d   50.37%    passed     57.92%
+ 822  ENV_dbd29cafcb5367be   54.87%    passed     15.47%
+ 823  ENV_dbe84368944bb09c   52.62%    passed     96.28%
+ 824  ENV_dcf2f9f7d5366cf0   51.87%    passed     97.48%
+ 825  ENV_dd755c0047e21d83   55.99%    failed      0.39%
+ 826  ENV_ded5f10b5a63cd57   52.62%    passed     93.22%
+ 827  ENV_e0f359ac0520d13e   61.80%    failed      0.00%
+ 828  ENV_e115bc3f245b7a07   55.06%    failed      0.95%
+ 829  ENV_e1880dba7e5c3b7e   54.31%    passed      6.06%
+ 830  ENV_e2e614391fa8f476   54.87%    passed     29.95%
+ 831  ENV_e350c2a9b6b64785   50.19%    passed     48.51%
+ 832  ENV_e35ab767fbb0243e   50.56%    passed     59.55%
+ 833  ENV_e45617fbb7e72e98   53.00%    failed      0.84%
+ 834  ENV_e5600d9074daf619   57.12%    passed     32.11%
+ 835  ENV_e5b32e8682a55c84   54.49%    failed      3.14%
+ 836  ENV_e6c7731aacdd52eb   55.43%    failed      4.06%
+ 837  ENV_e6ef0525a416f7d9   62.73%    passed     11.22%
+ 838  ENV_e7c632fc118920c4   51.87%    passed     93.79%
+ 839  ENV_e7c98be804ef38b5   56.37%    passed     89.48%
+ 840  ENV_e9cc860d76f9e03c   55.62%    passed     65.83%
+ 841  ENV_ea987aa00a3dab82   53.93%    passed     30.74%
+ 842  ENV_eaa985d60fcbfa55   58.61%    passed     98.55%
+ 843  ENV_eab3f3c94562a9a3   52.43%    passed     91.58%
+ 844  ENV_eb0cedf0320453c9   61.61%    failed      0.01%
+ 845  ENV_eb9d950284b10cfb   53.75%    passed     74.67%
+ 846  ENV_ee4addca4b1d7c94   48.31%    passed     23.16%
+ 847  ENV_eef3fb0ede09e3fe   58.43%    failed      4.34%
+ 848  ENV_f19e110fd4c1d7ab   56.55%    passed     66.29%
+ 849  ENV_f1acc455645a3649   54.68%    passed      7.53%
+ 850  ENV_f2a2ebb2b9f50c1f   51.50%    failed      3.07%
+ 851  ENV_f36cd321b8d18e75   57.49%    passed     10.11%
+ 852  ENV_f3d286c30249c49b   51.50%    passed     74.02%
+ 853  ENV_f3e8e4b492c8fc27   54.12%    passed     38.77%
+ 854  ENV_f3f28d00bcdeec87   56.18%    passed     89.01%
+ 855  ENV_f448ac1fe474ae48   50.94%    passed     12.51%
+ 856  ENV_f44b6ce6c91db285   61.61%    failed      0.00%
+ 857  ENV_f5af36181cb2dbc9   53.18%    passed     85.69%
+ 858  ENV_f5f06a3ae148c6ae   56.37%    passed      5.39%
+ 859  ENV_f644b115539db83d   55.81%    passed     19.49%
+ 860  ENV_f67795f96e60b977   60.67%    failed      0.33%
+ 861  ENV_f69a932c63a7d5ea   54.12%    passed     14.74%
+ 862  ENV_f7124caf31b542db   62.92%    failed      1.41%
+ 863  ENV_f71c1c633792174c   61.80%    failed      0.04%
+ 864  ENV_f81e301200ad1259   50.75%    passed      8.46%
+ 865  ENV_fa197c20ba2070ad   65.36%    passed     47.53%
+ 866  ENV_fa8122529eec5ea1   48.50%    passed     65.92%
+ 867  ENV_fbde5c6ea0b7a624   56.74%    passed     83.11%
+ 868  ENV_fcb1395ad8b91c52   57.12%    failed      0.33%
+ 869  ENV_fcffffa60a9aa33b   56.93%    passed     23.72%
+ 870  ENV_fd98818b9dc88472   64.61%    passed      6.70%
+ 871  ENV_fda78cd050e9371a   54.12%    passed     78.76%
+ 872  ENV_fee3cb3b1abe16e3   57.49%    passed     15.97%
+WARNING: 802 sequences contain more than 50% gaps/ambiguity
+****  TOTAL                  54.21%  255 sequences failed composition chi2 test (p-value<5%; df=19)
+NOTE: I0YUS5 is identical to H2F487 but kept for subsequent analysis
+NOTE: A0ABW8X909 is identical to A0A8S9SVI8 but kept for subsequent analysis
+NOTE: Q9F7P4 is identical to Q6J4G7 but kept for subsequent analysis
+NOTE: A0A1I3DJQ0 is identical to A0ABY1EHF9 but kept for subsequent analysis
+
+Create initial parsimony tree by phylogenetic likelihood library (PLL)... 0.351 seconds
+Generating 1000 samples for ultrafast bootstrap (seed: 1603)...
+WARNING: Normalizing state frequencies so that sum of them equals to 1
+
+NOTE: 673 MB RAM (0 GB) is required!
+Estimate model parameters (epsilon = 0.100)
+1. Initial log-likelihood: -354706.553
+2. Current log-likelihood: -345530.378
+3. Current log-likelihood: -345187.003
+4. Current log-likelihood: -345128.158
+5. Current log-likelihood: -345121.557
+6. Current log-likelihood: -345113.804
+7. Current log-likelihood: -345086.882
+8. Current log-likelihood: -345084.980
+Optimal log-likelihood: -345084.928
+Site proportion and rates:  (0.020,0.078) (0.029,0.149) (0.035,0.264) (0.055,0.359) (0.075,0.492) (0.166,0.618) (0.169,0.872) (0.165,1.192) (0.286,1.682)
+Parameters optimization took 8 rounds (111.454 sec)
+Wrote distance file to... 
+Computing ML distances based on estimated model parameters...
+Calculating distance matrix: done in 76.5413 secs using 360.9% CPU
+Computing ML distances took 76.542476 sec (of wall-clock time) 276.220869 sec (of CPU time)
+WARNING: Some pairwise ML distances are too long (saturated)
+Setting up auxiliary I and S matrices: done in 0.00309515 secs using 390.2% CPU
+Computing RapidNJ tree took 0.168285 sec (of wall-clock time) 0.177334 sec (of CPU time)
+Log-likelihood of RapidNJ tree: -346190.085
+--------------------------------------------------------------------
+|             INITIALIZING CANDIDATE TREE SET                      |
+--------------------------------------------------------------------
+Generating 98 parsimony trees... 40.007 second
+Computing log-likelihood of 98 initial trees ... 94.928 seconds
+Current best score: -345084.928
+
+Do NNI search on 20 best initial trees
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 1: -344076.779
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 2: -343999.053
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 3: -343812.062
+Iteration 10 / LogL: -343977.369 / Time: 0h:11m:16s
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 20: -343771.337
+Iteration 20 / LogL: -343771.337 / Time: 0h:16m:29s
+Finish initializing candidate tree set (20)
+Current best tree score: -343771.337 / CPU time: 791.291
+Number of iterations: 20
+--------------------------------------------------------------------
+|               OPTIMIZING CANDIDATE TREE SET                      |
+--------------------------------------------------------------------
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 22: -343737.459
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 27: -343699.059
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 28: -343635.925
+Iteration 30 / LogL: -343717.284 / Time: 0h:21m:6s (1h:11m:17s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 37: -343620.513
+Iteration 40 / LogL: -343639.292 / Time: 0h:25m:9s (1h:2m:34s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 46: -343572.298
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 50: -343512.637
+Iteration 50 / LogL: -343512.637 / Time: 0h:29m:27s (1h:0m:7s left)
+Log-likelihood cutoff on original alignment: -343989.871
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 51: -343491.391
+Iteration 60 / LogL: -343638.044 / Time: 0h:33m:20s (0h:51m:25s left)
+Iteration 70 / LogL: -343507.467 / Time: 0h:36m:57s (0h:43m:22s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 73: -343480.213
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 80: -343468.572
+Iteration 80 / LogL: -343468.572 / Time: 0h:41m:8s (0h:52m:4s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 81: -343466.900
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 84: -343453.814
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 89: -343448.784
+Iteration 90 / LogL: -343464.157 / Time: 0h:45m:22s (0h:50m:28s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 93: -343444.245
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 95: -343442.573
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 99: -343437.284
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 100: -343436.181
+Iteration 100 / LogL: -343436.181 / Time: 0h:49m:54s (0h:50m:24s left)
+Log-likelihood cutoff on original alignment: -343751.794
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.883
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 110 / LogL: -343441.985 / Time: 0h:53m:42s (0h:44m:20s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 118: -343431.203
+Iteration 120 / LogL: -343750.538 / Time: 0h:57m:36s (0h:47m:26s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 124: -343428.028
+Iteration 130 / LogL: -343457.881 / Time: 1h:1m:25s (0h:44m:45s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 134: -343418.207
+Iteration 140 / LogL: -343457.536 / Time: 1h:5m:2s (0h:43m:59s left)
+Iteration 150 / LogL: -343486.174 / Time: 1h:8m:33s (0h:38m:39s left)
+Log-likelihood cutoff on original alignment: -343570.266
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 151: -343402.632
+Iteration 160 / LogL: -343486.783 / Time: 1h:12m:26s (0h:41m:27s left)
+Iteration 170 / LogL: -343447.378 / Time: 1h:16m:8s (0h:36m:29s left)
+Iteration 180 / LogL: -343420.048 / Time: 1h:19m:46s (0h:31m:38s left)
+Iteration 190 / LogL: -343454.264 / Time: 1h:23m:32s (0h:26m:57s left)
+Iteration 200 / LogL: -343452.742 / Time: 1h:27m:3s (0h:22m:18s left)
+Log-likelihood cutoff on original alignment: -343570.266
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.975
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 210 / LogL: -343435.276 / Time: 1h:30m:41s (0h:39m:2s left)
+Iteration 220 / LogL: -343446.898 / Time: 1h:34m:16s (0h:34m:26s left)
+Iteration 230 / LogL: -343416.906 / Time: 1h:37m:51s (0h:29m:54s left)
+Iteration 240 / LogL: -343426.540 / Time: 1h:41m:33s (0h:25m:29s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 243: -343397.516
+Iteration 250 / LogL: -343457.789 / Time: 1h:45m:21s (0h:39m:20s left)
+Log-likelihood cutoff on original alignment: -343570.266
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 255: -343395.149
+Iteration 260 / LogL: -343489.179 / Time: 1h:49m:16s (0h:40m:4s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 269: -343387.031
+Iteration 270 / LogL: -343414.905 / Time: 1h:53m:4s (0h:41m:36s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 273: -343386.751
+Iteration 280 / LogL: -343391.827 / Time: 1h:56m:51s (0h:38m:56s left)
+Iteration 290 / LogL: -343401.879 / Time: 2h:0m:28s (0h:34m:35s left)
+Iteration 300 / LogL: -343402.128 / Time: 2h:3m:57s (0h:30m:15s left)
+Log-likelihood cutoff on original alignment: -343537.068
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.981
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 310 / LogL: -343441.045 / Time: 2h:7m:44s (0h:37m:12s left)
+Estimate model parameters (epsilon = 0.100)
+BETTER TREE FOUND at iteration 314: -343372.745
+Iteration 320 / LogL: -343433.629 / Time: 2h:11m:31s (0h:38m:45s left)
+Iteration 330 / LogL: -343401.585 / Time: 2h:15m:2s (0h:34m:28s left)
+Iteration 340 / LogL: -343430.144 / Time: 2h:18m:50s (0h:30m:18s left)
+Iteration 350 / LogL: -343424.646 / Time: 2h:22m:22s (0h:26m:6s left)
+Log-likelihood cutoff on original alignment: -343537.068
+Iteration 360 / LogL: -343451.021 / Time: 2h:26m:4s (0h:21m:58s left)
+Iteration 370 / LogL: -343439.649 / Time: 2h:29m:37s (0h:17m:50s left)
+Iteration 380 / LogL: -343411.432 / Time: 2h:33m:7s (0h:13m:44s left)
+Iteration 390 / LogL: -343413.404 / Time: 2h:36m:41s (0h:9m:40s left)
+Iteration 400 / LogL: -343455.424 / Time: 2h:40m:10s (0h:5m:37s left)
+Log-likelihood cutoff on original alignment: -343537.068
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.979
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 410 / LogL: -343456.735 / Time: 2h:43m:45s (0h:36m:1s left)
+Iteration 420 / LogL: -343388.897 / Time: 2h:47m:25s (0h:31m:57s left)
+Iteration 430 / LogL: -343385.362 / Time: 2h:50m:57s (0h:27m:53s left)
+Iteration 440 / LogL: -343420.958 / Time: 2h:54m:27s (0h:23m:50s left)
+Iteration 450 / LogL: -343390.602 / Time: 2h:58m:7s (0h:19m:50s left)
+Log-likelihood cutoff on original alignment: -343528.739
+Iteration 460 / LogL: -343393.543 / Time: 3h:1m:50s (0h:15m:50s left)
+Iteration 470 / LogL: -343470.322 / Time: 3h:5m:17s (0h:11m:51s left)
+Iteration 480 / LogL: -343434.685 / Time: 3h:8m:49s (0h:7m:53s left)
+Iteration 490 / LogL: -343426.417 / Time: 3h:12m:29s (0h:3m:56s left)
+Iteration 500 / LogL: -343412.723 / Time: 3h:15m:59s (0h:0m:0s left)
+Log-likelihood cutoff on original alignment: -343528.739
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.980
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 510 / LogL: -343419.998 / Time: 3h:19m:33s (0h:35m:17s left)
+Iteration 520 / LogL: -343427.354 / Time: 3h:23m:5s (0h:31m:18s left)
+Iteration 530 / LogL: -343419.392 / Time: 3h:26m:40s (0h:27m:20s left)
+Iteration 540 / LogL: -343402.731 / Time: 3h:30m:12s (0h:23m:23s left)
+Iteration 550 / LogL: -343396.602 / Time: 3h:33m:45s (0h:19m:28s left)
+Log-likelihood cutoff on original alignment: -343528.739
+Iteration 560 / LogL: -343379.938 / Time: 3h:37m:4s (0h:15m:31s left)
+Iteration 570 / LogL: -343455.828 / Time: 3h:40m:24s (0h:11m:37s left)
+Iteration 580 / LogL: -343444.933 / Time: 3h:43m:24s (0h:7m:43s left)
+Iteration 590 / LogL: -343435.960 / Time: 3h:46m:16s (0h:3m:50s left)
+Iteration 600 / LogL: -343397.335 / Time: 3h:49m:12s (0h:0m:0s left)
+Log-likelihood cutoff on original alignment: -343528.739
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.989
+NOTE: UFBoot does not converge, continue at least 100 more iterations
+Iteration 610 / LogL: -343427.392 / Time: 3h:52m:2s (0h:34m:17s left)
+Iteration 620 / LogL: -343410.615 / Time: 3h:54m:51s (0h:30m:21s left)
+Iteration 630 / LogL: -343409.145 / Time: 3h:57m:40s (0h:26m:27s left)
+Iteration 640 / LogL: -343407.057 / Time: 4h:0m:28s (0h:22m:34s left)
+Iteration 650 / LogL: -343398.525 / Time: 4h:3m:15s (0h:18m:44s left)
+Log-likelihood cutoff on original alignment: -343528.739
+Iteration 660 / LogL: -343419.132 / Time: 4h:6m:14s (0h:14m:56s left)
+Iteration 670 / LogL: -343418.451 / Time: 4h:9m:12s (0h:11m:10s left)
+Iteration 680 / LogL: -343469.032 / Time: 4h:11m:57s (0h:7m:25s left)
+Iteration 690 / LogL: -343424.687 / Time: 4h:14m:52s (0h:3m:41s left)
+Iteration 700 / LogL: -343396.755 / Time: 4h:17m:38s (0h:0m:0s left)
+Log-likelihood cutoff on original alignment: -343528.739
+NOTE: Bootstrap correlation coefficient of split occurrence frequencies: 0.994
+TREE SEARCH COMPLETED AFTER 700 ITERATIONS / Time: 4h:17m:40s
+
+--------------------------------------------------------------------
+|                    FINALIZING TREE SEARCH                        |
+--------------------------------------------------------------------
+Performs final model parameters optimization
+Estimate model parameters (epsilon = 0.010)
+1. Initial log-likelihood: -343372.745
+Optimal log-likelihood: -343372.733
+Site proportion and rates:  (0.020,0.074) (0.029,0.147) (0.032,0.257) (0.056,0.353) (0.074,0.484) (0.174,0.620) (0.155,0.867) (0.169,1.177) (0.291,1.682)
+Parameters optimization took 1 rounds (4.580 sec)
+BEST SCORE FOUND : -343372.733
+
+Testing tree branches by SH-like aLRT with 1000 replicates...
+Alternative NNI shows better log-likelihood -343372.345 > -343372.733
+Alternative NNI shows better log-likelihood -343372.406 > -343372.733
+Alternative NNI shows better log-likelihood -343372.483 > -343372.733
+Alternative NNI shows better log-likelihood -343372.566 > -343372.733
+Alternative NNI shows better log-likelihood -343372.454 > -343372.733
+Alternative NNI shows better log-likelihood -343372.460 > -343372.733
+3.822 sec.
+Creating bootstrap support values...
+Split supports printed to NEXUS file run3.splits.nex
+Total tree length: 766.092
+
+Total number of iterations: 700
+CPU time used for tree search: 35727.051 sec (9h:55m:27s)
+Wall-clock time used for tree search: 15261.554 sec (4h:14m:21s)
+Total CPU time used: 36362.018 sec (10h:6m:2s)
+Total wall-clock time used: 15469.756 sec (4h:17m:49s)
+
+Computing bootstrap consensus tree...
+Reading input file run3.splits.nex...
+872 taxa and 4327 splits.
+Consensus tree written to run3.contree
+Reading input trees file run3.contree
+Log-likelihood of consensus tree: -343364.067
+
+Analysis results written to: 
+  IQ-TREE report:                run3.iqtree
+  Maximum-likelihood tree:       run3.treefile
+  Likelihood distances:          run3.mldist
+
+Ultrafast bootstrap approximation results written to:
+  Split support values:          run3.splits.nex
+  Consensus tree:                run3.contree
+  Screen log file:               run3.log
+
+Date and Time: Sat Nov 28 02:14:53 2026

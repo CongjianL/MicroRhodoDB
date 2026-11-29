@@ -1,0 +1,81 @@
+table_name	column_name	definition	units_or_values
+*	env_acc	MicroRhodoDB-Env accession of a unique sequence.	MRDBE + 7 digits
+*	seq_sha256	SHA-256 of the upper-cased amino-acid sequence without '*'; the identity key shared with MicroRhodoDB.	64 hex characters
+*	release_mrdb_acc	MicroRhodoDB accession of the identical sequence in the release the scan was scored against; empty when the sequence is not in MicroRhodoDB.	MRDB######
+*	prefilter_class	Class from the hmmsearch prefilter: Pfam PF01036 or PF18761 at the gathering threshold, or a family HMM only.	pfam_typeI | pfam_helio | family_only
+*	length	Sequence length in amino acids.	aa
+*	source_collection	Genome collection the record comes from.	GTDB R232 | MGnify <catalogue> <version>
+*	genome	Genome accession in the source collection (GTDB: RS_GCF_/GB_GCA_ species representative; MGnify: MGYG species representative).	
+*	key	Parameter or metadata key.	
+*	value	Parameter or metadata value.	
+*	scan_seq_id	Identifier used for the sequence during the scan (ENV_ + first 16 hex digits of seq_sha256).	
+*	n_proteins	Number of source proteins with this sequence.	count
+*	sequence	Amino-acid sequence.	
+*	membership_score	Frozen MicroRhodoDB membership score (v1.2 scorer) of the sequence; empty for sequences already in MicroRhodoDB.	0-1
+*	membership_category	Frozen-scorer category of membership_score.	high_confidence_typeI | candidate | rhodopsin_like | ...
+*	provisional_status	Frozen-scorer provisional status (tools/mrdb_search.py).	member_like | candidate_like | heliorhodopsin_like | boundary_or_unresolved_like | below_threshold | not_rhodopsin
+*	typeI_detected_070	Whether membership_score reaches the recommended discovery threshold 0.70 with the Type-I gates.	yes | no
+*	novel_family_hit	Whether a family HMM (viral, schizo-, xeno-, bestrhodopsin, MerMAID) beats PF01036 at E <= 1e-10.	family name or empty
+*	novel_family_evalue	E-value of the novel_family_hit.	
+*	pf01036_bits	PF01036 domain bit score.	bits
+*	has_retinal_lysine	Lysine at the bacteriorhodopsin K216 match state of PF01036.	1 | 0
+*	hmm_cov	Fraction of the PF01036 (or PF18761) HMM covered by the best domain.	0-1
+*	helixC_motif	Residues at bacteriorhodopsin D85/T89/D96 match states (tools/helixc_motif.py).	three letters
+*	motif_class	Function class implied by the helix-C motif.	
+*	nn_mrdb_acc	Nearest MicroRhodoDB record (DIAMOND blastp --more-sensitive).	MRDB######
+*	nn_identity	Percent identity to the nearest MicroRhodoDB record.	%
+*	nn_clade_id	MR_CLD3 clade of the nearest MicroRhodoDB record.	
+*	nn_func_class	Function class of the nearest MicroRhodoDB record.	
+*	rt003_clade_id_primary	MR_CLD3 clade from EPA-ng placement on MR_RT_003 under the tree model Q.pfam+F+R9.	
+*	rt003_clade_lwr_primary	Summed likelihood weight of rt003_clade_id_primary.	0-1
+*	rt003_clade_call_qc_primary	Clade call of the primary placement (pipeline/v150/placement_assign.py rule).	assigned | tentative | unassigned | distant_assigned | distant_tentative | outgroup_heliorhodopsin
+*	rt003_clade_id_LG_G4	MR_CLD3 clade under the LG+G4 sensitivity model.	
+*	rt003_clade_lwr_LG_G4	Summed likelihood weight of rt003_clade_id_LG_G4.	0-1
+*	rt003_clade_call_qc_LG_G4	Clade call under LG+G4.	as rt003_clade_call_qc_primary
+*	rt003_clade_id_LG_R4	MR_CLD3 clade under the LG+R4 sensitivity model.	
+*	rt003_clade_lwr_LG_R4	Summed likelihood weight of rt003_clade_id_LG_R4.	0-1
+*	rt003_clade_call_qc_LG_R4	Clade call under LG+R4.	as rt003_clade_call_qc_primary
+*	ht001_clade_id	Heliorhodopsin clade on MR_HT_001 (tree tip, or EPA-ng placement under Q.pfam+F+R8); heliorhodopsins only.	X### clade of MR_HT_001
+*	ht001_clade_lwr	Summed likelihood weight of ht001_clade_id (placements only).	0-1
+*	ht001_clade_call_qc	Clade call on MR_HT_001, or reference_tip for sequences that are tips of the tree.	reference_tip | assigned | tentative | unassigned | outgroup_heliorhodopsin (= Type-I outgroup)
+*	mrdb_status	MicroRhodoDB membership_status of the identical record.	
+*	mrdb_clade_id	MicroRhodoDB clade of the identical record.	
+*	mrdb_func_class	MicroRhodoDB function class of the identical record.	
+*	mrdb_evidence_level	MicroRhodoDB function-evidence level of the identical record.	E1-E5
+*	env_status	Status in MicroRhodoDB-Env: in_microrhododb for sequences identical to a MicroRhodoDB record, otherwise from provisional_status.	in_microrhododb | typeI_member_like | typeI_candidate_like | heliorhodopsin_like | boundary_or_unresolved_like | below_threshold | not_rhodopsin
+env_protein	source_protein	Protein identifier in the source collection (GTDB: genome|contig_gene).	
+env_protein	contig	Contig accession.	
+env_protein	gene_num	Gene number on the contig (Prodigal order).	
+env_protein	start	Gene start on the contig.	nt, 1-based
+env_protein	end	Gene end on the contig.	nt, 1-based
+env_protein	strand	Strand.	1 | -1
+env_protein	partial	Prodigal partial flag (left/right end runs off the contig).	00 complete | 01 | 10 | 11
+env_protein	contig_n_genes	Number of genes on the contig.	count
+env_protein	edge_dist	Distance of the gene from the nearest contig end, in genes.	count
+env_protein	call	Rhodopsin call of the protein (scan_parameter 'call').	typeI | helio | other
+env_protein	env_acc	MicroRhodoDB-Env accession of the protein's sequence.	MRDBE#######
+*	gtdb_taxonomy	GTDB taxonomy string (GTDB R232 metadata, or the GTDB-Tk lineage of the MGnify catalogue).	d__;p__;c__;o__;f__;g__;s__
+*	gtdb_domain	GTDB domain.	
+*	gtdb_phylum	GTDB phylum.	
+*	gtdb_class	GTDB class.	
+*	gtdb_order	GTDB order.	
+*	gtdb_family	GTDB family.	
+*	gtdb_genus	GTDB genus.	
+*	gtdb_species	GTDB species.	
+*	genome_type	Genome type from GTDB metadata.	Isolate | MAG | SAG
+*	completeness	Genome completeness from the source collection's metadata (tool in quality_tool).	%
+*	contamination	Genome contamination from the source collection's metadata (tool in quality_tool).	%
+*	is_high_quality	completeness >= 90 and contamination <= 5; absence of rhodopsins is interpreted only in these genomes.	1 | 0
+*	habitat_keyword	Habitat from keyword rules on the GTDB isolation source (about 80% unknown).	marine | soil | animal_gut | human_gut | other_or_unclassified | unknown
+*	n_typeI	Number of Type-I rhodopsin proteins in the genome.	count
+*	n_helio	Number of heliorhodopsin proteins in the genome.	count
+*	n_other	Number of other rhodopsin-family prefilter hits in the genome.	count
+v_env_prevalence_phylum	n_genomes	Number of genomes in the phylum.	count
+v_env_prevalence_phylum	n_high_quality	High-quality genomes in the phylum.	count
+v_env_prevalence_phylum	n_hq_with_typeI	High-quality genomes with at least one Type-I rhodopsin.	count
+v_env_prevalence_phylum	n_hq_with_helio	High-quality genomes with at least one heliorhodopsin.	count
+v_env_prevalence_phylum	frac_hq_with_typeI	n_hq_with_typeI / n_high_quality.	0-1
+v_env_prevalence_phylum	frac_hq_with_helio	n_hq_with_helio / n_high_quality.	0-1
+*	quality_tool	Tool behind completeness and contamination.	CheckM2 (GTDB R232 metadata) | MGnify catalogue metadata
+*	collections	Source collections in which the sequence was found.	semicolon-separated source_collection values
+scan_parameter	source_collection	Collection the parameter describes.	

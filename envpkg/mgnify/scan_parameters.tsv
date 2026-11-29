@@ -1,0 +1,32 @@
+source_collection	key	value
+MGnify chicken-gut v1.0.1	source	MGnify chicken-gut v1.0.1 species representatives (reps/*.faa, 862 genomes, 1,979,880 proteins; hmmsearch hit proteins 26)
+MGnify chicken-gut v1.0.1	habitat_keyword	catalogue biome: animal_gut
+MGnify cow-rumen v1.0.1	source	MGnify cow-rumen v1.0.1 species representatives (reps/*.faa, 1483 genomes, 3,147,091 proteins; hmmsearch hit proteins 0)
+MGnify cow-rumen v1.0.1	habitat_keyword	catalogue biome: animal_gut
+MGnify honeybee-gut v1.0	source	MGnify honeybee-gut v1.0 species representatives (reps/*.faa, 126 genomes, 336,267 proteins; hmmsearch hit proteins 50)
+MGnify honeybee-gut v1.0	habitat_keyword	catalogue biome: animal_gut
+MGnify human-gut v3.0	source	MGnify human-gut v3.0 species representatives (reps/*.faa, 4597 genomes, 10,322,224 proteins; hmmsearch hit proteins 162)
+MGnify human-gut v3.0	habitat_keyword	catalogue biome: human_gut
+MGnify mouse-gut v1.0	source	MGnify mouse-gut v1.0 species representatives (reps/*.faa, 1882 genomes, 4,869,663 proteins; hmmsearch hit proteins 23)
+MGnify mouse-gut v1.0	habitat_keyword	catalogue biome: animal_gut
+MGnify non-model-fish-gut v2.0	source	MGnify non-model-fish-gut v2.0 species representatives (reps/*.faa, 101 genomes, 243,932 proteins; hmmsearch hit proteins 6)
+MGnify non-model-fish-gut v2.0	habitat_keyword	catalogue biome: animal_gut
+MGnify pig-gut v1.0	source	MGnify pig-gut v1.0 species representatives (reps/*.faa, 810 genomes, 1,663,051 proteins; hmmsearch hit proteins 6)
+MGnify pig-gut v1.0	habitat_keyword	catalogue biome: animal_gut
+MGnify sheep-rumen v1.0	source	MGnify sheep-rumen v1.0 species representatives (reps/*.faa, 841 genomes, 1,763,108 proteins; hmmsearch hit proteins 0)
+MGnify sheep-rumen v1.0	habitat_keyword	catalogue biome: animal_gut
+MGnify soil v1.0	source	MGnify soil v1.0 species representatives (reps/*.faa, 8273 genomes, 33,646,291 proteins; hmmsearch hit proteins 1238)
+MGnify soil v1.0	habitat_keyword	catalogue biome: soil
+MGnify zebrafish-fecal v1.0	source	MGnify zebrafish-fecal v1.0 species representatives (reps/*.faa, 55 genomes, 216,978 proteins; hmmsearch hit proteins 35)
+MGnify zebrafish-fecal v1.0	habitat_keyword	catalogue biome: animal_gut
+MGnify	genome_selection	species representatives staged with completeness >= 90 and contamination <= 5 (catalogue metadata); every scanned genome is therefore high quality, and genomes below that bar are not in MicroRhodoDB-Env
+MGnify	profiles	PF01036.25, PF18761.8 and the five v1.6.2 family HMMs (rhodo7.hmm SHA-256 a65116a4af56cdb992d9dd94776b6588a24630a756aa2712f4985e23fd4d02e1)
+MGnify	prefilter	HMMER 3.4 hmmsearch -E 1e-3 --domE 1e-3 -Z 618638921 (the GTDB R232 search space, so E-values are comparable)
+MGnify	prefilter_class	as GTDB R232: pfam_typeI: PF01036 >= GA 24.6 and > PF18761; pfam_helio: PF18761 >= GA 26.7 and >= PF01036; family_only: family HMM E <= 1e-10 (bestrhodopsin: HMM 133-750 overlap >= 50)
+MGnify	scorer	tools/mrdb_search.py, release v1.6.2 (frozen v1.2 scorer; DIAMOND 2.1.10, HMMER 3.4)
+MGnify	call	as GTDB R232 (pipeline/env_scan/annotate_gtdb.py)
+MGnify	taxonomy	GTDB-Tk lineage from the catalogue's genomes-all_metadata.tsv (the GTDB release each catalogue was classified with, not necessarily R232)
+MGnify	gene_coordinates	representative's GFF (pipeline/env_scan/mgnify_hit_genes.py); gene_num = CDS order on the contig; partial from the GFF attribute, else from the contig ends
+MGnify	high_quality_genome	completeness >= 90 and contamination <= 5 (catalogue metadata)
+MGnify	placement	sequences also in GTDB R232 keep the GTDB placements; the others were placed with the same commands (MR_RT_003: EPA-ng 0.3.8 --filter-max 7, Q.pfam+F+R9 primary, LG+G4, LG+R4; MR_HT_001: Q.pfam+F+R8, heliorhodopsins only)
+MGnify	identity_rule	sequences compared by SHA-256 of the upper-cased sequence without '*'

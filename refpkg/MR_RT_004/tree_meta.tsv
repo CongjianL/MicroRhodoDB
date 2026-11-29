@@ -1,0 +1,7 @@
+key	value
+n_tips	872
+model	Q.pfam+F+R9
+log_likelihood	-343372.7326
+treefile_md5	2c9a089e254b5f33881a25bd84988d7d
+method	IQ-TREE 2.3.6; UFBoot2 1000 + SH-aLRT 1000; 3 independent searches (seeds 1603 = run1 release tree, 1601 = run2 with ModelFinder, 1602 = run3)
+note	872 tips: the 472 MR_RT_003 tips plus 400 GTDB R232 cl0.6 representatives of Type-I sequences that share no 60%-identity cluster with an MR_RT_003 tip (pipeline/env_scan/make_tree_pools.py). MAFFT L-INS-i, ClipKIT kpic-smart-gap (534 of 1,014 columns). Biological root = heliorhodopsin outgroup (15 tips, monophyletic in run1 and run3; one outgroup tip groups with a long-branched amoebozoan tip in run2). Supplementary tree: record_clade, function evidence and all is_current placements stay on MR_RT_003. Reference package refpkg/MR_RT_004/.

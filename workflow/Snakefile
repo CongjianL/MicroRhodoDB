@@ -300,6 +300,105 @@ rule test_v162:
     shell:
         "MRDB_DB162={input.db} python -m pytest -q {RP}tests/test_v162_release.py"
 
+# ================================================================ v1.7.0 (genome context + supplementary tree; target all_v170)
+# Builds v1.7.0 from the shipped, immutable v1.6.2 DB, the frozen GTDB R232 scan (envpkg/gtdb_r232), the MR_RT_004
+# reference package (refpkg/MR_RT_004) and curation/v170, then runs its tests:  snakemake -c 1 all_v170
+# The scan, trees and placements behind envpkg/refpkg were run outside the workflow (pipeline/env_scan/README.md).
+# Decisions: curation_v170_signed.tsv (signed 2026-11-29); curation_v170_draft.tsv is the unsigned draft it was
+# signed from (identical apart from decided_by, decided_at, approval; decisions_v170 checks the signed file).
+V170_OUT = config.get("v170_out", "work/v170_rebuild")
+V170_CUR = f"{RP}curation/v170"
+V170_DECISIONS = config.get("v170_decisions", f"{V170_CUR}/curation_v170_signed.tsv")
+
+rule all_v170:
+    input:
+        f"{V170_OUT}/.tests_v170_passed"
+
+rule decisions_v170:
+    """Regenerate the v1.7.0 decisions from refpkg/MR_RT_004 + v1.6.2; content (all but the signature columns) must
+    equal the decision file used for the build."""
+    input:
+        base=V162_REL, treepkg=f"{RP}refpkg/MR_RT_004/SHA256SUMS", decisions=V170_DECISIONS,
+        script=f"{RP}pipeline/v170/draft_decisions_v170.py"
+    output:
+        touch(f"{V170_OUT}/.decisions_v170_checked")
+    shell:
+        "python {input.script} {input.base} {RP}refpkg/MR_RT_004 {input.decisions} --check"
+
+rule rebuild_v170:
+    input:
+        check=rules.decisions_v170.output,
+        base=V162_REL, envpkg=f"{RP}envpkg/gtdb_r232/SHA256SUMS", treepkg=f"{RP}refpkg/MR_RT_004/SHA256SUMS",
+        decisions=V170_DECISIONS, tdefs=f"{V170_CUR}/table_definitions_v170.tsv",
+        cdefs=f"{V170_CUR}/column_definitions_v170.tsv", script=f"{RP}pipeline/v170/build_v170.py"
+    output:
+        db=f"{V170_OUT}/db/microrhododb_v1.7.0.sqlite", dd=f"{V170_OUT}/data_dictionary_v170.tsv",
+        log=f"{V170_OUT}/build_log_v170.txt"
+    shell:
+        "python {input.script} --base {input.base} --envpkg {RP}envpkg/gtdb_r232 --treepkg {RP}refpkg/MR_RT_004 "
+        "--decisions {input.decisions} --tdefs {input.tdefs} --cdefs {input.cdefs} --out-db {output.db} "
+        "--dict-tsv {output.dd} --log {output.log}"
+
+rule test_v170:
+    input:
+        db=rules.rebuild_v170.output.db
+    output:
+        touch(f"{V170_OUT}/.tests_v170_passed")
+    shell:
+        "MRDB_DB170={input.db} MRDB_REPO={REPO} python -m pytest -q {RP}tests/test_v170_release.py"
+
+# ================================================================ MicroRhodoDB-Env v0.1.0 (companion database; target all_envdb_v010)
+ENVDB_OUT = config.get("envdb_out", "work/envdb_v010_rebuild")
+
+rule all_envdb_v010:
+    input:
+        f"{ENVDB_OUT}/.tests_envdb_v010_passed"
+
+rule build_envdb_v010:
+    input:
+        envpkg=f"{RP}envpkg/gtdb_r232/SHA256SUMS", mrdb=V162_REL, script=f"{RP}pipeline/envdb/build_envdb.py",
+        tdefs=f"{RP}curation/envdb_v010/table_definitions.tsv", cdefs=f"{RP}curation/envdb_v010/column_definitions.tsv"
+    output:
+        f"{ENVDB_OUT}/db/microrhododb_env_v0.1.0.sqlite"
+    shell:
+        "python {input.script} --envpkg {RP}envpkg/gtdb_r232 --mrdb {input.mrdb} --version 0.1.0 --date 2026-11-28 "
+        "--out {output} --dictionary {input.tdefs},{input.cdefs}"
+
+rule test_envdb_v010:
+    input:
+        rules.build_envdb_v010.output
+    output:
+        touch(f"{ENVDB_OUT}/.tests_envdb_v010_passed")
+    shell:
+        "MRDB_ENV_DB={input} python -m pytest -q {RP}tests/test_envdb_v010.py"
+
+# ================================================================ MicroRhodoDB-Env v0.2.0 (GTDB R232 + MGnify; target all_envdb_v020)
+# Keeps the accessions of v0.1.0 (built by build_envdb_v010) and appends new sequences in SHA-256 order.
+ENVDB020_OUT = config.get("envdb020_out", "work/envdb_v020_rebuild")
+
+rule all_envdb_v020:
+    input:
+        f"{ENVDB020_OUT}/.tests_envdb_v020_passed"
+
+rule build_envdb_v020:
+    input:
+        gtdb=f"{RP}envpkg/gtdb_r232/SHA256SUMS", mgnify=f"{RP}envpkg/mgnify/SHA256SUMS", mrdb=V162_REL,
+        previous=rules.build_envdb_v010.output, script=f"{RP}pipeline/envdb/build_envdb.py",
+        tdefs=f"{RP}curation/envdb_v020/table_definitions.tsv", cdefs=f"{RP}curation/envdb_v020/column_definitions.tsv"
+    output:
+        f"{ENVDB020_OUT}/db/microrhododb_env_v0.2.0.sqlite"
+    shell:
+        "python {input.script} --envpkg {RP}envpkg/gtdb_r232,{RP}envpkg/mgnify --previous {input.previous} "
+        "--mrdb {input.mrdb} --version 0.2.0 --date 2026-11-29 --out {output} --dictionary {input.tdefs},{input.cdefs}"
+
+rule test_envdb_v020:
+    input:
+        db=rules.build_envdb_v020.output, previous=rules.build_envdb_v010.output
+    output:
+        touch(f"{ENVDB020_OUT}/.tests_envdb_v020_passed")
+    shell:
+        "MRDB_ENV_DB={input.db} MRDB_ENV_PREV={input.previous} python -m pytest -q {RP}tests/test_envdb_v020.py"
+
 # ================================================================ v1.5.0 (historical target)
 
 rule all_v150:

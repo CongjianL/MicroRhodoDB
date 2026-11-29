@@ -1,0 +1,97 @@
+clade_id	level	parent_clade_id	n_tips	ufboot	sh_alrt	dominant_subfamily_v14	dominant_helixC_motif	dominant_domain	dominant_phylum	e1_classes_tips	name	naming_basis	n_records_assigned	tree_id	scheme	jaccard_run2	jaccard_run3	jaccard_midpoint_rooting	min_cross_replicate_jaccard	name_basis_type
+MR_CLD4_001	1		37	99.0	97.8	schizorhodopsin	FSE	Bacteria	Patescibacteriota				3	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_002	1		25	100.0	99.1	unclassified_typeI	ETL	Eukaryota	Chlorophyta	enzymex1			111	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_003	1		5	100.0	100.0	bacteriorhodopsin	DTE	Eukaryota					31	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_004	1		12	100.0	99.8		DTS	Bacteria	Bacteroidota				1	MR_RT_004	MR_CLD4	0.975	1.0	1.0	0.975	
+MR_CLD4_005	1		5	100.0	99.9	proteorhodopsin	DTE	Bacteria	Planctomycetota				4	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_006	1		30	95.0	92.4	proteorhodopsin	DTK	Bacteria	Pseudomonadota	proton_pump_outwardx1			30	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_007	1		10	100.0	99.8		DTK	Bacteria	Verrucomicrobiota				0	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_008	1		23	100.0	95.4	sensory_rhodopsin_I	DTK	Bacteria	Bacteroidota				39	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_009	1		63	95.0	99.0	proteorhodopsin	DTE	Bacteria	Pseudomonadota	proton_pump_outwardx4			586	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_010	1		93	100.0	90.6	xanthorhodopsin	NDQ	Bacteria	Actinomycetota	sodium_pumpx5;anion_pumpx5;proton_pump_outwardx1			194	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_011	1		9	100.0	99.8	xanthorhodopsin	DTE	Bacteria	Actinomycetota				120	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_012	1		80	97.0	96.3	xanthorhodopsin	DTE	Bacteria	Pseudomonadota	proton_pump_outwardx3			391	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_013	1		5	100.0	100.0	enzyme_rhodopsin	ETK	Eukaryota					43	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_014	1		31	100.0	97.7	channelrhodopsin	ETH	Eukaryota	Chlorophyta	cation_channelx2;anion_channelx2			72	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_015	1		10	100.0	99.8	sensory_rhodopsin_II	DTN	Eukaryota					15	MR_RT_004	MR_CLD4	0.9361702127659576	0.9777777777777776	1.0	0.9361702127659576	
+MR_CLD4_016	1		5	100.0	100.0	halorhodopsin	DTD	Eukaryota					5	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_017	1		6	100.0	97.3	bacteriorhodopsin	DTD	Eukaryota					24	MR_RT_004	MR_CLD4	0.95	1.0	1.0	0.95	
+MR_CLD4_018	1		51	98.0	84.3	halorhodopsin	DTD	Eukaryota	Ascomycota	proton_pump_outwardx1			658	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_019	1		57	100.0	100.0	sensory_rhodopsin_II	DTD	Eukaryota	Ascomycota	proton_pump_outwardx4			898	MR_RT_004	MR_CLD4	0.5384615384615384	1.0	1.0	0.5384615384615384	
+MR_CLD4_020	1		12	100.0	100.0	halorhodopsin	TSA	Archaea	Methanobacteriota	anion_pumpx3			163	MR_RT_004	MR_CLD4	0.9838709677419356	1.0	1.0	0.9838709677419356	
+MR_CLD4_021	1		26	96.0	91.2	bacteriorhodopsin	DTD	Archaea	Halobacteriota	proton_pump_outwardx6;sensory_transducerx1			269	MR_RT_004	MR_CLD4	1.0	0.1923076923076923	1.0	0.1923076923076923	
+MR_CLD4_022	1		62	100.0	90.5	sensory_rhodopsin_II	DTY	Archaea	Methanobacteriota	sensory_transducerx7			166	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_023	1		13	99.0	96.4	bacteriorhodopsin	DTD	Bacteria	Chloroflexota	proton_pump_outwardx1			10	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_024	1		19	100.0	96.3	bacteriorhodopsin	DTE	Bacteria	Cyanobacteriota	anion_pumpx2			32	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_025	1		45	96.0	91.9	anabaena_sensory	DTA	Bacteria	Bacillota	sensory_transducerx1;proton_pump_inwardx1			107	MR_RT_004	MR_CLD4	1.0	1.0	1.0	1.0	
+MR_CLD4_026	1		19	97.0	92.0		DTG	Bacteria	Patescibacteriota				0	MR_RT_004	MR_CLD4	0.9215686274509804	1.0	1.0	0.9215686274509804	
+MR_CLD4_027	1		38	98.0	98.8	channelrhodopsin	DTG	Bacteria	Pseudomonadota	proton_pump_outwardx2			83	MR_RT_004	MR_CLD4	1.0	0.9824561403508772	1.0	0.9824561403508772	
+MR_CLD4_001.01	2	MR_CLD4_001	4	100.0	89.0	schizorhodopsin	FSE	Archaea	Nanobdellota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_001.02	2	MR_CLD4_001	3	100.0	93.6		FSE	Bacteria	Patescibacteriota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_001.03	2	MR_CLD4_001	30	100.0	95.5	channelrhodopsin	FSE	Bacteria	Patescibacteriota				3	MR_RT_004	MR_CLD4					
+MR_CLD4_002.01	2	MR_CLD4_002	7	100.0	98.6	unclassified_typeI	LTI	Eukaryota	Chlorophyta				82	MR_RT_004	MR_CLD4					
+MR_CLD4_002.02	2	MR_CLD4_002	15	100.0	98.3	enzyme_rhodopsin	ETL	Eukaryota	Chytridiomycota	enzymex1			26	MR_RT_004	MR_CLD4					
+MR_CLD4_004.01	2	MR_CLD4_004	11	99.0	83.2		DTT	Bacteria	Bacteroidota				1	MR_RT_004	MR_CLD4					
+MR_CLD4_006.01	2	MR_CLD4_006	7	95.0	99.1		YTM	Bacteria	Pseudomonadota				6	MR_RT_004	MR_CLD4					
+MR_CLD4_006.02	2	MR_CLD4_006	3	100.0	100.0	proteorhodopsin	DTE	Bacteria	Actinomycetota				10	MR_RT_004	MR_CLD4					
+MR_CLD4_006.03	2	MR_CLD4_006	3	99.0	88.2	proteorhodopsin	DTM	Bacteria	Pseudomonadota				1	MR_RT_004	MR_CLD4					
+MR_CLD4_006.04	2	MR_CLD4_006	3	98.0	86.6		DTL	Bacteria	Pseudomonadota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_006.05	2	MR_CLD4_006	9	100.0	99.1		DTK	Bacteria	Pseudomonadota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_007.01	2	MR_CLD4_007	4	100.0	93.2		DTK	Bacteria	Verrucomicrobiota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_007.02	2	MR_CLD4_007	6	98.0	89.1		DTK	Bacteria	Verrucomicrobiota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_B01	1	backbone	4	96.0	89.2	proteorhodopsin	DTK	Bacteria	Planctomycetota				1	MR_RT_004	MR_CLD4					
+MR_CLD4_008.01	2	MR_CLD4_008	22	100.0	99.9	sensory_rhodopsin_I	DTK	Bacteria	Bacteroidota				39	MR_RT_004	MR_CLD4					
+MR_CLD4_009.01	2	MR_CLD4_009	5	100.0	98.3	proteorhodopsin	DTE	Bacteria	Bacteroidota	proton_pump_outwardx1			235	MR_RT_004	MR_CLD4					
+MR_CLD4_009.02	2	MR_CLD4_009	21	98.0	97.4	proteorhodopsin	DTE	Bacteria	Bacteroidota				146	MR_RT_004	MR_CLD4					
+MR_CLD4_009.03	2	MR_CLD4_009	35	100.0	99.5	proteorhodopsin	DTE	Bacteria	Pseudomonadota	proton_pump_outwardx3			205	MR_RT_004	MR_CLD4					
+MR_CLD4_010.01	2	MR_CLD4_010	38	100.0	100.0	xanthorhodopsin	DTE	Bacteria	Actinomycetota	proton_pump_outwardx1			82	MR_RT_004	MR_CLD4					
+MR_CLD4_010.02	2	MR_CLD4_010	3	99.0	82.8		NTQ	Bacteria	Actinomycetota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_010.03	2	MR_CLD4_010	8	95.0	91.7	chloride_pump_NTQ	NTQ	Bacteria	Pseudomonadota	anion_pumpx5			32	MR_RT_004	MR_CLD4					
+MR_CLD4_010.04	2	MR_CLD4_010	13	100.0	95.8	sodium_pump	NDQ	Bacteria	Bacteroidota	sodium_pumpx3			36	MR_RT_004	MR_CLD4					
+MR_CLD4_010.05	2	MR_CLD4_010	3	96.0	83.8	sodium_pump	NDQ	Bacteria	Cyanobacteriota				2	MR_RT_004	MR_CLD4					
+MR_CLD4_010.06	2	MR_CLD4_010	3	99.0	92.2	sodium_pump	NDQ	Bacteria	Deinococcota				18	MR_RT_004	MR_CLD4					
+MR_CLD4_010.07	2	MR_CLD4_010	6	100.0	98.3	sodium_pump	NDQ	Bacteria	Planctomycetota				3	MR_RT_004	MR_CLD4					
+MR_CLD4_010.08	2	MR_CLD4_010	10	100.0	99.1	sodium_pump	NDQ	Bacteria	Pseudomonadota	sodium_pumpx1			8	MR_RT_004	MR_CLD4					
+MR_CLD4_B02	1	backbone	4	100.0	99.6		DTQ	Bacteria	Actinomycetota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_011.01	2	MR_CLD4_011	7	99.0	80.6	xanthorhodopsin	DTE	Bacteria	Actinomycetota				51	MR_RT_004	MR_CLD4					
+MR_CLD4_012.01	2	MR_CLD4_012	4	95.0	97.5	xanthorhodopsin	DTE	Bacteria	Balneolota	proton_pump_outwardx1			7	MR_RT_004	MR_CLD4					
+MR_CLD4_012.02	2	MR_CLD4_012	7	97.0	93.8	xanthorhodopsin	DTA	Bacteria	Deinococcota				4	MR_RT_004	MR_CLD4					
+MR_CLD4_012.03	2	MR_CLD4_012	3	98.0	90.8		DTE	Bacteria	Myxococcota				6	MR_RT_004	MR_CLD4					
+MR_CLD4_012.04	2	MR_CLD4_012	3	98.0	93.6		DTE	Bacteria	SAR324				0	MR_RT_004	MR_CLD4					
+MR_CLD4_012.05	2	MR_CLD4_012	4	99.0	98.1	xanthorhodopsin	DTE	Bacteria	Planctomycetota				1	MR_RT_004	MR_CLD4					
+MR_CLD4_012.06	2	MR_CLD4_012	9	98.0	94.0	xanthorhodopsin	DTE	Bacteria	Planctomycetota				2	MR_RT_004	MR_CLD4					
+MR_CLD4_012.07	2	MR_CLD4_012	23	100.0	100.0	xanthorhodopsin	DTE	Bacteria	Pseudomonadota				355	MR_RT_004	MR_CLD4					
+MR_CLD4_B03	1	backbone	3	100.0	100.0	unclassified_typeI	ESN	Eukaryota	Perkinsozoa				3	MR_RT_004	MR_CLD4					
+MR_CLD4_013.01	2	MR_CLD4_013	3	99.0	99.2	enzyme_rhodopsin	ETK	Eukaryota					33	MR_RT_004	MR_CLD4					
+MR_CLD4_014.01	2	MR_CLD4_014	29	99.0	88.3	channelrhodopsin	ETH	Eukaryota	Chlorophyta	cation_channelx2			69	MR_RT_004	MR_CLD4					
+MR_CLD4_015.01	2	MR_CLD4_015	8	100.0	98.9	sensory_rhodopsin_II	DTN	Eukaryota					12	MR_RT_004	MR_CLD4					
+MR_CLD4_016.01	2	MR_CLD4_016	3	100.0	87.0	halorhodopsin	DTD	Eukaryota					3	MR_RT_004	MR_CLD4					
+MR_CLD4_017.01	2	MR_CLD4_017	5	100.0	100.0	bacteriorhodopsin	DTE	Eukaryota					23	MR_RT_004	MR_CLD4					
+MR_CLD4_B04	1	backbone	4	97.0	98.1	anabaena_sensory	DTE	Eukaryota	Evosea				4	MR_RT_004	MR_CLD4					
+MR_CLD4_018.01	2	MR_CLD4_018	8	96.0	84.1	sensory_rhodopsin_II	DTD	Eukaryota	Basidiomycota				38	MR_RT_004	MR_CLD4					
+MR_CLD4_018.02	2	MR_CLD4_018	11	100.0	90.1	bacteriorhodopsin	DTD	Eukaryota	Basidiomycota				54	MR_RT_004	MR_CLD4					
+MR_CLD4_018.03	2	MR_CLD4_018	30	99.0	95.9	halorhodopsin	DTD	Eukaryota	Ascomycota	proton_pump_outwardx1			562	MR_RT_004	MR_CLD4					
+MR_CLD4_019.01	2	MR_CLD4_019	5	100.0	98.5	bacteriorhodopsin	DTD	Eukaryota	Chlorophyta	proton_pump_outwardx1			12	MR_RT_004	MR_CLD4					
+MR_CLD4_019.02	2	MR_CLD4_019	21	99.0	92.0	sensory_rhodopsin_II	DTD	Eukaryota	Ascomycota	proton_pump_outwardx1			549	MR_RT_004	MR_CLD4					
+MR_CLD4_019.03	2	MR_CLD4_019	24	98.0	89.6	sensory_rhodopsin_II	DTE	Eukaryota	Basidiomycota				322	MR_RT_004	MR_CLD4					
+MR_CLD4_020.01	2	MR_CLD4_020	11	98.0	98.1	halorhodopsin	TSA	Archaea	Methanobacteriota	anion_pumpx3			159	MR_RT_004	MR_CLD4					
+MR_CLD4_B05	1	backbone	4	98.0	90.5	bacteriorhodopsin	DTA	Archaea	Methanobacteriota				2	MR_RT_004	MR_CLD4					
+MR_CLD4_021.01	2	MR_CLD4_021	4	100.0	99.9		DTG	Archaea	Halobacteriota				3	MR_RT_004	MR_CLD4					
+MR_CLD4_021.02	2	MR_CLD4_021	20	96.0	96.9	bacteriorhodopsin	DTD	Archaea	Methanobacteriota	proton_pump_outwardx6;sensory_transducerx1			266	MR_RT_004	MR_CLD4					
+MR_CLD4_022.01	2	MR_CLD4_022	6	100.0	100.0	sensory_rhodopsin_II	DTY	Archaea	Methanobacteriota	sensory_transducerx1			7	MR_RT_004	MR_CLD4					
+MR_CLD4_022.02	2	MR_CLD4_022	6	100.0	99.4	sensory_rhodopsin_II	DTF	Archaea	Methanobacteriota	sensory_transducerx2			15	MR_RT_004	MR_CLD4					
+MR_CLD4_022.03	2	MR_CLD4_022	13	100.0	99.6	sensory_rhodopsin_II	DTY	Archaea	Methanobacteriota				57	MR_RT_004	MR_CLD4					
+MR_CLD4_022.04	2	MR_CLD4_022	9	100.0	99.1	sensory_rhodopsin_II	DTY	Archaea	Methanobacteriota	sensory_transducerx1			38	MR_RT_004	MR_CLD4					
+MR_CLD4_022.05	2	MR_CLD4_022	21	100.0	99.3	sensory_rhodopsin_I	DTY	Archaea	Halobacteriota	sensory_transducerx3			46	MR_RT_004	MR_CLD4					
+MR_CLD4_023.01	2	MR_CLD4_023	11	99.0	83.8	bacteriorhodopsin	DTD	Bacteria	Chloroflexota	proton_pump_outwardx1			10	MR_RT_004	MR_CLD4					
+MR_CLD4_024.01	2	MR_CLD4_024	3	100.0	100.0		DTS	Bacteria	Cyanobacteriota				1	MR_RT_004	MR_CLD4					
+MR_CLD4_024.02	2	MR_CLD4_024	16	97.0	82.4	bacteriorhodopsin	DTE	Bacteria	Cyanobacteriota	anion_pumpx2			31	MR_RT_004	MR_CLD4					
+MR_CLD4_025.01	2	MR_CLD4_025	10	100.0	96.5	anabaena_sensory	DSA	Bacteria	Bacteroidota				7	MR_RT_004	MR_CLD4					
+MR_CLD4_025.02	2	MR_CLD4_025	4	99.0	99.0		DTL	Bacteria	Bacillota				5	MR_RT_004	MR_CLD4					
+MR_CLD4_025.03	2	MR_CLD4_025	4	98.0	96.2	anabaena_sensory	DTA	Bacteria	Bacillota	proton_pump_inwardx1			25	MR_RT_004	MR_CLD4					
+MR_CLD4_025.04	2	MR_CLD4_025	8	96.0	87.2	anabaena_sensory	DTA	Bacteria	Cyanobacteriota	sensory_transducerx1			42	MR_RT_004	MR_CLD4					
+MR_CLD4_025.05	2	MR_CLD4_025	13	99.0	97.5	anabaena_sensory	DTA	Bacteria	Actinomycetota				23	MR_RT_004	MR_CLD4					
+MR_CLD4_B06	1	backbone	3	96.0	91.4		DTN	Bacteria	Actinomycetota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_026.01	2	MR_CLD4_026	9	100.0	90.8		DTG	Bacteria	Actinomycetota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_026.02	2	MR_CLD4_026	10	100.0	98.6		DTS	Bacteria	Patescibacteriota				0	MR_RT_004	MR_CLD4					
+MR_CLD4_027.01	2	MR_CLD4_027	33	98.0	91.5	channelrhodopsin	DTG	Bacteria	Pseudomonadota	proton_pump_outwardx2			80	MR_RT_004	MR_CLD4					

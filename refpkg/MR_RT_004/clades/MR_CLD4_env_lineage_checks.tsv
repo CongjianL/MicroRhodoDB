@@ -1,0 +1,6 @@
+clade	proteins	species	isolates	frac_complete_gene	frac_contig_context	frac_retinal_lysine	frac_domain_complete	frac_genome_hq	frac_passes_all	passing_proteins	median_score	top_motif	top_class	best_jaccard_run1	best_jaccard_run2	best_jaccard_run3	support_run1	support_run2	support_run3
+MR_CLD4_004	11	10	0	1.0	0.727	1.0	1.0	0.273	0.091	1	0.837	DTT	c__Bacteroidia	1.0	1.0	1.0	92.3/100	99.8/100	99.8/100
+MR_CLD4_005	142	142	0	0.979	0.88	1.0	1.0	0.563	0.528	75	0.913	DTE	c__Phycisphaerae	1.0	1.0	1.0	99.6/100	100/100	99.9/100
+MR_CLD4_006	144	144	4	0.979	0.931	1.0	1.0	0.493	0.472	68	0.916	DTK	c__Gammaproteobacteria	1.0	1.0	1.0	94.8/95	93.6/95	92.4/95
+MR_CLD4_007	27	27	1	0.963	0.926	1.0	1.0	0.593	0.593	16	0.909	DTK	c__Verrucomicrobiia	1.0	1.0	1.0	99.8/100	100/100	99.8/100
+MR_CLD4_026	112	110	0	0.973	0.83	1.0	1.0	0.536	0.491	55	0.923	DTG	c__Thermoleophilia	0.95	1.0	1.0	91.8/98	91.5/98	92/97

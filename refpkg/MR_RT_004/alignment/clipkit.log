@@ -1,0 +1,35 @@
+
+-------------
+| Arguments |
+-------------
+Input file: MR_RT_004x.msa.faa (format: fasta)
+Output file: MR_RT_004x.trim.faa (format: fasta)
+Sequence type: Protein
+Ambiguity handling: missing
+Gaps threshold: 1.0
+Gap characters: ['-', '?', '*', 'X', 'x']
+Trimming mode: kpic-smart-gap
+Create complementary output: False
+Process as codons: False
+Trim ends only: False
+Create log file: True
+
+
+------------------------
+| Writing output files |
+------------------------
+Trimmed alignment: MR_RT_004x.trim.faa
+Complement file: False
+Log file: MR_RT_004x.trim.faa.log
+
+
+---------------------
+| Output Statistics |
+---------------------
+Original length: 1014
+Number of sites kept: 534
+Number of sites trimmed: 480
+Percentage of alignment trimmed: 47.337%
+
+Execution time: 0.058s
+

@@ -1,0 +1,28 @@
+clade_id	n_tips	ufboot	sh_alrt	dominant_subfamily_v14	subfamily_fraction	dominant_helixC_motif	motif_fraction	dominant_domain	domain_fraction	dominant_phylum	phylum_fraction	e1_classes	clade_function_e1_consensus	n_anchors	anchors
+MR_CLD4_001	37	99.0	97.8	schizorhodopsin	0.667	FSE	0.429	Bacteria	0.568	Patescibacteriota	0.429			1	A0A498H310
+MR_CLD4_002	25	100.0	99.1	unclassified_typeI	0.357	ETL	0.28	Eukaryota	1.0	Chlorophyta	0.4	enzymex1	enzyme	3	A0A060H1D7;A0A2H4ZEW8;A0A2H4ZEW7
+MR_CLD4_003	5	100.0	100.0	bacteriorhodopsin	1.0	DTE	1.0	Eukaryota	1.0		0.0			0	
+MR_CLD4_004	12	100.0	99.8		0.0	DTS	0.333	Bacteria	1.0	Bacteroidota	0.417			0	
+MR_CLD4_005	5	100.0	99.9	proteorhodopsin	1.0	DTE	0.4	Bacteria	1.0	Planctomycetota	0.8			0	
+MR_CLD4_006	30	95.0	92.4	proteorhodopsin	1.0	DTK	0.233	Bacteria	1.0	Pseudomonadota	0.767	proton_pump_outwardx1	proton_pump_outward	2	B1YFV8;E9M2D0
+MR_CLD4_007	10	100.0	99.8		0.0	DTK	0.8	Bacteria	1.0	Verrucomicrobiota	0.8			0	
+MR_CLD4_008	23	100.0	95.4	sensory_rhodopsin_I	1.0	DTK	0.682	Bacteria	1.0	Bacteroidota	0.652			0	
+MR_CLD4_009	63	95.0	99.0	proteorhodopsin	1.0	DTE	0.667	Bacteria	0.952	Pseudomonadota	0.403	proton_pump_outwardx4	proton_pump_outward	9	Q6J4G7;Q9F7P4;Q9AFF7;A4UHT4;E0WCL9;S2D2R9;A0A075VNF2;A0ABX5PZH6;A0A075VQ34
+MR_CLD4_010	93	100.0	90.6	xanthorhodopsin	0.429	NDQ	0.424	Bacteria	0.989	Actinomycetota	0.473	sodium_pumpx5;anion_pumpx5;proton_pump_outwardx1		13	A0ABF7PQ03;A0A1I3DJQ0;A6W8Z2;A0A0M7BDG0;A0A0P6XBM7;S2D3K4;H2BW50;N0DKS8;W8VZW3;A0A840I7T6;A0A0G9MK34;A0A1C7DB83;Q0FYH0
+MR_CLD4_011	9	100.0	99.8	xanthorhodopsin	1.0	DTE	0.889	Bacteria	1.0	Actinomycetota	1.0			2	A0A7D4UK75;A0A1D9E0H1
+MR_CLD4_012	80	97.0	96.3	xanthorhodopsin	1.0	DTE	0.835	Bacteria	0.938	Pseudomonadota	0.197	proton_pump_outwardx3	proton_pump_outward	6	A0A0H3VWA0;A7WQE1;M9RHM7;Q2S2F8;H9ZSC3;Q7NP59
+MR_CLD4_013	5	100.0	100.0	enzyme_rhodopsin	1.0	ETK	0.6	Eukaryota	1.0		0.0			0	
+MR_CLD4_014	31	100.0	97.7	channelrhodopsin	0.895	ETH	0.387	Eukaryota	1.0	Chlorophyta	0.926	cation_channelx2;anion_channelx2		4	H2EZZ6;Q8RUT8;A0A0C3TEH9;L1IFZ3
+MR_CLD4_015	10	100.0	99.8	sensory_rhodopsin_II	1.0	DTN	0.3	Eukaryota	1.0		0.0			1	Q2QCJ4
+MR_CLD4_016	5	100.0	100.0	halorhodopsin	1.0	DTD	0.6	Eukaryota	1.0		0.0			1	F1D6U4
+MR_CLD4_017	6	100.0	97.3	bacteriorhodopsin	0.75	DTD	0.5	Eukaryota	1.0		0.0			0	
+MR_CLD4_018	51	98.0	84.3	halorhodopsin	0.48	DTD	0.49	Eukaryota	1.0	Ascomycota	0.588	proton_pump_outwardx1	proton_pump_outward	4	B6ETT0;Q9UW81;A0A7U2HUL1;Q9HGT7
+MR_CLD4_019	57	100.0	100.0	sensory_rhodopsin_II	0.609	DTD	0.421	Eukaryota	1.0	Ascomycota	0.474	proton_pump_outwardx4	proton_pump_outward	5	I0YUS5;G3CEP6;G1K3Q0;A0A7U2HUJ7;Q70LL3
+MR_CLD4_020	12	100.0	100.0	halorhodopsin	1.0	TSA	0.833	Archaea	1.0	Methanobacteriota	0.75	anion_pumpx3	anion_pump	6	D3SYH0;P15647;Q5V1N0;P0DMH7;O93741;O93742
+MR_CLD4_021	26	96.0	91.2	bacteriorhodopsin	1.0	DTD	0.731	Archaea	1.0	Halobacteriota	0.538	proton_pump_outwardx6;sensory_transducerx1		7	I4DST7;Q53496;P94854;Q18DH5;Q18DH8;P69051;P02945
+MR_CLD4_022	62	100.0	90.5	sensory_rhodopsin_II	0.696	DTY	0.629	Archaea	0.968	Methanobacteriota	0.532	sensory_transducerx7	sensory_transducer	8	P71411;A0A1U7EZ03;P42196;Q5UXM9;P0DMH8;Q2RZM2;P42197;Q5V4H7
+MR_CLD4_023	13	99.0	96.4	bacteriorhodopsin	0.667	DTD	0.923	Bacteria	1.0	Chloroflexota	0.538	proton_pump_outwardx1	proton_pump_outward	1	Q1AUE6
+MR_CLD4_024	19	100.0	96.3	bacteriorhodopsin	0.5	DTE	0.211	Bacteria	1.0	Cyanobacteriota	0.737	anion_pumpx2	anion_pump	3	A0ABW8X909;A0A9X9ZA75;A0A6P3CW41
+MR_CLD4_025	45	96.0	91.9	anabaena_sensory	1.0	DTA	0.386	Bacteria	0.889	Bacillota	0.267	sensory_transducerx1;proton_pump_inwardx1		2	A0ACD6B968;A0AA82WPB4
+MR_CLD4_026	19	97.0	92.0		0.0	DTG	0.526	Bacteria	1.0	Patescibacteriota	0.526			0	
+MR_CLD4_027	38	98.0	98.8	channelrhodopsin	0.583	DTG	0.605	Bacteria	1.0	Pseudomonadota	0.868	proton_pump_outwardx2	proton_pump_outward	3	A0ABY3LD08;A0A411LJN5;A0A8X6EH36

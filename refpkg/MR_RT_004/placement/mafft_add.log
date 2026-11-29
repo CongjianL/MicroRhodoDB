@@ -1,0 +1,1017 @@
+distout=h
+nadd = 4996
+rescale = 1
+    0 / 872 (thread    0)  100 / 872 (thread    3)  200 / 872 (thread    9)  300 / 872 (thread    8)  400 / 872 (thread    9)  500 / 872 (thread    8)  600 / 872 (thread    1)  700 / 872 (thread    1)  800 / 872 (thread    3)dndpre (aa) Version 7.526
+alg=X, model=BLOSUM62, 2.00, -0.10, +0.10, noshift, amax=0.0
+10 thread(s)
+
+rescale = 1
+All-to-all alignment.
+
+
+##### writing hat3
+pairlocalalign (aa) Version 7.526
+alg=Y, model=BLOSUM62, 2.00, -0.10, +0.10, noshift, amax=0.0
+10 thread(s)
+
+nadd = 4996
+ppenalty_ex = -10
+nthread = 10
+blosum 62 / kimura 200
+sueff_global = 0.100000
+norg = 872
+njobc = 873
+Loading 'hat3' ... 
+done.
+rescale = 1
+Loading 'hat2n' (aligned sequences - new sequences) ... done.
+Loading 'hat2i' (aligned sequences) ... done.
+STEP 0 / 4996 (thread 6)                    STEP 1 / 4996 (thread 5)                    ccSTEP 2 / 4996 (thread 6)                    cSTEP 3 / 4996 (thread 6)                    WARNING: negative branch length -0.058793, step 664-0
+cSTEP 4 / 4996 (thread 6)                    cSTEP 5 / 4996 (thread 7)                    STEP 6 / 4996 (thread 5)                    STEP 7 / 4996 (thread 1)                    STEP 8 / 4996 (thread 4)                    STEP 9 / 4996 (thread 2)                    STEP 10 / 4996 (thread 6)                    ccWARNING: negative branch length -0.062275, step 60-0
+cSTEP 11 / 4996 (thread 0)                    cccSTEP 12 / 4996 (thread 1)                    STEP 13 / 4996 (thread 7)                    cccSTEP 14 / 4996 (thread 2)                    STEP 15 / 4996 (thread 4)                    STEP 16 / 4996 (thread 9)                    STEP 17 / 4996 (thread 6)                    STEP 18 / 4996 (thread 1)                    cccSTEP 19 / 4996 (thread 3)                    ccSTEP 20 / 4996 (thread 6)                    STEP 21 / 4996 (thread 0)                    cSTEP 22 / 4996 (thread 1)                    WARNING: negative branch length -0.016723, step 139-1
+STEP 23 / 4996 (thread 8)                    ccSTEP 24 / 4996 (thread 9)                    WARNING: negative branch length -0.023598, step 139-1
+cccSTEP 25 / 4996 (thread 5)                    STEP 26 / 4996 (thread 1)                    STEP 27 / 4996 (thread 3)                    STEP 28 / 4996 (thread 6)                    ccSTEP 29 / 4996 (thread 9)                    STEP 30 / 4996 (thread 7)                    WARNING: negative branch length -0.009848, step 139-1
+STEP 31 / 4996 (thread 0)                    cccSTEP 32 / 4996 (thread 8)                    STEP 33 / 4996 (thread 4)                    ccWARNING: negative branch length -0.014348, step 139-1
+STEP 34 / 4996 (thread 6)                    ccSTEP 35 / 4996 (thread 2)                    cSTEP 36 / 4996 (thread 7)                    STEP 37 / 4996 (thread 9)                    STEP 38 / 4996 (thread 0)                    STEP 39 / 4996 (thread 8)                    STEP 40 / 4996 (thread 3)                    ccccSTEP 41 / 4996 (thread 1)                    ccSTEP 42 / 4996 (thread 6)                    cSTEP 43 / 4996 (thread 4)                    STEP 44 / 4996 (thread 2)                    STEP 45 / 4996 (thread 0)                    STEP 46 / 4996 (thread 5)                    STEP 47 / 4996 (thread 3)                    cccWARNING: negative branch length -0.053447, step 137-1
+STEP 48 / 4996 (thread 8)                    ccSTEP 49 / 4996 (thread 1)                    cSTEP 50 / 4996 (thread 7)                    STEP 51 / 4996 (thread 9)                    STEP 52 / 4996 (thread 6)                    ccSTEP 53 / 4996 (thread 2)                    STEP 54 / 4996 (thread 4)                    ccccSTEP 55 / 4996 (thread 8)                    STEP 56 / 4996 (thread 5)                    ccSTEP 57 / 4996 (thread 9)                    cWARNING: negative branch length -0.110075, step 75-0
+cSTEP 58 / 4996 (thread 7)                    STEP 59 / 4996 (thread 2)                    STEP 60 / 4996 (thread 5)                    STEP 61 / 4996 (thread 8)                    cWARNING: negative branch length -0.104593, step 664-0
+STEP 62 / 4996 (thread 9)                    cSTEP 63 / 4996 (thread 6)                    WARNING: negative branch length -0.014527, step 670-1
+cccSTEP 64 / 4996 (thread 4)                    STEP 65 / 4996 (thread 3)                    STEP 66 / 4996 (thread 7)                    cSTEP 67 / 4996 (thread 1)                    STEP 68 / 4996 (thread 5)                    WARNING: negative branch length -0.142299, step 435-0
+STEP 69 / 4996 (thread 0)                    STEP 70 / 4996 (thread 8)                    cccccSTEP 71 / 4996 (thread 6)                    STEP 72 / 4996 (thread 9)                    WARNING: negative branch length -0.215957, step 503-0
+cccSTEP 73 / 4996 (thread 7)                    WARNING: negative branch length -0.120178, step 209-1
+cSTEP 74 / 4996 (thread 1)                    WARNING: negative branch length -0.050623, step 233-0
+cSTEP 75 / 4996 (thread 6)                    STEP 76 / 4996 (thread 5)                    cSTEP 77 / 4996 (thread 3)                    cWARNING: negative branch length -0.111577, step 397-0
+cSTEP 78 / 4996 (thread 9)                    STEP 79 / 4996 (thread 7)                    cSTEP 80 / 4996 (thread 0)                    STEP 81 / 4996 (thread 6)                    cSTEP 82 / 4996 (thread 8)                    STEP 83 / 4996 (thread 5)                    cSTEP 84 / 4996 (thread 2)                    cccccSTEP 85 / 4996 (thread 6)                    STEP 86 / 4996 (thread 3)                    STEP 87 / 4996 (thread 9)                    ccSTEP 88 / 4996 (thread 2)                    STEP 89 / 4996 (thread 8)                    STEP 90 / 4996 (thread 7)                    cSTEP 91 / 4996 (thread 4)                    STEP 92 / 4996 (thread 0)                    STEP 93 / 4996 (thread 9)                    ccccSTEP 94 / 4996 (thread 5)                    ccSTEP 95 / 4996 (thread 8)                    STEP 96 / 4996 (thread 2)                    cSTEP 97 / 4996 (thread 0)                    STEP 98 / 4996 (thread 1)                    cSTEP 99 / 4996 (thread 9)                    STEP 100 / 4996 (thread 6)                    ccSTEP 101 / 4996 (thread 8)                    ccSTEP 102 / 4996 (thread 0)                    STEP 103 / 4996 (thread 7)                    STEP 104 / 4996 (thread 2)                    ccSTEP 105 / 4996 (thread 4)                    cSTEP 106 / 4996 (thread 5)                    cSTEP 107 / 4996 (thread 1)                    STEP 108 / 4996 (thread 0)                    cSTEP 109 / 4996 (thread 9)                    STEP 110 / 4996 (thread 3)                    ccccSTEP 111 / 4996 (thread 8)                    cSTEP 112 / 4996 (thread 2)                    STEP 113 / 4996 (thread 6)                    cccSTEP 114 / 4996 (thread 1)                    STEP 115 / 4996 (thread 0)                    STEP 116 / 4996 (thread 3)                    STEP 117 / 4996 (thread 7)                    ccccSTEP 118 / 4996 (thread 5)                    STEP 119 / 4996 (thread 4)                    STEP 120 / 4996 (thread 8)                    STEP 121 / 4996 (thread 2)                    STEP 122 / 4996 (thread 3)                    ccccSTEP 123 / 4996 (thread 1)                    cSTEP 124 / 4996 (thread 9)                    STEP 125 / 4996 (thread 6)                    cSTEP 126 / 4996 (thread 5)                    STEP 127 / 4996 (thread 8)                    STEP 128 / 4996 (thread 2)                    ccccccSTEP 129 / 4996 (thread 1)                    STEP 130 / 4996 (thread 4)                    cSTEP 131 / 4996 (thread 8)                    STEP 132 / 4996 (thread 0)                    STEP 133 / 4996 (thread 3)                    cSTEP 134 / 4996 (thread 6)                    STEP 135 / 4996 (thread 1)                    cSTEP 136 / 4996 (thread 2)                    ccWARNING: negative branch length -0.113514, step 209-1
+STEP 137 / 4996 (thread 9)                    ccSTEP 138 / 4996 (thread 0)                    cSTEP 139 / 4996 (thread 3)                    STEP 140 / 4996 (thread 5)                    ccSTEP 141 / 4996 (thread 8)                    STEP 142 / 4996 (thread 4)                    cccSTEP 143 / 4996 (thread 0)                    STEP 144 / 4996 (thread 1)                    STEP 145 / 4996 (thread 6)                    ccSTEP 146 / 4996 (thread 7)                    STEP 147 / 4996 (thread 2)                    cSTEP 148 / 4996 (thread 9)                    STEP 149 / 4996 (thread 0)                    ccccSTEP 150 / 4996 (thread 1)                    ccSTEP 151 / 4996 (thread 4)                    STEP 152 / 4996 (thread 3)                    STEP 153 / 4996 (thread 0)                    STEP 154 / 4996 (thread 5)                    STEP 155 / 4996 (thread 7)                    STEP 156 / 4996 (thread 6)                    ccccSTEP 157 / 4996 (thread 9)                    STEP 158 / 4996 (thread 1)                    cSTEP 159 / 4996 (thread 5)                    ccccSTEP 160 / 4996 (thread 0)                    STEP 161 / 4996 (thread 1)                    STEP 162 / 4996 (thread 8)                    STEP 163 / 4996 (thread 5)                    STEP 164 / 4996 (thread 3)                    STEP 165 / 4996 (thread 4)                    WARNING: negative branch length -0.044668, step 807-0
+ccccWARNING: negative branch length -0.579128, step 864-0
+cSTEP 166 / 4996 (thread 6)                    STEP 167 / 4996 (thread 9)                    STEP 168 / 4996 (thread 0)                    STEP 169 / 4996 (thread 5)                    cSTEP 170 / 4996 (thread 8)                    ccSTEP 171 / 4996 (thread 2)                    ccccSTEP 172 / 4996 (thread 6)                    STEP 173 / 4996 (thread 3)                    STEP 174 / 4996 (thread 5)                    WARNING: negative branch length -0.012718, step 515-1
+STEP 175 / 4996 (thread 8)                    STEP 176 / 4996 (thread 2)                    cSTEP 177 / 4996 (thread 1)                    WARNING: negative branch length -0.074398, step 180-0
+WARNING: negative branch length -0.072537, step 180-0
+WARNING: negative branch length -0.110336, step 347-0
+cccccSTEP 178 / 4996 (thread 7)                    STEP 179 / 4996 (thread 9)                    cSTEP 180 / 4996 (thread 8)                    cSTEP 181 / 4996 (thread 2)                    cSTEP 182 / 4996 (thread 5)                    STEP 183 / 4996 (thread 6)                    cSTEP 184 / 4996 (thread 7)                    STEP 185 / 4996 (thread 3)                    WARNING: negative branch length -0.144018, step 135-0
+cSTEP 186 / 4996 (thread 0)                    ccSTEP 187 / 4996 (thread 9)                    WARNING: negative branch length -0.095543, step 664-0
+STEP 188 / 4996 (thread 7)                    STEP 189 / 4996 (thread 1)                    cccccSTEP 190 / 4996 (thread 5)                    cSTEP 191 / 4996 (thread 4)                    STEP 192 / 4996 (thread 7)                    STEP 193 / 4996 (thread 1)                    cSTEP 194 / 4996 (thread 2)                    ccWARNING: negative branch length -0.000652, step 698-1
+cSTEP 195 / 4996 (thread 4)                    WARNING: negative branch length -0.133687, step 787-0
+cSTEP 196 / 4996 (thread 2)                    STEP 197 / 4996 (thread 8)                    STEP 198 / 4996 (thread 7)                    cccSTEP 199 / 4996 (thread 5)                    STEP 200 / 4996 (thread 2)                    STEP 201 / 4996 (thread 4)                    ccSTEP 202 / 4996 (thread 6)                    STEP 203 / 4996 (thread 7)                    STEP 204 / 4996 (thread 3)                    STEP 205 / 4996 (thread 8)                    STEP 206 / 4996 (thread 2)                    ccccSTEP 207 / 4996 (thread 1)                    STEP 208 / 4996 (thread 9)                    cSTEP 209 / 4996 (thread 5)                    cccSTEP 210 / 4996 (thread 0)                    STEP 211 / 4996 (thread 3)                    STEP 212 / 4996 (thread 7)                    STEP 213 / 4996 (thread 2)                    cccSTEP 214 / 4996 (thread 4)                    cSTEP 215 / 4996 (thread 6)                    cSTEP 216 / 4996 (thread 8)                    STEP 217 / 4996 (thread 1)                    STEP 218 / 4996 (thread 5)                    WARNING: negative branch length -0.016425, step 75-0
+WARNING: negative branch length -0.119318, step 664-0
+STEP 219 / 4996 (thread 2)                    cccccSTEP 220 / 4996 (thread 0)                    cSTEP 221 / 4996 (thread 9)                    WARNING: negative branch length -0.095643, step 664-0
+cSTEP 222 / 4996 (thread 7)                    STEP 223 / 4996 (thread 2)                    STEP 224 / 4996 (thread 1)                    ccWARNING: negative branch length -0.110270, step 180-0
+STEP 225 / 4996 (thread 4)                    cSTEP 226 / 4996 (thread 5)                    cSTEP 227 / 4996 (thread 3)                    STEP 228 / 4996 (thread 6)                    STEP 229 / 4996 (thread 0)                    ccSTEP 230 / 4996 (thread 1)                    ccSTEP 231 / 4996 (thread 9)                    ccSTEP 232 / 4996 (thread 7)                    STEP 233 / 4996 (thread 4)                    cSTEP 234 / 4996 (thread 0)                    STEP 235 / 4996 (thread 1)                    cWARNING: negative branch length -0.056839, step 670-1
+cSTEP 236 / 4996 (thread 3)                    cSTEP 237 / 4996 (thread 8)                    cSTEP 238 / 4996 (thread 2)                    cSTEP 239 / 4996 (thread 9)                    cccSTEP 240 / 4996 (thread 1)                    STEP 241 / 4996 (thread 6)                    STEP 242 / 4996 (thread 7)                    ccSTEP 243 / 4996 (thread 9)                    cSTEP 244 / 4996 (thread 5)                    cSTEP 245 / 4996 (thread 3)                    STEP 246 / 4996 (thread 6)                    STEP 247 / 4996 (thread 1)                    STEP 248 / 4996 (thread 2)                    STEP 249 / 4996 (thread 9)                    STEP 250 / 4996 (thread 0)                    ccccccSTEP 251 / 4996 (thread 6)                    cSTEP 252 / 4996 (thread 7)                    cSTEP 253 / 4996 (thread 5)                    STEP 254 / 4996 (thread 4)                    STEP 255 / 4996 (thread 1)                    STEP 256 / 4996 (thread 6)                    cWARNING: negative branch length -0.005866, step 48-0
+STEP 257 / 4996 (thread 9)                    STEP 258 / 4996 (thread 0)                    cWARNING: negative branch length -0.006391, step 48-0
+cccSTEP 259 / 4996 (thread 8)                    ccSTEP 260 / 4996 (thread 2)                    STEP 261 / 4996 (thread 7)                    STEP 262 / 4996 (thread 5)                    ccSTEP 263 / 4996 (thread 4)                    STEP 264 / 4996 (thread 1)                    ccSTEP 265 / 4996 (thread 0)                    STEP 266 / 4996 (thread 7)                    ccSTEP 267 / 4996 (thread 9)                    STEP 268 / 4996 (thread 8)                    STEP 269 / 4996 (thread 3)                    STEP 270 / 4996 (thread 6)                    cccSTEP 271 / 4996 (thread 5)                    STEP 272 / 4996 (thread 4)                    cSTEP 273 / 4996 (thread 2)                    cccSTEP 274 / 4996 (thread 7)                    cSTEP 275 / 4996 (thread 0)                    cccSTEP 276 / 4996 (thread 5)                    STEP 277 / 4996 (thread 1)                    STEP 278 / 4996 (thread 7)                    STEP 279 / 4996 (thread 9)                    STEP 280 / 4996 (thread 4)                    cccSTEP 281 / 4996 (thread 6)                    STEP 282 / 4996 (thread 3)                    cSTEP 283 / 4996 (thread 0)                    STEP 284 / 4996 (thread 2)                    STEP 285 / 4996 (thread 1)                    cSTEP 286 / 4996 (thread 7)                    WARNING: negative branch length -0.403837, step 856-0
+STEP 287 / 4996 (thread 5)                    ccccccSTEP 288 / 4996 (thread 4)                    cSTEP 289 / 4996 (thread 7)                    STEP 290 / 4996 (thread 1)                    cSTEP 291 / 4996 (thread 8)                    STEP 292 / 4996 (thread 0)                    cSTEP 293 / 4996 (thread 9)                    WARNING: negative branch length -0.288915, step 659-0
+ccSTEP 294 / 4996 (thread 6)                    STEP 295 / 4996 (thread 2)                    WARNING: negative branch length -0.018451, step 535-0
+ccSTEP 296 / 4996 (thread 4)                    cSTEP 297 / 4996 (thread 0)                    cccSTEP 298 / 4996 (thread 1)                    STEP 299 / 4996 (thread 0)                    STEP 300 / 4996 (thread 7)                    STEP 301 / 4996 (thread 6)                    STEP 302 / 4996 (thread 9)                    ccSTEP 303 / 4996 (thread 2)                    cSTEP 304 / 4996 (thread 4)                    cSTEP 305 / 4996 (thread 8)                    STEP 306 / 4996 (thread 0)                    ccccSTEP 307 / 4996 (thread 6)                    STEP 308 / 4996 (thread 7)                    cSTEP 309 / 4996 (thread 5)                    STEP 310 / 4996 (thread 1)                    cSTEP 311 / 4996 (thread 4)                    cSTEP 312 / 4996 (thread 8)                    cWARNING: negative branch length -0.315731, step 659-0
+cccSTEP 313 / 4996 (thread 2)                    STEP 314 / 4996 (thread 9)                    STEP 315 / 4996 (thread 6)                    STEP 316 / 4996 (thread 1)                    STEP 317 / 4996 (thread 4)                    STEP 318 / 4996 (thread 7)                    WARNING: negative branch length -0.467487, step 856-0
+cSTEP 319 / 4996 (thread 0)                    cccSTEP 320 / 4996 (thread 8)                    STEP 321 / 4996 (thread 5)                    ccccSTEP 322 / 4996 (thread 6)                    STEP 323 / 4996 (thread 4)                    WARNING: negative branch length -0.160125, step 75-0
+cSTEP 324 / 4996 (thread 1)                    ccSTEP 325 / 4996 (thread 8)                    cSTEP 326 / 4996 (thread 0)                    cSTEP 327 / 4996 (thread 5)                    STEP 328 / 4996 (thread 6)                    STEP 329 / 4996 (thread 3)                    STEP 330 / 4996 (thread 7)                    WARNING: negative branch length -0.079308, step 330-1
+cccccSTEP 331 / 4996 (thread 5)                    STEP 332 / 4996 (thread 6)                    cSTEP 333 / 4996 (thread 2)                    cSTEP 334 / 4996 (thread 8)                    STEP 335 / 4996 (thread 7)                    WARNING: negative branch length -0.025820, step 115-1
+STEP 336 / 4996 (thread 6)                    STEP 337 / 4996 (thread 3)                    ccSTEP 338 / 4996 (thread 5)                    WARNING: negative branch length -0.264866, step 401-0
+cccSTEP 339 / 4996 (thread 8)                    cSTEP 340 / 4996 (thread 6)                    cSTEP 341 / 4996 (thread 1)                    STEP 342 / 4996 (thread 4)                    cSTEP 343 / 4996 (thread 5)                    cSTEP 344 / 4996 (thread 8)                    ccSTEP 345 / 4996 (thread 7)                    cSTEP 346 / 4996 (thread 6)                    STEP 347 / 4996 (thread 3)                    cSTEP 348 / 4996 (thread 1)                    STEP 349 / 4996 (thread 0)                    WARNING: negative branch length -0.762559, step 850-0
+STEP 350 / 4996 (thread 5)                    STEP 351 / 4996 (thread 4)                    cWARNING: negative branch length -0.088368, step 135-0
+ccSTEP 352 / 4996 (thread 6)                    ccWARNING: negative branch length -0.147398, step 221-1
+cSTEP 353 / 4996 (thread 1)                    ccSTEP 354 / 4996 (thread 9)                    STEP 355 / 4996 (thread 0)                    STEP 356 / 4996 (thread 2)                    STEP 357 / 4996 (thread 7)                    WARNING: negative branch length -0.032763, step 646-1
+cSTEP 358 / 4996 (thread 1)                    cWARNING: negative branch length -0.064050, step 75-0
+WARNING: negative branch length -0.045818, step 664-0
+WARNING: negative branch length -0.043668, step 664-0
+cccSTEP 359 / 4996 (thread 8)                    STEP 360 / 4996 (thread 6)                    STEP 361 / 4996 (thread 0)                    STEP 362 / 4996 (thread 9)                    cWARNING: negative branch length -0.133629, step 787-0
+cWARNING: negative branch length -0.212168, step 664-0
+ccSTEP 363 / 4996 (thread 5)                    STEP 364 / 4996 (thread 7)                    cSTEP 365 / 4996 (thread 6)                    STEP 366 / 4996 (thread 2)                    STEP 367 / 4996 (thread 5)                    STEP 368 / 4996 (thread 8)                    STEP 369 / 4996 (thread 9)                    STEP 370 / 4996 (thread 4)                    cccccSTEP 371 / 4996 (thread 1)                    cccSTEP 372 / 4996 (thread 5)                    STEP 373 / 4996 (thread 8)                    STEP 374 / 4996 (thread 1)                    cSTEP 375 / 4996 (thread 9)                    cSTEP 376 / 4996 (thread 4)                    cSTEP 377 / 4996 (thread 7)                    cSTEP 378 / 4996 (thread 5)                    STEP 379 / 4996 (thread 8)                    STEP 380 / 4996 (thread 6)                    cSTEP 381 / 4996 (thread 0)                    ccSTEP 382 / 4996 (thread 3)                    ccWARNING: negative branch length -0.032543, step 664-0
+STEP 383 / 4996 (thread 4)                    STEP 384 / 4996 (thread 8)                    ccSTEP 385 / 4996 (thread 1)                    ccSTEP 386 / 4996 (thread 9)                    WARNING: negative branch length -0.024793, step 664-0
+STEP 387 / 4996 (thread 4)                    STEP 388 / 4996 (thread 3)                    cSTEP 389 / 4996 (thread 0)                    STEP 390 / 4996 (thread 7)                    STEP 391 / 4996 (thread 2)                    STEP 392 / 4996 (thread 5)                    ccccSTEP 393 / 4996 (thread 8)                    WARNING: negative branch length -0.062189, step 338-0
+cccSTEP 394 / 4996 (thread 4)                    STEP 395 / 4996 (thread 3)                    STEP 396 / 4996 (thread 0)                    cccSTEP 397 / 4996 (thread 1)                    cSTEP 398 / 4996 (thread 3)                    STEP 399 / 4996 (thread 6)                    STEP 400 / 4996 (thread 5)                    cSTEP 401 / 4996 (thread 0)                    cccSTEP 402 / 4996 (thread 8)                    STEP 403 / 4996 (thread 7)                    cSTEP 404 / 4996 (thread 0)                    STEP 405 / 4996 (thread 1)                    cSTEP 406 / 4996 (thread 3)                    ccSTEP 407 / 4996 (thread 9)                    STEP 408 / 4996 (thread 4)                    STEP 409 / 4996 (thread 5)                    cccSTEP 410 / 4996 (thread 8)                    STEP 411 / 4996 (thread 2)                    cWARNING: negative branch length -0.059733, step 221-1
+WARNING: negative branch length -0.062806, step 221-1
+cccSTEP 412 / 4996 (thread 9)                    STEP 413 / 4996 (thread 4)                    WARNING: negative branch length -0.062806, step 221-1
+STEP 414 / 4996 (thread 8)                    ccSTEP 415 / 4996 (thread 0)                    STEP 416 / 4996 (thread 3)                    ccSTEP 417 / 4996 (thread 1)                    STEP 418 / 4996 (thread 6)                    cSTEP 419 / 4996 (thread 0)                    STEP 420 / 4996 (thread 9)                    STEP 421 / 4996 (thread 8)                    cccSTEP 422 / 4996 (thread 7)                    cSTEP 423 / 4996 (thread 2)                    cccSTEP 424 / 4996 (thread 3)                    STEP 425 / 4996 (thread 5)                    ccSTEP 426 / 4996 (thread 7)                    STEP 427 / 4996 (thread 4)                    STEP 428 / 4996 (thread 8)                    cccSTEP 429 / 4996 (thread 2)                    cSTEP 430 / 4996 (thread 6)                    STEP 431 / 4996 (thread 0)                    cSTEP 432 / 4996 (thread 9)                    cSTEP 433 / 4996 (thread 5)                    ccSTEP 434 / 4996 (thread 1)                    STEP 435 / 4996 (thread 6)                    cSTEP 436 / 4996 (thread 5)                    ccSTEP 437 / 4996 (thread 9)                    STEP 438 / 4996 (thread 5)                    STEP 439 / 4996 (thread 4)                    STEP 440 / 4996 (thread 0)                    STEP 441 / 4996 (thread 6)                    ccSTEP 442 / 4996 (thread 2)                    STEP 443 / 4996 (thread 7)                    cSTEP 444 / 4996 (thread 8)                    cSTEP 445 / 4996 (thread 3)                    ccSTEP 446 / 4996 (thread 1)                    cSTEP 447 / 4996 (thread 5)                    ccSTEP 448 / 4996 (thread 7)                    ccWARNING: negative branch length -0.059750, step 75-0
+STEP 449 / 4996 (thread 4)                    cSTEP 450 / 4996 (thread 8)                    STEP 451 / 4996 (thread 9)                    STEP 452 / 4996 (thread 0)                    ccSTEP 453 / 4996 (thread 7)                    ccSTEP 454 / 4996 (thread 5)                    STEP 455 / 4996 (thread 2)                    cSTEP 456 / 4996 (thread 1)                    STEP 457 / 4996 (thread 3)                    STEP 458 / 4996 (thread 4)                    STEP 459 / 4996 (thread 7)                    STEP 460 / 4996 (thread 9)                    cccccccSTEP 461 / 4996 (thread 7)                    STEP 462 / 4996 (thread 0)                    STEP 463 / 4996 (thread 1)                    STEP 464 / 4996 (thread 4)                    WARNING: negative branch length -0.065123, step 464-0
+STEP 465 / 4996 (thread 8)                    WARNING: negative branch length -0.162700, step 75-0
+ccSTEP 466 / 4996 (thread 6)                    STEP 467 / 4996 (thread 9)                    cSTEP 468 / 4996 (thread 2)                    cSTEP 469 / 4996 (thread 5)                    STEP 470 / 4996 (thread 3)                    ccccSTEP 471 / 4996 (thread 0)                    WARNING: negative branch length -0.005451, step 67-0
+WARNING: negative branch length -0.087866, step 670-1
+cccSTEP 472 / 4996 (thread 4)                    STEP 473 / 4996 (thread 2)                    STEP 474 / 4996 (thread 8)                    STEP 475 / 4996 (thread 0)                    WARNING: negative branch length -0.077768, step 664-0
+WARNING: negative branch length -0.099321, step 490-0
+STEP 476 / 4996 (thread 7)                    cccSTEP 477 / 4996 (thread 6)                    STEP 478 / 4996 (thread 9)                    STEP 479 / 4996 (thread 5)                    cSTEP 480 / 4996 (thread 2)                    cccSTEP 481 / 4996 (thread 3)                    cSTEP 482 / 4996 (thread 8)                    cSTEP 483 / 4996 (thread 4)                    ccSTEP 484 / 4996 (thread 0)                    cSTEP 485 / 4996 (thread 2)                    STEP 486 / 4996 (thread 5)                    cWARNING: negative branch length -0.157500, step 75-0
+STEP 487 / 4996 (thread 6)                    cSTEP 488 / 4996 (thread 1)                    STEP 489 / 4996 (thread 7)                    cSTEP 490 / 4996 (thread 8)                    STEP 491 / 4996 (thread 3)                    STEP 492 / 4996 (thread 9)                    STEP 493 / 4996 (thread 0)                    STEP 494 / 4996 (thread 4)                    WARNING: negative branch length -0.086575, step 75-0
+WARNING: negative branch length -0.040300, step 75-0
+STEP 495 / 4996 (thread 2)                    cccccccccSTEP 496 / 4996 (thread 5)                    STEP 497 / 4996 (thread 8)                    STEP 498 / 4996 (thread 2)                    cSTEP 499 / 4996 (thread 4)                    WARNING: negative branch length -0.025064, step 338-0
+
+STEP 500 / 4996 (thread 0)                    
+ccWARNING: negative branch length -0.012125, step 75-0
+ccWARNING: negative branch length -0.007009, step 144-1
+cccccccWARNING: negative branch length -0.142600, step 75-0
+cccccWARNING: negative branch length -0.171568, step 664-0
+cWARNING: negative branch length -0.152150, step 75-0
+cWARNING: negative branch length -0.116778, step 152-0
+ccccWARNING: negative branch length -0.136234, step 152-0
+cccccccccWARNING: negative branch length -0.222393, step 664-0
+ccccWARNING: negative branch length -0.250634, step 470-1
+ccccccWARNING: negative branch length -0.163700, step 75-0
+cWARNING: negative branch length -0.268776, step 302-1
+ccccWARNING: negative branch length -0.181176, step 302-0
+cccWARNING: negative branch length -0.043175, step 75-0
+WARNING: negative branch length -0.130052, step 787-0
+WARNING: negative branch length -0.258618, step 664-0
+ccWARNING: negative branch length -0.163368, step 664-0
+cccccccWARNING: negative branch length -0.224511, step 502-0
+ccccccccccccccccccWARNING: negative branch length -0.241708, step 470-1
+WARNING: negative branch length -0.088428, step 424-1
+ccccccccccccccccccccccWARNING: negative branch length -0.154522, step 221-1
+ccc
+STEP 600 / 4996 (thread 9)                    
+cccccccccccccccWARNING: negative branch length -0.020375, step 75-0
+WARNING: negative branch length -0.112175, step 75-0
+ccWARNING: negative branch length -0.157300, step 75-0
+cWARNING: negative branch length -0.128975, step 75-0
+cWARNING: negative branch length -0.295315, step 741-1
+cccccccWARNING: negative branch length -0.085500, step 75-0
+cWARNING: negative branch length -0.097375, step 75-0
+WARNING: negative branch length -0.162700, step 75-0
+cccccccccccWARNING: negative branch length -0.064243, step 664-0
+cccccccccccccccccccWARNING: negative branch length -0.116533, step 152-0
+cccWARNING: negative branch length -0.017050, step 75-0
+ccccWARNING: negative branch length -0.409033, step 509-1
+ccccccccccccWARNING: negative branch length -0.149316, step 48-0
+cccccccccccWARNING: negative branch length -0.062550, step 139-0
+cccccccccccccc
+STEP 700 / 4996 (thread 3)                    
+cWARNING: negative branch length -0.103449, step 846-0
+ccccccccccWARNING: negative branch length -0.237994, step 595-1
+cccccccccccccWARNING: negative branch length -0.050516, step 48-0
+ccWARNING: negative branch length -0.047991, step 48-0
+ccWARNING: negative branch length -0.104247, step 209-1
+cccccccccccccWARNING: negative branch length -0.232843, step 664-0
+WARNING: negative branch length -0.074787, step 209-1
+cccccccccccWARNING: negative branch length -0.035043, step 664-0
+ccccccccccWARNING: negative branch length -0.274273, step 833-0
+cccccWARNING: negative branch length -0.079511, step 209-1
+ccWARNING: negative branch length -0.091875, step 75-0
+ccccccWARNING: negative branch length -0.209351, step 444-1
+ccWARNING: negative branch length -0.037700, step 75-0
+WARNING: negative branch length -0.080166, step 446-1
+cccWARNING: negative branch length -0.217291, step 446-1
+ccccWARNING: negative branch length -0.060618, step 664-0
+WARNING: negative branch length -0.242293, step 664-0
+ccccccccWARNING: negative branch length -0.127228, step 152-0
+ccccc
+STEP 800 / 4996 (thread 8)                    
+WARNING: negative branch length -0.078918, step 664-0
+ccccccWARNING: negative branch length -0.142263, step 787-0
+cccccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.111323, step 139-0
+cccWARNING: negative branch length -0.088757, step 139-0
+cccWARNING: negative branch length -0.115369, step 139-0
+cccccccccccWARNING: negative branch length -0.243306, step 628-0
+ccccccccccWARNING: negative branch length -0.205654, step 209-1
+ccccccWARNING: negative branch length -0.096116, step 209-1
+cccWARNING: negative branch length -0.118888, step 787-0
+cccccccccccccWARNING: negative branch length -0.270843, step 825-1
+ccccccc
+STEP 900 / 4996 (thread 0)                    
+cWARNING: negative branch length -0.038418, step 664-0
+cccccccccccWARNING: negative branch length -0.188965, step 405-1
+cWARNING: negative branch length -0.130147, step 787-0
+cWARNING: negative branch length -0.054493, step 135-0
+ccccWARNING: negative branch length -0.014193, step 135-0
+WARNING: negative branch length -0.019893, step 664-0
+ccccccccWARNING: negative branch length -0.177221, step 546-0
+cccccccWARNING: negative branch length -0.059120, step 208-1
+cccWARNING: negative branch length -0.223892, step 470-1
+WARNING: negative branch length -0.215265, step 405-1
+cccccWARNING: negative branch length -0.193351, step 302-0
+cWARNING: negative branch length -0.249051, step 302-0
+cccccccccccccWARNING: negative branch length -0.179341, step 419-0
+WARNING: negative branch length -0.088768, step 664-0
+cccccccccccccWARNING: negative branch length -0.135544, step 787-0
+cccccccccccccccWARNING: negative branch length -0.003605, step 670-1
+cccWARNING: negative branch length -0.235380, step 237-0
+cccccWARNING: negative branch length -0.008507, step 156-0
+ccccWARNING: negative branch length -0.220272, step 502-0
+ccccc
+STEP 1000 / 4996 (thread 2)                    
+cccccccccccccWARNING: negative branch length -0.218799, step 782-0
+WARNING: negative branch length -0.090825, step 75-0
+cWARNING: negative branch length -0.054290, step 197-0
+ccWARNING: negative branch length -0.061375, step 75-0
+cccWARNING: negative branch length -0.087596, step 507-0
+ccccWARNING: negative branch length -0.140559, step 152-0
+ccccWARNING: negative branch length -0.083468, step 664-0
+cccccWARNING: negative branch length -0.009266, step 731-0
+WARNING: negative branch length -0.174850, step 75-0
+ccccccccccccccccccWARNING: negative branch length -0.258781, step 782-0
+cccccccWARNING: negative branch length -0.105475, step 95-1
+ccccccccccccccccccWARNING: negative branch length -0.135785, step 670-1
+ccWARNING: negative branch length -0.134651, step 670-1
+ccWARNING: negative branch length -0.052693, step 664-0
+cccWARNING: negative branch length -0.151413, step 787-0
+ccccccccccWARNING: negative branch length -0.033168, step 664-0
+cWARNING: negative branch length -0.147693, step 755-0
+cccccc
+STEP 1100 / 4996 (thread 3)                    
+cWARNING: negative branch length -0.206210, step 683-0
+cccWARNING: negative branch length -0.079271, step 196-1
+cccccccWARNING: negative branch length -0.201493, step 664-0
+ccccccWARNING: negative branch length -0.053025, step 670-1
+ccccWARNING: negative branch length -0.240277, step 838-0
+ccWARNING: negative branch length -0.243287, step 209-1
+ccWARNING: negative branch length -0.152850, step 75-0
+cWARNING: negative branch length -0.094068, step 664-0
+ccccWARNING: negative branch length -0.119017, step 152-0
+WARNING: negative branch length -0.235333, step 180-0
+WARNING: negative branch length -0.035593, step 664-0
+ccccccccccccWARNING: negative branch length -0.051538, step 276-1
+cWARNING: negative branch length -0.086609, step 576-0
+WARNING: negative branch length -0.052075, step 75-0
+cccccccccccccccccccccccccccccccWARNING: negative branch length -0.034891, step 48-1
+cccccWARNING: negative branch length -0.027866, step 48-1
+cWARNING: negative branch length -0.035566, step 48-1
+ccccWARNING: negative branch length -0.152085, step 175-0
+ccWARNING: negative branch length -0.150310, step 116-0
+cccccWARNING: negative branch length -0.123225, step 75-0
+cccccccWARNING: negative branch length -0.143600, step 75-0
+cc
+STEP 1200 / 4996 (thread 1)                    
+cccccccccWARNING: negative branch length -0.094272, step 395-0
+cWARNING: negative branch length -0.058717, step 464-0
+ccWARNING: negative branch length -0.029309, step 327-0
+ccWARNING: negative branch length -0.103068, step 664-0
+WARNING: negative branch length -0.087718, step 664-0
+cccccWARNING: negative branch length -0.073640, step 156-1
+ccccWARNING: negative branch length -0.236143, step 664-0
+cWARNING: negative branch length -0.240043, step 664-0
+ccWARNING: negative branch length -0.025820, step 115-1
+cccWARNING: negative branch length -0.025794, step 768-1
+cccWARNING: negative branch length -0.015391, step 670-1
+ccWARNING: negative branch length -0.370065, step 771-0
+ccWARNING: negative branch length -0.014156, step 670-1
+ccccccccccccccWARNING: negative branch length -0.156975, step 75-0
+WARNING: negative branch length -0.135225, step 75-0
+ccccWARNING: negative branch length -0.099925, step 75-0
+ccWARNING: negative branch length -0.060885, step 670-1
+WARNING: negative branch length -0.021150, step 75-0
+cccWARNING: negative branch length -0.039943, step 664-0
+WARNING: negative branch length -0.030775, step 75-0
+cccccccWARNING: negative branch length -0.137107, step 787-0
+ccWARNING: negative branch length -0.006647, step 670-1
+cWARNING: negative branch length -0.213715, step 405-1
+cWARNING: negative branch length -0.208865, step 405-1
+cWARNING: negative branch length -0.125864, step 787-0
+ccccWARNING: negative branch length -0.148377, step 787-0
+ccWARNING: negative branch length -0.243730, step 838-0
+WARNING: negative branch length -0.586604, step 813-0
+ccccWARNING: negative branch length -0.001108, step 670-1
+WARNING: negative branch length -0.205115, step 405-1
+ccWARNING: negative branch length -0.130154, step 787-0
+ccccccccccccWARNING: negative branch length -0.108575, step 95-1
+WARNING: negative branch length -0.090046, step 196-1
+cccccWARNING: negative branch length -0.049221, step 196-1
+c
+STEP 1300 / 4996 (thread 6)                    
+ccccccWARNING: negative branch length -0.079041, step 48-0
+cccWARNING: negative branch length -0.083291, step 48-0
+cccccccccccccccWARNING: negative branch length -0.203143, step 664-0
+cWARNING: negative branch length -0.025820, step 115-1
+cccWARNING: negative branch length -0.162700, step 75-0
+cWARNING: negative branch length -0.190415, step 598-0
+cccWARNING: negative branch length -0.220715, step 405-1
+ccccccWARNING: negative branch length -0.081168, step 664-0
+cccWARNING: negative branch length -0.101600, step 95-1
+ccWARNING: negative branch length -0.140202, step 787-0
+cWARNING: negative branch length -0.251996, step 838-0
+cccWARNING: negative branch length -0.125040, step 787-0
+WARNING: negative branch length -0.167541, step 209-1
+ccccccccccccWARNING: negative branch length -0.106975, step 95-1
+ccWARNING: negative branch length -0.109300, step 95-1
+cccWARNING: negative branch length -0.106375, step 95-1
+ccccWARNING: negative branch length -0.106975, step 95-1
+cWARNING: negative branch length -0.111275, step 95-1
+ccWARNING: negative branch length -0.093301, step 139-0
+WARNING: negative branch length -0.101375, step 95-1
+cccccccWARNING: negative branch length -0.073936, step 357-0
+cccccccWARNING: negative branch length -0.132759, step 682-1
+cccccccWARNING: negative branch length -0.252534, step 180-0
+cccWARNING: negative branch length -0.065418, step 664-0
+cWARNING: negative branch length -0.088611, step 139-0
+ccc
+STEP 1400 / 4996 (thread 3)                    
+ccWARNING: negative branch length -0.049256, step 670-1
+cccWARNING: negative branch length -0.088123, step 411-0
+cWARNING: negative branch length -0.166150, step 75-0
+ccccWARNING: negative branch length -0.094775, step 75-0
+cccccccWARNING: negative branch length -0.170365, step 405-1
+WARNING: negative branch length -0.126454, step 206-1
+ccWARNING: negative branch length -0.070111, step 139-0
+ccWARNING: negative branch length -0.161550, step 195-0
+ccWARNING: negative branch length -0.240218, step 664-0
+cWARNING: negative branch length -0.143325, step 75-0
+cccccccccWARNING: negative branch length -0.215569, step 530-0
+cWARNING: negative branch length -0.162611, step 854-0
+ccccccccccccccccccccccWARNING: negative branch length -0.113843, step 135-0
+WARNING: negative branch length -0.063375, step 75-0
+ccccccWARNING: negative branch length -0.066175, step 75-0
+cccccWARNING: negative branch length -0.047361, step 670-1
+ccccWARNING: negative branch length -0.212483, step 369-0
+cccccccccccccccccccccccccccc
+STEP 1500 / 4996 (thread 7)                    
+cccccccccccccWARNING: negative branch length -0.049695, step 670-1
+cccccccccccccWARNING: negative branch length -0.371174, step 695-0
+cWARNING: negative branch length -0.252020, step 695-0
+ccccccccWARNING: negative branch length -0.105714, step 123-0
+cccccccccccccccWARNING: negative branch length -0.030169, step 115-1
+cccWARNING: negative branch length -0.013416, step 48-0
+WARNING: negative branch length -0.022266, step 48-0
+ccccccWARNING: negative branch length -0.057791, step 123-0
+ccccWARNING: negative branch length -0.013766, step 48-0
+ccccccccccccccccccccccccWARNING: negative branch length -0.060516, step 123-0
+cccccWARNING: negative branch length -0.042017, step 327-0
+ccccWARNING: negative branch length -0.060705, step 521-0
+cWARNING: negative branch length -0.313367, step 741-1
+cc
+STEP 1600 / 4996 (thread 8)                    
+ccccccccccccccWARNING: negative branch length -0.023381, step 123-0
+ccccccWARNING: negative branch length -0.156422, step 123-0
+ccccccWARNING: negative branch length -0.167925, step 81-1
+ccWARNING: negative branch length -0.105122, step 209-1
+ccccccWARNING: negative branch length -0.148523, step 233-0
+cccWARNING: negative branch length -0.181680, step 116-0
+cccWARNING: negative branch length -0.126221, step 241-0
+cccWARNING: negative branch length -0.035118, step 664-0
+WARNING: negative branch length -0.182325, step 397-0
+cccWARNING: negative branch length -0.236026, step 335-0
+ccWARNING: negative branch length -0.073071, step 241-0
+cWARNING: negative branch length -0.088147, step 209-1
+ccWARNING: negative branch length -0.141580, step 490-0
+WARNING: negative branch length -0.104110, step 209-1
+cccWARNING: negative branch length -0.167076, step 116-0
+ccccccWARNING: negative branch length -0.165627, step 519-0
+cccccccccWARNING: negative branch length -0.257823, step 236-0
+WARNING: negative branch length -0.118647, step 152-0
+ccccWARNING: negative branch length -0.044876, step 395-1
+cWARNING: negative branch length -0.129435, step 464-0
+ccccWARNING: negative branch length -0.054772, step 395-1
+WARNING: negative branch length -0.129127, step 464-0
+ccccccccccWARNING: negative branch length -0.208568, step 664-0
+ccccccccccWARNING: negative branch length -0.011974, step 678-1
+cWARNING: negative branch length -0.104825, step 75-0
+cc
+STEP 1700 / 4996 (thread 6)                    
+ccccWARNING: negative branch length -0.320867, step 366-0
+cccccccWARNING: negative branch length -0.209315, step 405-1
+cccWARNING: negative branch length -0.211382, step 838-0
+WARNING: negative branch length -0.306169, step 442-0
+cccccWARNING: negative branch length -0.144023, step 233-0
+cWARNING: negative branch length -0.148523, step 233-0
+ccccccWARNING: negative branch length -0.218694, step 838-0
+ccccWARNING: negative branch length -0.129806, step 464-0
+cWARNING: negative branch length -0.066555, step 395-1
+ccccccWARNING: negative branch length -0.168268, step 664-0
+WARNING: negative branch length -0.105584, step 787-0
+ccWARNING: negative branch length -0.170993, step 664-0
+cccccccWARNING: negative branch length -0.194504, step 685-0
+WARNING: negative branch length -0.071642, step 397-0
+cccccWARNING: negative branch length -0.016125, step 147-0
+ccccWARNING: negative branch length -0.192543, step 664-0
+ccWARNING: negative branch length -0.324368, step 664-0
+cWARNING: negative branch length -0.173768, step 664-0
+ccccWARNING: negative branch length -0.053270, step 670-1
+cccccccccccccccccccccccccccWARNING: negative branch length -0.020706, step 846-0
+ccccccccccccWARNING: negative branch length -0.217459, step 503-0
+
+STEP 1800 / 4996 (thread 7)                    
+cWARNING: negative branch length -0.208872, step 503-0
+WARNING: negative branch length -0.216918, step 503-0
+cccWARNING: negative branch length -0.212446, step 503-0
+ccWARNING: negative branch length -0.218751, step 503-0
+cWARNING: negative branch length -0.214464, step 503-0
+cccWARNING: negative branch length -0.213582, step 503-0
+cccWARNING: negative branch length -0.218039, step 503-0
+ccWARNING: negative branch length -0.215466, step 503-0
+cWARNING: negative branch length -0.208403, step 503-0
+ccccWARNING: negative branch length -0.207859, step 503-0
+cWARNING: negative branch length -0.215191, step 503-0
+cccWARNING: negative branch length -0.213535, step 503-0
+ccccWARNING: negative branch length -0.206482, step 503-0
+ccWARNING: negative branch length -0.216138, step 503-0
+cWARNING: negative branch length -0.217447, step 503-0
+cWARNING: negative branch length -0.212330, step 503-0
+ccWARNING: negative branch length -0.213324, step 503-0
+WARNING: negative branch length -0.219895, step 503-0
+WARNING: negative branch length -0.212802, step 503-0
+cccWARNING: negative branch length -0.212356, step 503-0
+cWARNING: negative branch length -0.210247, step 503-0
+WARNING: negative branch length -0.219264, step 503-0
+ccccccWARNING: negative branch length -0.204137, step 503-0
+ccWARNING: negative branch length -0.212461, step 503-0
+cWARNING: negative branch length -0.212638, step 503-0
+WARNING: negative branch length -0.071453, step 503-0
+WARNING: negative branch length -0.216141, step 503-0
+ccccWARNING: negative branch length -0.211492, step 503-0
+ccWARNING: negative branch length -0.215653, step 503-0
+cWARNING: negative branch length -0.211813, step 503-0
+cWARNING: negative branch length -0.216713, step 503-0
+cWARNING: negative branch length -0.211922, step 503-0
+WARNING: negative branch length -0.060220, step 503-0
+cWARNING: negative branch length -0.218531, step 503-0
+ccccWARNING: negative branch length -0.214505, step 503-0
+cWARNING: negative branch length -0.210150, step 503-0
+WARNING: negative branch length -0.223903, step 503-0
+ccWARNING: negative branch length -0.066129, step 503-0
+WARNING: negative branch length -0.211535, step 503-0
+ccWARNING: negative branch length -0.215073, step 503-0
+ccWARNING: negative branch length -0.214510, step 503-0
+cWARNING: negative branch length -0.214086, step 503-0
+WARNING: negative branch length -0.210915, step 503-0
+ccccWARNING: negative branch length -0.216828, step 503-0
+cWARNING: negative branch length -0.071200, step 503-0
+cWARNING: negative branch length -0.207020, step 503-0
+WARNING: negative branch length -0.076870, step 503-0
+ccccWARNING: negative branch length -0.205944, step 503-0
+cWARNING: negative branch length -0.214576, step 503-0
+cccWARNING: negative branch length -0.215600, step 503-0
+ccWARNING: negative branch length -0.214877, step 503-0
+ccWARNING: negative branch length -0.214957, step 503-0
+cWARNING: negative branch length -0.209157, step 503-0
+ccWARNING: negative branch length -0.212085, step 503-0
+cWARNING: negative branch length -0.211754, step 503-0
+cWARNING: negative branch length -0.071744, step 503-0
+ccWARNING: negative branch length -0.212756, step 503-0
+WARNING: negative branch length -0.216672, step 503-0
+ccWARNING: negative branch length -0.215088, step 503-0
+ccWARNING: negative branch length -0.216098, step 503-0
+ccc
+STEP 1900 / 4996 (thread 5)                    
+WARNING: negative branch length -0.219189, step 503-0
+cWARNING: negative branch length -0.196741, step 503-0
+cWARNING: negative branch length -0.214447, step 503-0
+ccWARNING: negative branch length -0.214839, step 503-0
+ccWARNING: negative branch length -0.204487, step 503-0
+ccWARNING: negative branch length -0.206557, step 503-0
+cWARNING: negative branch length -0.214588, step 503-0
+cccWARNING: negative branch length -0.211931, step 503-0
+ccWARNING: negative branch length -0.207694, step 503-0
+cccWARNING: negative branch length -0.211801, step 503-0
+WARNING: negative branch length -0.209094, step 503-0
+ccWARNING: negative branch length -0.066366, step 503-0
+WARNING: negative branch length -0.211812, step 503-0
+cccWARNING: negative branch length -0.214588, step 503-0
+cWARNING: negative branch length -0.210213, step 503-0
+ccccWARNING: negative branch length -0.211304, step 503-0
+cWARNING: negative branch length -0.220805, step 503-0
+cWARNING: negative branch length -0.212658, step 503-0
+ccWARNING: negative branch length -0.085991, step 503-0
+ccWARNING: negative branch length -0.215191, step 503-0
+cWARNING: negative branch length -0.210814, step 503-0
+WARNING: negative branch length -0.217435, step 503-0
+ccWARNING: negative branch length -0.212763, step 503-0
+ccccWARNING: negative branch length -0.218054, step 503-0
+ccWARNING: negative branch length -0.210329, step 503-0
+cccWARNING: negative branch length -0.211931, step 503-0
+ccWARNING: negative branch length -0.214560, step 503-0
+ccccWARNING: negative branch length -0.213035, step 503-0
+WARNING: negative branch length -0.210836, step 503-0
+cWARNING: negative branch length -0.220991, step 503-0
+ccccWARNING: negative branch length -0.211362, step 503-0
+ccWARNING: negative branch length -0.222232, step 503-0
+ccWARNING: negative branch length -0.223897, step 503-0
+ccWARNING: negative branch length -0.212882, step 503-0
+ccccccccWARNING: negative branch length -0.218090, step 503-0
+ccWARNING: negative branch length -0.212484, step 503-0
+cWARNING: negative branch length -0.209662, step 503-0
+cWARNING: negative branch length -0.222489, step 503-0
+WARNING: negative branch length -0.210906, step 503-0
+ccWARNING: negative branch length -0.212035, step 503-0
+cccWARNING: negative branch length -0.084365, step 503-0
+cWARNING: negative branch length -0.215662, step 503-0
+ccWARNING: negative branch length -0.215724, step 503-0
+ccccWARNING: negative branch length -0.214852, step 503-0
+cccccccWARNING: negative branch length -0.218814, step 503-0
+cWARNING: negative branch length -0.204664, step 503-0
+cccWARNING: negative branch length -0.207313, step 503-0
+cWARNING: negative branch length -0.214426, step 503-0
+
+STEP 2000 / 4996 (thread 4)                    
+cWARNING: negative branch length -0.216251, step 503-0
+WARNING: negative branch length -0.084341, step 503-0
+ccccccWARNING: negative branch length -0.078940, step 503-0
+ccWARNING: negative branch length -0.212992, step 503-0
+ccccccWARNING: negative branch length -0.214865, step 503-0
+ccWARNING: negative branch length -0.209028, step 503-0
+WARNING: negative branch length -0.218154, step 503-0
+ccWARNING: negative branch length -0.213301, step 503-0
+cWARNING: negative branch length -0.187295, step 503-0
+WARNING: negative branch length -0.217299, step 503-0
+ccccWARNING: negative branch length -0.176000, step 503-0
+ccWARNING: negative branch length -0.213679, step 503-0
+WARNING: negative branch length -0.212761, step 503-0
+ccccccWARNING: negative branch length -0.214869, step 503-0
+WARNING: negative branch length -0.216361, step 503-0
+WARNING: negative branch length -0.078763, step 503-0
+ccccWARNING: negative branch length -0.210382, step 503-0
+cWARNING: negative branch length -0.214743, step 503-0
+WARNING: negative branch length -0.086428, step 503-0
+ccWARNING: negative branch length -0.205549, step 503-0
+WARNING: negative branch length -0.212789, step 503-0
+WARNING: negative branch length -0.204910, step 503-0
+ccccWARNING: negative branch length -0.207990, step 503-0
+WARNING: negative branch length -0.214954, step 503-0
+cccWARNING: negative branch length -0.215663, step 503-0
+cWARNING: negative branch length -0.217038, step 503-0
+cccWARNING: negative branch length -0.215724, step 503-0
+ccccWARNING: negative branch length -0.221422, step 503-0
+cWARNING: negative branch length -0.224311, step 503-0
+cWARNING: negative branch length -0.215761, step 503-0
+WARNING: negative branch length -0.207305, step 503-0
+ccWARNING: negative branch length -0.084437, step 503-0
+WARNING: negative branch length -0.216282, step 503-0
+cWARNING: negative branch length -0.214238, step 503-0
+WARNING: negative branch length -0.218398, step 503-0
+ccccWARNING: negative branch length -0.216897, step 503-0
+WARNING: negative branch length -0.216282, step 503-0
+ccWARNING: negative branch length -0.213338, step 503-0
+ccccWARNING: negative branch length -0.197612, step 218-0
+ccccccccccccccccccccccccccccWARNING: negative branch length -0.019544, step 768-1
+ccccc
+STEP 2100 / 4996 (thread 4)                    
+cccWARNING: negative branch length -0.129762, step 787-0
+cccccccccccccWARNING: negative branch length -0.224193, step 664-0
+cccWARNING: negative branch length -0.136698, step 524-1
+cccccWARNING: negative branch length -0.045193, step 664-0
+cWARNING: negative branch length -0.035138, step 327-0
+WARNING: negative branch length -0.195097, step 395-0
+cccWARNING: negative branch length -0.066898, step 327-0
+WARNING: negative branch length -0.117074, step 152-0
+cccccWARNING: negative branch length -0.055275, step 95-1
+ccccccccccccccWARNING: negative branch length -0.130780, step 787-0
+cWARNING: negative branch length -0.077600, step 95-1
+cccccccccccccccccccccccccccccccccccccccccccccccccc
+STEP 2200 / 4996 (thread 9)                    
+cccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.103950, step 95-1
+cccccccccccccccccWARNING: negative branch length -0.007273, step 139-1
+cccWARNING: negative branch length -0.005941, step 48-0
+ccccccWARNING: negative branch length -0.022917, step 115-1
+cccWARNING: negative branch length -0.067878, step 221-1
+ccccccWARNING: negative branch length -0.068076, step 139-0
+ccccWARNING: negative branch length -0.066099, step 139-0
+ccccccWARNING: negative branch length -0.026687, step 115-1
+WARNING: negative branch length -0.069412, step 139-0
+ccccWARNING: negative branch length -0.255593, step 664-0
+cWARNING: negative branch length -0.003250, step 46-1
+ccccccccccccWARNING: negative branch length -0.032734, step 833-0
+cccc
+STEP 2300 / 4996 (thread 7)                    
+cccccccccccccccccccWARNING: negative branch length -0.110774, step 411-0
+cccccccccccWARNING: negative branch length -0.049654, step 137-1
+cccccWARNING: negative branch length -0.075200, step 53-0
+WARNING: negative branch length -0.028348, step 139-1
+cccccWARNING: negative branch length -0.250422, step 782-0
+WARNING: negative branch length -0.219368, step 664-0
+cccWARNING: negative branch length -0.262310, step 782-0
+WARNING: negative branch length -0.260823, step 236-0
+cccWARNING: negative branch length -0.073911, step 139-0
+ccccccccWARNING: negative branch length -0.298217, step 360-0
+ccWARNING: negative branch length -0.211018, step 664-0
+cccWARNING: negative branch length -0.092650, step 75-0
+ccccWARNING: negative branch length -0.200565, step 405-1
+cccccWARNING: negative branch length -0.185768, step 664-0
+cccccccWARNING: negative branch length -0.084868, step 664-0
+WARNING: negative branch length -0.228318, step 664-0
+WARNING: negative branch length -0.211668, step 664-0
+cccccccWARNING: negative branch length -0.079918, step 664-0
+ccccWARNING: negative branch length -0.279156, step 368-0
+ccWARNING: negative branch length -0.054662, step 670-1
+WARNING: negative branch length -0.157475, step 75-0
+cccccccccccWARNING: negative branch length -0.130009, step 787-0
+WARNING: negative branch length -0.258393, step 825-1
+
+STEP 2400 / 4996 (thread 0)                    
+cWARNING: negative branch length -0.036508, step 768-1
+ccccWARNING: negative branch length -0.106477, step 838-0
+cWARNING: negative branch length -0.035235, step 768-1
+cWARNING: negative branch length -0.051293, step 825-1
+WARNING: negative branch length -0.032818, step 825-1
+cWARNING: negative branch length -0.035043, step 825-1
+WARNING: negative branch length -0.050968, step 825-1
+ccccccccccccccWARNING: negative branch length -0.069932, step 221-1
+cccWARNING: negative branch length -0.046468, step 139-0
+ccccccccWARNING: negative branch length -0.026067, step 855-0
+cccccccWARNING: negative branch length -0.026981, step 855-0
+ccccccccccccccccccccccWARNING: negative branch length -0.155973, step 221-1
+cccccccWARNING: negative branch length -0.107039, step 139-0
+ccccccccccccccccccccccccccccccWARNING: negative branch length -0.106975, step 95-1
+
+STEP 2500 / 4996 (thread 5)                    
+ccccccccccccccWARNING: negative branch length -0.055645, step 156-0
+cccccccccccccccccccWARNING: negative branch length -0.023598, step 139-1
+ccccWARNING: negative branch length -0.014373, step 139-1
+WARNING: negative branch length -0.014373, step 139-1
+ccccccccccccccWARNING: negative branch length -0.053308, step 118-1
+cccccccWARNING: negative branch length -0.166272, step 154-0
+WARNING: negative branch length -0.165738, step 154-0
+cccccccccccccccccWARNING: negative branch length -0.021039, step 127-1
+ccccccccccccccccccccccccccc
+STEP 2600 / 4996 (thread 2)                    
+ccccccccccccWARNING: negative branch length -0.034856, step 670-1
+cccWARNING: negative branch length -0.042291, step 670-1
+cccWARNING: negative branch length -0.044169, step 670-1
+cWARNING: negative branch length -0.044650, step 670-1
+cWARNING: negative branch length -0.041941, step 670-1
+cccccccccccccWARNING: negative branch length -0.033241, step 48-1
+cccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.083300, step 95-1
+cccWARNING: negative branch length -0.173025, step 75-0
+ccWARNING: negative branch length -0.079608, step 476-0
+cWARNING: negative branch length -0.127231, step 180-0
+ccccccccccccccccccccc
+STEP 2700 / 4996 (thread 9)                    
+cccccccccccccccccccccccccWARNING: negative branch length -0.178415, step 580-1
+ccccccccccccccccccWARNING: negative branch length -0.215115, step 405-1
+WARNING: negative branch length -0.070578, step 731-0
+ccccccccccccccccccWARNING: negative branch length -0.028593, step 664-0
+cWARNING: negative branch length -0.239015, step 386-1
+cccWARNING: negative branch length -0.185871, step 836-0
+ccWARNING: negative branch length -0.194129, step 836-0
+cWARNING: negative branch length -0.187756, step 836-0
+cWARNING: negative branch length -0.141380, step 836-0
+cccWARNING: negative branch length -0.210131, step 833-0
+cccccccWARNING: negative branch length -0.028830, step 115-1
+ccccccccWARNING: negative branch length -0.263718, step 825-1
+ccccccccccccccc
+STEP 2800 / 4996 (thread 3)                    
+ccWARNING: negative branch length -0.193308, step 643-0
+ccWARNING: negative branch length -0.021624, step 840-0
+cccccWARNING: negative branch length -0.046780, step 840-0
+cccccccccccccccccccccWARNING: negative branch length -0.018322, step 846-0
+cccWARNING: negative branch length -0.651234, step 871-1
+cWARNING: negative branch length -0.057729, step 871-1
+cWARNING: negative branch length -0.106305, step 871-1
+cWARNING: negative branch length -0.017592, step 871-1
+WARNING: negative branch length -0.059898, step 871-1
+cccWARNING: negative branch length -0.064908, step 871-1
+cWARNING: negative branch length -0.081038, step 871-1
+WARNING: negative branch length -0.024964, step 137-1
+ccccccWARNING: negative branch length -0.059811, step 871-1
+cWARNING: negative branch length -0.180550, step 250-1
+cccWARNING: negative branch length -0.059613, step 871-1
+ccccccccWARNING: negative branch length -0.038166, step 48-0
+ccccccWARNING: negative branch length -0.259522, step 395-0
+WARNING: negative branch length -0.059743, step 664-0
+cccWARNING: negative branch length -0.035708, step 327-0
+cWARNING: negative branch length -0.067494, step 464-0
+ccccWARNING: negative branch length -0.111830, step 209-1
+cccccccWARNING: negative branch length -0.111143, step 664-0
+ccccccccWARNING: negative branch length -0.126608, step 388-0
+ccccccccccccc
+STEP 2900 / 4996 (thread 3)                    
+cccccccccWARNING: negative branch length -0.153425, step 75-0
+ccccccccccccccccccWARNING: negative branch length -0.206046, step 255-0
+cccccccccccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.021198, step 139-1
+ccccWARNING: negative branch length -0.211806, step 154-1
+cccccccccWARNING: negative branch length -0.014723, step 139-1
+ccWARNING: negative branch length -0.199932, step 643-0
+cWARNING: negative branch length -0.279539, step 643-0
+ccccccWARNING: negative branch length -0.142269, step 152-0
+ccc
+STEP 3000 / 4996 (thread 8)                    
+cWARNING: negative branch length -0.067916, step 48-0
+WARNING: negative branch length -0.134957, step 787-0
+cWARNING: negative branch length -0.180243, step 664-0
+cccWARNING: negative branch length -0.166968, step 664-0
+ccWARNING: negative branch length -0.242873, step 236-0
+cWARNING: negative branch length -0.092993, step 135-0
+cccccWARNING: negative branch length -0.137705, step 139-0
+cccccccccccccccccccWARNING: negative branch length -0.172888, step 643-0
+cWARNING: negative branch length -0.274172, step 643-0
+ccWARNING: negative branch length -0.271442, step 643-0
+ccccccccccccccccccWARNING: negative branch length -0.243903, step 842-0
+WARNING: negative branch length -0.154948, step 842-0
+ccccccWARNING: negative branch length -0.081293, step 842-0
+ccccWARNING: negative branch length -0.183889, step 689-0
+ccWARNING: negative branch length -0.156999, step 842-0
+cWARNING: negative branch length -0.146422, step 842-0
+ccccccccccccccccccWARNING: negative branch length -0.110616, step 175-0
+ccccWARNING: negative branch length -0.230248, step 236-0
+ccccccccWARNING: negative branch length -0.102793, step 664-0
+cWARNING: negative branch length -0.113384, step 152-0
+ccc
+STEP 3100 / 4996 (thread 4)                    
+WARNING: negative branch length -0.146749, step 152-0
+ccccccWARNING: negative branch length -0.065752, step 411-0
+ccWARNING: negative branch length -0.074272, step 411-0
+ccccWARNING: negative branch length -0.097643, step 664-0
+cWARNING: negative branch length -0.231218, step 360-0
+ccccccWARNING: negative branch length -0.080618, step 411-0
+ccWARNING: negative branch length -0.080793, step 664-0
+ccccWARNING: negative branch length -0.016224, step 327-0
+cWARNING: negative branch length -0.059137, step 464-0
+cccccccccWARNING: negative branch length -0.241418, step 360-0
+ccccccWARNING: negative branch length -0.079107, step 395-1
+ccccWARNING: negative branch length -0.244073, step 236-0
+cccccccccWARNING: negative branch length -0.261273, step 236-0
+ccccccWARNING: negative branch length -0.151279, step 152-0
+cWARNING: negative branch length -0.096093, step 664-0
+ccccccWARNING: negative branch length -0.327166, step 671-1
+ccccccccccccccWARNING: negative branch length -0.108375, step 75-0
+WARNING: negative branch length -0.037193, step 664-0
+cccccWARNING: negative branch length -0.198109, step 546-0
+ccccccWARNING: negative branch length -0.136007, step 787-0
+ccWARNING: negative branch length -0.177293, step 664-0
+ccWARNING: negative branch length -0.066943, step 664-0
+cWARNING: negative branch length -0.218718, step 664-0
+ccWARNING: negative branch length -0.103425, step 75-0
+c
+STEP 3200 / 4996 (thread 4)                    
+cccccccccccccccccccccccccccccccWARNING: negative branch length -0.041470, step 698-1
+cccccccccccccccccccWARNING: negative branch length -0.148101, step 289-0
+ccccccccccccccccccWARNING: negative branch length -0.170794, step 864-0
+ccccccccccccWARNING: negative branch length -0.170794, step 864-0
+cccccccccccccccWARNING: negative branch length -0.148101, step 289-0
+cccccWARNING: negative branch length -0.153001, step 289-0
+
+STEP 3300 / 4996 (thread 3)                    
+cWARNING: negative branch length -0.151201, step 289-0
+ccccccccWARNING: negative branch length -0.133591, step 448-1
+ccccWARNING: negative branch length -0.047601, step 670-1
+ccccccccWARNING: negative branch length -0.093187, step 209-1
+ccWARNING: negative branch length -0.123700, step 75-0
+ccWARNING: negative branch length -0.109250, step 75-0
+ccWARNING: negative branch length -0.109250, step 75-0
+ccccWARNING: negative branch length -0.074550, step 75-0
+cWARNING: negative branch length -0.060187, step 670-1
+cccWARNING: negative branch length -0.116212, step 244-0
+cccWARNING: negative branch length -0.118050, step 75-0
+ccWARNING: negative branch length -0.167893, step 664-0
+ccccccccccccccccWARNING: negative branch length -0.052418, step 664-0
+WARNING: negative branch length -0.180343, step 664-0
+ccWARNING: negative branch length -0.051077, step 670-1
+ccWARNING: negative branch length -0.146053, step 116-0
+ccWARNING: negative branch length -0.230343, step 664-0
+cccccWARNING: negative branch length -0.023018, step 664-0
+cWARNING: negative branch length -0.006900, step 46-1
+cccWARNING: negative branch length -0.074243, step 842-0
+ccWARNING: negative branch length -0.116371, step 356-0
+ccWARNING: negative branch length -0.296343, step 842-0
+WARNING: negative branch length -0.043615, step 670-1
+ccccccccccccWARNING: negative branch length -0.106975, step 95-1
+cccWARNING: negative branch length -0.016229, step 535-0
+ccWARNING: negative branch length -0.169068, step 519-0
+ccccccc
+STEP 3400 / 4996 (thread 8)                    
+ccccccccWARNING: negative branch length -0.014616, step 48-0
+cccccccccccccccccccWARNING: negative branch length -0.069400, step 175-0
+ccccccccWARNING: negative branch length -0.014723, step 139-1
+ccWARNING: negative branch length -0.017148, step 139-1
+cccccccccccccccccccccccccccWARNING: negative branch length -0.004415, step 154-1
+cccccccccccccWARNING: negative branch length -0.060504, step 154-1
+ccccWARNING: negative branch length -0.059492, step 154-1
+cccccccccccccccc
+STEP 3500 / 4996 (thread 6)                    
+ccccccccccccccccccccccWARNING: negative branch length -0.053381, step 221-1
+cccccccccccccccccccccccccccccWARNING: negative branch length -0.119575, step 75-0
+cWARNING: negative branch length -0.158150, step 75-0
+cWARNING: negative branch length -0.144825, step 75-0
+ccccccWARNING: negative branch length -0.071775, step 75-0
+cccccWARNING: negative branch length -0.111550, step 75-0
+cccWARNING: negative branch length -0.195515, step 405-1
+ccWARNING: negative branch length -0.210418, step 664-0
+ccWARNING: negative branch length -0.045643, step 664-0
+ccWARNING: negative branch length -0.062218, step 664-0
+cccWARNING: negative branch length -0.027450, step 75-0
+cccWARNING: negative branch length -0.147425, step 75-0
+WARNING: negative branch length -0.171150, step 75-0
+ccccccccccccccccccWARNING: negative branch length -0.227849, step 180-0
+WARNING: negative branch length -0.140896, step 241-0
+cWARNING: negative branch length -0.148218, step 664-0
+cccccc
+STEP 3600 / 4996 (thread 7)                    
+WARNING: negative branch length -0.207818, step 664-0
+WARNING: negative branch length -0.219293, step 664-0
+ccccWARNING: negative branch length -0.116175, step 670-1
+cWARNING: negative branch length -0.255826, step 645-1
+cccWARNING: negative branch length -0.165593, step 664-0
+ccccccWARNING: negative branch length -0.107668, step 664-0
+ccWARNING: negative branch length -0.167375, step 75-0
+ccccccccccWARNING: negative branch length -0.202093, step 664-0
+cWARNING: negative branch length -0.015393, step 664-0
+cWARNING: negative branch length -0.222558, step 180-0
+cccccWARNING: negative branch length -0.230547, step 180-0
+ccccccccccccWARNING: negative branch length -0.104958, step 209-0
+WARNING: negative branch length -0.024250, step 75-0
+ccWARNING: negative branch length -0.021325, step 75-0
+ccccWARNING: negative branch length -0.197990, step 405-1
+ccccccccccccccccWARNING: negative branch length -0.195515, step 405-1
+cWARNING: negative branch length -0.068143, step 664-0
+cccWARNING: negative branch length -0.117650, step 75-0
+WARNING: negative branch length -0.161700, step 75-0
+WARNING: negative branch length -0.131750, step 75-0
+cccccccccccccccccccWARNING: negative branch length -0.000807, step 731-0
+cWARNING: negative branch length -0.006758, step 731-0
+ccccccc
+STEP 3700 / 4996 (thread 0)                    
+WARNING: negative branch length -0.165743, step 664-0
+WARNING: negative branch length -0.056393, step 664-0
+cccWARNING: negative branch length -0.070064, step 330-1
+WARNING: negative branch length -0.066804, step 330-1
+cccWARNING: negative branch length -0.018000, step 147-0
+ccccccccccccccccWARNING: negative branch length -0.095393, step 664-0
+ccWARNING: negative branch length -0.028743, step 664-0
+WARNING: negative branch length -0.152843, step 664-0
+cWARNING: negative branch length -0.089193, step 664-0
+ccWARNING: negative branch length -0.086568, step 664-0
+cccWARNING: negative branch length -0.205268, step 664-0
+ccccccWARNING: negative branch length -0.108475, step 75-0
+cWARNING: negative branch length -0.036426, step 374-0
+ccccWARNING: negative branch length -0.028235, step 670-1
+cccccccWARNING: negative branch length -0.164502, step 335-0
+WARNING: negative branch length -0.198845, step 335-0
+cccWARNING: negative branch length -0.049275, step 75-0
+ccWARNING: negative branch length -0.109956, step 352-0
+ccWARNING: negative branch length -0.028025, step 75-0
+cWARNING: negative branch length -0.085775, step 75-0
+ccWARNING: negative branch length -0.087250, step 75-0
+ccWARNING: negative branch length -0.171693, step 664-0
+ccccWARNING: negative branch length -0.156143, step 664-0
+cWARNING: negative branch length -0.089875, step 75-0
+cWARNING: negative branch length -0.050868, step 664-0
+cWARNING: negative branch length -0.050623, step 233-0
+cccWARNING: negative branch length -0.065618, step 664-0
+WARNING: negative branch length -0.050623, step 233-0
+ccWARNING: negative branch length -0.037825, step 280-1
+ccWARNING: negative branch length -0.101175, step 75-0
+ccccWARNING: negative branch length -0.037475, step 75-0
+cWARNING: negative branch length -0.196925, step 81-1
+cccccccccccWARNING: negative branch length -0.105335, step 209-1
+ccWARNING: negative branch length -0.064718, step 664-0
+WARNING: negative branch length -0.203643, step 664-0
+cccWARNING: negative branch length -0.122240, step 405-1
+ccccc
+STEP 3800 / 4996 (thread 2)                    
+WARNING: negative branch length -0.217115, step 405-1
+cccWARNING: negative branch length -0.203040, step 405-1
+ccWARNING: negative branch length -0.208115, step 405-1
+cWARNING: negative branch length -0.137557, step 787-0
+ccccWARNING: negative branch length -0.231723, step 838-0
+WARNING: negative branch length -0.129575, step 787-0
+cWARNING: negative branch length -0.143923, step 787-0
+cWARNING: negative branch length -0.239114, step 838-0
+cccccccWARNING: negative branch length -0.058918, step 664-0
+WARNING: negative branch length -0.124810, step 787-0
+cccccccWARNING: negative branch length -0.364695, step 209-1
+ccccccWARNING: negative branch length -0.210493, step 664-0
+cccWARNING: negative branch length -0.762559, step 850-0
+ccccccWARNING: negative branch length -0.075559, step 842-0
+ccWARNING: negative branch length -0.091175, step 75-0
+ccWARNING: negative branch length -0.028365, step 768-1
+ccccccccccccccccccWARNING: negative branch length -0.025820, step 115-1
+ccccccccccWARNING: negative branch length -0.024122, step 137-1
+ccccccccccccccccccccccWARNING: negative branch length -0.851835, step 850-0
+cccccc
+STEP 3900 / 4996 (thread 3)                    
+cWARNING: negative branch length -0.028405, step 219-0
+ccccWARNING: negative branch length -0.169911, step 127-1
+cccccccccccccccccccccWARNING: negative branch length -0.486876, step 643-1
+ccccWARNING: negative branch length -0.355522, step 759-0
+ccWARNING: negative branch length -0.104516, step 118-1
+cccccWARNING: negative branch length -0.002866, step 48-0
+cWARNING: negative branch length -0.019716, step 48-0
+cccccWARNING: negative branch length -0.169659, step 123-0
+cccccccccccWARNING: negative branch length -0.021789, step 731-0
+cccccccccccccccWARNING: negative branch length -0.035491, step 48-1
+ccccccccccccccccWARNING: negative branch length -0.075289, step 175-0
+cccccccccccccc
+STEP 4000 / 4996 (thread 7)                    
+cWARNING: negative branch length -0.030716, step 48-0
+WARNING: negative branch length -0.023016, step 48-0
+WARNING: negative branch length -0.020116, step 48-0
+ccccccccWARNING: negative branch length -0.143747, step 139-0
+cccWARNING: negative branch length -0.061566, step 48-0
+WARNING: negative branch length -0.060985, step 154-1
+cccWARNING: negative branch length -0.137705, step 139-0
+ccccWARNING: negative branch length -0.249766, step 643-0
+cccccccccccccccccccccWARNING: negative branch length -0.124190, step 787-0
+WARNING: negative branch length -0.248218, step 825-1
+cccWARNING: negative branch length -0.003605, step 670-1
+WARNING: negative branch length -0.017350, step 60-0
+cccWARNING: negative branch length -0.003975, step 60-0
+ccccccccWARNING: negative branch length -0.172043, step 664-0
+ccWARNING: negative branch length -0.170418, step 664-0
+cccWARNING: negative branch length -0.050623, step 233-0
+cccccWARNING: negative branch length -0.208290, step 405-1
+WARNING: negative branch length -0.000520, step 209-1
+cccccccccWARNING: negative branch length -0.110357, step 209-1
+cWARNING: negative branch length -0.107782, step 347-0
+cccccccccWARNING: negative branch length -0.011925, step 81-1
+ccWARNING: negative branch length -0.356362, step 209-1
+ccWARNING: negative branch length -0.356664, step 209-1
+ccWARNING: negative branch length -0.144525, step 81-1
+WARNING: negative branch length -0.143225, step 81-1
+ccWARNING: negative branch length -0.144525, step 81-1
+cWARNING: negative branch length -0.136600, step 81-1
+WARNING: negative branch length -0.083375, step 95-1
+cccccccccccc
+STEP 4100 / 4996 (thread 2)                    
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.098088, step 120-0
+ccWARNING: negative branch length -0.105788, step 120-0
+cWARNING: negative branch length -0.098460, step 120-0
+cccccc
+STEP 4200 / 4996 (thread 1)                    
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.064450, step 46-1
+ccWARNING: negative branch length -0.110336, step 347-0
+ccccccccccccccccccccccccccccccccccccccccc
+STEP 4300 / 4996 (thread 5)                    
+cccccccccccccccccccccWARNING: negative branch length -0.010600, step 60-0
+ccWARNING: negative branch length -0.062275, step 60-0
+ccWARNING: negative branch length -0.066719, step 851-0
+ccccWARNING: negative branch length -0.019740, step 848-0
+ccWARNING: negative branch length -0.282010, step 536-0
+cccccccccccccWARNING: negative branch length -0.044593, step 664-0
+ccccccWARNING: negative branch length -0.035416, step 48-1
+cccccccccccccccccccccccccccccccccccccccccccccccccc
+STEP 4400 / 4996 (thread 8)                    
+ccWARNING: negative branch length -0.032512, step 116-0
+WARNING: negative branch length -0.043599, step 547-0
+cccccccccccWARNING: negative branch length -0.258781, step 782-0
+cWARNING: negative branch length -0.228493, step 664-0
+cccccccccccccccWARNING: negative branch length -0.215693, step 664-0
+ccWARNING: negative branch length -0.103243, step 664-0
+ccccWARNING: negative branch length -0.221737, step 782-0
+cccccccccccccccccWARNING: negative branch length -0.207587, step 503-0
+cWARNING: negative branch length -0.214426, step 503-0
+ccccccccccccccccccccWARNING: negative branch length -0.280733, step 643-0
+cccccWARNING: negative branch length -0.115530, step 209-0
+ccWARNING: negative branch length -0.168101, step 519-0
+WARNING: negative branch length -0.116459, step 698-1
+cccccWARNING: negative branch length -0.273527, step 695-0
+ccccccccccccccccccc
+STEP 4500 / 4996 (thread 2)                    
+ccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.075842, step 209-0
+cccccWARNING: negative branch length -0.151875, step 75-0
+ccccccccWARNING: negative branch length -0.265986, step 371-1
+cccccccccccccccccccccccccccWARNING: negative branch length -0.108156, step 209-0
+WARNING: negative branch length -0.105579, step 209-0
+WARNING: negative branch length -0.087118, step 846-0
+ccccccccccccccccccccWARNING: negative branch length -0.104983, step 152-0
+WARNING: negative branch length -0.121118, step 664-0
+cccWARNING: negative branch length -0.116308, step 846-0
+c
+STEP 4600 / 4996 (thread 1)                    
+cccWARNING: negative branch length -0.014360, step 832-0
+cccccccccWARNING: negative branch length -0.497002, step 796-1
+cccccccccccccWARNING: negative branch length -0.218635, step 194-0
+ccWARNING: negative branch length -0.011337, step 173-0
+cccccccWARNING: negative branch length -0.100918, step 825-1
+cWARNING: negative branch length -0.153350, step 152-0
+cccWARNING: negative branch length -0.142045, step 152-0
+ccccccccccccccccccWARNING: negative branch length -0.114218, step 664-0
+ccWARNING: negative branch length -0.148809, step 152-0
+cccWARNING: negative branch length -0.051393, step 395-1
+ccccccccccccccccccccccccccccccccccccc
+STEP 4700 / 4996 (thread 4)                    
+cWARNING: negative branch length -0.147520, step 152-0
+cccccccccccccccWARNING: negative branch length -0.046133, step 507-0
+WARNING: negative branch length -0.179748, step 236-0
+cccWARNING: negative branch length -0.024466, step 48-0
+ccccccccWARNING: negative branch length -0.073460, step 139-0
+ccccccccccccccWARNING: negative branch length -0.132868, step 135-0
+ccWARNING: negative branch length -0.066400, step 75-0
+cccccccccccccccccWARNING: negative branch length -0.258781, step 782-0
+ccWARNING: negative branch length -0.357523, step 411-0
+cWARNING: negative branch length -0.236648, step 236-0
+cccccccccccccccWARNING: negative branch length -0.356527, step 209-1
+ccccWARNING: negative branch length -0.029680, step 137-1
+cccccccccccWARNING: negative branch length -0.206793, step 664-0
+cccccWARNING: negative branch length -0.143225, step 81-1
+ccccc
+STEP 4800 / 4996 (thread 8)                    
+cccccccccccccccccccccccccccWARNING: negative branch length -0.245530, step 218-0
+ccWARNING: negative branch length -0.245530, step 218-0
+ccccccccWARNING: negative branch length -0.373594, step 595-1
+cccccccccccccccccWARNING: negative branch length -0.206227, step 180-0
+cccWARNING: negative branch length -0.340232, step 643-0
+ccccccccccccccccWARNING: negative branch length -0.326533, step 255-1
+cccccccccccccccccccccccccc
+STEP 4900 / 4996 (thread 0)                    
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccWARNING: negative branch length -0.063202, step 154-1
+ccccccccccccWARNING: negative branch length -0.225846, step 643-0
+cccccccccccccccccccccccccccccc
+
+Combining ..
+0 / 4996 (threads 0-10)   done.                      
+
+   done.                      
+
+addsingle (aa) Version 7.526
+alg=A, model=BLOSUM62, 1.53, -0.00, +0.01, noshift, amax=0.0
+10 thread(s)
+
+
+To keep the alignment length, 4174 letters were DELETED.
+To know the positions of deleted letters, rerun the same command with the --mapout option.
+
+Strategy:
+ Multi-INS-fragment (Not tested.)
+ ?
+
+If unsure which option to use, try 'mafft --auto input > output'.
+For more information, see 'mafft --help', 'mafft --man' and the mafft page.
+
+The default gap scoring scheme has been changed in version 7.110 (2013 Oct).
+It tends to insert more gaps into gap-rich regions than previous versions.
+To disable this change, add the --leavegappyregion option.
+
