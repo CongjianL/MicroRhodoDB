@@ -13,7 +13,7 @@ from .run import DEFAULT_RELEASE, run_identification
 from .table import write_json, write_tsv
 
 
-def main(argv=None):
+def build_parser():
     ap = argparse.ArgumentParser(prog="mrdb-identify", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query")
@@ -23,7 +23,11 @@ def main(argv=None):
     ap.add_argument("--db", default=None, help="release database (default: MRDB_DB, else the one in --release/db)")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--workdir", default=None)
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None):
+    a = build_parser().parse_args(argv)
     res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir, threads=a.threads)
     write_tsv(res.verdicts, a.out)
     print(f"{len(res.verdicts)} queries -> {a.out}")

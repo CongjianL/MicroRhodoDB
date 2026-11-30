@@ -1,0 +1,22 @@
+# Identification only (mrdb-identify): the environment the Colab notebook installs
+# (notebooks/mrdb_identify_colab.ipynb). Every pin is the pin in mrdb.lock.yml, the full build environment;
+# tests/test_identify_notebook.py fails if one differs. IQ-TREE, Snakemake, ClipKIT and the rest of the lock are
+# not needed to identify queries against a frozen release.
+name: mrdb-identify
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11.16
+  - pip=26.2.1
+  - numpy=2.4.6
+  - pandas=3.0.6
+  - scipy=1.17.1
+  - biopython=1.88
+  - ete3=3.1.3
+  - hmmer=3.4
+  - diamond=2.1.10
+  - mafft=7.526
+  - epa-ng=0.3.8
+  - pip:
+      - pyhmmer==0.12.3

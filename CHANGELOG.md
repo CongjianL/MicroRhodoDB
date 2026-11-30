@@ -40,6 +40,16 @@ detail.
   (`web/tests/fixtures/identify/verdicts_v1.7.0.json`); the TypeScript reader accepts that fixture and refuses the
   cases above (`web/tests/unit/identify.test.ts`); Playwright `web/tests/e2e/identify.spec.ts` (rows and links,
   refusal, no request carries the file).
+- **Colab notebook** `notebooks/mrdb_identify_colab.ipynb`. Its first cell is the privacy notice (Colab runs on
+  Google's computers; do not use unpublished sequences). It clones tag `v1.7.1` (never `main`), installs the new
+  `workflow/envs/identify.yml` with micromamba 2.10.0 (python, numpy, pandas, scipy, biopython, ete3, pyhmmer, HMMER,
+  DIAMOND, MAFFT, EPA-ng, each at its `mrdb.lock.yml` pin), fetches the v1.7.0 database with
+  `web/scripts/fetch_release_db.py` (SHA-256 from `BINARIES.md`), runs `mrdb-identify` and offers `verdicts.tsv` and
+  `verdicts.json` for download. Tests (`tests/test_identify_notebook.py`): notice first, tag equals the package
+  version, no stored outputs, its command line is accepted by the CLI parser (`cli.build_parser()`), every pin equals
+  the lock, every package identification imports and every tool it runs is in the environment; opt-in
+  `MRDB_IDENTIFY_ENV_SOLVE=1` checks that it resolves on linux-64 to exactly its pins. The run on Colab is a manual
+  release check (`MAINTENANCE.md`).
 - `docs/SCIENTIFIC_SCOPE.md` no longer says "not a prediction service"; it states what identification does and that
   releases stay frozen. Package version 1.7.1 (`microrhododb.__version__`): dataset release v1.7.0 plus identification.
 

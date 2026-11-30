@@ -13,6 +13,9 @@ import { loadManifest, useResource } from "../data/loaders";
 import type { Verdict, VerdictFile } from "../data/identifyTypes";
 import { parseVerdictFile, type ParseResult, type ServedRelease } from "../lib/identify";
 
+/** The notebook at the tag of this package version (tests/test_identify_notebook.py keeps it current). */
+const COLAB = "https://colab.research.google.com/github/CongjianL/MicroRhodoDB/blob/v1.7.1/notebooks/mrdb_identify_colab.ipynb";
+
 const DETECTION: Record<Verdict["detection"], string> = {
   type_I_rhodopsin: "Type-I rhodopsin",
   heliorhodopsin: "Heliorhodopsin",
@@ -68,6 +71,9 @@ function Body({ served }: { served: ServedRelease }) {
           <p className="mt-2">Identification runs the frozen scorer, HMMER, DIAMOND, MAFFT and EPA-ng, which do not run in a browser.
             Run it from the repository with the pinned environment, against release v{served.dataset_release}:</p>
           <pre className="mt-2 overflow-x-auto rounded bg-surface p-2 border border-line text-xs"><code>mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json</code></pre>
+          <p className="mt-2">Or, without installing anything, run the <a href={COLAB} data-testid="identify-colab">Colab notebook</a>.
+            Colab runs on Google's computers, so your sequences go there: do not use unpublished sequences you are not
+            allowed to share.</p>
         </div>
         <div className="card p-4 text-sm">
           <h2 className="text-base">2. Open it here</h2>

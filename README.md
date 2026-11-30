@@ -97,6 +97,12 @@ MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.
 Open `verdicts.json` on the website's **Identify** page (`#/identify`) to see the verdicts with links to record and
 clade pages. The file is read in your browser and is not uploaded.
 
+**Without installing anything:** the [Colab notebook](https://colab.research.google.com/github/CongjianL/MicroRhodoDB/blob/v1.7.1/notebooks/mrdb_identify_colab.ipynb)
+(`notebooks/mrdb_identify_colab.ipynb`) installs tag v1.7.1 and the small pinned environment
+`workflow/envs/identify.yml` (every pin equals `mrdb.lock.yml`), downloads and checks the v1.7.0 database, and writes
+the same `verdicts.tsv` and `verdicts.json`. Colab runs on Google's computers, so your sequences go there: do not use
+unpublished sequences you are not allowed to share; run `mrdb-identify` locally instead.
+
 ```python
 from microrhododb.identify import identify
 for v in identify("my_proteins.faa"):
