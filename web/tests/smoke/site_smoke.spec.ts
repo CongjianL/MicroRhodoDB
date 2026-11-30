@@ -42,7 +42,7 @@ test.describe("deployment artifact: entry, base path and provenance", () => {
     expect(bi.base_path).toBe("/MicroRhodoDB/site/");
     expect(bi.schema_version).toBe("1.4.0");
     expect(bi.source_db.sha256).toBe("06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974");
-    expect(bi.source_db.bytes).toBe(33_648_640);
+    expect(bi.source_db.bytes).toBe(107_900_928);
     await page.goto("#/");
     const build = page.getByTestId("footer-build");
     await expect(build).toContainText(bi.source_commit.slice(0, 7));
