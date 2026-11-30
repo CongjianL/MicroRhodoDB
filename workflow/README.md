@@ -1,8 +1,18 @@
-# MicroRhodoDB build workflow (v1.6.0, v1.6.1, v1.6.2)
+# MicroRhodoDB build workflow (v1.6.0-v1.7.0, MicroRhodoDB-Env)
 
-`workflow/Snakefile` has four targets. Each later release is rebuilt from the database of the release before it,
+`workflow/Snakefile` has seven targets. Each later release is rebuilt from the database of the release before it,
 so a target is re-executable only when that input database is on disk (see `BINARIES.md`).
 
+- **`all_v170` - v1.7.0, re-executable.** It regenerates the MR_CLD4 naming and DOC1 decisions from v1.6.2 and
+  `refpkg/MR_RT_004` and requires them to equal `curation/v170/curation_v170_signed.tsv` (all columns but the
+  signature). It adds `envpkg/gtdb_r232` and `refpkg/MR_RT_004` to the immutable v1.6.2 database, applies the
+  decisions and runs the 12 v1.7.0 release tests; the rebuild is byte-identical to `releases/v1.7.0/db/`. Input: the
+  v1.6.2 database (GitHub Release v1.7.0). `pipeline/v170/assemble_release_v170.sh` writes `releases/v1.7.0/` and
+  `releases_env/` from the same inputs. The genome scan, trees and placements behind the packages were run on a
+  Slurm cluster (`pipeline/env_scan/README.md`) and are not re-run by the workflow.
+- **`all_envdb_v010`, `all_envdb_v020` - MicroRhodoDB-Env v0.1.0 and v0.2.0, re-executable.** They build the
+  companion database from `envpkg/gtdb_r232` (and `envpkg/mgnify`) and the v1.6.2 database; v0.2.0 keeps the v0.1.0
+  accessions. Byte-identical rebuilds; 11 and 15 tests.
 - **`all_v162` - v1.6.2, re-executable.** It regenerates the construction-review decisions from the v1.6.1
   database and requires them to equal `curation/v162/curation_v162_signed.tsv`. It applies them to the immutable
   v1.6.1 database, exports the tables, reruns the construction-review checks (`pipeline/construction_review/`),
@@ -60,6 +70,8 @@ byte-identical to the shipped files. On the round-1 build, MMseqs2 18.8cc5c (pin
 
 | Step | Re-executable from the archive? | Notes |
 |---|---|---|
+| v1.7.0 decisions, rebuild, tests (`all_v170`); MicroRhodoDB-Env (`all_envdb_v010`, `all_envdb_v020`) | **Yes** | Inputs: the v1.6.2 database (GitHub Release v1.7.0), `envpkg/`, `refpkg/MR_RT_004`, `curation/v170/`, `curation/envdb_v0*/` |
+| GTDB R232 / MGnify genome scan, trees, placements (`pipeline/env_scan/`) | Only on a cluster with the genome collections | Run outside the workflow; their outputs are frozen in `envpkg/` and `refpkg/MR_RT_004/` with `SHA256SUMS` |
 | v1.6.2 decisions, rebuild, exports, review checks, comparison, tests (`all_v162`) | **Yes** | Inputs: the v1.6.1 database (GitHub Release v1.6.1), `curation/v162/`, `pipeline/v162/`, `tools/helixc_motif.py`; needs HMMER 3.4 (hmmalign) |
 | v1.6.1 rebuild, validation analyses, comparison, tests (`all_v161`) | **Yes** | Inputs: the v1.6.0 database (GitHub Release v1.6.1), `curation/v161/`, `pipeline/v161/` |
 | v1.6.0 rebuild, data dictionary, exports, browser data, scorer-validation summary, comparison, tests (`all`) | Only with the v1.5.0 database | Inputs: `releases/v1.5.0/db` (not published; checksum in `BINARIES.md`), `curation/v160/`, `pipeline/v160/`, `tools/` |

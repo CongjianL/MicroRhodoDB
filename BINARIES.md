@@ -1,13 +1,13 @@
 # Binary files not committed to git
 
-The SQLite databases are too large for the git repository. The current database (v1.6.2) is attached to the GitHub
-Release `v1.6.2`, together with the v1.6.1 and v1.6.0 databases it is rebuilt from; v1.6.2 is all the CLI, the API,
-the browser and the website need. Download it to the path below (relative to the repository root) and check the
-SHA-256:
+The SQLite databases are too large for the git repository. The current database (v1.7.0) is attached to the GitHub
+Release `v1.7.0`, together with the v1.6.2, v1.6.1 and v1.6.0 databases it is rebuilt from and the two releases of
+the companion database MicroRhodoDB-Env; v1.7.0 is all the CLI, the API, the browser and the website need. Download
+it to the path below (relative to the repository root) and check the SHA-256:
 
 ```bash
 python web/scripts/fetch_release_db.py          # downloads and verifies against the table below
-# or: gh release download v1.6.2 -R CongjianL/MicroRhodoDB --pattern microrhododb_v1.6.2.sqlite -D releases/v1.6.2/db
+# or: gh release download v1.7.0 -R CongjianL/MicroRhodoDB --pattern microrhododb_v1.7.0.sqlite -D releases/v1.7.0/db
 ```
 
 | Path | Bytes | SHA-256 |
@@ -15,14 +15,22 @@ python web/scripts/fetch_release_db.py          # downloads and verifies against
 | `releases/v1.6.0/db/microrhododb_v1.6.0.sqlite` | 33464320 | `379a254356c6489a2b9e0600d501d76d22bc8e3ced4cfbdd5160fb00c3dce17f` |
 | `releases/v1.6.1/db/microrhododb_v1.6.1.sqlite` | 33525760 | `b8215cffa9d2fdab1e65b904f4bafbe9edf6578aed7b4fb028a890850e704c2d` |
 | `releases/v1.6.2/db/microrhododb_v1.6.2.sqlite` | 33648640 | `7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288` |
+| `releases/v1.7.0/db/microrhododb_v1.7.0.sqlite` | 107900928 | `06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974` |
+| `releases_env/v0.1.0/db/microrhododb_env_v0.1.0.sqlite` | 98275328 | `553823669afaa837e6e5b03187ebfc2695dd1ce2532afb8a51925337ae0d7349` |
+| `releases_env/v0.2.0/db/microrhododb_env_v0.2.0.sqlite` | 105144320 | `6272b17e9d99ea2604e6ea2fc7bdc12298e7748eeb12dfcefe474ab11d78e961` |
 
-All three databases are attached to the GitHub Release `v1.6.2` (the v1.6.0 and v1.6.1 databases also to the Release
-`v1.6.1`). v1.6.2 can be rebuilt from v1.6.1 with `snakemake -c 1 all_v162`, and v1.6.1 from v1.6.0 with
-`snakemake -c 1 all_v161`; each rebuild is checked against the checksums above.
+All six databases are attached to the GitHub Release `v1.7.0`; the v1.6.x databases are also on the Releases of
+their own versions. v1.7.0 can be rebuilt from v1.6.2 with `snakemake -c 1 all_v170`, v1.6.2 from v1.6.1 with
+`snakemake -c 1 all_v162`, and v1.6.1 from v1.6.0 with `snakemake -c 1 all_v161`; each rebuild is checked against
+the checksums above.
+
+MicroRhodoDB-Env is a separate database. It is not part of MicroRhodoDB membership or counts, and the CLI, the API
+and the website do not read it. v0.2.0 (GTDB R232 + ten MGnify catalogues) keeps every v0.1.0 accession. Rebuild
+them with `snakemake -c 1 all_envdb_v010 all_envdb_v020`; each needs `envpkg/` and the v1.6.2 database.
 
 ## Release archive
 
-The `v1.6.0`, `v1.6.1` and `v1.6.2` Releases also have a v1.6.0-only archive of the repository: the code, curation files, reference package and
+The `v1.6.0`, `v1.6.1`, `v1.6.2` and `v1.7.0` Releases also have a v1.6.0-only archive of the repository: the code, curation files, reference package and
 `releases/v1.6.0/` (including the database above), without the earlier releases. `PACKAGE_NOTES.md` inside it says
 how it was derived and what it cannot do (the Snakemake rebuild needs the v1.5.0 database, and the tests that compare
 with earlier releases skip).

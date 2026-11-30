@@ -196,7 +196,7 @@ describe("file names and selection manifest", () => {
     expect(sm.n_source_records).toBe(88);
     expect(sm.n_engineered_in_selection).toBe(0);
     expect(sm.filters).toEqual({ group: "all", evidence: "E1" });
-    expect(sm.source_db_sha256).toBe("7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288");
+    expect(sm.source_db_sha256).toBe("06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974");
     expect(sm.tsv_columns).toEqual(TSV_COLUMNS);
     expect(DEFAULT_STATE.group).toBe("member");
   });

@@ -1,5 +1,7 @@
 # MicroRhodoDB v1.7.0 - genome context and a supplementary tree
 
+**Release date:** 2026-11-30
+
 **Released 2026-11-30** (GitHub Release `v1.7.0`; schema `v170.1`). The 87 curation decisions are signed by the curator
 (CongJian Li, 2026-11-29) in `curation/v170/curation_v170_signed.tsv`, signed from the reviewed draft
 `curation_v170_draft.tsv`. The databases of v1.7.0 and MicroRhodoDB-Env v0.1.0 and v0.2.0 are attached to the Release;

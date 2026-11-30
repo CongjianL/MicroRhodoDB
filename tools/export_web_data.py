@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v1.6.2).
+"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v1.7.0).
 
 Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonschema for the habitat sidecar).
 
@@ -7,7 +7,7 @@ Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonsc
     python tools/export_web_data.py --db PATH --repo . --out web/public/data
 
 Inputs (all opened read-only, all checksum-verified before anything is written):
-    releases/v1.6.2/db/microrhododb_v1.6.2.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
+    releases/v1.7.0/db/microrhododb_v1.7.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
     refpkg/MR_RT_003/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_003/SHA256SUMS
     releases/*/structures/<acc>_esmfold.pdb            SHA-256 must equal PREDICTED_SHA256
 
@@ -34,10 +34,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SCHEMA_VERSION = "1.4.0"
-DATASET_RELEASE = "1.6.2"
+DATASET_RELEASE = "1.7.0"
 WEBSITE_VERSION = "2.0.0"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
-EXPECTED_DB_SHA256 = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
+EXPECTED_DB_SHA256 = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
 TREE_ID = "MR_RT_003"
 REFPKG = "refpkg/MR_RT_003"
 TREE_REL = f"{REFPKG}/tree/MR_RT_003.rooted.treefile"
@@ -923,7 +923,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     n_disagree = sum(1 for a in audit if not a["is_root"] and not a["agrees"])
     ref_tree = rows(con, "SELECT * FROM reference_tree WHERE tree_id = ?", TREE_ID)[0]
     require(ref_tree["treefile_md5"] == run1_md5, "reference_tree.treefile_md5 is not the md5 of run1.treefile")
-    clade_tip = rows(con, "SELECT source_acc, clade_id, subclade_id, tree_id FROM clade_tip ORDER BY source_acc")
+    clade_tip = rows(con, "SELECT source_acc, clade_id, subclade_id, tree_id FROM clade_tip WHERE tree_id = ? ORDER BY source_acc",
+                     TREE_ID)
     refpkg_ct = sorted(tuple(l.split("\t")) for l in
                        (repo / REFPKG / "clades/MR_CLD3_tips.tsv").read_text().splitlines()[1:] if l.strip())
     require(sorted((r["clade_id"], r["source_acc"], r["subclade_id"] or "") for r in clade_tip) ==
@@ -1534,7 +1535,9 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         "root_split": {"edge_id": shared_edges[0], "nodes": edge_map[shared_edges[0]],
                        "displayed_on": pre[id(og)], "run1_label": audit[internal.index(og)]["iqtree_run1_label"]},
         "nodes": ex_nodes, "tips": dict(sorted(ex_tips.items())), "edge_map": edge_map}), len(nodes))
-    rob = rows(con, "SELECT * FROM clade_robustness ORDER BY tree, rooting, min_size, max_size, ufb, alrt")
+    # MR_RT_003 grid only: v1.7.0 adds the supplementary MR_RT_004 grid, stored with tree = 'MR_RT_004/run<n>.treefile'
+    rob = rows(con, "SELECT * FROM clade_robustness WHERE tree NOT LIKE '%/%' "
+                    "ORDER BY tree, rooting, min_size, max_size, ufb, alrt")
     put(R + "phylogeny/robustness.json", dumps({
         "dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "grid": rob,
         "per_clade": [{k: c[k] for k in ("clade_id", "kind", "jaccard_run2", "jaccard_run3", "jaccard_midpoint_rooting",
