@@ -81,6 +81,25 @@ conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux
 python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
+**Identification** (package 1.7.1; same environment, plus MAFFT 7.526 and EPA-ng 0.3.8 from the pinned env). One
+verdict per protein query against the frozen release: *detection* (Type-I rhodopsin at the gated 0.70 threshold,
+heliorhodopsin, rhodopsin-like not Type-I, or not a rhodopsin), *classification* of Type-I queries into an MR_CLD3
+clade and subclade on MR_RT_003 under the same rule as release records, a *function hint* (the function of the
+nearest E1 record in that clade, given only when the helix-C motifs are equal: a hypothesis, never an evidence
+level) and any release records with the identical sequence. `tools/mrdb_search.py` now appends the same verdict
+columns to its output. Terms: `GLOSSARY.md`.
+
+```bash
+pip install -e .
+MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv
+```
+
+```python
+from microrhododb.identify import identify
+for v in identify("my_proteins.faa"):
+    print(v.query, v.detection, v.clade_id, v.function_hint, v.hint_reference)
+```
+
 **Python API** (read-only):
 
 ```python

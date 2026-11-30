@@ -42,6 +42,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "pipeline", "v150"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
 
 def connect_ro(db):
@@ -118,34 +119,29 @@ def main():
     ap.add_argument("-o", "--out", default="mrdb_search_hits.tsv")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--workdir", default="mrdb_search_tmp")
+    ap.add_argument("--db", default=None, help="release database (default: MRDB_DB, else the one in --release/db)")
     a = ap.parse_args()
     R = a.release
-    import glob
-    dbs = [f for f in sorted(glob.glob(os.path.join(R, "db", "microrhododb_v*.sqlite"))) if "env_pilot" not in f]
-    if len(dbs) != 1:
-        sys.exit(f"expected exactly one release database in {R}/db, found {dbs}")
-    db = dbs[0]
     sd = os.path.join(R, "scorer")
-    for f in [db, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm"]:
+    for f in [f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm"]:
         if not os.path.exists(f):
             sys.exit(f"missing release file: {f}")
     query_ids(a.query)
     os.makedirs(a.workdir, exist_ok=True)
-    import score_v150 as sc
-    S = sc.compute(a.query, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm",
-                   os.path.join(a.workdir, "score"))
+    from microrhododb.identify import run_identification
+    from microrhododb.identify.table import VERDICT_COLUMNS, verdict_row
+    try:
+        res = run_identification(a.query, db_path=a.db, release_dir=R, workdir=os.path.join(a.workdir, "identify"),
+                                 threads=a.threads)
+    except FileNotFoundError as e:
+        sys.exit(str(e))
+    db = res.db
+    S = res.scores.copy()
     S["membership_score"] = S.membership_score.fillna(0.0)   # no PF01036 domain -> 0 (as in the frozen release scores)
     S["provisional_status"] = [provisional(r) for r in S.to_dict("records")]
     S["typeI_detected_070"] = [detected_070(r) for r in S.to_dict("records")]
-
-    import family_flag
-    F = family_flag.flags(a.query, R, workdir=os.path.join(a.workdir, "family"), threads=a.threads)
-    S = S.merge(F.rename(columns={"query": "source_acc"}), on="source_acc", how="left")
-
-    import helixc_motif
-    M = helixc_motif.derive(sc.read_fasta(a.query), f"{sd}/PF01036.25.hmm", helixc_motif.br_sequence(db),
-                            os.path.join(a.workdir, "motif"))
-    S = S.merge(M[["source_acc", "helixC_motif", "motif_class"]], on="source_acc", how="left")
+    S = S.merge(res.family.rename(columns={"query": "source_acc"}), on="source_acc", how="left")
+    S = S.merge(res.motif[["source_acc", "helixC_motif", "motif_class"]], on="source_acc", how="left")
     # hmmalign places any sequence on the profile; without a PF01036/PF18761 hit the residues are not homologous
     S.loc[~S.gate_has_domain.astype(bool), ["helixC_motif", "motif_class"]] = None
 
@@ -174,7 +170,9 @@ def main():
     vm["nn_tentative_clade_note"] = vm.nn_tentative_clade_id.map(
         lambda c: "distant placement, low confidence" if isinstance(c, str) and c else None)
     out = S[[c for c in keep if c in S]].merge(nn.merge(vm, on="nn_source_acc", how="left"), on="source_acc", how="left")
-    out.rename(columns={"source_acc": "query"}).to_csv(a.out, sep="\t", index=False)
+    V = pd.DataFrame([verdict_row(v) for v in res.verdicts])[["query"] + VERDICT_COLUMNS]
+    out = out.rename(columns={"source_acc": "query"}).merge(V, on="query", how="left")
+    out.to_csv(a.out, sep="\t", index=False)
     print(f"{len(out)} queries -> {a.out}")
     print(out.provisional_status.value_counts().to_string())
     print(f"typeI_detected_070 = yes: {(out.typeI_detected_070 == 'yes').sum()}/{len(out)}")

@@ -7,6 +7,32 @@ detail.
 
 ## [Unreleased]
 
+### Identification (package 1.7.1; no release database changed)
+
+- **New `microrhododb.identify`, `mrdb-identify` and `identify()`.** One verdict per protein query against the frozen
+  release (default v1.7.0): detection at the gated 0.70 threshold (with a note whether the score meets 0.86), classification of
+  Type-I queries on MR_RT_003 under the record clade rule (primary model, clade LWR >= 0.9, pendant <= 1.0; reference
+  tips by definition; heliorhodopsin-outgroup placements unassigned and flagged), a function hint (nearest E1 record in
+  the clade, only if the helix-C motifs are equal; a hypothesis, never an evidence level) and identical release
+  records with their curated values. It reads the release and never writes to it
+  (`docs/adr/0001-identification-reads-a-frozen-release.md`; terms in the new `GLOSSARY.md`).
+- **`tools/mrdb_search.py`** runs on the identify core: all 41 earlier columns are unchanged (tested against its
+  output before the change) and the verdict columns are appended. New `--db` option (default `MRDB_DB`, else
+  `--release/db`).
+- **Placement files for queries.** `refpkg/MR_RT_003/placement_models/model_*.txt` hold only the first 40 and last 60
+  characters of the EPA-ng model strings, and the eval trees were not shipped. The primary model string and eval
+  tree are regenerated (`model_Q_pfam_F_R9.full.txt`, `eval_Q_pfam_F_R9.treefile`; provenance and checks in
+  `placement_models/REGENERATED.md`). The frozen refpkg `README.md` and `SHA256SUMS` are unchanged.
+- **Release gate** (`tests/test_identify_release_gate.py`, opt-in `MRDB_IDENTIFY_GATE=1`, about 2 minutes; same result
+  on v1.6.2 and v1.7.0): all 5,466 records identified. Scores within 1e-3 of the stored scores (3 records differ by <= 0.0006; none crosses 0.70 or
+  0.86); every typeI_member_core record detected as Type-I and every heliorhodopsin as a heliorhodopsin; the record
+  clade and subclade reproduced for all 2,974 placed records detected as Type-I except A0AAW1QXR6 (release pendant
+  1.0011, at the 1.0 cut-off); the E2 function reproduced as the hint for every E2 call from the same-clade motif
+  rule. Not motif-rule calls, listed: A0A0C3UE61 (identical-sequence E2) and A0A7M4DUE4 (engineered construct; its
+  motif DSD differs from its reference's TSD, so the hint declines).
+- `docs/SCIENTIFIC_SCOPE.md` no longer says "not a prediction service"; it states what identification does and that
+  releases stay frozen. Package version 1.7.1 (`microrhododb.__version__`): dataset release v1.7.0 plus identification.
+
 Defaults, citation and website move to dataset release v1.7.0 (GitHub Release v1.7.0, DB SHA-256 `06d2bd8b...`). No
 release database changed.
 
