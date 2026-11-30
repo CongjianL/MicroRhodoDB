@@ -63,3 +63,39 @@ def test_mrdb_search_keeps_its_columns_and_values_and_adds_the_verdict(tmp_path)
     assert header[:len(before_header)] == before_header
     assert [r[:len(before_header)] for r in rows] == before
     assert header[len(before_header):] == VERDICT_COLUMNS
+
+
+SCHEMA = os.path.join(REPO, "web", "src", "data", "schemas", "identify-verdict.schema.json")
+
+
+def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_provenance(tmp_path):
+    import hashlib
+    import json
+    import sqlite3
+    import jsonschema
+    out = tmp_path / "verdicts.json"
+    run(["-m", "microrhododb.identify", QUERIES, "-o", str(tmp_path / "v.tsv"), "--json", str(out),
+         "--workdir", str(tmp_path / "w")], tmp_path)
+    doc = json.loads(out.read_text())
+    jsonschema.validate(doc, json.load(open(SCHEMA)))
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    # the database's own release: the newest of the 'version' rows its release lineage carries
+    versions = [r[0] for r in con.execute("select value from release_metadata where key = 'version'")]
+    release = max(versions, key=lambda v: tuple(int(x) for x in v.split(".")))
+    con.close()
+    with open(DB, "rb") as f:
+        sha = hashlib.sha256(f.read()).hexdigest()
+    assert (doc["format"], doc["schema_version"]) == ("microrhododb-identify-verdicts", "1.0.0")
+    assert (doc["dataset_release"], doc["database_sha256"]) == (release, sha)
+    assert doc["tool"]["package_version"] == "1.7.1"
+    assert doc["tool"]["git_commit"] is None or len(doc["tool"]["git_commit"]) == 40
+    assert [v["query"] for v in doc["verdicts"]] == ["q_A0A0G4E9A8", "q_A0A143YUX7", "q_A0ABR6K4I3", "q_P02945",
+                                                      "q_ubiquitin"]
+    br = doc["verdicts"][3]
+    assert (br["detection"], br["clade_id"], br["function_hint"]) == ("type_I_rhodopsin", "MR_CLD3_B01", "proton_pump")
+    assert [r["source_acc"] for r in br["identical_records"]] == ["B0R5N9", "P02945"]
+    # the cross-language fixture the website's reader is tested with must be what this writer produces today
+    fixture = json.load(open(os.path.join(REPO, "web", "tests", "fixtures", "identify", "verdicts_v1.7.0.json")))
+    if release == "1.7.0":
+        assert {k: fixture[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")} \
+            == {k: doc[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")}

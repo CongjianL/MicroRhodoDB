@@ -1,0 +1,91 @@
+/**
+ * Seams 2 and 3 of identification on the website: parseVerdictFile reads a verdict file uploaded to #/identify.
+ * The fixture is written by the Python CLI (mrdb-identify --json; tests/test_identify_cli.py keeps it current), so
+ * accepting it is the cross-language contract. The file is accepted only for the release and database the site serves.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseVerdictFile } from "../../src/lib/identify";
+
+const WEB = resolve(__dirname, "../..");
+const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
+const SERVED = { dataset_release: "1.7.0", sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974" };
+
+describe("parseVerdictFile", () => {
+  it("accepts the verdict file written by mrdb-identify --json for the served release", () => {
+    const r = parseVerdictFile(FIXTURE, SERVED);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.file.verdicts.map((v) => [v.query, v.detection])).toEqual([
+      ["q_A0A0G4E9A8", "rhodopsin_like_not_type_I"],
+      ["q_A0A143YUX7", "heliorhodopsin"],
+      ["q_A0ABR6K4I3", "type_I_rhodopsin"],
+      ["q_P02945", "type_I_rhodopsin"],
+      ["q_ubiquitin", "not_a_rhodopsin"],
+    ]);
+    expect(r.file.verdicts[2].clade_id).toBe("MR_CLD3_009");
+  });
+});
+
+const edit = (f: (d: Record<string, unknown>) => void) => {
+  const d = JSON.parse(FIXTURE) as Record<string, unknown>;
+  f(d);
+  return JSON.stringify(d);
+};
+
+describe("parseVerdictFile refuses files it cannot show", () => {
+  it("text that is not JSON", () => {
+    expect(parseVerdictFile("query\tdetection\n", SERVED)).toMatchObject({ ok: false, kind: "not_json" });
+  });
+  it("JSON that is not a verdict file", () => {
+    expect(parseVerdictFile('{"records": []}', SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
+    expect(parseVerdictFile("[1, 2]", SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
+  });
+  it("another schema version", () => {
+    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.0.0"; }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "schema_version" });
+    if (!r.ok) expect(r.reason).toContain("2.0.0");
+  });
+  it("a file made against another release, naming both releases", () => {
+    const r = parseVerdictFile(edit((d) => { d.dataset_release = "1.6.2"; }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "other_release" });
+    if (!r.ok) expect([r.reason.includes("v1.6.2"), r.reason.includes("v1.7.0")]).toEqual([true, true]);
+  });
+  it("the served release number but another database", () => {
+    const r = parseVerdictFile(edit((d) => { d.database_sha256 = "0".repeat(64); }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "other_database" });
+  });
+});
+
+describe("parseVerdictFile checks every verdict against the schema", () => {
+  const verdict0 = (f: (v: Record<string, unknown>) => void) =>
+    edit((d) => { f((d.verdicts as Record<string, unknown>[])[0]); });
+  it("an unknown detection outcome, naming where", () => {
+    const r = parseVerdictFile(verdict0((v) => { v.detection = "member"; }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "invalid" });
+    if (!r.ok) expect(r.reason).toContain("verdicts[0].detection");
+  });
+  it("a clade ID that is not an MR_CLD3 ID (it would become a link)", () => {
+    const r = parseVerdictFile(edit((d) => {
+      (d.verdicts as Record<string, unknown>[])[2].clade_id = "javascript:alert(1)";
+    }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "invalid" });
+    if (!r.ok) expect(r.reason).toContain("verdicts[2].clade_id");
+  });
+  it("an identical record without an MRDB accession", () => {
+    const r = parseVerdictFile(edit((d) => {
+      const v = (d.verdicts as Record<string, Record<string, unknown>[]>[])[3];
+      v.identical_records[0].mrdb_acc = "P02945";
+    }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "invalid" });
+    if (!r.ok) expect(r.reason).toContain("verdicts[3].identical_records[0].mrdb_acc");
+  });
+  it("a missing field and an unexpected one", () => {
+    expect(parseVerdictFile(verdict0((v) => { delete v.function_hint; }), SERVED)).toMatchObject({ kind: "invalid" });
+    expect(parseVerdictFile(verdict0((v) => { v.evidence_level = "E2"; }), SERVED)).toMatchObject({ kind: "invalid" });
+  });
+  it("a score outside 0-1", () => {
+    expect(parseVerdictFile(verdict0((v) => { v.membership_score = 1.5; }), SERVED)).toMatchObject({ kind: "invalid" });
+  });
+});

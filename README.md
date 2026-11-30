@@ -91,8 +91,11 @@ columns to its output. Terms: `GLOSSARY.md`.
 
 ```bash
 pip install -e .
-MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv
+MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
+
+Open `verdicts.json` on the website's **Identify** page (`#/identify`) to see the verdicts with links to record and
+clade pages. The file is read in your browser and is not uploaded.
 
 ```python
 from microrhododb.identify import identify

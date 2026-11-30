@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.0.0.json",
+  "title": "MicroRhodoDB identification verdict file, schema 1.0.0",
+  "description": "Written by mrdb-identify --json (microrhododb.identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level.",
+  "$ref": "#/$defs/VerdictFile",
+  "$defs": {
+    "VerdictFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "schema_version", "dataset_release", "database_sha256", "tool", "verdicts"],
+      "properties": {
+        "format": { "const": "microrhododb-identify-verdicts" },
+        "schema_version": { "const": "1.0.0" },
+        "dataset_release": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "database_sha256": { "$ref": "#/$defs/Sha256" },
+        "tool": { "$ref": "#/$defs/Tool" },
+        "verdicts": { "type": "array", "items": { "$ref": "#/$defs/Verdict" } }
+      }
+    },
+    "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "Tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package_version", "git_commit", "git_dirty"],
+      "properties": {
+        "package_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "git_commit": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{40}$" }, { "type": "null" }] },
+        "git_dirty": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] }
+      }
+    },
+    "Detection": { "enum": ["type_I_rhodopsin", "heliorhodopsin", "rhodopsin_like_not_type_I", "not_a_rhodopsin"] },
+    "Classification": { "enum": ["assigned", "unassigned", "not_classified"] },
+    "PlacementFlag": { "anyOf": [{ "enum": ["heliorhodopsin_outgroup", "long_pendant", "not_placed"] }, { "type": "null" }] },
+    "HintNote": { "anyOf": [{ "enum": ["not_classified", "unassigned", "no_E1_in_clade", "motif_differs"] }, { "type": "null" }] },
+    "CladeId": { "anyOf": [{ "type": "string", "pattern": "^MR_CLD3_(B[0-9]{2}|[0-9]{3})$" }, { "type": "null" }] },
+    "SubcladeId": { "anyOf": [{ "type": "string", "pattern": "^MR_CLD3_[0-9]{3}\\.[0-9]{2}$" }, { "type": "null" }] },
+    "MrdbAcc": { "type": "string", "pattern": "^MRDB[0-9]{6}$" },
+    "NullableString": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+    "IdenticalRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mrdb_acc", "source_acc", "membership_status", "func_class", "evidence_level", "clade_id",
+                   "subclade_id", "is_reference_tip"],
+      "properties": {
+        "mrdb_acc": { "$ref": "#/$defs/MrdbAcc" },
+        "source_acc": { "type": "string", "minLength": 1 },
+        "membership_status": { "type": "string", "minLength": 1 },
+        "func_class": { "$ref": "#/$defs/NullableString" },
+        "evidence_level": { "enum": ["E1", "E2", "E3", "E4", "E5"] },
+        "clade_id": { "$ref": "#/$defs/CladeId" },
+        "subclade_id": { "$ref": "#/$defs/SubcladeId" },
+        "is_reference_tip": { "type": "boolean" }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query", "detection", "membership_score", "meets_member_score", "novel_family_hit", "helixC_motif",
+                   "motif_class", "classification", "clade_id", "subclade_id", "placement_flag", "function_hint",
+                   "hint_reference", "hint_identity", "hint_note", "identical_records"],
+      "properties": {
+        "query": { "type": "string", "minLength": 1 },
+        "detection": { "$ref": "#/$defs/Detection" },
+        "membership_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "meets_member_score": { "type": "boolean" },
+        "novel_family_hit": { "$ref": "#/$defs/NullableString" },
+        "helixC_motif": { "$ref": "#/$defs/NullableString" },
+        "motif_class": { "$ref": "#/$defs/NullableString" },
+        "classification": { "$ref": "#/$defs/Classification" },
+        "clade_id": { "$ref": "#/$defs/CladeId" },
+        "subclade_id": { "$ref": "#/$defs/SubcladeId" },
+        "placement_flag": { "$ref": "#/$defs/PlacementFlag" },
+        "function_hint": { "$ref": "#/$defs/NullableString" },
+        "hint_reference": { "anyOf": [{ "$ref": "#/$defs/MrdbAcc" }, { "type": "null" }] },
+        "hint_identity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
+        "hint_note": { "$ref": "#/$defs/HintNote" },
+        "identical_records": { "type": "array", "items": { "$ref": "#/$defs/IdenticalRecord" } }
+      }
+    }
+  }
+}

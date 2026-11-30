@@ -10,6 +10,7 @@
 export type SectionPage =
   | "structures"
   | "search"
+  | "identify"
   | "downloads"
   | "statistics"
   | "evidence"
@@ -32,6 +33,7 @@ export type Route =
 export const SECTION_PAGES: Record<SectionPage, { title: string; nav: string; summary: string }> = {
   structures: { title: "Structure explorer", nav: "Structures", summary: "Experimental PDB entries, AlphaFold DB models and release models, with provenance." },
   search: { title: "Search", nav: "Search", summary: "Text search across records and an in-browser sequence-similarity search with stated limits." },
+  identify: { title: "Identify", nav: "Identify", summary: "Read a verdict file from mrdb-identify in your browser: detection, clade and function hint for your own proteins." },
   downloads: { title: "Downloads", nav: "Downloads", summary: "Release files, reference package and repository documents with SHA-256 checksums." },
   statistics: { title: "Statistics", nav: "Statistics", summary: "Database composition and annotation coverage with explicit denominators and SQL provenance." },
   evidence: { title: "Evidence explorer", nav: "Evidence", summary: "E1-E5 evidence, function-call basis, conflicts, curated membership overrides and validation." },
