@@ -1,8 +1,9 @@
 # MicroRhodoDB v1.7.0 - genome context and a supplementary tree
 
-**Status: signed, not yet published.** The 87 curation decisions are signed by the curator (CongJian Li, 2026-11-29)
-in `curation/v170/curation_v170_signed.tsv`, signed from the reviewed draft `curation_v170_draft.tsv`. All 12 release
-tests pass. No GitHub release or Zenodo deposit has been made yet.
+**Released 2026-11-30** (GitHub Release `v1.7.0`; schema `v170.1`). The 87 curation decisions are signed by the curator
+(CongJian Li, 2026-11-29) in `curation/v170/curation_v170_signed.tsv`, signed from the reviewed draft
+`curation_v170_draft.tsv`. The databases of v1.7.0 and MicroRhodoDB-Env v0.1.0 and v0.2.0 are attached to the Release;
+`BINARIES.md` lists them with their checksums. No Zenodo deposit has been made.
 
 ## What changes
 
@@ -90,7 +91,7 @@ snakemake -c 1 all_envdb_v020    # MicroRhodoDB-Env v0.2.0 (GTDB + MGnify; keeps
 ```
 
 All three rebuild byte-identically:
-- v1.7.0: sha256 a5da7f2f...9eee (signed decisions).
+- v1.7.0: sha256 06d2bd8b...0974 (signed decisions; 107,900,928 bytes).
 - Env v0.1.0 RC: 55382366...7349, in the multi-source schema shared with v0.2.0 (`source_collection`, `completeness`,
   `quality_tool`, `collections`).
 - Env v0.2.0 RC: 6272b17e...e961.

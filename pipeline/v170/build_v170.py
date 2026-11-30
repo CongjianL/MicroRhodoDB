@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "v160"))
 import data_dictionary_v160 as ddict  # noqa: E402
 
 V162_SHA256 = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
-RELEASE, RELEASE_DATE, SCHEMA = "1.7.0", "2026-11-28", "v170.1"
+RELEASE, RELEASE_DATE, SCHEMA = "1.7.0", "2026-11-30", "v170.1"
 TREE_ID, SCHEME, TRACK = "MR_RT_004", "MR_CLD4", "supplementary_MR_RT_004"
 COLLECTION = "GTDB R232"
 log_lines = []

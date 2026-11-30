@@ -1,0 +1,7 @@
+MicroRhodoDB v1.7.0 build log (2026-11-30)
+copied v1.6.2 (7f2bf0c766ffa1f3...) read-only; envpkg 5 files and MR_RT_004 package 65 files verified
+genome_occurrence 1544 rows (1504 MRDB accessions in 1110 genomes); species_rhodopsin_profile 199923 rows; v_prevalence_phylum; env_scan_parameter 11 rows
+MR_RT_004: reference_tree (supplementary), tree_node 1742, tree_edge 1741, clade 96 (MR_CLD4), clade_tip 857, clade_robustness 54, placement 14988 (supplementary_MR_RT_004, is_current 0), clade_crosswalk 24; view v_record_clade_mr_cld4
+applied 87 curation_v170 decisions ({'CLD4N': 85, 'DOC1': 2})
+data_dictionary 1347 rows; integrity ok; foreign keys ok
+v1.7.0 database releases/v1.7.0/db/microrhododb_v1.7.0.sqlite sha256 06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974
