@@ -13,7 +13,7 @@ import { distribution, mv } from "../../src/lib/summary";
 import { WATCHLIST_COLUMNS, watchlistTsv, type WatchlistCandidate } from "../../src/lib/watchlist";
 import { json, rows, summary } from "./helpers";
 
-describe("G5 corpus reconciliation (frozen v1.6.2 targets)", () => {
+describe("G5 corpus reconciliation (frozen v1.7.0 targets)", () => {
   it("headline denominators are 5,466 source / 5,460 counted / 5,299 MRDB", () => {
     const s = summary();
     expect(mv(s, "records_total")).toBe(5466);
@@ -215,12 +215,12 @@ describe("citation", () => {
     const c = d().citation;
     const a = apa(c);
     expect(a).toContain("Li, C. (2026).");
-    expect(a).toContain("(Version 1.6.2) [Data set].");
+    expect(a).toContain("(Version 1.7.0) [Data set].");
     expect(a).toContain("https://github.com/CongjianL/MicroRhodoDB");
     expect(a).not.toContain(d().website_version);
     const b = bibtex(c);
-    expect(b).toMatch(/^@misc\{li_microrhododb_162_2026,/);
-    expect(b).toContain("version = {1.6.2}");
+    expect(b).toMatch(/^@misc\{li_microrhododb_170_2026,/);
+    expect(b).toContain("version = {1.7.0}");
     expect(b).not.toContain("doi =");
     expect(b).not.toContain(d().website_version);
     expect(c.doi).toBeNull();
@@ -233,10 +233,10 @@ describe("citation", () => {
   });
   it("downloads list the 38 release files and keeps the database as an unverified release asset", () => {
     const x = d();
-    expect(x.release_files.length).toBe(38);
+    expect(x.release_files.length).toBe(40);
     const notGit = x.release_files.filter((f) => !f.in_git_at_tag);
-    expect(notGit.map((f) => f.path)).toEqual(["db/microrhododb_v1.6.2.sqlite"]);
-    expect(notGit[0].sha256).toBe("7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288");
+    expect(notGit.map((f) => f.path)).toEqual(["db/microrhododb_v1.7.0.sqlite"]);
+    expect(notGit[0].sha256).toBe("06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974");
     expect(notGit[0].distribution).toMatch(/not verified/);
     expect(x.maintenance_placeholders.every((m) => /not supplied/.test(m.status))).toBe(true);
   });

@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_export.py
 Environment:
-    MRDB_DB    database under test (default releases/v1.6.2/db/microrhododb_v1.6.2.sqlite)
+    MRDB_DB    database under test (default releases/v1.7.0/db/microrhododb_v1.7.0.sqlite)
     MRDB_REPO  repository root (default '.')
 
 The exporter is run twice into fresh temporary directories through its CLI. Every expected value below is
@@ -28,15 +28,15 @@ import pandas as pd
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.6.2/db/microrhododb_v1.6.2.sqlite"))
-DB_SHA256 = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
+DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
+DB_SHA256 = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
 EXPORTER = REPO / "tools/export_web_data.py"
 SCHEMA = REPO / "web/src/data/schemas/web-data.schema.json"
 HABITAT_SCHEMA = REPO / "web/src/data/schemas/habitat.schema.json"
 FROZEN = REPO / "docs/website/baseline/frozen_sha256_fab9182.txt"
 TREE = REPO / "refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile"
 RUN1 = REPO / "refpkg/MR_RT_003/tree/run1.treefile"
-REL = "v1.6.2"
+REL = "v1.7.0"
 SUPPORT_RE = re.compile(r"^\d+(\.\d+)?/\d+(\.\d+)?$")
 ISO_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 
@@ -179,10 +179,10 @@ def test_json_canonical_encoding(out):
 
 def test_current_and_manifest(out, D, con):
     cur = json.loads((out / "current.json").read_text())
-    assert cur == {"dataset_release": "1.6.2", "path": "data/v1.6.2/", "schema_version": cur["schema_version"]}
+    assert cur == {"dataset_release": "1.7.0", "path": "data/v1.7.0/", "schema_version": cur["schema_version"]}
     m = load(D, "manifest.json")
-    meta = dict(con.execute("SELECT key, value FROM release_metadata WHERE release = '1.6.2'"))
-    assert m["dataset_release"] == "1.6.2"
+    meta = dict(con.execute("SELECT key, value FROM release_metadata WHERE release = '1.7.0'"))
+    assert m["dataset_release"] == "1.7.0"
     assert m["release_date"] == meta["release_date"]
     assert m["source_db"]["sha256"] == DB_SHA256 and m["source_db"]["opened_read_only"] is True
     assert m["refpkg"]["rooted_treefile_sha256"] == sha256(TREE)
@@ -872,7 +872,7 @@ def test_json_schema_all_payloads(out):
     import jsonschema
     schema = json.loads(SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(schema)
-    # PR-7c.2: the habitat sidecar (v1.6.2/habitat/**) has its own schema; every other file uses the core schema.
+    # PR-7c.2: the habitat sidecar (v1.7.0/habitat/**) has its own schema; every other file uses the core schema.
     hschema = json.loads(HABITAT_SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(hschema)
     validators = {}

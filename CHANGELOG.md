@@ -7,6 +7,55 @@ detail.
 
 ## [Unreleased]
 
+Defaults, citation and website move to dataset release v1.7.0 (GitHub Release v1.7.0, DB SHA-256 `06d2bd8b...`). No
+release database changed.
+
+- **CLI, Python API and package default to v1.7.0.** `MicroRhodoDB()` opens
+  `releases/v1.7.0/db/microrhododb_v1.7.0.sqlite`; `tools/mrdb_search.py`, `tools/helixc_motif.py` and
+  `web/scripts/fetch_release_db.py` default to v1.7.0 (the scorer files in `releases/v1.7.0/scorer/` are the v1.6.2
+  files, unchanged); package version 1.7.0, `SCHEMA_REVISION` `v170.1`. Earlier releases stay readable with
+  `db_path`/`MRDB_DB` or `--release`/`--tag`.
+- **Citation:** `CITATION.cff` and `.zenodo.json` cite v1.7.0 (2026-11-30).
+- **Website data and app:** `tools/export_web_data.py` exports dataset v1.7.0. Two queries are now restricted to the
+  canonical tree, because v1.7.0 adds MR_RT_004 rows to the same tables: `clade_tip` (`tree_id = 'MR_RT_003'`) and
+  `clade_robustness` (the MR_RT_003 grid). Compared with the v1.6.2 export, no record file changes; the only data
+  changes are the two DOC1 corrections (MR_CLD3_007 naming basis, MR_RT_003 tree note), the licence line (GTDB-derived
+  tables CC BY-SA 4.0), the release file list and the citation. The website does not yet show the v1.7.0 genome
+  context or MR_RT_004. Schemas, generated types and current-data wording name v1.7.0; the historical
+  "v1.6.2 change" row is kept.
+- **Release contract and CI:** `web/release/release_contract.json` and the three workflows use the v1.7.0 Release
+  asset (107,900,928 bytes). `BINARIES.md` lists the v1.6.0-v1.7.0 databases and MicroRhodoDB-Env v0.1.0 and v0.2.0
+  as assets of the v1.7.0 Release.
+- **Tests:** expected values moved to v1.7.0 (40 release files, BibTeX key `li_microrhododb_170_2026`). The
+  drilldown golden is regenerated as `tests/data/web_drilldown_golden_v170.json`; it differs from the v1.6.2 golden
+  only in the database checksum.
+
+## [1.7.0] - 2026-11-30
+
+**Genome context and a supplementary tree.** Built from the immutable v1.6.2 database (opened read-only, SHA-256
+checked) plus `envpkg/gtdb_r232`, `refpkg/MR_RT_004` and `curation/v170/` (87 decisions, signed 2026-11-29).
+Membership, function evidence, the scorer, MR_RT_003, its placements, `record_clade` and every count are unchanged
+(`v_master` and `v_counted` identical; tested). Release artifact: `releases/v1.7.0/` (schema `v170.1`). Rebuild with
+`snakemake -c 1 all_v170` (byte-identical). The databases are attached to the GitHub Release v1.7.0. Full detail:
+`releases/v1.7.0/RELEASE_NOTES_v1.7.0.md`.
+
+- **Genome context (GTDB R232):** `genome_occurrence` (1,544 GTDB proteins identical to 1,504 release accessions),
+  `species_rhodopsin_profile` (199,923 species representatives; 13,147 with a Type-I rhodopsin, 7,834 with a
+  heliorhodopsin), `v_prevalence_phylum` (124,672 high-quality genomes) and `env_scan_parameter`.
+- **MR_RT_004:** a supplementary 872-tip tree (MR_RT_003 + 400 GTDB representatives), 27 level-1 MR_CLD4 clades and 69
+  subclades, placements of the 4,996 non-tip release records under three models (`is_current = 0`), and
+  `v_record_clade_mr_cld4`.
+- **Decisions:** CLD4N (85) names the MR_CLD4 groups; MR_CLD4_004 stays unnamed. DOC1 (2) corrects the MR_RT_003
+  note (ClipKIT `kpic-smart-gap`, not `kpic-gappy`) and the MR_CLD3_007 naming basis (the actinorhodopsin KrActR is E4).
+- **Schizorhodopsin policy (curator):** boundary family in membership; counted as Type-I in the genome context.
+- **MicroRhodoDB-Env v0.1.0 and v0.2.0**, a separate companion database: 23,794 GTDB R232 sequences, then 23,834
+  with ten MGnify catalogues (v0.1.0 accessions kept). Not part of membership or counts.
+- New `pipeline/env_scan/`, `pipeline/v170/`, `pipeline/envdb/`, `tests/test_v170_release.py`,
+  `tests/test_envdb_v010.py`, `tests/test_envdb_v020.py` and the Snakefile targets `all_v170`, `all_envdb_v010`,
+  `all_envdb_v020`.
+
+### Repository changes between v1.6.2 and v1.7.0 (no release database changed)
+
 Defaults, citation and website move to dataset release v1.6.2 (GitHub Release v1.6.2, DB SHA-256 `7f2bf0c7...`). No
 release database changed.
 
@@ -37,7 +86,7 @@ release database changed.
 checked) plus `curation/v162/`: 270 field changes on 157 records, three decisions approved on 2026-11-25. The corpus,
 scorer, thresholds, tree, placements, clade assignments and membership statuses are unchanged. Release artifact:
 `releases/v1.6.2/` (schema `v162.1`). Rebuild with `snakemake -c 1 all_v162` (94/94 objects identical). The database
-is attached to the GitHub Release v1.6.2; the defaults moved to v1.6.2 afterwards (see [Unreleased]). Full detail:
+is attached to the GitHub Release v1.6.2; the defaults moved to v1.6.2 afterwards (see the repository changes under [1.7.0]). Full detail:
 `releases/v1.6.2/RELEASE_NOTES_v1.6.2.md`.
 
 - **MOTIF1:** helix-C motif and `motif_class` for the 105 UniProtKB 2026_03 records that had none, from

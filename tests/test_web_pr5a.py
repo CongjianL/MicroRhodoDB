@@ -3,11 +3,11 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5a.py
 
-* D3: summary.json is reconciled against the frozen v1.6.2 SQLite with a keyed comparison
+* D3: summary.json is reconciled against the frozen v1.7.0 SQLite with a keyed comparison
   (57 SQL-replayed items + 1 independently derived item), and adversarial mutations of the exported
   distributions, crosstabs and metrics -- swapped category counts, swapped crosstab cells, renamed
   null categories, duplicate keys, extra zero categories -- are each rejected.
-* D1/D2/D4: the DB-derived drilldown accession sets (tests/data/web_drilldown_golden_v162.json) are
+* D1/D2/D4: the DB-derived drilldown accession sets (tests/data/web_drilldown_golden_v170.json) are
   regenerated from the frozen SQLite and must be identical; every set size equals the exported value.
   tests/unit/pr5a.test.ts requires the website's Browse filters to reproduce each set exactly.
 """
@@ -26,10 +26,10 @@ sys.path.insert(0, str(REPO / "web/scripts"))
 import pr5a_drilldown_golden as G  # noqa: E402
 import summary_reconcile as R  # noqa: E402
 
-DB = REPO / "releases/v1.6.2/db/microrhododb_v1.6.2.sqlite"
-DATA = REPO / "web/public/data/v1.6.2"
-DB_SHA = "7f2bf0c766ffa1f3f2730c493a1bbeca8b50871f6e2a2f462ab6f9c49dc03288"
-GOLDEN = REPO / "tests/data/web_drilldown_golden_v162.json"
+DB = REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"
+DATA = REPO / "web/public/data/v1.7.0"
+DB_SHA = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
+GOLDEN = REPO / "tests/data/web_drilldown_golden_v170.json"
 
 
 @pytest.fixture(scope="module")

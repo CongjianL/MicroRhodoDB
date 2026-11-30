@@ -12,7 +12,7 @@ UniProtKB proteins that carry the Pfam bacteriorhodopsin-like domains PF01036 an
 
 Every release is an immutable SQLite database with SHA-256 checksums. Earlier releases are never modified.
 
-## Current release: v1.6.2 (2026-11-25, schema `v162.1`)
+## Current release: v1.7.0 (2026-11-30, schema `v170.1`)
 
 | | |
 |---|---|
@@ -23,14 +23,24 @@ Every release is an immutable SQLite database with SHA-256 checksums. Earlier re
 | Placement QC | 51 Type-I records placed in the heliorhodopsin outgroup carry `placement_qc_flag` |
 | Publications | 121 publications, 255 active record-publication links |
 | Novel families | 139 records carry a family-HMM flag (best of five family HMMs beats PF01036); a Foldseek watchlist of 786 structure hits outside the corpus (181 `novel_family_candidate` rows); counts unaffected |
+| Genome context (new) | GTDB R232: 1,544 proteins identical to 1,504 release accessions; a rhodopsin profile of all 199,923 species representatives (13,147 with a Type-I rhodopsin, 7,834 with a heliorhodopsin); prevalence per phylum among 124,672 high-quality genomes |
+| Supplementary tree (new) | MR_RT_004: 872 tips (MR_RT_003 + 400 GTDB representatives), 27 MR_CLD4 clades, placements of all release records; MR_RT_003 stays the canonical tree |
 
-v1.6.2 corrects v1.6.1 after a review of the construction method: every record now has a helix-C motif re-derived
-from sequence (105 records lacked one), the 51 Type-I records placed in the heliorhodopsin outgroup are flagged, and an
-E2 call is kept only when its helix-C motif equals that of its characterised reference (one call withdrawn). Details:
-`releases/v1.6.2/RELEASE_NOTES_v1.6.2.md` and `CHANGELOG.md`. The previous release, v1.6.1 (2026-10-24), made
-identical sequences share one membership status and one function call (`releases/v1.6.1/RELEASE_NOTES_v1.6.1.md`);
-v1.6.0 (2026-10-10) is described in `releases/v1.6.0/RELEASE_NOTES_v1.6.0.md` and its full report
-`releases/v1.6.0/report_microrhododb_v1.6.0.md`.
+v1.7.0 adds genome context from GTDB R232 and the supplementary tree MR_RT_004. Membership, function evidence, the
+scorer, MR_RT_003, its placements and every count above are unchanged from v1.6.2 (tested). 87 signed curation
+decisions name the MR_CLD4 clades and correct two documentation fields. Schizorhodopsins stay a boundary family in
+membership but count as Type-I in the genome context. Details: `releases/v1.7.0/RELEASE_NOTES_v1.7.0.md` and
+`CHANGELOG.md`. The previous release, v1.6.2 (2026-11-25), re-derived the helix-C motif of every record, flagged 51
+Type-I records placed in the heliorhodopsin outgroup and withdrew one E2 call (`releases/v1.6.2/RELEASE_NOTES_v1.6.2.md`);
+v1.6.1 (2026-10-24) made identical sequences share one membership status and one function call
+(`releases/v1.6.1/RELEASE_NOTES_v1.6.1.md`); v1.6.0 (2026-10-10) is described in
+`releases/v1.6.0/RELEASE_NOTES_v1.6.0.md` and its full report `releases/v1.6.0/report_microrhododb_v1.6.0.md`.
+
+**MicroRhodoDB-Env** is a separate companion database (accessions `MRDBE#######`) of the rhodopsin-family sequences
+found by scanning genome collections outside UniProtKB, scored with the frozen MicroRhodoDB scorer. v0.2.0 holds
+23,834 sequences from GTDB R232 and ten MGnify catalogues (including soil), 1,504 of them identical to a MicroRhodoDB
+record. It is not part of MicroRhodoDB membership or counts; it is attached to the v1.7.0 Release
+(`releases_env/`, `BINARIES.md`).
 
 **How to read the evidence levels.** E1-E5 are levels of *evidence*, not of accuracy. E1 records have direct
 experimental characterisation. In a blind re-annotation of 40 records per level, the stored call was reproduced
@@ -50,11 +60,11 @@ Membership needs a score of at least 0.86, while the command-line scorer's recom
 ## Getting the data
 
 The SQLite databases are not in git. They are attached to the GitHub Release
-[v1.6.2](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.6.2); `BINARIES.md` lists every file with its
+[v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0); `BINARIES.md` lists every file with its
 size and SHA-256.
 
 ```bash
-python web/scripts/fetch_release_db.py    # downloads releases/v1.6.2/db/microrhododb_v1.6.2.sqlite and verifies it
+python web/scripts/fetch_release_db.py    # downloads releases/v1.7.0/db/microrhododb_v1.7.0.sqlite and verifies it
 ```
 
 ## Quick start
@@ -62,13 +72,13 @@ python web/scripts/fetch_release_db.py    # downloads releases/v1.6.2/db/microrh
 **Browser.** The hosted browser is at https://congjianl.github.io/MicroRhodoDB/site/ (see `MAINTENANCE.md`).
 A self-contained copy of the v1.6.0 browser is in `site/`: open `site/index.html` in any modern browser (no server
 needed). Routes: `#/record/<MRDB or UniProt accession>`, `#/search` (Smith-Waterman/BLOSUM62 against all 5,466
-records, top 10 hits), `#/novel`, `#/about`. The website for v1.6.2 is built from `web/` (see `docs/DEVELOPMENT.md`).
+records, top 10 hits), `#/novel`, `#/about`. The website for v1.7.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
 
 **Command-line search** (full membership score + nearest neighbour; needs HMMER 3.4 and DIAMOND 2.1.10):
 
 ```bash
 conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux; on Apple-silicon macOS use workflow/envs/mrdb.macos-arm64.yml
-python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.6.2
+python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
 **Python API** (read-only):
@@ -76,7 +86,7 @@ python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # defaul
 ```python
 pip install -e .            # package in src/microrhododb
 from microrhododb import MicroRhodoDB
-with MicroRhodoDB() as db:  # default: releases/v1.6.2/db/microrhododb_v1.6.2.sqlite (or set MRDB_DB)
+with MicroRhodoDB() as db:  # default: releases/v1.7.0/db/microrhododb_v1.7.0.sqlite (or set MRDB_DB)
     db.counted()            # 5,460 records used in all statistics
     db.get("MRDB000001")    # bacteriorhodopsin P02945 and its identical-sequence records
     db.function_evidence(level="E1")
@@ -85,11 +95,12 @@ with MicroRhodoDB() as db:  # default: releases/v1.6.2/db/microrhododb_v1.6.2.sq
 
 **SQL.** The database is plain SQLite. Start from the view `v_master` (one row per record) or `v_counted`
 (engineered constructs excluded). Every table and column is described in the `data_dictionary` table, also
-shipped as `releases/v1.6.2/tables/data_dictionary_v162.tsv`.
+shipped as `releases/v1.7.0/tables/data_dictionary_v170.tsv`.
 
-**Flat files.** `releases/v1.6.2/tables/` holds TSV exports (records, function evidence, publication links,
-call conflicts, engineered constructs, construction-review decisions, LOCO validation, clade-function consensus,
-blind audit, Foldseek watchlist, novel-family layer, data dictionary) and `sequences_v162.fasta`. Tentative clade
+**Flat files.** `releases/v1.7.0/tables/` holds TSV exports (records, function evidence, publication links,
+call conflicts, engineered constructs, LOCO validation, clade-function consensus, blind audit, Foldseek watchlist,
+novel-family layer, data dictionary; new in v1.7.0: curation decisions, genome occurrences, the species rhodopsin
+profile, prevalence per phylum, MR_CLD4 clades and record assignments, scan parameters) and `sequences_v170.fasta`. Tentative clade
 calls are marked in every export (`clade_confidence`, and `clade_display` = `TENTATIVE:<clade>`).
 
 ## Reproducing the release
@@ -98,6 +109,8 @@ Each release is built from the database of the release before it plus signed cur
 
 | Target | Input database | Re-executable from public files? |
 |---|---|---|
+| v1.7.0: `snakemake -c 1 all_v170` (byte-identical to the shipped DB; 12 release tests) | v1.6.2 (on the v1.7.0 GitHub Release), `envpkg/gtdb_r232`, `refpkg/MR_RT_004` | Yes; the genome scan and trees behind the packages were run on a cluster (`pipeline/env_scan/README.md`) |
+| MicroRhodoDB-Env v0.1.0 / v0.2.0: `snakemake -c 1 all_envdb_v010 all_envdb_v020` (byte-identical) | v1.6.2, `envpkg/` | Yes (as above) |
 | v1.6.2: `snakemake -c 1 all_v162` (about a minute; 94/94 objects identical to the shipped DB) | v1.6.1 (on the v1.6.1 GitHub Release) | Yes |
 | v1.6.1: `snakemake -c 1 all_v161` (seconds; 93/93 objects identical to the shipped DB) | v1.6.0 (on the v1.6.1 GitHub Release) | Yes |
 | v1.6.0: `snakemake -c 4` (about 1 minute; 91/91 objects identical) | v1.5.0 | Not yet: the v1.5.0 database is not published (checksum in `BINARIES.md`) |
@@ -105,9 +118,9 @@ Each release is built from the database of the release before it plus signed cur
 
 ```bash
 conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb
-python web/scripts/fetch_release_db.py --tag v1.6.1 --asset microrhododb_v1.6.1.sqlite --dest releases/v1.6.1/db/microrhododb_v1.6.1.sqlite
-python web/scripts/fetch_release_db.py                                 # v1.6.2, compared with the rebuild
-snakemake -c 1 all_v162          # writes to work/v162_rebuild/ and compares with the shipped v1.6.2 DB
+python web/scripts/fetch_release_db.py --asset microrhododb_v1.6.2.sqlite --dest releases/v1.6.2/db/microrhododb_v1.6.2.sqlite
+python web/scripts/fetch_release_db.py                                 # v1.7.0, compared with the rebuild
+snakemake -c 1 all_v170          # writes to work/v170_rebuild/ and checks it with the v1.7.0 release tests
 python -m pytest -q tests/       # tests that need an absent database skip
 ```
 
@@ -119,14 +132,17 @@ the repository does not contain for the releases before v1.5.0.
 
 | Path | Content |
 |---|---|
-| `releases/v1.6.2/` | current release: tables, scorer files, validation analyses, build log, notes, `SHA256SUMS` (DB on the GitHub Release) |
-| `releases/v1.6.1/`, `releases/v1.6.0/` | previous releases (v1.6.1 is the base of v1.6.2, v1.6.0 of v1.6.1): tables, scorer files, validation, notes |
+| `releases/v1.7.0/` | current release: tables, scorer files, build log, notes, `SHA256SUMS` (DB on the GitHub Release) |
+| `releases/v1.6.2/`, `releases/v1.6.1/`, `releases/v1.6.0/` | previous releases (each the base of the next): tables, scorer files, validation, notes |
+| `releases_env/` | MicroRhodoDB-Env v0.1.0 and v0.2.0: data dictionaries and `SHA256SUMS` (DBs on the v1.7.0 GitHub Release) |
+| `envpkg/` | frozen genome-scan packages (GTDB R232, MGnify), inputs of v1.7.0 and MicroRhodoDB-Env |
 | `releases/v1.5.0/`, `releases/v1.4.0/`, `releases/v1.3.0/`, `releases/v1.0/` | immutable earlier releases (base of v1.6.0; read by the historical tests) |
-| `curation/v162/`, `curation/v161/`, `curation/v160/` | signed curator decisions, publication metadata, data-dictionary definitions, audit inputs |
-| `pipeline/v162/`, `pipeline/v161/`, `pipeline/v160/` | release builds, data dictionaries, validation analyses, DB comparison |
+| `curation/v170/`, `curation/envdb_v0*/`, `curation/v162/`, `curation/v161/`, `curation/v160/` | signed curator decisions, publication metadata, data-dictionary definitions, audit inputs |
+| `pipeline/v170/`, `pipeline/envdb/`, `pipeline/v162/`, `pipeline/v161/`, `pipeline/v160/` | release builds, data dictionaries, validation analyses, DB comparison |
+| `pipeline/env_scan/` | GTDB R232 and MGnify genome scan, trees, placements and packaging (run on a Slurm cluster) |
 | `pipeline/construction_review/` | read-only checks of the build method (helix-C motif, specificity by negative class, placement) |
 | `pipeline/v150/`, `pipeline/v140/` | v1.5.0 build and the v1.4.0 scorer/feature modules the scorer still imports |
-| `refpkg/MR_RT_003/` | reference tree package (alignments, HMMs, model files) |
+| `refpkg/MR_RT_003/`, `refpkg/MR_RT_004/` | canonical and supplementary reference tree packages (alignments, trees, clades, placements, model files) |
 | `src/microrhododb/` | Python API |
 | `tools/` | CLI search, exports, browser data builder, audit sampler |
 | `site/` | static v1.6.0 browser |
@@ -138,11 +154,11 @@ the repository does not contain for the releases before v1.5.0.
 ## Integrity
 
 ```bash
-cd releases/v1.6.2 && sha256sum -c SHA256SUMS
+cd releases/v1.7.0 && sha256sum -c SHA256SUMS
 ```
 
 ## Licence and citation
 
-Data: CC BY 4.0. Code: MIT. Cite the release you used via `CITATION.cff`. No DOI has been minted yet: cite the
-release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.6.2).
+Data: CC BY 4.0 (GTDB-derived tables: CC BY-SA 4.0). Code: MIT. Cite the release you used via `CITATION.cff`. No DOI has been minted yet: cite the
+release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0).
 Maintenance, hosting and update policy: `MAINTENANCE.md`.
