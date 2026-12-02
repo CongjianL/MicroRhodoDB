@@ -1,11 +1,12 @@
-"""Verdicts as flat table rows (TSV)."""
+"""Verdicts as flat TSV rows and JSON verdict documents (schema identify-verdict 1.0.0)."""
 VERDICT_COLUMNS = ["detection", "meets_member_score", "classification", "clade_id", "subclade_id", "placement_flag",
                    "function_hint", "hint_reference", "hint_identity", "hint_note", "identical_records"]
 COLUMNS = ["query", "membership_score", "novel_family_hit", "helixC_motif", "motif_class"] + VERDICT_COLUMNS
+SCALAR_FIELDS = [c for c in COLUMNS if c != "identical_records"]
 
 
 def verdict_row(v):
-    row = {c: getattr(v, c) for c in COLUMNS if c != "identical_records"}
+    row = {c: getattr(v, c) for c in SCALAR_FIELDS}
     row["identical_records"] = ";".join(f"{r.mrdb_acc}:{r.source_acc}" for r in v.identical_records)
     return row
 
@@ -31,33 +32,21 @@ def _git(repo):
         return None, None
 
 
-def _sha256(path):
-    import hashlib
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
-
-
 def verdict_document(verdicts, db):
     """The verdict file (schema identify-verdict 1.0.0) for verdicts made against the release database `db`."""
     import dataclasses
     from ..api import MicroRhodoDB, __version__
-    from .run import REPO
+    from .run import REPO, sha256_file
     with MicroRhodoDB(db) as m:   # the database's own release, not an earlier one of its lineage
         release = m.version()["database_release"]
     commit, dirty = _git(REPO)
-    keep = ["query", "detection", "membership_score", "meets_member_score", "novel_family_hit", "helixC_motif",
-            "motif_class", "classification", "clade_id", "subclade_id", "placement_flag", "function_hint",
-            "hint_reference", "hint_identity", "hint_note"]
     rows = []
     for v in verdicts:
-        row = {k: getattr(v, k) for k in keep}
+        row = {k: getattr(v, k) for k in SCALAR_FIELDS}
         row["identical_records"] = [dataclasses.asdict(r) for r in v.identical_records]
         rows.append(row)
     return {"format": "microrhododb-identify-verdicts", "schema_version": SCHEMA_VERSION, "dataset_release": release,
-            "database_sha256": _sha256(db),
+            "database_sha256": sha256_file(db),
             "tool": {"package_version": __version__, "git_commit": commit, "git_dirty": dirty}, "verdicts": rows}
 
 

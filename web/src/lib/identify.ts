@@ -82,7 +82,7 @@ export function parseVerdictFile(text: string, served: ServedRelease): ParseResu
   try {
     d = JSON.parse(text);
   } catch {
-    return refuse("not_json", "This file is not JSON. Upload the file written by mrdb-identify --json (not the TSV).");
+    return refuse("not_json", "This file is not JSON. Choose the file written by mrdb-identify --json (not the TSV).");
   }
   if (!isObject(d) || d.format !== FORMAT) {
     return refuse("not_a_verdict_file", "This JSON file is not a MicroRhodoDB verdict file (written by mrdb-identify --json).");

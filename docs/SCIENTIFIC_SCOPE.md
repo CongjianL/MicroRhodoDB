@@ -7,8 +7,10 @@
 >   decoy/rejected. Function evidence E1-E5 are evidence levels, not accuracy tiers.
 > - Membership authority is still `membership.membership_status`; the only curated exception is the
 >   `typeI_member_curated` route for E1 records with a cited experiment. Scores and thresholds are unchanged.
-> - `tools/mrdb_search.py` scores user sequences with the frozen scorer (recommended threshold 0.70) and reports a
->   family-HMM flag; the database itself is still a frozen release.
+> - `tools/mrdb_search.py` scores user sequences with the frozen scorer (recommended threshold 0.70), reports a
+>   family-HMM flag and DIAMOND nearest neighbour, and appends the full identification verdict columns
+>   (requires HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526, EPA-ng 0.3.8, Biopython and ete3); the database itself stays a
+>   frozen release.
 > - v1.6.0 is rebuildable from the archive (`snakemake -c 4`, 91/91 objects identical to the release); earlier
 >   builds remain non-rebuildable as described in `docs/LEGACY_AND_MISSING_COMPONENTS.md`.
 > - Novel families outside Pfam reach are tracked in a separate watchlist (`novel_family_candidate`, 181 rows)

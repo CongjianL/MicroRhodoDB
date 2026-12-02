@@ -74,7 +74,7 @@ A self-contained copy of the v1.6.0 browser is in `site/`: open `site/index.html
 needed). Routes: `#/record/<MRDB or UniProt accession>`, `#/search` (Smith-Waterman/BLOSUM62 against all 5,466
 records, top 10 hits), `#/novel`, `#/about`. The website for v1.7.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
 
-**Command-line search** (full membership score + nearest neighbour; needs HMMER 3.4 and DIAMOND 2.1.10):
+**Command-line search** (full membership score, nearest neighbour and appended identification verdicts; needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 from the pinned env):
 
 ```bash
 conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux; on Apple-silicon macOS use workflow/envs/mrdb.macos-arm64.yml

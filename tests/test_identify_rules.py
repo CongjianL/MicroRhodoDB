@@ -44,6 +44,9 @@ def test_detection_without_a_rhodopsin_domain_is_not_a_rhodopsin():
 def test_verdict_notes_whether_the_score_meets_the_086_member_threshold():
     assert decide(evidence(membership_score=0.86)).meets_member_score is True
     assert decide(evidence(membership_score=0.8599)).meets_member_score is False
+    # non-Type-I queries fail the gates, so meets_member_score is False even when membership_score >= 0.86
+    assert decide(evidence(membership_score=0.95, heliorhodopsin_primary=True, positive_typeI_margin=False)).meets_member_score is False
+    assert decide(evidence(membership_score=0.95, positive_typeI_margin=False)).meets_member_score is False
 
 
 def placed(clade_id="MR_CLD3_017", clade_lwr=0.95, subclade_id="MR_CLD3_017.06", subclade_lwr=0.95, pendant=0.3):
@@ -95,7 +98,7 @@ def test_type_I_query_without_a_placement_is_unassigned_and_flagged():
 
 def record(is_reference_tip=False, clade_id="MR_CLD3_006", subclade_id="MR_CLD3_006.01", **kw):
     base = dict(mrdb_acc="MRDB000001", source_acc="P02945", membership_status="typeI_candidate",
-                func_class="outward_proton_pump", evidence_level="E5", clade_id=clade_id, subclade_id=subclade_id,
+                func_class="proton_pump", evidence_level="E5", clade_id=clade_id, subclade_id=subclade_id,
                 is_reference_tip=is_reference_tip)
     base.update(kw)
     return IdenticalRecord(**base)
@@ -135,31 +138,36 @@ def hinted(neighbours, motif="DTD", **kw):
 
 
 def test_function_hint_is_the_nearest_E1_record_in_the_clade_when_motifs_are_equal():
-    v = hinted([e1("MRDB000010", "MR_CLD3_017", "DTE", "outward_proton_pump", 0.80, 300.0),
-                e1("MRDB000011", "MR_CLD3_017", "DTD", "outward_proton_pump", 0.55, 410.0)])
+    v = hinted([e1("MRDB000010", "MR_CLD3_017", "DTE", "proton_pump", 0.80, 300.0),
+                e1("MRDB000011", "MR_CLD3_017", "DTD", "proton_pump", 0.55, 410.0)])
     assert (v.function_hint, v.hint_reference, v.hint_identity, v.hint_note) == \
-        ("outward_proton_pump", "MRDB000011", 0.55, None)
+        ("proton_pump", "MRDB000011", 0.55, None)
 
 
 def test_function_hint_ignores_nearer_E1_records_in_other_clades():
-    v = hinted([e1("MRDB000020", "MR_CLD3_006", "DTD", "inward_chloride_pump", 0.99, 900.0),
-                e1("MRDB000011", "MR_CLD3_017", "DTD", "outward_proton_pump", 0.55, 410.0)])
-    assert (v.function_hint, v.hint_reference) == ("outward_proton_pump", "MRDB000011")
+    v = hinted([e1("MRDB000020", "MR_CLD3_006", "DTD", "anion_pump", 0.99, 900.0),
+                e1("MRDB000011", "MR_CLD3_017", "DTD", "proton_pump", 0.55, 410.0)])
+    assert (v.function_hint, v.hint_reference) == ("proton_pump", "MRDB000011")
 
 
 def test_no_function_hint_when_the_motif_differs_from_the_nearest_E1_record_but_the_motif_is_shown():
-    v = hinted([e1("MRDB000011", "MR_CLD3_017", "DTE", "outward_proton_pump", 0.55, 410.0)])
+    v = hinted([e1("MRDB000011", "MR_CLD3_017", "DTE", "proton_pump", 0.55, 410.0)])
     assert (v.function_hint, v.hint_reference, v.hint_note) == (None, "MRDB000011", "motif_differs")
     assert (v.helixC_motif, v.motif_class) == ("DTD", "proton_pump")
 
 
+def test_no_function_hint_when_the_motif_contains_gaps():
+    v = hinted([e1("MRDB000011", "MR_CLD3_017", "---", "proton_pump", 0.55, 410.0)], motif="---")
+    assert (v.function_hint, v.hint_reference, v.hint_note) == (None, "MRDB000011", "motif_differs")
+
+
 def test_no_function_hint_when_the_clade_has_no_E1_record():
-    v = hinted([e1("MRDB000020", "MR_CLD3_006", "DTD", "inward_chloride_pump", 0.99, 900.0)])
+    v = hinted([e1("MRDB000020", "MR_CLD3_006", "DTD", "anion_pump", 0.99, 900.0)])
     assert (v.function_hint, v.hint_reference, v.hint_note) == (None, None, "no_E1_in_clade")
 
 
 def test_no_function_hint_without_a_clade():
-    v = hinted([e1("MRDB000011", "MR_CLD3_017", "DTD", "outward_proton_pump", 0.55, 410.0)],
+    v = hinted([e1("MRDB000011", "MR_CLD3_017", "DTD", "proton_pump", 0.55, 410.0)],
                membership_score=0.5)
     assert (v.function_hint, v.hint_note) == (None, "not_classified")
 

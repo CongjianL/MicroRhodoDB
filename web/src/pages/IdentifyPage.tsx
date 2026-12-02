@@ -10,7 +10,7 @@ import { Callout, PageTitle } from "../components/common";
 import { TableRegion } from "../components/Paged";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadManifest, useResource } from "../data/loaders";
-import type { Verdict, VerdictFile } from "../data/identifyTypes";
+import type { HintNote, PlacementFlag, Verdict, VerdictFile } from "../data/identifyTypes";
 import { parseVerdictFile, type ParseResult, type ServedRelease } from "../lib/identify";
 
 /** The notebook at the tag of this package version (tests/test_identify_notebook.py keeps it current). */
@@ -22,12 +22,12 @@ const DETECTION: Record<Verdict["detection"], string> = {
   rhodopsin_like_not_type_I: "Rhodopsin-like, not Type-I",
   not_a_rhodopsin: "Not a rhodopsin",
 };
-const PLACEMENT_FLAG: Record<string, string> = {
+const PLACEMENT_FLAG: Record<Exclude<PlacementFlag, null>, string> = {
   heliorhodopsin_outgroup: "placed in the heliorhodopsin outgroup",
   long_pendant: "distant placement (pendant > 1.0)",
   not_placed: "could not be placed",
 };
-const HINT_NOTE: Record<string, string> = {
+const HINT_NOTE: Record<Exclude<HintNote, null>, string> = {
   not_classified: "no hint: not classified",
   unassigned: "no hint: no clade",
   no_E1_in_clade: "no hint: no E1 record in the clade",
@@ -71,7 +71,8 @@ function Body({ served }: { served: ServedRelease }) {
           <p className="mt-2">Identification runs the frozen scorer, HMMER, DIAMOND, MAFFT and EPA-ng, which do not run in a browser.
             Run it from the repository with the pinned environment, against release v{served.dataset_release}:</p>
           <pre className="mt-2 overflow-x-auto rounded bg-surface p-2 border border-line text-xs"><code>mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json</code></pre>
-          <p className="mt-2">Or, without installing anything, run the <a href={COLAB} data-testid="identify-colab">Colab notebook</a>.
+          <p className="mt-2">Or, without installing anything, run the{" "}
+            <a href={COLAB} target="_blank" rel="noopener noreferrer" data-testid="identify-colab">Colab notebook</a>.
             Colab runs on Google's computers, so your sequences go there: do not use unpublished sequences you are not
             allowed to share.</p>
         </div>
@@ -79,7 +80,7 @@ function Body({ served }: { served: ServedRelease }) {
           <h2 className="text-base">2. Open it here</h2>
           <label className="mt-2 block">Verdict file (<code>verdicts.json</code>)
             <input type="file" accept=".json,application/json" className="field mt-1 w-full" data-testid="identify-file"
-              onChange={(e) => onFile(e.target.files?.[0])} />
+              onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
           <p className="mt-2 text-ink-2" data-testid="identify-privacy">The file is read in your browser and is not uploaded: this site has no server.</p>
         </div>

@@ -4,8 +4,9 @@ MicroRhodoDB release records (default: the v1.7.0 release in this repository/arc
 
   python tools/mrdb_search.py query.faa [--release releases/v1.7.0] -o hits.tsv [--threads 4] [--workdir tmp]
 
-Requires HMMER 3.4 and DIAMOND (pinned env: 2.1.10) on PATH. DIAMOND is used twice: for the scorer's seed-homology
-feature (part of membership_score) and for the nearest-neighbour search below.
+Requires the pinned identification tools (workflow/envs: HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526, EPA-ng 0.3.8,
+Biopython and ete3) on PATH. DIAMOND is used for the scorer's seed-homology feature, for the E1 function-hint search
+in microrhododb.identify, and for the nearest-neighbour search below.
 
 Per query:
   * frozen v1.2 scorer (PF01036/PF18761 HMMs, retinal-lysine check at BR K216, seed homology, topology)
@@ -31,12 +32,13 @@ Per query:
     call-conflict and engineered-construct flags from v_master. If the neighbour has no confident clade
     but a distant (pendant-QC-failed) placement, nn_tentative_clade_id/name are filled and nn_tentative_clade_note says
     "distant placement, low confidence"; these are not clade assignments.
-Function is NOT transferred: the nearest-neighbour annotation is reported with its identity so users can apply their own
-threshold (the release uses >= 90% identity within the same clade for E2).
+  * Identification verdict columns (appended from microrhododb.identify): detection, meets_member_score,
+    classification, clade_id, subclade_id, placement_flag, function_hint, hint_reference, hint_identity, hint_note,
+    identical_records.
+Function is NOT transferred as an evidence level: the nearest-neighbour annotation is reported with its identity, and
+function_hint is a hypothesis (nearest E1 in the same clade with an equal helix-C motif), never an E1-E5 call.
 """
-import argparse, hashlib, os, sys, sqlite3, subprocess, shutil
-from collections import Counter
-from pathlib import Path
+import argparse, os, sys, subprocess, shutil
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,35 +46,15 @@ sys.path.insert(0, os.path.join(HERE, "..", "pipeline", "v150"))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
-
-def connect_ro(db):
-    # as_uri() percent-encodes '#', '?', '%' and spaces, which would otherwise end or alter the SQLite URI path
-    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
-
-
-def query_ids(path):
-    """Sequence IDs (first word of each header); exits on an empty ID, a duplicate ID or no sequences, because
-    the scorer keeps one sequence per ID while HMMER and DIAMOND keep all of them."""
-    ids = [(l[1:].split() or [""])[0] for l in open(path) if l.startswith(">")]
-    if not ids:
-        sys.exit(f"no FASTA sequences in {path}")
-    if "" in ids:
-        sys.exit(f"{path}: a FASTA header has no sequence ID")
-    dup = sorted(i for i, n in Counter(ids).items() if n > 1)
-    if dup:
-        sys.exit(f"{path}: duplicate sequence IDs: {', '.join(dup[:10])}" + (" ..." if len(dup) > 10 else ""))
-    return ids
+from microrhododb.identify.run import connect_ro, run_identification, sha256_file  # noqa: E402
+from microrhododb.identify.table import VERDICT_COLUMNS, verdict_row  # noqa: E402
 
 
 def release_index(db, workdir, dia):
     """FASTA and DIAMOND index of the release records, cached in workdir under the database's SHA-256 so a
     workdir reused with another --release (or another database) never searches stale records. Files are
     written under a temporary name and renamed, so an interrupted run leaves no partial index behind."""
-    h = hashlib.sha256()
-    with open(db, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    d = os.path.join(workdir, f"release_{h.hexdigest()[:16]}")
+    d = os.path.join(workdir, f"release_{sha256_file(db)[:16]}")
     fa, dmnd = os.path.join(d, "release.faa"), os.path.join(d, "release.dmnd")
     if os.path.exists(dmnd):
         return dmnd
@@ -126,15 +108,12 @@ def main():
     for f in [f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm"]:
         if not os.path.exists(f):
             sys.exit(f"missing release file: {f}")
-    query_ids(a.query)
-    os.makedirs(a.workdir, exist_ok=True)
-    from microrhododb.identify import run_identification
-    from microrhododb.identify.table import VERDICT_COLUMNS, verdict_row
     try:
         res = run_identification(a.query, db_path=a.db, release_dir=R, workdir=os.path.join(a.workdir, "identify"),
                                  threads=a.threads)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
+    os.makedirs(a.workdir, exist_ok=True)
     db = res.db
     S = res.scores.copy()
     S["membership_score"] = S.membership_score.fillna(0.0)   # no PF01036 domain -> 0 (as in the frozen release scores)

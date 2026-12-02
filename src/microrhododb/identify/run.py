@@ -4,7 +4,9 @@ Needs a repository checkout (the frozen scorer in pipeline/v150 and pipeline/v14
 and refpkg/MR_RT_003) and HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs).
 The release database is opened read-only and never written (docs/adr/0001).
 """
+import contextlib
 import glob
+import hashlib
 import os
 import shutil
 import sqlite3
@@ -28,11 +30,18 @@ for _p in (REPO / "pipeline" / "v150", REPO / "tools"):
 PRIMARY_MODEL = "model_Q_pfam_F_R9.full.txt"
 EVAL_TREE = "eval_Q_pfam_F_R9.treefile"
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
-E1_HITS = 50         # DIAMOND hits kept per query against the E1 records
 
 
 def connect_ro(db):
     return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for blk in iter(lambda: f.read(1 << 20), b""):
+            h.update(blk)
+    return h.hexdigest()
 
 
 def release_db(release_dir, db_path):
@@ -51,7 +60,8 @@ def read_queries(path):
     """Query sequences by ID (first word of each header). Empty or duplicate IDs are refused, because the scorer
     keeps one sequence per ID while HMMER and DIAMOND keep all of them."""
     from score_v150 import read_fasta
-    ids = [(l[1:].split() or [""])[0] for l in open(path) if l.startswith(">")]
+    with open(path) as f:
+        ids = [(l[1:].split() or [""])[0] for l in f if l.startswith(">")]
     if not ids:
         raise ValueError(f"no FASTA sequences in {path}")
     if "" in ids:
@@ -88,7 +98,11 @@ def identical_records(con, seqs):
 
 def e1_neighbours(con, query_fa, workdir, threads):
     rows = con.execute("select v.source_acc, v.mrdb_acc, v.clade_id, v.helixC_motif, v.func_class, p.sequence "
-                       "from v_master v join protein p using(source_acc) where v.evidence_level = 'E1'").fetchall()
+                       "from v_master v join protein p using(source_acc) "
+                       "where v.evidence_level = 'E1' and v.clade_id is not null and v.clade_id != '' "
+                       "and coalesce(v.is_engineered, 0) = 0").fetchall()
+    if not rows:
+        return {}
     meta = {r[0]: r[1:5] for r in rows}
     ref = os.path.join(workdir, "e1.faa")
     write_fasta(ref, {r[0]: r[5] for r in rows})
@@ -96,15 +110,16 @@ def e1_neighbours(con, query_fa, workdir, threads):
     subprocess.run([dia, "makedb", "--in", ref, "-d", os.path.join(workdir, "e1"), "--quiet"], check=True)
     m8 = os.path.join(workdir, "e1.m8")
     subprocess.run([dia, "blastp", "-q", query_fa, "-d", os.path.join(workdir, "e1"), "-o", m8, "--more-sensitive",
-                    "-k", str(E1_HITS), "--quiet", "-p", str(threads),
+                    "-k", "0", "--quiet", "-p", str(threads),
                     "--outfmt", "6", "qseqid", "sseqid", "pident", "bitscore"], check=True)
     out = {}
-    for line in open(m8):
-        q, t, pid, bits = line.split("\t")
-        mrdb, clade, motif, func = meta[t]
-        out.setdefault(q, []).append(E1Neighbour(mrdb_acc=mrdb, clade_id=none_if_blank(clade),
-                                                 helixC_motif=none_if_blank(motif), func_class=func,
-                                                 identity=round(float(pid) / 100, 4), bits=float(bits)))
+    with open(m8) as f:
+        for line in f:
+            q, t, pid, bits = line.split("\t")
+            mrdb, clade, motif, func = meta[t]
+            out.setdefault(q, []).append(E1Neighbour(mrdb_acc=mrdb, clade_id=none_if_blank(clade),
+                                                     helixC_motif=none_if_blank(motif), func_class=func,
+                                                     identity=round(float(pid) / 100, 4), bits=float(bits)))
     return out
 
 
@@ -144,10 +159,10 @@ def place(seqs, refpkg, workdir, threads):
     es = edge_sets(t, og)
     a1 = assign(P, es, L1, og).set_index("q")
     a2 = assign(P, es, L2, og).set_index("q")
-    edpl = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
+    weighted_pendant = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
     return {internal[k]: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
                                    subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
-                                   lwr_weighted_pendant=edpl[k])
+                                   lwr_weighted_pendant=weighted_pendant[k])
             for k in a1.index}
 
 
@@ -169,41 +184,45 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     import score_v150 as sc
     R = str(release_dir or DEFAULT_RELEASE)
     db = release_db(R, db_path)
-    wd = workdir or tempfile.mkdtemp(prefix="mrdb_identify_")
-    os.makedirs(wd, exist_ok=True)
     ids, seqs = read_queries(fasta)
     sd = os.path.join(R, "scorer")
-    scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm",
-                        f"{sd}/PF18761.8.hmm", os.path.join(wd, "score"))
-    family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
-    motif = helixc_motif.derive(seqs, f"{sd}/PF01036.25.hmm", helixc_motif.br_sequence(db), os.path.join(wd, "motif"))
-    S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
-    con = connect_ro(db)
-    try:
-        same = identical_records(con, seqs)
-        os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
-        e1 = e1_neighbours(con, fasta, os.path.join(wd, "e1"), threads)
-    finally:
-        con.close()
+    cm = contextlib.nullcontext(workdir) if workdir else tempfile.TemporaryDirectory(prefix="mrdb_identify_")
+    with cm as wd:
+        os.makedirs(wd, exist_ok=True)
+        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm",
+                            f"{sd}/PF18761.8.hmm", os.path.join(wd, "score"))
+        family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
+        motif = helixc_motif.derive(seqs, f"{sd}/PF01036.25.hmm", helixc_motif.br_sequence(db),
+                                    os.path.join(wd, "motif"))
+        S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
+        con = connect_ro(db)
+        try:
+            same = identical_records(con, seqs)
+            os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
+            e1 = e1_neighbours(con, fasta, os.path.join(wd, "e1"), threads)
+        finally:
+            con.close()
 
-    def base(q):
-        r = S.loc[q]
-        has_domain = bool(r.gate_has_domain)
-        m = M.loc[q] if q in M.index and has_domain else None   # forced alignment is not homologous otherwise
-        return dict(query=q, membership_score=0.0 if pd.isna(r.membership_score) else float(r.membership_score),
-                    has_domain=has_domain, heliorhodopsin_primary=bool(r.is_helio_primary),
-                    positive_typeI_margin=bool(r.gate_positive_typeI_margin), identical_records=same[q],
-                    helixC_motif=None if m is None else none_if_blank(m.helixC_motif),
-                    motif_class=None if m is None else none_if_blank(m.motif_class),
-                    e1_neighbours=tuple(e1.get(q, ())),
-                    novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None)
+        def base(q):
+            r = S.loc[q]
+            has_domain = bool(r.gate_has_domain)
+            helio = bool(r.is_helio_primary)
+            # PF01036 hmmalign is not homologous without a domain hit or on a PF18761 heliorhodopsin
+            m = M.loc[q] if q in M.index and has_domain and not helio else None
+            return dict(query=q, membership_score=0.0 if pd.isna(r.membership_score) else float(r.membership_score),
+                        has_domain=has_domain, heliorhodopsin_primary=helio,
+                        positive_typeI_margin=bool(r.gate_positive_typeI_margin), identical_records=same[q],
+                        helixC_motif=None if m is None else none_if_blank(m.helixC_motif),
+                        motif_class=None if m is None else none_if_blank(m.motif_class),
+                        e1_neighbours=tuple(e1.get(q, ())),
+                        novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None)
 
-    first = {q: decide(Evidence(**base(q))) for q in ids}
-    to_place = {q: seqs[q] for q, v in first.items()
-                if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
-    placed = place(to_place, refpkg_dir or DEFAULT_REFPKG, os.path.join(wd, "place"), threads)
-    verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
-    return Identification(db=db, verdicts=verdicts, scores=scores, family=family, motif=motif)
+        first = {q: decide(Evidence(**base(q))) for q in ids}
+        to_place = {q: seqs[q] for q, v in first.items()
+                    if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
+        placed = place(to_place, refpkg_dir or DEFAULT_REFPKG, os.path.join(wd, "place"), threads)
+        verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
+        return Identification(db=db, verdicts=verdicts, scores=scores, family=family, motif=motif)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4):

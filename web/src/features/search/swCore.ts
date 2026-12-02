@@ -102,7 +102,7 @@ export function parseQuery(text: string): ParsedQuery | { ok: false; error: Quer
       error: {
         code: "multi_record",
         records: headers,
-        message: `The input contains ${headers} FASTA records. The browser search accepts one query at a time; for batch searches use tools/mrdb_search.py with the release database.`,
+        message: `The input contains ${headers} FASTA records. The browser search accepts one query at a time; for batch identification use mrdb-identify (viewable on #/identify) or tools/mrdb_search.py with the release database.`,
       },
     };
   }
@@ -123,7 +123,7 @@ export function parseQuery(text: string): ParsedQuery | { ok: false; error: Quer
       error: {
         code: "too_long",
         length: seq.length,
-        message: `The query has ${seq.length.toLocaleString("en-US")} residues; the browser search accepts at most ${METHOD.maxLength.toLocaleString("en-US")} (the longest corpus record has 3,449). Long or multi-domain queries are better served by tools/mrdb_search.py, or trim the query to the rhodopsin domain.`,
+        message: `The query has ${seq.length.toLocaleString("en-US")} residues; the browser search accepts at most ${METHOD.maxLength.toLocaleString("en-US")} (the longest corpus record has 3,449). Long or multi-domain queries are better served by mrdb-identify or tools/mrdb_search.py, or trim the query to the rhodopsin domain.`,
       },
     };
   }

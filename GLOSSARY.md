@@ -25,8 +25,8 @@ The verdict for one query against one frozen release, made of its detection, cla
 _Avoid_: prediction, annotation (for queries)
 
 **Detection**:
-The part of identification that decides which family a query belongs to: Type-I rhodopsin, heliorhodopsin, boundary
-family, or not a rhodopsin.
+The part of identification that decides which family a query belongs to: Type-I rhodopsin, heliorhodopsin,
+rhodopsin-like (not Type-I), or not a rhodopsin.
 _Avoid_: membership (reserved for records)
 
 **Detection outcome**:

@@ -3,7 +3,13 @@
 Pure functions of the evidence gathered for one query; no external tools and no database access.
 """
 from dataclasses import dataclass
-from typing import Optional, Tuple
+import re
+from typing import Literal, Optional, Tuple
+
+Detection = Literal["type_I_rhodopsin", "heliorhodopsin", "rhodopsin_like_not_type_I", "not_a_rhodopsin"]
+Classification = Literal["assigned", "unassigned", "not_classified"]
+PlacementFlag = Literal["heliorhodopsin_outgroup", "long_pendant", "not_placed"]
+HintNote = Literal["not_classified", "unassigned", "no_E1_in_clade", "motif_differs"]
 
 DETECTION_THRESHOLD = 0.70   # recommended discovery threshold since v1.6.0 (tools/mrdb_search.py, typeI_detected_070)
 MEMBER_SCORE = 0.86          # frozen high-confidence threshold that release membership needs (docs/SCIENTIFIC_SCOPE.md)
@@ -12,6 +18,7 @@ CLADE_LWR = 0.90             # summed LWR inside a clade for clade_call 'assigne
 OUTGROUP_LWR = 0.50          # summed LWR in the heliorhodopsin outgroup for 'outgroup_heliorhodopsin'
 PENDANT_MAX = 1.0            # LWR-weighted pendant length above which placement_qc is 'long_pendant'
 OUTGROUP = "__outgroup__"    # group name of the heliorhodopsin outgroup in a Placement
+BACKBONE_RE = re.compile(r"^MR_CLD3_B\d{2}$")
 
 
 @dataclass(frozen=True)
@@ -69,21 +76,21 @@ class Evidence:
 @dataclass(frozen=True)
 class Verdict:
     query: str
-    detection: str
+    detection: Detection
     membership_score: float
     meets_member_score: bool
     novel_family_hit: Optional[str]   # best of five family HMMs beating PF01036 (tools/family_flag.py); a pointer only
-    classification: str
+    classification: Classification
     clade_id: Optional[str]
     subclade_id: Optional[str]
-    placement_flag: Optional[str]
+    placement_flag: Optional[PlacementFlag]
     identical_records: Tuple[IdenticalRecord, ...]
     helixC_motif: Optional[str]
     motif_class: Optional[str]
     function_hint: Optional[str]      # a hypothesis, never an evidence level
     hint_reference: Optional[str]     # MRDB accession of the nearest E1 record in the query's clade
     hint_identity: Optional[float]
-    hint_note: Optional[str]          # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
+    hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
 
 
 def detection(e):
@@ -117,7 +124,7 @@ def classification(e, detected):
         return "unassigned", None, None, "long_pendant"
     clade = p.clade_id if assigned(p.clade_id, p.clade_lwr) else None
     sub = p.subclade_id if assigned(p.subclade_id, p.subclade_lwr) else None
-    if clade is None and sub is not None and "_B" in sub:   # backbone groups are top-level groups
+    if clade is None and sub is not None and BACKBONE_RE.fullmatch(sub):   # backbone groups are top-level groups
         clade, sub = sub, None
     return ("assigned" if clade else "unassigned"), clade, sub, None
 
@@ -131,7 +138,7 @@ def function_hint(e, classified, clade):
     if not same:
         return None, None, None, "no_E1_in_clade"
     n = max(same, key=lambda n: (n.bits, n.identity, n.mrdb_acc))
-    if e.helixC_motif is None or n.helixC_motif != e.helixC_motif:
+    if not e.helixC_motif or "-" in e.helixC_motif or n.helixC_motif != e.helixC_motif:
         return None, n.mrdb_acc, n.identity, "motif_differs"
     return n.func_class, n.mrdb_acc, n.identity, None
 
@@ -141,7 +148,7 @@ def decide(e):
     c, clade, sub, flag = classification(e, d)
     hint, ref, ident, note = function_hint(e, c, clade)
     return Verdict(query=e.query, detection=d, membership_score=e.membership_score,
-                   meets_member_score=e.membership_score >= MEMBER_SCORE,
+                   meets_member_score=(d == "type_I_rhodopsin" and e.membership_score >= MEMBER_SCORE),
                    novel_family_hit=e.novel_family_hit,
                    classification=c, clade_id=clade, subclade_id=sub, placement_flag=flag,
                    identical_records=tuple(e.identical_records), helixC_motif=e.helixC_motif,

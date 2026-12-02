@@ -78,6 +78,9 @@ def test_placed_query_gets_the_record_clade(verdicts):
 def test_queries_that_are_not_type_I_are_not_classified(verdicts):
     for q in ("q_heliorhodopsin", "q_bestrhodopsin", "q_ubiquitin"):
         assert verdicts[q].classification == "not_classified", q
+    # heliorhodopsin (PF18761) forced against PF01036 is not homologous, so no helix-C motif is emitted
+    assert verdicts["q_heliorhodopsin"].helixC_motif is None
+    assert verdicts["q_heliorhodopsin"].motif_class is None
 
 
 def test_function_hint_reproduces_the_release_calls(verdicts):
