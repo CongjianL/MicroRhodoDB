@@ -7,8 +7,10 @@
 >   decoy/rejected. Function evidence E1-E5 are evidence levels, not accuracy tiers.
 > - Membership authority is still `membership.membership_status`; the only curated exception is the
 >   `typeI_member_curated` route for E1 records with a cited experiment. Scores and thresholds are unchanged.
-> - `tools/mrdb_search.py` scores user sequences with the frozen scorer (recommended threshold 0.70) and reports a
->   family-HMM flag; the database itself is still a frozen release.
+> - `tools/mrdb_search.py` scores user sequences with the frozen scorer (recommended threshold 0.70), reports a
+>   family-HMM flag and DIAMOND nearest neighbour, and appends the full identification verdict columns
+>   (requires HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526, EPA-ng 0.3.8, Biopython and ete3); the database itself stays a
+>   frozen release.
 > - v1.6.0 is rebuildable from the archive (`snakemake -c 4`, 91/91 objects identical to the release); earlier
 >   builds remain non-rebuildable as described in `docs/LEGACY_AND_MISSING_COMPONENTS.md`.
 > - Novel families outside Pfam reach are tracked in a separate watchlist (`novel_family_candidate`, 181 rows)
@@ -58,8 +60,12 @@ pilot records isolated from membership.
   neighboring family for boundary control.
 - **Not a real-time mirror of UniProt/MGnify.** Sources are pinned per
   release (v1.x: UniProtKB 2026_02). Updates require a new release.
-- **Not a prediction service.** The API exposes the frozen release; it does
-  not re-score or re-classify arbitrary user sequences.
+- **Not a mutable database.** Identification (package 1.7.1, `microrhododb.identify`, `mrdb-identify`) gives
+  user protein sequences (queries) a verdict against one frozen release: detection at the gated 0.70
+  threshold, an MR_CLD3 clade on MR_RT_003 under the record rule, and a function hint, which is a hypothesis
+  and never an evidence level. It reads the release and never writes to it: queries are never added, and
+  records are never re-scored or re-classified (`docs/adr/0001-identification-reads-a-frozen-release.md`,
+  terms in `GLOSSARY.md`).
 - **Not yet an environmental catalog.** The MGnify pilot is deliberately
   isolated from membership; the WS8 expansion memo *proposes* a marine-first
   expansion with confidence tiers — that policy is **not applied** in v1.3.0

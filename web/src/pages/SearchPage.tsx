@@ -270,8 +270,9 @@ function SequenceMode() {
 function Fallback() {
   return (
     <p className="mt-2 text-sm">
-      Alternatives: download corpus.fasta from <a href={href.section("downloads")}>Downloads</a> and search it with BLAST or DIAMOND, or run <code>tools/mrdb_search.py</code> from the{" "}
-      <Ext href="https://github.com/CongjianL/MicroRhodoDB">repository</Ext> against the release database.
+      Alternatives: run <code>mrdb-identify</code> (and open its verdict file on <a href={href.section("identify")}>Identify</a>),
+      run <code>tools/mrdb_search.py</code> from the <Ext href="https://github.com/CongjianL/MicroRhodoDB">repository</Ext> against
+      the release database, or download corpus.fasta from <a href={href.section("downloads")}>Downloads</a> and search it with BLAST or DIAMOND.
     </p>
   );
 }
@@ -284,9 +285,12 @@ function MethodCallout() {
         <li>It compares your sequence with the corpus sequences only. Only the {METHOD.prefilter} subjects sharing the most distinct 3-mers are aligned, so it is <strong>not exhaustive</strong>: a distant homolog can be missed, and absence from the top {METHOD.top} is not evidence that no related record exists.</li>
         <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. Membership, evidence and function shown for hits belong to the corpus records, not to the query.</li>
         <li data-testid="seq-cli">
-          To score a query with the frozen membership scorer, use the command-line tool <code>tools/mrdb_search.py</code> (requires HMMER 3.4 and DIAMOND). It reports a membership score, a
-          provisional status that approximates the release rules (the architecture route and curator overrides are not re-evaluated) and a DIAMOND nearest neighbour over the whole release.
-          For your own all-against-all searches, download corpus.fasta from <a href={href.section("downloads")}>Downloads</a>.
+          To identify your own proteins (detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint), run{" "}
+          <code>mrdb-identify</code> (or the Colab notebook linked from <a href={href.section("identify")}>Identify</a>) and open its
+          verdict file on <a href={href.section("identify")}>Identify</a>. For the extended table with provisional status and a DIAMOND
+          nearest neighbour over the whole release, run <code>tools/mrdb_search.py</code> (both require the pinned environment: HMMER 3.4,
+          DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8). For your own all-against-all searches, download corpus.fasta from{" "}
+          <a href={href.section("downloads")}>Downloads</a>.
         </li>
       </ul>
     </Callout>

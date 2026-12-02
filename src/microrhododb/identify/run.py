@@ -1,0 +1,230 @@
+"""Gather the evidence for each query with the pinned tools and the release, then apply the verdict rules.
+
+Needs a repository checkout (the frozen scorer in pipeline/v150 and pipeline/v140, tools/, the release's scorer files
+and refpkg/MR_RT_003) and HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs).
+The release database is opened read-only and never written (docs/adr/0001).
+"""
+import contextlib
+import glob
+import hashlib
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
+
+REPO = Path(__file__).resolve().parents[3]
+DEFAULT_RELEASE = REPO / "releases" / "v1.7.0"
+DEFAULT_REFPKG = REPO / "refpkg" / "MR_RT_003"
+for _p in (REPO / "pipeline" / "v150", REPO / "tools"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+PRIMARY_MODEL = "model_Q_pfam_F_R9.full.txt"
+EVAL_TREE = "eval_Q_pfam_F_R9.treefile"
+DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
+
+
+def connect_ro(db):
+    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for blk in iter(lambda: f.read(1 << 20), b""):
+            h.update(blk)
+    return h.hexdigest()
+
+
+def release_db(release_dir, db_path):
+    db = db_path or os.environ.get("MRDB_DB")
+    if db:
+        if not os.path.exists(db):
+            raise FileNotFoundError(f"release database not found: {db}")
+        return db
+    dbs = [f for f in sorted(glob.glob(os.path.join(release_dir, "db", "microrhododb_v*.sqlite"))) if "env" not in f]
+    if len(dbs) != 1:
+        raise FileNotFoundError(f"expected one release database in {release_dir}/db (or set MRDB_DB), found {dbs}")
+    return dbs[0]
+
+
+def read_queries(path):
+    """Query sequences by ID (first word of each header). Empty or duplicate IDs are refused, because the scorer
+    keeps one sequence per ID while HMMER and DIAMOND keep all of them."""
+    from score_v150 import read_fasta
+    with open(path) as f:
+        ids = [(l[1:].split() or [""])[0] for l in f if l.startswith(">")]
+    if not ids:
+        raise ValueError(f"no FASTA sequences in {path}")
+    if "" in ids:
+        raise ValueError(f"{path}: a FASTA header has no sequence ID")
+    dup = sorted(i for i, n in Counter(ids).items() if n > 1)
+    if dup:
+        raise ValueError(f"{path}: duplicate sequence IDs: {', '.join(dup[:10])}")
+    return ids, read_fasta(path)
+
+
+def write_fasta(path, seqs):
+    with open(path, "w") as f:
+        for k, s in seqs.items():
+            f.write(f">{k}\n{s}\n")
+
+
+def none_if_blank(x):
+    return x if isinstance(x, str) and x else None
+
+
+def identical_records(con, seqs):
+    rows = con.execute(
+        "select p.sequence, v.mrdb_acc, v.source_acc, v.membership_status, v.func_class, v.evidence_level, "
+        "v.clade_id, v.subclade_id, r.source from protein p join v_master v using(source_acc) "
+        "left join record_clade r using(source_acc)").fetchall()
+    by_seq = {}
+    for s, *r in rows:
+        by_seq.setdefault(s.upper().replace("*", ""), []).append(IdenticalRecord(
+            mrdb_acc=r[0], source_acc=r[1], membership_status=r[2], func_class=none_if_blank(r[3]),
+            evidence_level=r[4], clade_id=none_if_blank(r[5]), subclade_id=none_if_blank(r[6]),
+            is_reference_tip=r[7] == "reference_tip"))
+    return {q: tuple(sorted(by_seq.get(s, []), key=lambda r: r.source_acc)) for q, s in seqs.items()}
+
+
+def e1_neighbours(con, query_fa, workdir, threads):
+    rows = con.execute("select v.source_acc, v.mrdb_acc, v.clade_id, v.helixC_motif, v.func_class, p.sequence "
+                       "from v_master v join protein p using(source_acc) "
+                       "where v.evidence_level = 'E1' and v.clade_id is not null and v.clade_id != '' "
+                       "and coalesce(v.is_engineered, 0) = 0").fetchall()
+    if not rows:
+        return {}
+    meta = {r[0]: r[1:5] for r in rows}
+    ref = os.path.join(workdir, "e1.faa")
+    write_fasta(ref, {r[0]: r[5] for r in rows})
+    dia = shutil.which("diamond") or "diamond"
+    subprocess.run([dia, "makedb", "--in", ref, "-d", os.path.join(workdir, "e1"), "--quiet"], check=True)
+    m8 = os.path.join(workdir, "e1.m8")
+    subprocess.run([dia, "blastp", "-q", query_fa, "-d", os.path.join(workdir, "e1"), "-o", m8, "--more-sensitive",
+                    "-k", "0", "--quiet", "-p", str(threads),
+                    "--outfmt", "6", "qseqid", "sseqid", "pident", "bitscore"], check=True)
+    out = {}
+    with open(m8) as f:
+        for line in f:
+            q, t, pid, bits = line.split("\t")
+            mrdb, clade, motif, func = meta[t]
+            out.setdefault(q, []).append(E1Neighbour(mrdb_acc=mrdb, clade_id=none_if_blank(clade),
+                                                     helixC_motif=none_if_blank(motif), func_class=func,
+                                                     identity=round(float(pid) / 100, 4), bits=float(bits)))
+    return out
+
+
+def place(seqs, refpkg, workdir, threads):
+    """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
+    placement_assign.py. Queries get internal IDs so a user ID can never clash with a reference tip name."""
+    import pandas as pd
+    from placement_assign import assign, edge_sets, parse_jplace
+    if not seqs:
+        return {}
+    os.makedirs(workdir, exist_ok=True)
+    internal = {f"query{i:06d}": q for i, q in enumerate(seqs)}
+    write_fasta(os.path.join(workdir, "q.faa"), {k: seqs[q] for k, q in internal.items()})
+    rp, src = Path(refpkg), REPO / "pipeline" / "v150"
+    py = [sys.executable, "-I"]
+    w = lambda f: os.path.join(workdir, f)
+    subprocess.run(py + [str(src / "domain_trim.py"), w("q.faa"), str(rp / "hmm/PF01036.25.hmm"),
+                         str(rp / "hmm/PF18761.8.hmm"), w("q.dom.faa"), w("q.dom_coords.tsv"), str(DOMAIN_FLANK)],
+                   check=True, stdout=subprocess.DEVNULL)
+    with open(w("ref_plus_q.msa.faa"), "w") as out, open(w("mafft.log"), "w") as log:
+        subprocess.run(["mafft", "--thread", str(threads), "--addfragments", w("q.dom.faa"), "--keeplength",
+                        str(rp / "alignment/MR_RT_003.msa.faa")], check=True, stdout=out, stderr=log)
+    subprocess.run(py + [str(src / "apply_clipkit_mask.py"), w("ref_plus_q.msa.faa"),
+                         str(rp / "alignment/MR_RT_003.trim.faa.log"), str(rp / "alignment/MR_RT_003.msa.faa"),
+                         w("ref.trim.faa"), w("q.trim.faa")], check=True, stdout=subprocess.DEVNULL)
+    model = (rp / "placement_models" / PRIMARY_MODEL).read_text().strip()
+    with open(w("epa.log"), "w") as log:
+        subprocess.run(["epa-ng", "--ref-msa", w("ref.trim.faa"), "--tree", str(rp / "placement_models" / EVAL_TREE),
+                        "--query", w("q.trim.faa"), "--model", model, "--threads", str(threads), "--outdir", workdir,
+                        "--redo", "--filter-max", "7"], check=True, stdout=log, stderr=subprocess.STDOUT)
+    A = pd.read_csv(rp / "tips_annot.tsv", sep="\t")
+    og = frozenset(A.loc[A.tip_role == "outgroup_heliorhodopsin", "source_acc"])
+    T = pd.read_csv(rp / "clades/MR_CLD3_tips.tsv", sep="\t").fillna("")
+    L1 = {c: set(g.source_acc) for c, g in T[T.clade_id != "backbone_unassigned"].groupby("clade_id")}
+    L2 = {c: set(g.source_acc) for c, g in T[T.subclade_id != ""].groupby("subclade_id")}
+    t, P = parse_jplace(w("epa_result.jplace"))
+    es = edge_sets(t, og)
+    a1 = assign(P, es, L1, og).set_index("q")
+    a2 = assign(P, es, L2, og).set_index("q")
+    weighted_pendant = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
+    return {internal[k]: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
+                                   subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
+                                   lwr_weighted_pendant=weighted_pendant[k])
+            for k in a1.index}
+
+
+@dataclass(frozen=True)
+class Identification:
+    """Verdicts in input order, plus the tool outputs they were made from (frames as the tools return them), for
+    callers such as tools/mrdb_search.py that report those outputs too."""
+    db: str
+    verdicts: list
+    scores: Any       # pipeline/v150/score_v150.compute
+    family: Any       # tools/family_flag.flags
+    motif: Any        # tools/helixc_motif.derive
+
+
+def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4):
+    import pandas as pd
+    import family_flag
+    import helixc_motif
+    import score_v150 as sc
+    R = str(release_dir or DEFAULT_RELEASE)
+    db = release_db(R, db_path)
+    ids, seqs = read_queries(fasta)
+    sd = os.path.join(R, "scorer")
+    cm = contextlib.nullcontext(workdir) if workdir else tempfile.TemporaryDirectory(prefix="mrdb_identify_")
+    with cm as wd:
+        os.makedirs(wd, exist_ok=True)
+        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm",
+                            f"{sd}/PF18761.8.hmm", os.path.join(wd, "score"))
+        family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
+        motif = helixc_motif.derive(seqs, f"{sd}/PF01036.25.hmm", helixc_motif.br_sequence(db),
+                                    os.path.join(wd, "motif"))
+        S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
+        con = connect_ro(db)
+        try:
+            same = identical_records(con, seqs)
+            os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
+            e1 = e1_neighbours(con, fasta, os.path.join(wd, "e1"), threads)
+        finally:
+            con.close()
+
+        def base(q):
+            r = S.loc[q]
+            has_domain = bool(r.gate_has_domain)
+            helio = bool(r.is_helio_primary)
+            # PF01036 hmmalign is not homologous without a domain hit or on a PF18761 heliorhodopsin
+            m = M.loc[q] if q in M.index and has_domain and not helio else None
+            return dict(query=q, membership_score=0.0 if pd.isna(r.membership_score) else float(r.membership_score),
+                        has_domain=has_domain, heliorhodopsin_primary=helio,
+                        positive_typeI_margin=bool(r.gate_positive_typeI_margin), identical_records=same[q],
+                        helixC_motif=None if m is None else none_if_blank(m.helixC_motif),
+                        motif_class=None if m is None else none_if_blank(m.motif_class),
+                        e1_neighbours=tuple(e1.get(q, ())),
+                        novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None)
+
+        first = {q: decide(Evidence(**base(q))) for q in ids}
+        to_place = {q: seqs[q] for q, v in first.items()
+                    if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
+        placed = place(to_place, refpkg_dir or DEFAULT_REFPKG, os.path.join(wd, "place"), threads)
+        verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
+        return Identification(db=db, verdicts=verdicts, scores=scores, family=family, motif=motif)
+
+
+def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4):
+    """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
+    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads).verdicts

@@ -16,7 +16,7 @@ const PRIMARY: NavItem[] = [
   { key: "about", label: "About", href: href.about() },
 ];
 
-const MORE: NavItem[] = (["statistics", "evidence", "watchlist", "methods", "citation", "help"] as SectionPage[]).map((p) => ({
+const MORE: NavItem[] = (["identify", "statistics", "evidence", "watchlist", "methods", "citation", "help"] as SectionPage[]).map((p) => ({
   key: p, label: SECTION_PAGES[p].title, href: href.section(p),
 }));
 

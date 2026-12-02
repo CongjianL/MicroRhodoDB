@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 
-__version__ = "1.7.0"
+__version__ = "1.7.1"   # package = dataset release v1.7.0 + identification (microrhododb.identify)
 SCHEMA_REVISION = "v170.1"
 
 DEFAULT_DB_PATH = (Path(__file__).resolve().parents[2] / "releases" / "v1.7.0" / "db" / "microrhododb_v1.7.0.sqlite")

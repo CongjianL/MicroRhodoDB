@@ -19,6 +19,20 @@ maintainer on 2026-10-24.
 - **Versioning:** semantic versions. Released databases are immutable; corrections always go into a new release
   with a `CHANGELOG.md` entry.
 
+## Identification notebook (release check)
+
+`notebooks/mrdb_identify_colab.ipynb` installs the git tag named in its `MRDB_TAG`, which a test keeps equal to the
+package version. After tagging a package version (and before announcing it):
+
+1. Open `https://colab.research.google.com/github/CongjianL/MicroRhodoDB/blob/v<version>/notebooks/mrdb_identify_colab.ipynb`.
+2. Run all cells with `UPLOAD = True` and upload `tests/data/identify/queries.faa`.
+3. Compare the downloaded `verdicts.json` with `web/tests/fixtures/identify/verdicts_v<dataset>.json`: the
+   `verdicts`, `dataset_release` and `database_sha256` must be equal (`tool.git_commit` differs).
+4. Open it on the website's Identify page; it must be accepted.
+
+Before tagging, `MRDB_IDENTIFY_ENV_SOLVE=1 pytest tests/test_identify_notebook.py` checks that
+`workflow/envs/identify.yml` still resolves on linux-64.
+
 ## Hosting
 
 | Component | Location | Term |

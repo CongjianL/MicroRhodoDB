@@ -20,6 +20,7 @@ const EvidencePage = lazy(() => import("../pages/EvidencePage"));
 const StructuresPage = lazy(() => import("../pages/StructuresPage"));
 const WatchlistPage = lazy(() => import("../pages/WatchlistPage"));
 const SearchPage = lazy(() => import("../pages/SearchPage"));
+const IdentifyPage = lazy(() => import("../pages/IdentifyPage"));
 const DownloadsPage = lazy(() => import("../pages/DownloadsPage"));
 const MethodsPage = lazy(() => import("../pages/MethodsPage"));
 const CitationPage = lazy(() => import("../pages/CitationPage"));
@@ -32,6 +33,7 @@ function sectionPage(page: SectionPage, params: URLSearchParams) {
     case "structures": return <StructuresPage params={params} />;
     case "watchlist": return <WatchlistPage />;
     case "search": return <SearchPage params={params} />;
+    case "identify": return <IdentifyPage />;
     case "downloads": return <DownloadsPage />;
     case "methods": return <MethodsPage params={params} />;
     case "citation": return <CitationPage />;
