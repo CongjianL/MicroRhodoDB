@@ -6,3 +6,6 @@ work/
 *.sqlite
 *.egg-info/
 manuscript-ready/
+
+# identification bundle archives copied in for a container build (server/bundles/README.md)
+server/bundles/*.tar.gz

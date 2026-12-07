@@ -1,0 +1,250 @@
+"""The identification job API under /api/ (server/README.md documents it).
+
+Privacy: request bodies, sequences and query IDs are never logged. Errors are JSON {"error": code, "detail": text};
+an unknown and an expired job ID get the same 404, so IDs cannot be probed. There is no endpoint that lists jobs.
+"""
+import ipaddress
+import json
+import logging
+import math
+import threading
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from microrhododb.api import __version__ as PACKAGE_VERSION
+
+from . import __version__
+from .fasta import FastaError, Limits, check
+from .jobs import DONE, QUEUED, Busy, JobService, JobStore, iso, utcnow
+from .runner import SubprocessRunner, Unavailable
+from .settings import Settings
+
+log = logging.getLogger("mrdb_server")
+
+MEDIA_TYPES = {"text/plain", "text/x-fasta", "application/json"}
+BUSY_RETRY = 300          # seconds, Retry-After when the queue is full
+UNAVAILABLE_RETRY = 3600  # seconds, Retry-After when no bundle is installed
+NOT_FOUND = {"error": "not_found", "detail": "no such identification job (unknown, or deleted 7 days after submission)"}
+STATUS_CODES = {400: "bad_request", 404: "not_found", 405: "method_not_allowed", 409: "not_done", 413: "too_large",
+                415: "unsupported_media_type", 429: "rate_limited", 500: "internal", 503: "unavailable"}
+
+
+def error(status, code, detail, retry_after=None):
+    headers = {"Cache-Control": "no-store"}
+    if retry_after is not None:
+        headers["Retry-After"] = str(int(retry_after))
+    return JSONResponse({"error": code, "detail": detail}, status_code=status, headers=headers)
+
+
+def client_ip(request, networks):
+    """The socket peer, or, when the peer is a trusted reverse proxy, the right-most X-Forwarded-For address that is
+    not itself a trusted proxy. Without a trusted proxy the header is ignored, so a client cannot choose its IP."""
+    peer = request.client.host if request.client else "unknown"
+
+    def trusted(a):
+        try:
+            ip = ipaddress.ip_address(a)
+        except ValueError:
+            return None
+        return any(ip in n for n in networks)
+
+    if not networks or not trusted(peer):
+        return peer
+    chain = [a.strip() for h in request.headers.getlist("x-forwarded-for") for a in h.split(",") if a.strip()]
+    for a in reversed(chain):
+        t = trusted(a)
+        if t is None:
+            break           # not an address: what lies left of it cannot be trusted either
+        if not t:
+            return a
+    return peer
+
+
+class RateLimiter:
+    """At most `limit` accepted submissions per client IP in any hour (kept in memory; a restart resets it)."""
+
+    def __init__(self, limit, clock, window=3600):
+        self.limit, self.clock, self.window = limit, clock, window
+        self._hits = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def _prune(self, ip, now):
+        q = self._hits[ip]
+        while q and q[0] <= now - self.window:
+            q.popleft()
+        if not q:
+            del self._hits[ip]
+        return q
+
+    def retry_after(self, ip):
+        """Seconds until `ip` may submit again, or 0."""
+        now = self.clock().timestamp()
+        with self._lock:
+            q = self._prune(ip, now)
+            return math.ceil(q[0] + self.window - now) if len(q) >= self.limit else 0
+
+    def hit(self, ip):
+        with self._lock:
+            self._hits[ip].append(self.clock().timestamp())
+
+
+def job_urls(job_id):
+    base = f"/api/jobs/{job_id}"
+    return {"status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
+
+
+def create_app(settings=None, runner=None, clock=utcnow):
+    """The ASGI app. `runner` defaults to mrdb-identify on the bundle of settings.release; tests pass a fake one."""
+    settings = settings or Settings.from_env()
+    runner = runner or SubprocessRunner(settings.release, settings.threads, settings.job_timeout)
+    service = JobService(JobStore(settings.data), runner, settings, clock)
+    limiter = RateLimiter(settings.rate_limit, clock)
+    limits = Limits(settings.max_sequences, settings.min_length, settings.max_length, settings.max_fasta_bytes)
+    # JSON escapes each newline as two characters: allow for that in the body, then check the FASTA itself
+    max_body = settings.max_fasta_bytes + settings.max_fasta_bytes // 16 + 1024
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            info = runner.release()
+            log.info("serving %s (bundle manifest %s)", info["release_tag"], info["manifest_sha256"][:12])
+        except Unavailable as e:
+            log.error("no identification bundle: %s", e)
+        service.recover()
+        service.start()
+        try:
+            yield
+        finally:
+            service.stop()
+
+    app = FastAPI(title="MicroRhodoDB identification", version=__version__, lifespan=lifespan,
+                  docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.service, app.state.limiter, app.state.settings = service, limiter, settings
+    app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type"], expose_headers=["Retry-After", "Location"],
+                       allow_credentials=False, max_age=600)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request, exc):
+        if exc.status_code == 404:
+            return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        return error(exc.status_code, STATUS_CODES.get(exc.status_code, "error"), str(exc.detail))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):   # never echo the input, unlike FastAPI's default
+        return error(400, "bad_request", "invalid request")
+
+    def release_or_none():
+        try:
+            return runner.release()
+        except Unavailable:
+            return None
+
+    @app.get("/api/health")
+    def health():
+        info = release_or_none()
+        body = {"status": "ok" if info else "unavailable", "accepting_jobs": bool(info) and not service.full(),
+                "dataset_release": info and info["dataset_release"], "release_tag": info and info["release_tag"],
+                "bundle_manifest_sha256": info and info["manifest_sha256"], "package_version": PACKAGE_VERSION,
+                "server_version": __version__, "queue_length": service.waiting(), "running": service.running(),
+                "queue_limit": settings.queue_limit}
+        return JSONResponse(body, status_code=200 if info else 503, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/jobs")
+    async def submit(request: Request):
+        ip = client_ip(request, settings.proxy_networks)
+        wait = limiter.retry_after(ip)
+        if wait:
+            return error(429, "rate_limited", f"at most {settings.rate_limit} jobs per hour from one address; try "
+                                              f"again later or use the local option", retry_after=wait)
+        info = release_or_none()
+        if info is None:
+            return error(503, "unavailable", "identification is not available on this server at the moment; use "
+                                             "the local option", retry_after=UNAVAILABLE_RETRY)
+        if service.full():
+            return error(503, "busy", "the server is busy; try again later or use the local option",
+                         retry_after=BUSY_RETRY)
+        media = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if media not in MEDIA_TYPES:
+            return error(415, "unsupported_media_type", "send the FASTA as text/plain or text/x-fasta, or as JSON "
+                                                        "{\"fasta\": \"...\"} with application/json")
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        too_large = error(413, "too_large", f"the request is larger than {settings.max_fasta_bytes:,} bytes of FASTA; "
+                                            f"for larger batches use the local option (mrdb-identify)")
+        if declared > max_body:
+            return too_large
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > max_body:
+                return too_large
+        try:
+            text = body.decode("utf-8")
+        except UnicodeDecodeError:
+            return error(400, "invalid_fasta", "the FASTA is not UTF-8 text")
+        if media == "application/json":
+            try:
+                doc = json.loads(text)
+            except ValueError:
+                doc = None
+            if not isinstance(doc, dict) or not isinstance(doc.get("fasta"), str):
+                return error(400, "bad_request", "expected a JSON object {\"fasta\": \"...\"}")
+            text = doc["fasta"]
+        try:
+            fasta, n = check(text, limits)
+        except FastaError as e:
+            return error(e.status, e.code, e.detail)
+        try:
+            job = service.submit(fasta, n, info["release_tag"])
+        except Busy:
+            return error(503, "busy", "the server is busy; try again later or use the local option",
+                         retry_after=BUSY_RETRY)
+        limiter.hit(ip)
+        urls = job_urls(job.id)
+        body = {"id": job.id, "status": job.status, "submitted": job.submitted, "expires": job.expires,
+                "queries": job.queries, "release": job.release, "position": service.position(job.id), "urls": urls}
+        return JSONResponse(body, status_code=202, headers={"Location": urls["status"], "Cache-Control": "no-store"})
+
+    @app.get("/api/jobs/{job_id}")
+    def status(job_id: str):
+        job = service.get(job_id)
+        if job is None:
+            return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        body = {"id": job.id, "status": job.status, "submitted": job.submitted, "started": job.started,
+                "finished": job.finished, "expires": job.expires, "queries": job.queries, "release": job.release,
+                "position": service.position(job.id) if job.status == QUEUED else None, "error": job.error,
+                "urls": job_urls(job.id)}
+        return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+    def result(job_id, name, media_type, download):
+        job = service.get(job_id)
+        if job is None:
+            return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        if job.status != DONE:
+            return error(409, "not_done", f"the job is {job.status}; verdicts are available when it is done")
+        headers = {"Cache-Control": "no-store"}
+        if download:
+            headers["Content-Disposition"] = f'attachment; filename="{download}"'
+        return FileResponse(service.store.path(job_id) / name, media_type=media_type, headers=headers)
+
+    @app.get("/api/jobs/{job_id}/verdicts.json")
+    def verdicts_json(job_id: str):
+        return result(job_id, "verdicts.json", "application/json", None)
+
+    @app.get("/api/jobs/{job_id}/verdicts.tsv")
+    def verdicts_tsv(job_id: str):
+        return result(job_id, "verdicts.tsv", "text/tab-separated-values; charset=utf-8", "verdicts.tsv")
+
+    return app
+
+
+__all__ = ["create_app", "client_ip", "RateLimiter", "iso"]

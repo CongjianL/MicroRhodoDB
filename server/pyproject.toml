@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mrdb-server"
+# kept equal to the microrhododb version it serves (tests/test_identify_server.py checks both)
+version = "1.7.1"
+description = "MicroRhodoDB identification server: identification jobs over HTTP, run with mrdb-identify (docs/adr/0002)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+# Exact pins; server/constraints.txt pins the rest of the dependency tree.
+dependencies = [
+    "microrhododb==1.7.1",
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+]
+
+[project.optional-dependencies]
+test = ["httpx==0.28.1", "pytest==9.1.1"]
+
+[project.scripts]
+mrdb-server = "mrdb_server.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
