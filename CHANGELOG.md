@@ -28,13 +28,17 @@ published yet; the package version stays 1.7.1.
 - **Container image** `server/Dockerfile` (linux/amd64, micromamba 2.10.0): `workflow/envs/identify.yml`
   unchanged, the package, the server, and the v1.7.0 bundle installed with `mrdb-identify fetch`. It runs as an
   unprivileged user. Its default command is `mrdb-identify` (local use); `mrdb-server` starts the server.
-  `server/compose.yaml` runs it behind Caddy 2.11.9 (`server/Caddyfile`: HTTPS, `/api/`, `/downloads/` and the
-  static site; an access log of time, address, method, path and status, kept 14 days).
-- **Tests.** `tests/test_identify_server.py` (52 tests, a fake runner: every limit, rate limit and proxy rules, a
-  full queue, the job lifecycle, 404s, expiry, restart recovery, IDs, CORS, no query in any log record) and
+  `server/compose.yaml` runs it under a minimal init, capped at 2 CPUs (the VM of ADR 0002; `MRDB_CPUS`) and 3 GB,
+  behind Caddy 2.11.9 (`server/Caddyfile`: HTTPS, `/api/`, `/downloads/` and the static site; request body limits
+  with a JSON 413; an access log of time, address, method, path with job IDs shortened, and status, rotated daily
+  and kept 14 days).
+- **Tests.** `tests/test_identify_server.py` (a fake runner: every limit, rate limit and proxy rules, also under
+  concurrent submissions and over a real Uvicorn, a full queue, the job lifecycle, 404s, expiry, restart recovery,
+  stopping a running job on shutdown, IDs, CORS, no query in any log record) and
   `tests/test_identify_server_e2e.py` (a job on the v1.7.0 bundle gives the same verdict file and TSV as
-  `mrdb-identify` run directly). CI (`.github/workflows/identify-image.yml`) builds the image without a bundle and
-  runs the server tests inside it; it never pushes.
+  `mrdb-identify` run directly). CI (`.github/workflows/identify-image.yml`) checks `server/compose.yaml` (`docker
+  compose config`) and `server/Caddyfile` (`caddy validate`), builds the image without a bundle and runs the server
+  tests inside it; it never pushes.
 
 ### Identification without a repository checkout (not yet published; no release database changed)
 

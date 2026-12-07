@@ -2,27 +2,39 @@
 # Caddy is the edge: it trusts no proxy, so it replaces any X-Forwarded-For a client sends with the client's address.
 
 {$MRDB_SITE_ADDRESS:localhost} {
-	# Access log: time, client IP, method, path and status only. No query strings, bodies or headers.
-	# Rotated by size; rotated files are deleted after 14 days.
+	# The logged path: a job ID shortened to its first 6 characters plus "...", as in the server's own log, so the
+	# access log never holds a whole job ID (which would give access to the job's verdicts).
+	map {path} {mrdb_log_path} {
+		~^(/api/jobs/[A-Za-z0-9_-]{6})[A-Za-z0-9_-]*(.*)$ "${1}...${2}"
+		default {path}
+	}
+	log_append path {mrdb_log_path}
+
+	# Access log: time, client IP, method, path (shortened as above) and status only. No query strings, bodies or
+	# headers. Rotated daily (and at 10 MiB); rotated files are deleted after 14 days.
 	log {
 		output file /var/log/caddy/access.log {
+			roll_interval 24h
 			roll_size 10MiB
 			roll_keep 100
 			roll_keep_for 336h
 		}
 		format filter {
-			request>uri regexp "\?.*$" ""
-			request>headers delete
-			request>tls delete
-			request>remote_ip delete
-			request>remote_port delete
-			request>proto delete
-			request>host delete
-			resp_headers delete
-			bytes_read delete
-			user_id delete
-			duration delete
-			size delete
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>proto delete
+				request>host delete
+				resp_headers delete
+				bytes_read delete
+				user_id delete
+				duration delete
+				size delete
+			}
 		}
 	}
 
@@ -38,10 +50,18 @@
 		-Server
 	}
 
-	# 1 MB of FASTA; the server checks that exactly. The proxy allows a little more for the JSON form.
+	# Request bodies on /api/: 1 MB of FASTA on /api/jobs (the server checks that exactly; the proxy allows a little
+	# more for the JSON form), and next to nothing elsewhere.
 	@submit path /api/jobs
 	request_body @submit {
 		max_size 1100KB
+	}
+	@api_other {
+		path /api/*
+		not path /api/jobs
+	}
+	request_body @api_other {
+		max_size 4KB
 	}
 
 	handle /api/* {
@@ -57,5 +77,18 @@
 	handle {
 		root * /srv/site
 		file_server
+	}
+
+	# Caddy's own 413 on /api/ in the server's error format, readable by the GitHub Pages mirror (CORS).
+	handle_errors 413 {
+		@api path /api/*
+		handle @api {
+			@cors header Origin {$MRDB_CORS_ORIGIN:https://congjianl.github.io}
+			header @cors Access-Control-Allow-Origin {$MRDB_CORS_ORIGIN:https://congjianl.github.io}
+			header Vary Origin
+			header Content-Type application/json
+			header Cache-Control no-store
+			respond `{"error": "too_large", "detail": "the request is larger than this server accepts (at most 1 MB of FASTA per job); for larger batches use the local option (mrdb-identify)"}` 413
+		}
 	}
 }

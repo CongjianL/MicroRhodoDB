@@ -1,4 +1,5 @@
-# The identification image (server/Dockerfile, docs/adr/0002): build it without a bundle and run, inside it,
+# The identification image (server/Dockerfile, docs/adr/0002): check server/compose.yaml (docker compose config) and
+# server/Caddyfile (caddy validate, with the pinned Caddy image), build the image without a bundle and run, inside it,
 # mrdb-identify --help, mrdb-server --help and the server tests that need no bundle
 # (tests/test_identify_server.py; tests/test_identify_server_e2e.py skips without one).
 # Build only: nothing is pushed (publishing the image is a later step).
@@ -30,6 +31,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # placeholder values for every variable compose.yaml and the Caddyfile read
+      - name: docker compose config (server/compose.yaml)
+        env:
+          MRDB_IMAGE: mrdb-identify:ci
+          MRDB_SITE_ADDRESS: example.org
+          MRDB_SITE_DIR: /tmp/mrdb-site
+          MRDB_DOWNLOADS_DIR: /tmp/mrdb-downloads
+          MRDB_CPUS: "2"
+          MRDB_THREADS: "2"
+          MRDB_CORS_ORIGIN: https://congjianl.github.io
+        run: docker compose -f server/compose.yaml config -q
+      - name: caddy validate (server/Caddyfile, the pinned Caddy image)
+        run: >
+          docker run --rm -e MRDB_SITE_ADDRESS=example.org -e MRDB_CORS_ORIGIN=https://congjianl.github.io
+          -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Build the image without a bundle
         run: >
           docker build --platform linux/amd64 -f server/Dockerfile
@@ -45,5 +63,5 @@ jobs:
         run: docker run --rm mrdb-identify:ci sh -c 'hmmsearch -h | head -2 && diamond version && mafft --version && epa-ng --version'
       - name: Server tests inside the image
         run: >
-          docker run --rm -v "$PWD:/repo:ro" -w /repo mrdb-identify:ci
+          docker run --rm --init -v "$PWD:/repo:ro" -w /repo mrdb-identify:ci
           python -m pytest -q -p no:cacheprovider -rs tests/test_identify_server.py tests/test_identify_server_e2e.py

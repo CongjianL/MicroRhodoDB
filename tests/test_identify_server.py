@@ -789,10 +789,8 @@ def test_a_run_over_the_timeout_is_stopped_with_its_children(tmp_path):
     with pytest.raises(J.RunFailed) as e:
         r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
     assert time.time() - t0 < 30 and "longer than" in str(e.value)
-    child = int(pidfile.read_text())
     time.sleep(0.2)
-    with pytest.raises(ProcessLookupError):
-        os.kill(child, 0)
+    assert gone(int(pidfile.read_text()))
 
 
 def test_the_timeout_message_says_seconds_or_minutes(tmp_path):
@@ -805,11 +803,16 @@ def test_the_timeout_message_says_seconds_or_minutes(tmp_path):
 
 
 def gone(pid):
+    """True when `pid` has exited. A killed process whose parent has not reaped it yet (a zombie, e.g. under a
+    container's PID 1) counts as gone."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return True
-    return False
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except OSError:
+        return False
 
 
 def test_cancel_kills_the_running_identification_and_refuses_new_ones(tmp_path):

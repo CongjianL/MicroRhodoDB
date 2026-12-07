@@ -13,18 +13,21 @@ services:
       dockerfile: server/Dockerfile
     platform: linux/amd64
     command: ["mrdb-server"]
+    # a minimal init as PID 1: it reaps the tools an identification started if they outlive it, and forwards signals
+    init: true
     environment:
       MRDB_DATA: /data
       MRDB_RELEASE: v1.7.0
-      MRDB_THREADS: "4"
+      # the VM of ADR 0002 has 2 vCPUs; set MRDB_CPUS and MRDB_THREADS together on a larger host
+      MRDB_THREADS: "${MRDB_THREADS:-2}"
       # X-Forwarded-For counts only from Caddy, on the fixed network below
       MRDB_TRUSTED_PROXIES: 172.30.0.0/24
-      MRDB_CORS_ORIGINS: https://congjianl.github.io
+      MRDB_CORS_ORIGINS: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
     volumes:
       - jobs:/data
     expose:
       - "8000"
-    cpus: 4
+    cpus: ${MRDB_CPUS:-2}
     mem_limit: 3g
     security_opt:
       - no-new-privileges:true
@@ -45,6 +48,8 @@ services:
     environment:
       # the site address: the project's domain once it exists (step 4); localhost until then
       MRDB_SITE_ADDRESS: ${MRDB_SITE_ADDRESS:-localhost}
+      # the GitHub Pages mirror: Caddy's own JSON 413 on /api/ carries the CORS header for it
+      MRDB_CORS_ORIGIN: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
     ports:
       - "80:80"
       - "443:443"

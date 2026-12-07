@@ -13,3 +13,4 @@ server/bundles/*
 **/*.pyc
 **/*.egg-info
 **/.DS_Store
+server/www/

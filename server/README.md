@@ -17,7 +17,9 @@ One container image holds both: `mrdb-identify` for local use (its default comma
   option (the container image or `mrdb-identify`); nothing leaves your machine.
 - Queries and verdicts are deleted 7 days after submission. Nothing is added to a release (`docs/adr/0001`).
 - The server never logs request bodies, sequences or query IDs. The reverse proxy logs the time, client address,
-  method, path and status of each request (no query strings, bodies or headers) and keeps these logs for 14 days.
+  method, path and status of each request (no query strings, bodies or headers). In logged paths a job ID is cut to
+  its first 6 characters plus `...`, as in the server's own log, so the logs never hold a whole job ID. The logs
+  are rotated daily and deleted after 14 days.
 - A job is reachable only through its ID, a random 192-bit value. Anyone who has the ID can read the verdicts until
   they expire, so share it only with people who may see them. There is no list of jobs.
 - The website calls the API from the same origin. The GitHub Pages mirror (`https://congjianl.github.io`) calls it
@@ -121,7 +123,7 @@ Settings (environment variables):
 | `MRDB_RELEASE` | `v1.7.0` | release tag of the bundle served (from `MRDB_CACHE`), or a bundle directory |
 | `MRDB_CACHE` | `/opt/mrdb/cache` in the image | bundle cache (`mrdb-identify fetch`) |
 | `MRDB_DATA` | `/data` | job data, one directory per job |
-| `MRDB_THREADS` | 4 | `--threads` of `mrdb-identify` |
+| `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
 | `MRDB_TRUSTED_PROXIES` | none | addresses or networks of the reverse proxy; `X-Forwarded-For` counts only from them |
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
@@ -140,12 +142,15 @@ $ MRDB_SITE_ADDRESS=example.org MRDB_SITE_DIR=/srv/mrdb/site MRDB_DOWNLOADS_DIR=
     docker compose up -d --build
 ```
 
-- `identify`: the image, running `mrdb-server`, limited to 4 CPUs and 3 GB of memory, with job data in the
-  `jobs` volume.
+- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
+  memory, with job data in the `jobs` volume. The VM of ADR 0002 has 2 vCPUs and 4 GB; Docker refuses a CPU limit
+  above the host's CPU count. On a larger host, set `MRDB_CPUS` and `MRDB_THREADS` (both default 2) together.
 - `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
   to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR`, everything else from `MRDB_SITE_DIR`. Request
-  bodies on `/api/jobs` are limited at the proxy. The access log (`caddy_logs` volume) keeps time, client address,
-  method, path and status, rotated and deleted after 14 days. See `server/Caddyfile`.
+  bodies are limited at the proxy (1100 KB on `/api/jobs`, 4 KB elsewhere under `/api/`); the proxy's own 413 is
+  the server's JSON error `too_large`, with the CORS header for `MRDB_CORS_ORIGIN` (default the GitHub Pages
+  mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
+  status, rotated daily and deleted after 14 days. See `server/Caddyfile`.
 
 ## Building the image
 
