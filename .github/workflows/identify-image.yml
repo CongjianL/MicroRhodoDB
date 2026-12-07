@@ -1,0 +1,49 @@
+# The identification image (server/Dockerfile, docs/adr/0002): build it without a bundle and run, inside it,
+# mrdb-identify --help, mrdb-server --help and the server tests that need no bundle
+# (tests/test_identify_server.py; tests/test_identify_server_e2e.py skips without one).
+# Build only: nothing is pushed (publishing the image is a later step).
+name: identify-image
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "src/microrhododb/**"
+      - "pyproject.toml"
+      - "workflow/envs/identify.yml"
+      - "tests/test_identify_server*.py"
+      - ".dockerignore"
+      - ".github/workflows/identify-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identify-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build the image without a bundle
+        run: >
+          docker build --platform linux/amd64 -f server/Dockerfile
+          --build-arg MRDB_BUNDLES= --build-arg MRDB_TEST_DEPS=1 -t mrdb-identify:ci .
+      - name: mrdb-identify --help (the default command)
+        run: |
+          docker run --rm mrdb-identify:ci
+          docker run --rm mrdb-identify:ci mrdb-identify --help
+          docker run --rm mrdb-identify:ci fetch --list
+      - name: mrdb-server --help
+        run: docker run --rm mrdb-identify:ci mrdb-server --help
+      - name: The pinned tools are in the image
+        run: docker run --rm mrdb-identify:ci sh -c 'hmmsearch -h | head -2 && diamond version && mafft --version && epa-ng --version'
+      - name: Server tests inside the image
+        run: >
+          docker run --rm -v "$PWD:/repo:ro" -w /repo mrdb-identify:ci
+          python -m pytest -q -p no:cacheprovider -rs tests/test_identify_server.py tests/test_identify_server_e2e.py

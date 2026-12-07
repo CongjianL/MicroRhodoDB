@@ -1,0 +1,61 @@
+# Caddy in front of the identification server (server/compose.yaml). Automatic HTTPS for MRDB_SITE_ADDRESS.
+# Caddy is the edge: it trusts no proxy, so it replaces any X-Forwarded-For a client sends with the client's address.
+
+{$MRDB_SITE_ADDRESS:localhost} {
+	# Access log: time, client IP, method, path and status only. No query strings, bodies or headers.
+	# Rotated by size; rotated files are deleted after 14 days.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 100
+			roll_keep_for 336h
+		}
+		format filter {
+			request>uri regexp "\?.*$" ""
+			request>headers delete
+			request>tls delete
+			request>remote_ip delete
+			request>remote_port delete
+			request>proto delete
+			request>host delete
+			resp_headers delete
+			bytes_read delete
+			user_id delete
+			duration delete
+			size delete
+		}
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+
+	# 1 MB of FASTA; the server checks that exactly. The proxy allows a little more for the JSON form.
+	@submit path /api/jobs
+	request_body @submit {
+		max_size 1100KB
+	}
+
+	handle /api/* {
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		reverse_proxy identify:8000
+	}
+
+	handle /downloads/* {
+		root * /srv
+		file_server
+	}
+
+	handle {
+		root * /srv/site
+		file_server
+	}
+}
