@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.0.0.json",
-  "title": "MicroRhodoDB identification verdict file, schema 1.0.0",
-  "description": "Written by mrdb-identify --json (microrhododb.identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level.",
+  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.1.0.json",
+  "title": "MicroRhodoDB identification verdict file, schema 1.1.0",
+  "description": "Written by mrdb-identify --json (microrhododb.identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level. 1.1.0 adds the optional `bundle` field (the identification bundle the verdicts were made from; null for a repository checkout); every 1.0.0 file is also a valid 1.1.0 file. database_sha256 always names the full release database.",
   "$ref": "#/$defs/VerdictFile",
   "$defs": {
     "VerdictFile": {
@@ -11,14 +11,24 @@
       "required": ["format", "schema_version", "dataset_release", "database_sha256", "tool", "verdicts"],
       "properties": {
         "format": { "const": "microrhododb-identify-verdicts" },
-        "schema_version": { "const": "1.0.0" },
+        "schema_version": { "enum": ["1.0.0", "1.1.0"] },
         "dataset_release": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
         "database_sha256": { "$ref": "#/$defs/Sha256" },
+        "bundle": { "anyOf": [{ "$ref": "#/$defs/Bundle" }, { "type": "null" }] },
         "tool": { "$ref": "#/$defs/Tool" },
         "verdicts": { "type": "array", "items": { "$ref": "#/$defs/Verdict" } }
       }
     },
     "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "Bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format_version", "manifest_sha256"],
+      "properties": {
+        "format_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "manifest_sha256": { "$ref": "#/$defs/Sha256" }
+      }
+    },
     "Tool": {
       "type": "object",
       "additionalProperties": false,

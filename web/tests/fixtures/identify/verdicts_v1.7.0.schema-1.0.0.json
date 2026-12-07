@@ -1,0 +1,167 @@
+{
+ "format": "microrhododb-identify-verdicts",
+ "schema_version": "1.0.0",
+ "dataset_release": "1.7.0",
+ "database_sha256": "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
+ "tool": {
+  "package_version": "1.7.1",
+  "git_commit": "b55bef9320980e7773ab6350593d04a0f4745dd6",
+  "git_dirty": false
+ },
+ "verdicts": [
+  {
+   "query": "q_A0A0G4E9A8",
+   "membership_score": 0.6586,
+   "novel_family_hit": "bestrhodopsin",
+   "helixC_motif": "ESL",
+   "motif_class": "unassigned",
+   "detection": "rhodopsin_like_not_type_I",
+   "meets_member_score": false,
+   "classification": "not_classified",
+   "clade_id": null,
+   "subclade_id": null,
+   "placement_flag": null,
+   "function_hint": null,
+   "hint_reference": null,
+   "hint_identity": null,
+   "hint_note": "not_classified",
+   "identical_records": [
+    {
+     "mrdb_acc": "MRDB001869",
+     "source_acc": "A0A0G4E9A8",
+     "membership_status": "typeI_candidate_architecture_supported",
+     "func_class": "unresolved",
+     "evidence_level": "E5",
+     "clade_id": null,
+     "subclade_id": null,
+     "is_reference_tip": false
+    }
+   ]
+  },
+  {
+   "query": "q_A0A143YUX7",
+   "membership_score": 0.8477,
+   "novel_family_hit": null,
+   "helixC_motif": null,
+   "motif_class": null,
+   "detection": "heliorhodopsin",
+   "meets_member_score": false,
+   "classification": "not_classified",
+   "clade_id": null,
+   "subclade_id": null,
+   "placement_flag": null,
+   "function_hint": null,
+   "hint_reference": null,
+   "hint_identity": null,
+   "hint_note": "not_classified",
+   "identical_records": [
+    {
+     "mrdb_acc": "MRDB004848",
+     "source_acc": "A0A143YUX7",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "evidence_level": "E5",
+     "clade_id": null,
+     "subclade_id": null,
+     "is_reference_tip": false
+    }
+   ]
+  },
+  {
+   "query": "q_A0ABR6K4I3",
+   "membership_score": 0.9047,
+   "novel_family_hit": null,
+   "helixC_motif": "DTS",
+   "motif_class": "sensory_like",
+   "detection": "type_I_rhodopsin",
+   "meets_member_score": true,
+   "classification": "assigned",
+   "clade_id": "MR_CLD3_009",
+   "subclade_id": "MR_CLD3_009.02",
+   "placement_flag": null,
+   "function_hint": "proton_pump",
+   "hint_reference": "MRDB001838",
+   "hint_identity": 0.93,
+   "hint_note": null,
+   "identical_records": [
+    {
+     "mrdb_acc": "MRDB003783",
+     "source_acc": "A0ABR6K4I3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "evidence_level": "E2",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "is_reference_tip": false
+    },
+    {
+     "mrdb_acc": "MRDB003783",
+     "source_acc": "A0ABU5LT17",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "evidence_level": "E2",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "is_reference_tip": false
+    }
+   ]
+  },
+  {
+   "query": "q_P02945",
+   "membership_score": 0.9918,
+   "novel_family_hit": null,
+   "helixC_motif": "DTD",
+   "motif_class": "proton_pump",
+   "detection": "type_I_rhodopsin",
+   "meets_member_score": true,
+   "classification": "assigned",
+   "clade_id": "MR_CLD3_B01",
+   "subclade_id": null,
+   "placement_flag": null,
+   "function_hint": "proton_pump",
+   "hint_reference": "MRDB000001",
+   "hint_identity": 1.0,
+   "hint_note": null,
+   "identical_records": [
+    {
+     "mrdb_acc": "MRDB000001",
+     "source_acc": "B0R5N9",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "evidence_level": "E1",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "is_reference_tip": false
+    },
+    {
+     "mrdb_acc": "MRDB000001",
+     "source_acc": "P02945",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "evidence_level": "E1",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "is_reference_tip": true
+    }
+   ]
+  },
+  {
+   "query": "q_ubiquitin",
+   "membership_score": 0.0,
+   "novel_family_hit": null,
+   "helixC_motif": null,
+   "motif_class": null,
+   "detection": "not_a_rhodopsin",
+   "meets_member_score": false,
+   "classification": "not_classified",
+   "clade_id": null,
+   "subclade_id": null,
+   "placement_flag": null,
+   "function_hint": null,
+   "hint_reference": null,
+   "hint_identity": null,
+   "hint_note": "not_classified",
+   "identical_records": []
+  }
+ ]
+}

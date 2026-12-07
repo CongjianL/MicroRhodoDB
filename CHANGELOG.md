@@ -7,6 +7,38 @@ detail.
 
 ## [Unreleased]
 
+### Identification without a repository checkout (not yet published; no release database changed)
+
+Step 1 of the identification plan in `docs/adr/0002-online-identification-server.md` (online server, static site,
+local option). The package version stays 1.7.1 until the publishing step, which also uploads the bundles.
+
+- **Identification bundles.** `tools/build_identify_bundle.py` builds `mrdb-identify-bundle_<tag>.tar.gz` (about 1.4 MB)
+  from a release: the 13 scorer files and 8 MR_RT_003 files identification reads, a slim identification database
+  (2.9 MB: the `protein`, `v_master`, `record_clade` and `release_metadata` rows it reads, copied unchanged) and a
+  manifest with the SHA-256 of every file and of the full release database. The archive is a function of its inputs
+  (sorted entries, fixed times and owners). Bundles for v1.7.0 and v1.6.2 are pinned in
+  `src/microrhododb/identify/bundles.json`.
+- **`mrdb-identify fetch [v1.7.0 ...] [--from FILE] [--list]`** installs bundles into `~/.cache/microrhododb` (or
+  `MRDB_CACHE`), from the first download location that has the pinned archive, or from a local copy for machines
+  without internet access; an archive whose SHA-256 differs from the pin is refused. A bundle is checked against its
+  manifest whenever it is opened.
+- **`--release`** takes a release tag (default `v1.7.0`), a bundle directory or a checkout's release directory. In a
+  checkout a tag still means the release directory; installed, it means the fetched bundle. `mrdb-identify` warns
+  when HMMER, DIAMOND, MAFFT or EPA-ng is not the validated version.
+- **No checkout needed.** The frozen scorer modules identification runs are byte-identical copies in
+  `src/microrhododb/identify/frozen/` (`tests/test_identify_frozen.py` fails if a copy differs from its original in
+  `pipeline/` or `tools/`); the wheel ships them and `bundles.json`. New extra `microrhododb[identify]` (Python
+  dependencies; the four tools still come from conda). The verdict file records a git commit only when run from a
+  checkout.
+- **Verdict schema 1.1.0** adds `bundle` (format version and manifest SHA-256; null from a checkout).
+  `database_sha256` still names the full release database, so a file made from a bundle opens on the website like
+  one made from a checkout. Every 1.0.0 file is a valid 1.1.0 file and the website reads both.
+- **Tests.** A bundle identifies exactly as the checkout (verdicts and verdict file, apart from `bundle`); the slim
+  database holds the release rows with their stored types; fetch refuses a wrong checksum, replaces a damaged
+  installation and installs from the first working mirror; a wheel installed in a fresh virtual environment fetches
+  the v1.7.0 bundle and identifies the test queries outside the repository with the checkout's verdicts
+  (`tests/test_identify_bundle.py`, `tests/test_identify_wheel.py`).
+
 ### Identification (package 1.7.1; no release database changed)
 
 - **New `microrhododb.identify`, `mrdb-identify` and `identify()`.** One verdict per protein query against the frozen

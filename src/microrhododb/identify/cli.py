@@ -1,16 +1,28 @@
 """mrdb-identify: identify protein queries against a frozen MicroRhodoDB release.
 
-  mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release releases/v1.7.0] [--db path.sqlite] [--threads 4]
+  mrdb-identify fetch [v1.7.0 ...] [--from FILE.tar.gz] [--list]      install identification bundles
+  mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
 
 One row per query: detection (gated 0.70 threshold), classification on MR_RT_003 (MR_CLD3 clade/subclade under the
 record rule), function hint (a hypothesis from the nearest E1 record in the clade with the same helix-C motif, never
-an evidence level) and identical release records. Needs the pinned tools (workflow/envs) and a repository checkout.
+an evidence level) and identical release records. --release takes a release tag (the bundle installed by `fetch`, or
+the release directory when run from a repository checkout), a bundle directory, or a checkout's release directory.
+Needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs/identify.yml).
 """
 import argparse
+import re
+import shutil
+import subprocess
+import sys
 from collections import Counter
 
-from .run import DEFAULT_RELEASE, run_identification
+from .run import DEFAULT_TAG, run_identification
 from .table import write_json, write_tsv
+
+# The tool versions identification is validated with (workflow/envs/identify.yml). Another version may give other
+# verdicts, so it is reported, not refused.
+PINNED_TOOLS = {"hmmsearch": ("3.4", ["-h"], r"HMMER (\S+)"), "diamond": ("2.1.10", ["version"], r"version (\S+)"),
+                "mafft": ("7.526", ["--version"], r"v(\d[\d.]*)"), "epa-ng": ("0.3.8", ["--version"], r"v(\d[\d.]*)")}
 
 
 def build_parser():
@@ -18,25 +30,86 @@ def build_parser():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query")
     ap.add_argument("-o", "--out", default="mrdb_identify.tsv")
-    ap.add_argument("--json", default=None, help="also write the verdict file the website's #/identify page reads")
-    ap.add_argument("--release", default=str(DEFAULT_RELEASE), help="release directory with the scorer files")
-    ap.add_argument("--db", default=None, help="release database (default: MRDB_DB, else the one in --release/db)")
+    ap.add_argument("--json", default=None, help="also write the verdict file the website's Identify page opens")
+    ap.add_argument("--release", default=DEFAULT_TAG,
+                    help="release tag, identification bundle directory or checkout release directory (default "
+                         f"{DEFAULT_TAG})")
+    ap.add_argument("--db", default=None, help="checkout release database (default: MRDB_DB, else the one in "
+                                               "--release/db); not used with a bundle")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--workdir", default=None)
     return ap
 
 
+def build_fetch_parser():
+    ap = argparse.ArgumentParser(prog="mrdb-identify fetch",
+                                 description="Install identification bundles into the cache (MRDB_CACHE, else "
+                                             "~/.cache/microrhododb). Each is checked against the SHA-256 this package "
+                                             "version pins.")
+    ap.add_argument("releases", nargs="*", default=[DEFAULT_TAG], help=f"release tags (default {DEFAULT_TAG})")
+    ap.add_argument("--from", dest="archive", default=None,
+                    help="a downloaded mrdb-identify-bundle_<tag>.tar.gz, for machines without internet access")
+    ap.add_argument("--list", action="store_true", help="list the known bundles and which are installed")
+    return ap
+
+
+def tool_warnings():
+    out = []
+    for tool, (want, args, pat) in PINNED_TOOLS.items():
+        exe = shutil.which(tool)
+        if exe is None:
+            out.append(f"{tool} not found on PATH (needs {want})")
+            continue
+        r = subprocess.run([exe, *args], capture_output=True, text=True)
+        m = re.search(pat, r.stdout + r.stderr)
+        got = m.group(1) if m else "unknown"
+        if got != want:
+            out.append(f"{tool} {got} found; verdicts are validated with {want}")
+    return out
+
+
+def fetch_main(argv):
+    from .bundle import BundleError, fetch, installed, installed_path, known
+    a = build_fetch_parser().parse_args(argv)
+    if a.list:
+        for tag, pin in sorted(known().items()):
+            try:
+                state = "installed" if installed(tag) else "not installed"
+            except BundleError as e:
+                state = f"damaged ({e})"
+            print(f"{tag}\t{pin['size']:>9} bytes\t{state}\t{installed_path(tag)}")
+        return 0
+    if a.archive and len(a.releases) != 1:
+        sys.exit("--from installs one release: name it")
+    for tag in a.releases:
+        try:
+            b = fetch(tag, archive=a.archive)
+        except BundleError as e:
+            sys.exit(str(e))
+        print(f"{tag}: {b.scorer_root}")
+    return 0
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["fetch"]:
+        return fetch_main(argv[1:])
     a = build_parser().parse_args(argv)
-    res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir, threads=a.threads)
+    for w in tool_warnings():
+        print(f"warning: {w}", file=sys.stderr)
+    try:
+        res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir, threads=a.threads)
+    except (FileNotFoundError, ValueError) as e:
+        sys.exit(str(e))
     write_tsv(res.verdicts, a.out)
     print(f"{len(res.verdicts)} queries -> {a.out}")
     if a.json:
-        write_json(res.verdicts, res.db, a.json)
+        write_json(res.verdicts, res.db, a.json, res.bundle)
         print(f"verdict file -> {a.json}")
     for k, n in sorted(Counter(v.detection for v in res.verdicts).items()):
         print(f"  {k}: {n}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

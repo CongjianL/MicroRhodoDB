@@ -19,6 +19,18 @@ maintainer on 2026-10-24.
 - **Versioning:** semantic versions. Released databases are immutable; corrections always go into a new release
   with a `CHANGELOG.md` entry.
 
+## Identification bundles (release step)
+
+Every dataset release gets an identification bundle (`docs/adr/0002-online-identification-server.md`). After the
+release database is final:
+
+1. `python tools/build_identify_bundle.py releases/v<version> --pin` writes
+   `work/identify_bundles/mrdb-identify-bundle_v<version>.tar.gz` and records its size and SHA-256 in
+   `src/microrhododb/identify/bundles.json`. Build with the `workflow/envs` environment: another SQLite version may
+   write the slim database with other bytes.
+2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`.
+3. Attach the archive to the release's GitHub Release and list it in `BINARIES.md`.
+
 ## Identification notebook (release check)
 
 `notebooks/mrdb_identify_colab.ipynb` installs the git tag named in its `MRDB_TAG`, which a test keeps equal to the

@@ -10,6 +10,8 @@ import { parseVerdictFile } from "../../src/lib/identify";
 
 const WEB = resolve(__dirname, "../..");
 const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
+/** Written by package 1.7.1 (schema 1.0.0, before identification bundles); such files must keep opening. */
+const FIXTURE_100 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.0.0.json"), "utf8");
 const SERVED = { dataset_release: "1.7.0", sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974" };
 
 describe("parseVerdictFile", () => {
@@ -25,6 +27,20 @@ describe("parseVerdictFile", () => {
       ["q_ubiquitin", "not_a_rhodopsin"],
     ]);
     expect(r.file.verdicts[2].clade_id).toBe("MR_CLD3_009");
+    expect(r.file.schema_version).toBe("1.1.0");
+    expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it("accepts a schema 1.0.0 file written before identification bundles, with the same verdicts", () => {
+    const old = parseVerdictFile(FIXTURE_100, SERVED);
+    const now = parseVerdictFile(FIXTURE, SERVED);
+    expect(old.ok && now.ok).toBe(true);
+    if (!old.ok || !now.ok) return;
+    expect(old.file.schema_version).toBe("1.0.0");
+    expect(old.file.bundle).toBeUndefined();
+    expect(old.file.verdicts).toEqual(now.file.verdicts);
+  });
+  it("accepts a file made from a repository checkout (bundle null)", () => {
+    expect(parseVerdictFile(edit((d) => { d.bundle = null; }), SERVED).ok).toBe(true);
   });
 });
 
@@ -51,6 +67,10 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     const r = parseVerdictFile(edit((d) => { d.dataset_release = "1.6.2"; }), SERVED);
     expect(r).toMatchObject({ ok: false, kind: "other_release" });
     if (!r.ok) expect([r.reason.includes("v1.6.2"), r.reason.includes("v1.7.0")]).toEqual([true, true]);
+  });
+  it("a bundle field that is not the bundle provenance", () => {
+    const r = parseVerdictFile(edit((d) => { d.bundle = { format_version: "1.0.0", manifest_sha256: "x" }; }), SERVED);
+    expect(r).toMatchObject({ ok: false, kind: "invalid" });
   });
   it("the served release number but another database", () => {
     const r = parseVerdictFile(edit((d) => { d.database_sha256 = "0".repeat(64); }), SERVED);
