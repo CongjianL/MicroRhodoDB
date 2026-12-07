@@ -7,6 +7,35 @@ detail.
 
 ## [Unreleased]
 
+### Identification server and container image (not yet deployed; no release database changed)
+
+Step 2 of the identification plan in `docs/adr/0002-online-identification-server.md`. Nothing is deployed or
+published yet; the package version stays 1.7.1.
+
+- **`mrdb-server`** (new `server/` distribution `mrdb-server`, separate from the `microrhododb` package, which has
+  no server code or dependencies). An identification job API under `/api/`: `GET /api/health`, `POST /api/jobs`
+  (the FASTA as the body, or JSON `{"fasta": ...}`), `GET /api/jobs/{id}` and the job's `verdicts.json` and
+  `verdicts.tsv`. Each job runs `python -m microrhododb.identify` against the served identification bundle, one job
+  at a time, with a 15-minute timeout; the server identifies nothing itself. Documented in `server/README.md`.
+- **Limits.** 500 sequences per job, 30 to 5,000 residues each, 1 MB of FASTA, 10 submissions per hour per client
+  address, 20 jobs waiting; all set by environment variables. The FASTA is checked before queueing (the ID rules
+  of `mrdb-identify`, amino-acid letters only, nucleotide sequences named as such). Error messages name the
+  sequence ID, never the sequence.
+- **Retention and privacy.** Jobs are kept on disk and deleted 7 days after submission. Job IDs are random 192-bit
+  values; unknown and expired IDs get the same 404, and there is no job list. Request bodies, sequences and query
+  IDs are never logged, and Uvicorn's access log is off. `X-Forwarded-For` counts only from the trusted proxy.
+  Cross-origin calls are allowed only from the GitHub Pages mirror.
+- **Container image** `server/Dockerfile` (linux/amd64, micromamba 2.10.0): `workflow/envs/identify.yml`
+  unchanged, the package, the server, and the v1.7.0 bundle installed with `mrdb-identify fetch`. It runs as an
+  unprivileged user. Its default command is `mrdb-identify` (local use); `mrdb-server` starts the server.
+  `server/compose.yaml` runs it behind Caddy 2.11.9 (`server/Caddyfile`: HTTPS, `/api/`, `/downloads/` and the
+  static site; an access log of time, address, method, path and status, kept 14 days).
+- **Tests.** `tests/test_identify_server.py` (52 tests, a fake runner: every limit, rate limit and proxy rules, a
+  full queue, the job lifecycle, 404s, expiry, restart recovery, IDs, CORS, no query in any log record) and
+  `tests/test_identify_server_e2e.py` (a job on the v1.7.0 bundle gives the same verdict file and TSV as
+  `mrdb-identify` run directly). CI (`.github/workflows/identify-image.yml`) builds the image without a bundle and
+  runs the server tests inside it; it never pushes.
+
 ### Identification without a repository checkout (not yet published; no release database changed)
 
 Step 1 of the identification plan in `docs/adr/0002-online-identification-server.md` (online server, static site,
