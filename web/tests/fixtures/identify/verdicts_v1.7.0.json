@@ -1,11 +1,15 @@
 {
  "format": "microrhododb-identify-verdicts",
- "schema_version": "1.0.0",
+ "schema_version": "1.1.0",
  "dataset_release": "1.7.0",
  "database_sha256": "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
+ "bundle": {
+  "format_version": "1.0.0",
+  "manifest_sha256": "fe3a2ee6adb78397ecc13c753120b03baacdf42f8913ca6cccbba8d88944e3b2"
+ },
  "tool": {
   "package_version": "1.7.1",
-  "git_commit": "b55bef9320980e7773ab6350593d04a0f4745dd6",
+  "git_commit": "a8637ecc36ba8cd22eb70b8e20b0b17257123dee",
   "git_dirty": false
  },
  "verdicts": [
