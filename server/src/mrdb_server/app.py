@@ -8,13 +8,13 @@ import json
 import logging
 import math
 import threading
-from collections import defaultdict, deque
+from collections import deque
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from microrhododb.api import __version__ as PACKAGE_VERSION
@@ -62,36 +62,68 @@ def client_ip(request, networks):
         if t is None:
             break           # not an address: what lies left of it cannot be trusted either
         if not t:
-            return a
+            return str(ipaddress.ip_address(a))   # canonical form, so one address is one rate-limit bucket
     return peer
 
 
 class RateLimiter:
-    """At most `limit` accepted submissions per client IP in any hour (kept in memory; a restart resets it)."""
+    """At most `limit` accepted submissions per client IP in any hour (kept in memory; a restart resets it).
+
+    acquire() checks and records in one step, so concurrent requests from one address cannot all pass the check
+    before any of them is recorded; release() gives the slot back when the job is not queued after all."""
+    PRUNE_AT = 1024   # addresses kept before every expired one is dropped
 
     def __init__(self, limit, clock, window=3600):
         self.limit, self.clock, self.window = limit, clock, window
-        self._hits = defaultdict(deque)
+        self._hits = {}
         self._lock = threading.Lock()
 
     def _prune(self, ip, now):
-        q = self._hits[ip]
+        q = self._hits.get(ip)
+        if q is None:
+            return deque()
         while q and q[0] <= now - self.window:
             q.popleft()
         if not q:
             del self._hits[ip]
         return q
 
+    def _wait(self, ip, now):
+        if self.limit <= 0:
+            return self.window
+        if len(self._hits) > self.PRUNE_AT:
+            for other in list(self._hits):
+                self._prune(other, now)
+        q = self._prune(ip, now)
+        return max(1, math.ceil(q[0] + self.window - now)) if len(q) >= self.limit else 0
+
     def retry_after(self, ip):
-        """Seconds until `ip` may submit again, or 0."""
+        """Seconds until `ip` may submit again, or 0. A fast check only: acquire() decides."""
+        with self._lock:
+            return self._wait(ip, self.clock().timestamp())
+
+    def acquire(self, ip):
+        """(0, stamp) with a submission recorded for `ip`, or (seconds to wait, None) with nothing recorded."""
         now = self.clock().timestamp()
         with self._lock:
-            q = self._prune(ip, now)
-            return math.ceil(q[0] + self.window - now) if len(q) >= self.limit else 0
+            wait = self._wait(ip, now)
+            if wait:
+                return wait, None
+            self._hits.setdefault(ip, deque()).append(now)
+            return 0, now
 
-    def hit(self, ip):
+    def release(self, ip, stamp):
+        """Undo the acquire() that returned `stamp`."""
         with self._lock:
-            self._hits[ip].append(self.clock().timestamp())
+            q = self._hits.get(ip)
+            if q is not None and stamp in q:
+                q.remove(stamp)
+                if not q:
+                    del self._hits[ip]
+
+    def addresses(self):
+        with self._lock:
+            return len(self._hits)
 
 
 def job_urls(job_id):
@@ -159,10 +191,14 @@ def create_app(settings=None, runner=None, clock=utcnow):
     @app.post("/api/jobs")
     async def submit(request: Request):
         ip = client_ip(request, settings.proxy_networks)
-        wait = limiter.retry_after(ip)
-        if wait:
+
+        def rate_limited(wait):
             return error(429, "rate_limited", f"at most {settings.rate_limit} jobs per hour from one address; try "
                                               f"again later or use the local option", retry_after=wait)
+
+        wait = limiter.retry_after(ip)   # fast path, before the body is read
+        if wait:
+            return rate_limited(wait)
         info = release_or_none()
         if info is None:
             return error(503, "unavailable", "identification is not available on this server at the moment; use "
@@ -194,7 +230,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if media == "application/json":
             try:
                 doc = json.loads(text)
-            except ValueError:
+            except (ValueError, RecursionError):   # RecursionError: deeply nested JSON
                 doc = None
             if not isinstance(doc, dict) or not isinstance(doc.get("fasta"), str):
                 return error(400, "bad_request", "expected a JSON object {\"fasta\": \"...\"}")
@@ -203,15 +239,19 @@ def create_app(settings=None, runner=None, clock=utcnow):
             fasta, n = check(text, limits)
         except FastaError as e:
             return error(e.status, e.code, e.detail)
+        # check and record the rate limit in one step, with no await between it and queueing
+        wait, stamp = limiter.acquire(ip)
+        if wait:
+            return rate_limited(wait)
         try:
-            job = service.submit(fasta, n, info["release_tag"])
+            job, position = service.submit(fasta, n, info["release_tag"])
         except Busy:
+            limiter.release(ip, stamp)   # a refused submission uses no quota
             return error(503, "busy", "the server is busy; try again later or use the local option",
                          retry_after=BUSY_RETRY)
-        limiter.hit(ip)
         urls = job_urls(job.id)
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "expires": job.expires,
-                "queries": job.queries, "release": job.release, "position": service.position(job.id), "urls": urls}
+                "queries": job.queries, "release": job.release, "position": position, "urls": urls}
         return JSONResponse(body, status_code=202, headers={"Location": urls["status"], "Cache-Control": "no-store"})
 
     @app.get("/api/jobs/{job_id}")
@@ -232,9 +272,13 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if job.status != DONE:
             return error(409, "not_done", f"the job is {job.status}; verdicts are available when it is done")
         headers = {"Cache-Control": "no-store"}
+        try:   # read at once (a few MB at most), so cleanup cannot delete it while it is being sent
+            content = (service.store.path(job_id) / name).read_bytes()
+        except OSError:   # deleted by cleanup since the status was read
+            return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
         if download:
             headers["Content-Disposition"] = f'attachment; filename="{download}"'
-        return FileResponse(service.store.path(job_id) / name, media_type=media_type, headers=headers)
+        return Response(content, media_type=media_type, headers=headers)
 
     @app.get("/api/jobs/{job_id}/verdicts.json")
     def verdicts_json(job_id: str):

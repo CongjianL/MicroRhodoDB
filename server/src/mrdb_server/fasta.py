@@ -9,6 +9,8 @@ from collections import Counter
 from dataclasses import dataclass
 
 AMINO = re.compile(r"[A-Z*]*")
+BLANKS = re.compile(r"[ \t]+")
+CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029]")   # C0, DEL, C1, line separators; tab is allowed
 NUCLEOTIDES = set("ACGTUN")
 NUCLEOTIDE_FRACTION = 0.9   # a protein of 30+ residues made of >= 90% A, C, G, T, U, N is practically unknown
 
@@ -39,8 +41,10 @@ def check(text, limits=Limits()):
         raise FastaError("too_large", f"the FASTA is larger than {limits.max_bytes:,} bytes; for larger batches use "
                                       f"the local option (mrdb-identify)", status=413)
     records = []   # [header line, [sequence lines]]
-    for line in text.splitlines():
-        line = line.strip()
+    # only \n, \r\n and \r end a line, and only spaces and tabs are blanks (str.splitlines and str.split would also
+    # take form feeds and other control characters, hiding them from the checks below)
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = line.strip(" \t")
         if not line:
             continue
         if line.startswith(">"):
@@ -48,12 +52,16 @@ def check(text, limits=Limits()):
         elif not records:
             raise FastaError("invalid_fasta", "the text does not start with a FASTA header ('>ID ...')")
         else:
-            records[-1][1].append("".join(line.split()))
+            records[-1][1].append(BLANKS.sub("", line))
     if not records:
         raise FastaError("no_sequences", "no FASTA sequences found")
     if len(records) > limits.max_sequences:
         raise FastaError("too_many_sequences", f"{len(records):,} sequences; at most {limits.max_sequences:,} per job. "
                                                f"For larger batches use the local option (mrdb-identify)")
+    for i, (header, _) in enumerate(records, 1):
+        # a NUL or control character would be cut or read differently by the C tools than by Python
+        if CONTROL.search(header):
+            raise FastaError("invalid_fasta", f"the header of sequence number {i} contains a control character")
     ids = [(h[1:].split() or [""])[0] for h, _ in records]
     for i, qid in enumerate(ids, 1):
         if not qid:

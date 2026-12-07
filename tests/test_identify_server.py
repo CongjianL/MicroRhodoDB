@@ -207,6 +207,24 @@ def test_more_than_1_mb_is_refused_with_413(make):
     assert not list((c.app.state.settings.data / "jobs").iterdir())
 
 
+def test_a_chunked_body_without_content_length_is_capped_while_it_is_read(make):
+    c = make()
+    sent = []
+
+    def chunks(total, piece=64 * 1024):
+        yield b">a\n"
+        while sum(sent) < total:
+            sent.append(piece)
+            yield b"M" * piece
+
+    r = c.post("/api/jobs", content=chunks(4_000_000), headers=TEXT)   # a generator: Transfer-Encoding: chunked
+    assert r.status_code == 413 and r.json()["error"] == "too_large"
+    assert r.request.headers.get("transfer-encoding") == "chunked" and "content-length" not in r.request.headers
+    assert not list((c.app.state.settings.data / "jobs").iterdir())
+    small = (f">q{i}\n{SEQ}\n".encode() for i in range(3))
+    assert c.post("/api/jobs", content=small, headers=TEXT).status_code == 202
+
+
 @pytest.mark.parametrize("records,code", [
     ([(f"s{i}", SEQ) for i in range(501)], "too_many_sequences"),
     ([("short", "M" * 29)], "sequence_too_short"),
@@ -233,10 +251,20 @@ def test_invalid_queries_are_refused_with_400_naming_the_id_not_the_sequence(mak
 @pytest.mark.parametrize("text,code", [
     ("", "no_sequences"), ("\n\n", "no_sequences"), (SEQ + "\n", "invalid_fasta"),
     (f">\n{SEQ}\n", "empty_id"), (f">   \n{SEQ}\n", "empty_id"), (">q1\n", "empty_sequence"),
+    (f">a\x00b\n{SEQ}\n", "invalid_fasta"), (f">a\x0cb desc\n{SEQ}\n", "invalid_fasta"),
+    (f">a\x1bb\n{SEQ}\n", "invalid_fasta"), (f">a\u2028\n{SEQ}\n", "invalid_fasta"),
+    (f">a\n{SEQ[:20]}\x0b{SEQ[20:]}\n", "invalid_residues"), (f">a\n{SEQ}\x00\n", "invalid_residues"),
 ])
 def test_malformed_fasta_is_refused_with_400(make, text, code):
     r = submit(make(), text)
     assert r.status_code == 400 and r.json()["error"] == code
+
+
+def test_a_tab_in_a_header_is_allowed(make, runner):
+    c = make()
+    j = submit(c, f">q1\tdescription\n{SEQ}\n").json()
+    wait_for(c, j["id"], "done")
+    assert runner.calls[-1] == f">q1\tdescription\n{SEQ}\n"
 
 
 def test_the_length_and_count_limits_are_inclusive(make):
@@ -247,7 +275,9 @@ def test_the_length_and_count_limits_are_inclusive(make):
 
 def test_bad_json_and_bad_utf8_are_refused_with_400(make):
     c = make()
-    for body in ("{", "[]", json.dumps({"fasta": 3}), json.dumps({"sequences": ">a\nMMM"})):
+    nested = "[" * 100_000 + "]" * 100_000   # deep enough for a RecursionError in the JSON decoder
+    for body in ("{", "[]", json.dumps({"fasta": 3}), json.dumps({"sequences": ">a\nMMM"}), nested,
+                 '{"fasta": ' + nested + "}"):
         r = c.post("/api/jobs", content=body, headers={"Content-Type": "application/json"})
         assert r.status_code == 400 and r.json()["error"] == "bad_request"
     r = c.post("/api/jobs", content=b">a\n\xff\xfe" + SEQ.encode(), headers=TEXT)
@@ -324,16 +354,100 @@ def test_client_ip_rules():
     assert client_ip(Req("172.30.0.2", ["203.0.113.5, junk"]), nets) == "172.30.0.2"
     assert client_ip(Req("172.30.0.2", []), nets) == "172.30.0.2"
     assert client_ip(Req("172.30.0.2", ["172.30.0.3"]), nets) == "172.30.0.2"
+    # one address in any spelling is one rate-limit bucket
+    v6 = (ipaddress.ip_network("::1/128"),)
+    assert client_ip(Req("::1", ["2001:DB8:0:0::1"]), v6) == client_ip(Req("::1", ["2001:db8::1"]), v6) == "2001:db8::1"
 
 
 def test_rate_limiter_window(clock):
     rl = RateLimiter(2, clock)
-    rl.hit("a")
+    assert rl.acquire("a")[0] == 0
     clock.advance(seconds=600)
-    rl.hit("a")
+    assert rl.acquire("a")[0] == 0
     assert rl.retry_after("a") == 3000 and rl.retry_after("b") == 0
+    assert rl.acquire("a") == (3000, None)   # refused: nothing recorded
     clock.advance(seconds=3000)
     assert rl.retry_after("a") == 0
+
+
+def test_rate_limiter_acquire_is_atomic_and_release_gives_the_slot_back(clock):
+    from concurrent.futures import ThreadPoolExecutor
+    rl = RateLimiter(10, clock)
+    barrier = threading.Barrier(50)
+
+    def go(_):
+        barrier.wait()
+        return rl.acquire("a")
+
+    with ThreadPoolExecutor(50) as ex:
+        got = list(ex.map(go, range(50)))
+    ok = [stamp for wait, stamp in got if wait == 0]
+    assert len(ok) == 10 and all(w > 0 and s is None for w, s in got if s is None)
+    rl.release("a", ok[0])
+    assert rl.retry_after("a") == 0 and rl.acquire("a")[0] == 0 and rl.retry_after("a") > 0
+
+
+def test_rate_limiter_drops_expired_addresses_and_a_zero_limit_refuses_all(clock):
+    rl = RateLimiter(10, clock)
+    rl.PRUNE_AT = 100
+    for i in range(500):
+        rl.acquire(f"198.51.100.{i % 250}-{i}")
+    assert rl.addresses() > 100
+    clock.advance(seconds=3601)
+    rl.acquire("203.0.113.1")
+    assert rl.addresses() == 1
+    zero = RateLimiter(0, clock)
+    assert zero.retry_after("a") == 3600 and zero.acquire("a") == (3600, None)
+
+
+def test_a_zero_rate_limit_refuses_every_submission(make):
+    r = submit(make(rate_limit=0))
+    assert r.status_code == 429 and r.headers["Retry-After"] == "3600"
+
+
+def test_concurrent_submissions_from_one_address_cannot_pass_the_limit(make, runner):
+    """All requests pass the early check together (as when they arrive at once); the atomic acquire right before
+    queueing still lets only 10 through."""
+    from concurrent.futures import ThreadPoolExecutor
+    runner.gate.clear()
+    c = make(queue_limit=100)
+    c.app.state.limiter.retry_after = lambda ip: 0   # every request passes the fast path
+    barrier = threading.Barrier(16)
+
+    def go(_):
+        barrier.wait()
+        return submit(c).status_code
+
+    with ThreadPoolExecutor(16) as ex:
+        codes = list(ex.map(go, range(16)))
+    runner.gate.set()
+    assert sorted(codes) == [202] * 10 + [429] * 6
+    assert len(list((c.app.state.settings.data / "jobs").iterdir())) == 10
+
+
+def test_concurrent_submissions_without_patching_stay_within_the_limit(make):
+    from concurrent.futures import ThreadPoolExecutor
+    c = make(queue_limit=100)
+    with ThreadPoolExecutor(20) as ex:
+        codes = list(ex.map(lambda _: submit(c).status_code, range(20)))
+    assert sorted(codes) == [202] * 10 + [429] * 10
+
+
+def test_a_submission_refused_by_a_full_queue_uses_no_quota(make, runner):
+    """The queue fills between the early check and queueing: the rate-limit slot is given back."""
+    runner.gate.clear()
+    c = make(rate_limit=3, queue_limit=1)
+    first = submit(c).json()["id"]
+    wait_for(c, first, "running")
+    second = submit(c).json()["id"]                 # 2 of 3 used; the queue is now full
+    c.app.state.service.full = lambda: False        # as if the queue filled after the early check
+    for _ in range(3):
+        r = submit(c)
+        assert r.status_code == 503 and r.json()["error"] == "busy"
+    runner.gate.set()
+    wait_for(c, second, "done")
+    assert submit(c).status_code == 202             # the 3rd slot is still free
+    assert submit(c).status_code == 429
 
 
 # ----------------------------------------------------------------------------------------------------------- queue
@@ -407,6 +521,24 @@ def test_an_unexpected_runner_error_fails_the_job_without_its_message(make, runn
     assert submit(c).status_code == 202   # the worker keeps running
 
 
+def test_a_new_job_always_reports_its_queue_position(make):
+    c = make(rate_limit=100)
+    for _ in range(30):   # on an idle server the worker takes each job at once
+        j = submit(c).json()
+        assert j["status"] == "queued" and isinstance(j["position"], int) and j["position"] >= 1
+        wait_for(c, j["id"], "done")
+
+
+def test_a_verdict_file_gone_from_disk_gives_the_same_404(make):
+    c = make()
+    j = submit(c).json()["id"]
+    wait_for(c, j, "done")
+    (c.app.state.settings.data / "jobs" / j / "verdicts.json").unlink()
+    r = c.get(f"/api/jobs/{j}/verdicts.json")
+    unknown = c.get(f"/api/jobs/{J.new_id()}/verdicts.json")
+    assert r.status_code == unknown.status_code == 404 and r.content == unknown.content
+
+
 def test_there_is_no_job_listing(make):
     c = make()
     submit(c)
@@ -472,6 +604,12 @@ def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, c
     done = store.create(fasta(("d", SEQ)), 1, "v1.7.0", t, timedelta(days=7))
     done.status = J.DONE
     store.save(done)
+    for job in (once, twice):   # what the interrupted runs left behind
+        d = store.path(job.id)
+        (d / "work").mkdir()
+        (d / "work" / "e1.dmnd").write_text("x")
+        (d / "verdicts.tsv.part").write_text("x")
+        (d / "verdicts.json.part").write_text("x")
     c = make()
     assert wait_for(c, once.id, "done")
     assert wait_for(c, queued.id, "done")
@@ -479,6 +617,8 @@ def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, c
     assert f["error"] == J.RESTART_ERROR
     assert [x.split()[0] for x in runner.calls] == [">b", ">a"]   # submission order; done jobs are not rerun
     assert store.load(once.id).attempts == 2
+    d = store.path(twice.id)
+    assert not (d / "work").exists() and not list(d.glob("*.part"))
 
 
 # ------------------------------------------------------------------------------------------------------------- IDs
@@ -550,38 +690,64 @@ def test_no_sequence_or_query_id_in_any_log_record(make, runner, caplog):
     assert all(j["id"] not in r.getMessage() for r in server_records(caplog.records))   # only a short prefix of job IDs
 
 
+class LiveServer:
+    """A real Uvicorn server on a free local port, with the server's own settings (uvicorn_config)."""
+
+    def __init__(self, app):
+        import uvicorn
+        self.cfg = uvicorn_config(app, "127.0.0.1", 0)
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.base = f"http://127.0.0.1:{self.sock.getsockname()[1]}"
+        self.server = uvicorn.Server(self.cfg)
+
+    def __enter__(self):
+        import httpx
+        self.thread = threading.Thread(target=self.server.run, kwargs={"sockets": [self.sock]}, daemon=True)
+        self.thread.start()
+        end = time.time() + 10
+        while not self.server.started and time.time() < end:
+            time.sleep(0.05)
+        assert self.server.started
+        # trust_env=False: an HTTP_PROXY in the environment must not route 127.0.0.1 through a proxy
+        self.http = httpx.Client(base_url=self.base, trust_env=False, timeout=10)
+        return self.http
+
+    def __exit__(self, *exc):
+        self.http.close()
+        self.server.should_exit = True
+        self.thread.join(10)
+
+
 def test_uvicorn_runs_without_access_log_or_proxy_header_rewriting(tmp_path, runner, caplog):
     """A real Uvicorn server on a local port: its records, too, never carry the query."""
-    import httpx
-    import uvicorn
     caplog.set_level(logging.DEBUG)
-    app = create_app(Settings(data=tmp_path / "data"), runner=runner)
-    cfg = uvicorn_config(app, "127.0.0.1", 0)
-    assert cfg.access_log is False and cfg.proxy_headers is False and cfg.log_config is None
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    server = uvicorn.Server(cfg)
-    t = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
-    t.start()
-    try:
-        end = time.time() + 10
-        while not server.started and time.time() < end:
-            time.sleep(0.05)
-        base = f"http://127.0.0.1:{port}"
-        r = httpx.post(f"{base}/api/jobs?{MARKER_ID}", content=fasta((MARKER_ID, MARKER_SEQ)), headers=TEXT)
+    live = LiveServer(create_app(Settings(data=tmp_path / "data"), runner=runner))
+    assert live.cfg.access_log is False and live.cfg.proxy_headers is False and live.cfg.log_config is None
+    with live as http:
+        r = http.post(f"/api/jobs?{MARKER_ID}", content=fasta((MARKER_ID, MARKER_SEQ)), headers=TEXT)
         assert r.status_code == 202
         jid = r.json()["id"]
         end = time.time() + 10
-        while httpx.get(f"{base}/api/jobs/{jid}").json()["status"] != "done" and time.time() < end:
+        while http.get(f"/api/jobs/{jid}").json()["status"] != "done" and time.time() < end:
             time.sleep(0.05)
-        assert httpx.get(f"{base}/api/jobs/{jid}/verdicts.tsv").status_code == 200
-    finally:
-        server.should_exit = True
-        t.join(10)
+        assert http.get(f"/api/jobs/{jid}/verdicts.tsv").status_code == 200
     names = {r.name for r in caplog.records}
     assert "uvicorn.access" not in names
     assert_no_marker(caplog.records)
+
+
+def test_over_uvicorn_forwarded_for_counts_only_from_a_trusted_proxy(tmp_path, runner):
+    """Uvicorn passes the socket peer through unchanged; the app alone decides whether X-Forwarded-For counts."""
+    untrusted = create_app(Settings(data=tmp_path / "a", rate_limit=1), runner=runner)
+    with LiveServer(untrusted) as http:   # the peer 127.0.0.1 is not trusted: both requests are 127.0.0.1
+        assert submit(http, headers={**TEXT, "X-Forwarded-For": "203.0.113.1"}).status_code == 202
+        assert submit(http, headers={**TEXT, "X-Forwarded-For": "203.0.113.2"}).status_code == 429
+    trusted = create_app(Settings(data=tmp_path / "b", rate_limit=1, trusted_proxies=("127.0.0.1",)), runner=runner)
+    with LiveServer(trusted) as http:   # 127.0.0.1 is the trusted proxy: the forwarded address is the client
+        assert submit(http, headers={**TEXT, "X-Forwarded-For": "203.0.113.1"}).status_code == 202
+        assert submit(http, headers={**TEXT, "X-Forwarded-For": "203.0.113.2"}).status_code == 202
+        assert submit(http, headers={**TEXT, "X-Forwarded-For": "203.0.113.1"}).status_code == 429
 
 
 # ---------------------------------------------------------------------------------------------------------- runner
@@ -627,6 +793,76 @@ def test_a_run_over_the_timeout_is_stopped_with_its_children(tmp_path):
     time.sleep(0.2)
     with pytest.raises(ProcessLookupError):
         os.kill(child, 0)
+
+
+def test_the_timeout_message_says_seconds_or_minutes(tmp_path):
+    from mrdb_server.runner import duration
+    assert (duration(1), duration(45), duration(60), duration(90), duration(900)) == \
+        ("1 second", "45 seconds", "1 minute", "90 seconds", "15 minutes")
+    r = make_runner(tmp_path, "sleep 30", timeout=1)
+    with pytest.raises(J.RunFailed, match="longer than 1 second and"):
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+
+
+def gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def test_cancel_kills_the_running_identification_and_refuses_new_ones(tmp_path):
+    pidfile = tmp_path / "child.pid"
+    r = make_runner(tmp_path, f'sleep 60 & echo $! > "{pidfile}"; wait')
+    errors = []
+
+    def run():
+        try:
+            r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+        except Exception as e:
+            errors.append(e)
+
+    t = threading.Thread(target=run)
+    t.start()
+    end = time.time() + 10
+    while not pidfile.exists() or not pidfile.read_text().strip():
+        assert time.time() < end
+        time.sleep(0.02)
+    r.cancel()
+    t.join(10)
+    assert not t.is_alive() and len(errors) == 1 and isinstance(errors[0], J.Cancelled)
+    time.sleep(0.2)
+    assert gone(int(pidfile.read_text()))
+    with pytest.raises(J.Cancelled):
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+
+
+def test_stopping_the_server_kills_the_running_job_which_runs_again_after_a_restart(tmp_path, clock, runner):
+    pidfile = tmp_path / "child.pid"
+    slow = make_runner(tmp_path, f'sleep 60 & echo $! > "{pidfile}"; wait')
+    data = tmp_path / "data"
+    c = TestClient(create_app(Settings(data=data), runner=slow, clock=clock), client=("198.51.100.7", 1))
+    c.__enter__()
+    j = submit(c).json()["id"]
+    wait_for(c, j, "running")
+    end = time.time() + 10
+    while not pidfile.exists() or not pidfile.read_text().strip():
+        assert time.time() < end
+        time.sleep(0.02)
+    t0 = time.time()
+    c.__exit__(None, None, None)   # lifespan shutdown: JobService.stop() cancels the run
+    assert time.time() - t0 < 5
+    time.sleep(0.2)
+    assert gone(int(pidfile.read_text()))
+    d = data / "jobs" / j
+    status = json.loads((d / "status.json").read_text())
+    assert (status["status"], status["attempts"], status["finished"]) == ("running", 1, None)
+    assert not (d / "work").exists() and not list(d.glob("*.part"))
+    c2 = TestClient(create_app(Settings(data=data), runner=runner, clock=clock))
+    with c2:
+        assert wait_for(c2, j, "done")["error"] is None
+    assert json.loads((d / "status.json").read_text())["attempts"] == 2
 
 
 def test_without_a_bundle_the_runner_is_unavailable(tmp_path, monkeypatch):

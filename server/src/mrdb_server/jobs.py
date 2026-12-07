@@ -52,6 +52,11 @@ class RunFailed(Exception):
     """Raised by a runner; the message is shown to the user as is, so it must not hold sequence content or IDs."""
 
 
+class Cancelled(Exception):
+    """Raised by a runner whose run was stopped because the server is shutting down. The job stays `running` on
+    disk, so the next start runs it again (once; see MAX_ATTEMPTS)."""
+
+
 @dataclass
 class Job:
     id: str
@@ -125,14 +130,17 @@ class JobService:
     # ------------------------------------------------------------------------------------------------- submission
 
     def submit(self, fasta, n_queries, release):
+        """(job, its queue position). The position is taken under the queue lock, before the worker can take the
+        job, so a new job always reports a position."""
         with self._cv:
             if len(self._waiting) >= self.settings.queue_limit:
                 raise Busy()
             job = self.store.create(fasta, n_queries, release, self.clock(), self.retention)
             self._waiting.append(job.id)
+            position = len(self._waiting)
             self._cv.notify_all()
-        log.info("job %s queued (%d waiting)", short(job.id), len(self._waiting))
-        return job
+        log.info("job %s queued (position %d)", short(job.id), position)
+        return job, position
 
     def get(self, job_id):
         """The job, or None if it is unknown or expired (the two are not told apart)."""
@@ -174,6 +182,7 @@ class JobService:
                 self.store.delete(job_id)
                 continue
             if job.status == RUNNING:
+                self.discard_partial(job_id)
                 if job.attempts >= MAX_ATTEMPTS:
                     job.status, job.finished, job.error = FAILED, iso(self.clock()), RESTART_ERROR
                 else:
@@ -188,6 +197,13 @@ class JobService:
             self._cv.notify_all()
         if jobs:
             log.info("%d jobs queued again after a restart", len(jobs))
+
+    def discard_partial(self, job_id):
+        """Remove what an interrupted run left: its work directory and unfinished verdict files."""
+        d = self.store.path(job_id)
+        shutil.rmtree(d / "work", ignore_errors=True)
+        for name in ("verdicts.tsv.part", "verdicts.json.part"):
+            (d / name).unlink(missing_ok=True)
 
     def cleanup(self):
         """Delete every job submitted more than `retention_days` ago, with its queries and verdicts."""
@@ -225,9 +241,14 @@ class JobService:
             self._threads.append(t)
 
     def stop(self, timeout=5):
+        """Stop the threads. A running identification is killed (runner.cancel), not left behind: otherwise it
+        would outlive the server and run alongside its own re-run after a restart."""
         self._stop.set()
         with self._cv:
             self._cv.notify_all()
+        cancel = getattr(self.runner, "cancel", None)
+        if cancel is not None:
+            cancel()
         for t in self._threads:
             t.join(timeout)
         self._threads = []
@@ -267,11 +288,14 @@ class JobService:
         work = d / "work"
         parts = (d / "verdicts.tsv.part", d / "verdicts.json.part")
         log.info("job %s started", short(job_id))
+        cancelled = False
         try:
             self.runner.run(d / "queries.faa", parts[0], parts[1], work, d / "run.log")
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None
+        except Cancelled:
+            cancelled = True
         except RunFailed as e:
             job.status, job.error = FAILED, str(e)
         except Exception as e:
@@ -281,6 +305,9 @@ class JobService:
             shutil.rmtree(work, ignore_errors=True)
             for p in parts:
                 p.unlink(missing_ok=True)
+        if cancelled:   # left `running`: recover() runs it again after the restart
+            log.info("job %s stopped by shutdown", short(job_id))
+            return
         job.finished = iso(self.clock())
         self.store.save(job)
         log.info("job %s %s", short(job_id), job.status)
