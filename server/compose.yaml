@@ -1,0 +1,80 @@
+# The identification server and the website on one host (docs/adr/0002; server/README.md). Run from server/:
+#   MRDB_SITE_ADDRESS=example.org docker compose up -d --build
+# Caddy is the only service with published ports. It serves the static site from MRDB_SITE_DIR, files from
+# MRDB_DOWNLOADS_DIR under /downloads/, and proxies /api/ to the identify service. Provisioning and deployment are
+# not part of this file.
+name: mrdb
+
+services:
+  identify:
+    image: ${MRDB_IMAGE:-mrdb-identify:local}
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    platform: linux/amd64
+    command: ["mrdb-server"]
+    # a minimal init as PID 1: it reaps the tools an identification started if they outlive it, and forwards signals
+    init: true
+    environment:
+      MRDB_DATA: /data
+      MRDB_RELEASE: v1.7.0
+      # the VM of ADR 0002 has 2 vCPUs; set MRDB_CPUS and MRDB_THREADS together on a larger host
+      MRDB_THREADS: "${MRDB_THREADS:-2}"
+      # X-Forwarded-For counts only from Caddy, on the fixed network below
+      MRDB_TRUSTED_PROXIES: 172.30.0.0/24
+      MRDB_CORS_ORIGINS: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
+    volumes:
+      - jobs:/data
+    expose:
+      - "8000"
+    cpus: ${MRDB_CPUS:-2}
+    mem_limit: 3g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    networks:
+      - web
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      # the site address: the project's domain once it exists (step 4); localhost until then
+      MRDB_SITE_ADDRESS: ${MRDB_SITE_ADDRESS:-localhost}
+      # the GitHub Pages mirror: Caddy's own JSON 413 on /api/ carries the CORS header for it
+      MRDB_CORS_ORIGIN: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MRDB_SITE_DIR:-./www/site}:/srv/site:ro
+      - ${MRDB_DOWNLOADS_DIR:-./www/downloads}:/srv/downloads:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      - identify
+    restart: unless-stopped
+    networks:
+      - web
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  jobs:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

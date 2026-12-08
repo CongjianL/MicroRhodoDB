@@ -1,0 +1,181 @@
+# MicroRhodoDB identification server
+
+Online identification of protein queries against a frozen MicroRhodoDB release
+(`docs/adr/0002-online-identification-server.md`). You submit sequences as an identification job, the server
+identifies them with `mrdb-identify` against the release's identification bundle, and you fetch the verdict file.
+
+The server does no identification of its own. Each job runs the same `mrdb-identify` command, with the same
+bundle, that a local user runs. An online and a local identification of the same queries against the same release
+give the same verdicts (`tests/test_identify_server_e2e.py` checks this).
+
+One container image holds both: `mrdb-identify` for local use (its default command) and `mrdb-server`.
+
+## Privacy
+
+- The server runs in the United States. Submitted sequences are processed there.
+- **Do not submit confidential or unpublished sequences.** Identify them on your own computer with the local
+  option (the container image or `mrdb-identify`); nothing leaves your machine.
+- Queries and verdicts are deleted 7 days after submission. Nothing is added to a release (`docs/adr/0001`).
+- The server never logs request bodies, sequences or query IDs. The reverse proxy logs the time, client address,
+  method, path and status of each request (no query strings, bodies or headers). In logged paths a job ID is cut to
+  its first 6 characters plus `...`, as in the server's own log, so the logs never hold a whole job ID. The logs
+  are rotated daily and deleted after 14 days.
+- A job is reachable only through its ID, a random 192-bit value. Anyone who has the ID can read the verdicts until
+  they expire, so share it only with people who may see them. There is no list of jobs.
+- The website calls the API from the same origin. The GitHub Pages mirror (`https://congjianl.github.io`) calls it
+  cross-origin; no other origin is allowed.
+
+## API
+
+All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
+`{"error": "<code>", "detail": "<message>"}`.
+
+### `GET /api/health`
+
+```console
+$ curl https://<host>/api/health
+{"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
+ "bundle_manifest_sha256": "…", "package_version": "1.7.1", "server_version": "1.7.1",
+ "queue_length": 0, "running": 0, "queue_limit": 20}
+```
+
+`503` with `"status": "unavailable"` when the server has no identification bundle. The website shows its Submit
+tab only when `accepting_jobs` is true.
+
+### `POST /api/jobs`
+
+Send the FASTA as the request body (`Content-Type: text/plain` or `text/x-fasta`), or as JSON `{"fasta": "..."}`
+(`application/json`).
+
+```console
+$ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://<host>/api/jobs
+{"id": "Xb3…", "status": "queued", "submitted": "2026-12-07T10:00:00Z", "expires": "2026-12-14T10:00:00Z",
+ "queries": 5, "release": "v1.7.0", "position": 1,
+ "urls": {"status": "/api/jobs/Xb3…", "verdicts_json": "/api/jobs/Xb3…/verdicts.json",
+          "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv"}}
+```
+
+`202 Accepted`, with `Location` set to the status URL. The FASTA is checked before the job is queued.
+
+### `GET /api/jobs/{id}`
+
+```console
+$ curl https://<host>/api/jobs/Xb3…
+{"id": "Xb3…", "status": "done", "submitted": "…", "started": "…", "finished": "…", "expires": "…",
+ "queries": 5, "release": "v1.7.0", "position": null, "error": null, "urls": {…}}
+```
+
+`status` is `queued`, `running`, `done` or `failed`. `position` is the place in the queue while queued (1 runs
+next). `error` says why a job failed. Poll every few seconds.
+
+### `GET /api/jobs/{id}/verdicts.json` and `GET /api/jobs/{id}/verdicts.tsv`
+
+The verdict file (schema `identify-verdict` 1.1.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
+them. The website's Identify page opens the verdict file.
+
+```console
+$ curl -o verdicts.json https://<host>/api/jobs/Xb3…/verdicts.json
+$ curl -o verdicts.tsv  https://<host>/api/jobs/Xb3…/verdicts.tsv
+```
+
+`409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
+
+### Limits and error codes
+
+| Limit | Default | Environment variable | Error |
+|---|---|---|---|
+| FASTA size | 1 MB (1,000,000 bytes) | `MRDB_MAX_FASTA_BYTES` | `413 too_large` |
+| Sequences per job | 500 | `MRDB_MAX_SEQUENCES` | `400 too_many_sequences` |
+| Sequence length | 30 to 5,000 residues | `MRDB_MIN_LENGTH`, `MRDB_MAX_LENGTH` | `400 sequence_too_short`, `sequence_too_long` |
+| Submissions per client address | 10 per hour | `MRDB_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
+| Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
+| Run time per job | 15 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
+| Retention | 7 days after submission | `MRDB_RETENTION_DAYS` | `404 not_found` afterwards |
+
+Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences`, `empty_id`, `duplicate_id`
+(the same ID twice; IDs are the first word of the header), `empty_sequence`, `invalid_residues` (only the letters
+A-Z and `*` are accepted), `nucleotide_sequence` (submit protein sequences), `bad_request` (JSON without a `fasta`
+string); `415 unsupported_media_type`; `503 unavailable` (no identification bundle). Messages name the sequence
+ID, never its sequence. Only accepted jobs count towards the rate limit. For larger batches, use the local option.
+
+## Local identification with the image
+
+```console
+$ docker run --rm -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" <image> my.faa -o v.tsv --json v.json
+```
+
+The image holds the v1.7.0 bundle and the pinned tools. `--user` lets the container write into your directory on
+Linux. Other commands: `<image> fetch --list`, `<image> mrdb-identify --help`.
+
+## Running the server
+
+The image runs the server with `mrdb-server`:
+
+```console
+$ docker run --rm -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data <image> mrdb-server
+$ curl http://127.0.0.1:8000/api/health
+```
+
+Settings (environment variables):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MRDB_RELEASE` | `v1.7.0` | release tag of the bundle served (from `MRDB_CACHE`), or a bundle directory |
+| `MRDB_CACHE` | `/opt/mrdb/cache` in the image | bundle cache (`mrdb-identify fetch`) |
+| `MRDB_DATA` | `/data` | job data, one directory per job |
+| `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
+| `MRDB_TRUSTED_PROXIES` | none | addresses or networks of the reverse proxy; `X-Forwarded-For` counts only from them |
+| `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
+| `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
+
+Jobs run one at a time. Each job directory holds `queries.faa`, `status.json` and the verdicts. Expired jobs are
+deleted on startup and every hour. After a restart, queued jobs are queued again, and a job that was running runs once
+more (then fails). If the configured bundle changes before a job can finish, the job fails and can be resubmitted.
+The status endpoint and `status.json` retain the failure reason, including tool exit status or timeout.
+Raw tool diagnostics may contain query data and are discarded. Operators can use a non-confidential reproduction
+with the local CLI to inspect tool output.
+
+### With docker compose
+
+`server/compose.yaml` runs the server behind Caddy, which also serves the static website and downloads:
+
+```console
+$ cd server
+$ MRDB_SITE_ADDRESS=example.org MRDB_SITE_DIR=/srv/mrdb/site MRDB_DOWNLOADS_DIR=/srv/mrdb/downloads \
+    docker compose up -d --build
+```
+
+- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
+  memory, with job data in the `jobs` volume. The VM of ADR 0002 has 2 vCPUs and 4 GB; Docker refuses a CPU limit
+  above the host's CPU count. On a larger host, set `MRDB_CPUS` and `MRDB_THREADS` (both default 2) together.
+- `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
+  to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR`, everything else from `MRDB_SITE_DIR`. Request
+  bodies are limited at the proxy (1100 KB on `/api/jobs`, 4 KB elsewhere under `/api/`); the proxy's own 413 is
+  the server's JSON error `too_large`, with the CORS header for `MRDB_CORS_ORIGIN` (default the GitHub Pages
+  mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
+  status, rotated daily and deleted after 14 days. See `server/Caddyfile`.
+
+## Building the image
+
+From the repository root:
+
+```console
+$ docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
+```
+
+`workflow/envs/identify.yml` is installed unchanged, then the `microrhododb` package and this server (Python
+packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v1.7.0`)
+are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
+install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
+does). The image runs as an unprivileged user.
+
+## Tests
+
+```console
+$ python -m pytest tests/test_identify_server.py       # no tools or bundle needed
+$ MRDB_BUNDLE_ARCHIVE=…/mrdb-identify-bundle_v1.7.0.tar.gz python -m pytest tests/test_identify_server_e2e.py
+```
+
+Both need the packages of `server/pyproject.toml` (`pip install -c server/constraints.txt "./server[test]"`); the
+end-to-end test also needs the pinned tools. CI (`.github/workflows/identify-image.yml`) builds the image without a
+bundle and runs the server tests inside it.

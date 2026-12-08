@@ -6,3 +6,8 @@ work/
 *.sqlite
 *.egg-info/
 manuscript-ready/
+
+# identification bundle archives copied in for a container build (server/bundles/README.md)
+server/bundles/*.tar.gz
+# compose default host directories for the site and downloads (server/compose.yaml)
+server/www/

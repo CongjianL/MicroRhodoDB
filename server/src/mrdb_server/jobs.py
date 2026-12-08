@@ -1,0 +1,328 @@
+"""Identification jobs on disk, and the one worker that runs them in submission order.
+
+Each job is a directory under <data>/jobs/<id> holding the query FASTA (queries.faa), its status (status.json)
+and, when done, verdicts.json and verdicts.tsv. Everything is on disk so that
+a restart loses nothing: queued jobs are queued again, and a job that was running is run once more, then failed.
+A job and everything in it is deleted `retention_days` after submission.
+"""
+import json
+import logging
+import os
+import re
+import secrets
+import shutil
+import threading
+from collections import deque
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+log = logging.getLogger("mrdb_server.jobs")
+
+ID_BYTES = 24                               # 192 bits from secrets: an ID cannot be guessed
+ID_RE = re.compile(r"[A-Za-z0-9_-]{32}")    # token_urlsafe(24): 32 URL-safe characters
+MAX_ATTEMPTS = 2                            # a job interrupted by a restart runs once more, then fails
+QUEUED, RUNNING, DONE, FAILED = "queued", "running", "done", "failed"
+RESTART_ERROR = "the server restarted twice while this job was running; submit it again"
+RELEASE_ERROR = "the identification bundle changed after submission; submit the job again"
+INTERNAL_ERROR = "identification failed because of a server error; submit it again or use the local option"
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+def iso(dt):
+    return None if dt is None else dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(s):
+    return None if s is None else datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def new_id():
+    return secrets.token_urlsafe(ID_BYTES)
+
+
+def short(job_id):
+    """The first 6 characters, for log lines: enough to tell jobs apart, too few to fetch one."""
+    return job_id[:6]
+
+
+class RunFailed(Exception):
+    """Raised by a runner; the message is shown to the user as is, so it must not hold sequence content or IDs."""
+
+
+class Cancelled(Exception):
+    """Raised by a runner whose run was stopped because the server is shutting down. The job stays `running` on
+    disk, so the next start runs it again (once; see MAX_ATTEMPTS)."""
+
+
+@dataclass
+class Job:
+    id: str
+    status: str
+    submitted: str
+    expires: str
+    queries: int
+    release: str
+    started: str = None
+    finished: str = None
+    error: str = None
+    attempts: int = 0
+    manifest_sha256: str = None
+
+
+class JobStore:
+    def __init__(self, data):
+        self.root = Path(data) / "jobs"
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def path(self, job_id):
+        if not ID_RE.fullmatch(job_id or ""):
+            raise KeyError(job_id)
+        return self.root / job_id
+
+    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None):
+        job_id = new_id()
+        d = self.path(job_id)
+        d.mkdir(mode=0o700)
+        job = Job(id=job_id, status=QUEUED, submitted=iso(now), expires=iso(now + retention), queries=n_queries,
+                  release=release, manifest_sha256=manifest_sha256)
+        try:
+            (d / "queries.faa").write_text(fasta)
+            self.save(job)
+        except OSError:
+            self.delete(job_id)
+            raise
+        return job
+
+    def save(self, job):
+        d = self.path(job.id)
+        tmp = d / "status.json.tmp"
+        tmp.write_text(json.dumps(asdict(job), indent=1) + "\n")
+        os.replace(tmp, d / "status.json")
+
+    def load(self, job_id):
+        """The job, or None when there is no such job (also for an ID of the wrong form)."""
+        try:
+            return Job(**json.loads((self.path(job_id) / "status.json").read_text()))
+        except (KeyError, OSError, ValueError, TypeError):
+            return None
+
+    def ids(self):
+        return [p.name for p in self.root.iterdir() if p.is_dir() and ID_RE.fullmatch(p.name)]
+
+    def delete(self, job_id):
+        shutil.rmtree(self.path(job_id), ignore_errors=True)
+
+
+class Busy(Exception):
+    pass
+
+
+class JobService:
+    """Accepts jobs, runs them one at a time on a worker thread, and deletes expired ones."""
+
+    def __init__(self, store, runner, settings, clock=utcnow):
+        self.store, self.runner, self.settings, self.clock = store, runner, settings, clock
+        self.retention = timedelta(days=settings.retention_days)
+        self._cv = threading.Condition()
+        self._waiting = deque()
+        self._running = None
+        self._stop = threading.Event()
+        self._threads = []
+
+    # ------------------------------------------------------------------------------------------------- submission
+
+    def submit(self, fasta, n_queries, release, manifest_sha256):
+        """(job, its queue position). The position is taken under the queue lock, before the worker can take the
+        job, so a new job always reports a position."""
+        with self._cv:
+            if len(self._waiting) >= self.settings.queue_limit:
+                raise Busy()
+            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256)
+            self._waiting.append(job.id)
+            position = len(self._waiting)
+            self._cv.notify_all()
+        log.info("job %s queued (position %d)", short(job.id), position)
+        return job, position
+
+    def get(self, job_id):
+        """The job, or None if it is unknown or expired (the two are not told apart)."""
+        job = self.store.load(job_id)
+        if job is None or self.expired(job):
+            return None
+        return job
+
+    def expired(self, job):
+        return parse_iso(job.expires) <= self.clock()
+
+    def position(self, job_id):
+        """1 for the next job to run; None when not waiting."""
+        with self._cv:
+            try:
+                return self._waiting.index(job_id) + 1
+            except ValueError:
+                return None
+
+    def waiting(self):
+        with self._cv:
+            return len(self._waiting)
+
+    def running(self):
+        with self._cv:
+            return 0 if self._running is None else 1
+
+    def full(self):
+        return self.waiting() >= self.settings.queue_limit
+
+    # -------------------------------------------------------------------------------------------- restart, cleanup
+
+    def recover(self):
+        """After a restart: delete expired jobs, queue again the queued ones and those that were running."""
+        jobs = []
+        for job_id in self.store.ids():
+            (self.store.path(job_id) / "run.log").unlink(missing_ok=True)   # raw output kept by older builds
+            job = self.store.load(job_id)
+            if job is None or self.expired(job):
+                self.store.delete(job_id)
+                continue
+            if job.status == RUNNING:
+                self.discard_partial(job_id)
+                if job.attempts >= MAX_ATTEMPTS:
+                    job.status, job.finished, job.error = FAILED, iso(self.clock()), RESTART_ERROR
+                else:
+                    job.status, job.started = QUEUED, None
+                self.store.save(job)
+            if job.status == QUEUED:
+                jobs.append(job)
+        with self._cv:
+            for job in sorted(jobs, key=lambda j: (j.submitted, j.id)):
+                if job.id not in self._waiting:
+                    self._waiting.append(job.id)
+            self._cv.notify_all()
+        if jobs:
+            log.info("%d jobs queued again after a restart", len(jobs))
+
+    def discard_partial(self, job_id):
+        """Remove what an interrupted run left: its work directory and unfinished verdict files."""
+        d = self.store.path(job_id)
+        shutil.rmtree(d / "work", ignore_errors=True)
+        for name in ("verdicts.tsv.part", "verdicts.json.part"):
+            (d / name).unlink(missing_ok=True)
+
+    def cleanup(self):
+        """Delete every job submitted more than `retention_days` ago, with its queries and verdicts."""
+        n = 0
+        for job_id in self.store.ids():
+            if job_id == self._running:
+                continue
+            job = self.store.load(job_id)
+            if job is None:
+                d = self.store.path(job_id)
+                try:   # a directory without a readable status: deleted once it is as old as an expired job
+                    old = datetime.fromtimestamp(d.stat().st_mtime, timezone.utc) + self.retention <= self.clock()
+                except OSError:
+                    old = False
+                if not old:
+                    continue
+            elif not self.expired(job):
+                continue
+            self.store.delete(job_id)
+            n += 1
+            with self._cv:
+                if job_id in self._waiting:
+                    self._waiting.remove(job_id)
+        if n:
+            log.info("deleted %d expired jobs", n)
+        return n
+
+    # ----------------------------------------------------------------------------------------------------- worker
+
+    def start(self):
+        self._stop.clear()
+        for target, name in ((self._work, "mrdb-worker"), (self._clean, "mrdb-cleanup")):
+            t = threading.Thread(target=target, name=name, daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def stop(self, timeout=5):
+        """Stop the threads. A running identification is killed (runner.cancel), not left behind: otherwise it
+        would outlive the server and run alongside its own re-run after a restart."""
+        self._stop.set()
+        with self._cv:
+            self._cv.notify_all()
+        cancel = getattr(self.runner, "cancel", None)
+        if cancel is not None:
+            cancel()
+        for t in self._threads:
+            t.join(timeout)
+        self._threads = []
+
+    def _clean(self):
+        while not self._stop.is_set():
+            try:
+                self.cleanup()
+            except Exception as e:   # never let cleanup end the thread
+                log.error("cleanup failed: %s", type(e).__name__)
+            self._stop.wait(self.settings.cleanup_interval)
+
+    def _work(self):
+        while True:
+            with self._cv:
+                while not self._waiting and not self._stop.is_set():
+                    self._cv.wait()
+                if self._stop.is_set():
+                    return
+                job_id = self._waiting.popleft()
+                self._running = job_id
+            try:
+                self._run(job_id)
+            except Exception as e:
+                log.error("job %s: %s", short(job_id), type(e).__name__)
+            finally:
+                with self._cv:
+                    self._running = None
+
+    def _run(self, job_id):
+        job = self.get(job_id)
+        if job is None or job.status != QUEUED:
+            return
+        job.status, job.started, job.attempts = RUNNING, iso(self.clock()), job.attempts + 1
+        self.store.save(job)
+        d = self.store.path(job_id)
+        work = d / "work"
+        parts = (d / "verdicts.tsv.part", d / "verdicts.json.part")
+        log.info("job %s started", short(job_id))
+        cancelled = False
+        try:
+            info = self.runner.release()
+            if info["release_tag"] != job.release or (
+                job.manifest_sha256 and info["manifest_sha256"] != job.manifest_sha256
+            ):
+                raise RunFailed(RELEASE_ERROR)
+            self.runner.run(d / "queries.faa", parts[0], parts[1], work)
+            actual = json.loads(parts[1].read_text()).get("bundle")
+            if job.manifest_sha256 and (not actual or actual["manifest_sha256"] != job.manifest_sha256):
+                raise RunFailed(RELEASE_ERROR)
+            os.replace(parts[0], d / "verdicts.tsv")
+            os.replace(parts[1], d / "verdicts.json")
+            job.status, job.error = DONE, None
+        except Cancelled:
+            cancelled = True
+        except RunFailed as e:
+            job.status, job.error = FAILED, str(e)
+        except Exception as e:
+            log.error("job %s: runner error %s", short(job_id), type(e).__name__)
+            job.status, job.error = FAILED, INTERNAL_ERROR
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+            for p in parts:
+                p.unlink(missing_ok=True)
+        if cancelled:   # left `running`: recover() runs it again after the restart
+            log.info("job %s stopped by shutdown", short(job_id))
+            return
+        job.finished = iso(self.clock())
+        self.store.save(job)
+        log.info("job %s %s", short(job_id), job.status)

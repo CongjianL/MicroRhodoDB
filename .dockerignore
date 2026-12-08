@@ -1,0 +1,16 @@
+# Build context of server/Dockerfile: only what the image installs. Everything else (work/, releases/, refpkg/,
+# web/node_modules, site/, databases, notebooks) stays out.
+*
+!pyproject.toml
+!README.md
+!src/
+!server/
+!workflow/envs/identify.yml
+server/bundles/*
+!server/bundles/README.md
+!server/bundles/*.tar.gz
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.DS_Store
+server/www/

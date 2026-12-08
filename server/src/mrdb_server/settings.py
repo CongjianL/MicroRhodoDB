@@ -1,0 +1,61 @@
+"""Server settings, read from environment variables. The defaults are the agreed limits (server/README.md)."""
+import ipaddress
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _int(env, name, default):
+    v = env.get(name)
+    return default if v in (None, "") else int(v)
+
+
+def _list(env, name, default):
+    v = env.get(name)
+    return tuple((default if v is None else v).replace(",", " ").split())
+
+
+@dataclass(frozen=True)
+class Settings:
+    data: Path = Path("/data")                 # MRDB_DATA: one directory per identification job
+    release: str = "v1.7.0"                    # MRDB_RELEASE: release tag (bundle from MRDB_CACHE) or bundle directory
+    threads: int = 4                           # MRDB_THREADS: --threads of mrdb-identify
+    job_timeout: int = 15 * 60                 # MRDB_JOB_TIMEOUT, seconds
+    max_sequences: int = 500                   # MRDB_MAX_SEQUENCES per job
+    min_length: int = 30                       # MRDB_MIN_LENGTH, residues
+    max_length: int = 5000                     # MRDB_MAX_LENGTH, residues
+    max_fasta_bytes: int = 1_000_000           # MRDB_MAX_FASTA_BYTES (1 MB)
+    rate_limit: int = 10                       # MRDB_RATE_LIMIT: submissions per hour per client IP
+    queue_limit: int = 20                      # MRDB_QUEUE_LIMIT: jobs waiting
+    retention_days: int = 7                    # MRDB_RETENTION_DAYS after submission
+    trusted_proxies: tuple = ()                # MRDB_TRUSTED_PROXIES: addresses or networks whose X-Forwarded-For counts
+    cors_origins: tuple = ("https://congjianl.github.io",)   # MRDB_CORS_ORIGINS
+    cleanup_interval: int = 3600               # MRDB_CLEANUP_INTERVAL, seconds
+    proxy_networks: tuple = field(init=False, repr=False, default=())
+
+    def __post_init__(self):
+        nets = tuple(ipaddress.ip_network(p, strict=False) for p in self.trusted_proxies)
+        object.__setattr__(self, "proxy_networks", nets)
+
+    @classmethod
+    def from_env(cls, env=None, **overrides):
+        env = os.environ if env is None else env
+        d = cls.__dataclass_fields__
+        kw = dict(
+            data=Path(env.get("MRDB_DATA") or d["data"].default),
+            release=env.get("MRDB_RELEASE") or d["release"].default,
+            threads=_int(env, "MRDB_THREADS", d["threads"].default),
+            job_timeout=_int(env, "MRDB_JOB_TIMEOUT", d["job_timeout"].default),
+            max_sequences=_int(env, "MRDB_MAX_SEQUENCES", d["max_sequences"].default),
+            min_length=_int(env, "MRDB_MIN_LENGTH", d["min_length"].default),
+            max_length=_int(env, "MRDB_MAX_LENGTH", d["max_length"].default),
+            max_fasta_bytes=_int(env, "MRDB_MAX_FASTA_BYTES", d["max_fasta_bytes"].default),
+            rate_limit=_int(env, "MRDB_RATE_LIMIT", d["rate_limit"].default),
+            queue_limit=_int(env, "MRDB_QUEUE_LIMIT", d["queue_limit"].default),
+            retention_days=_int(env, "MRDB_RETENTION_DAYS", d["retention_days"].default),
+            trusted_proxies=_list(env, "MRDB_TRUSTED_PROXIES", ""),
+            cors_origins=_list(env, "MRDB_CORS_ORIGINS", " ".join(d["cors_origins"].default)),
+            cleanup_interval=_int(env, "MRDB_CLEANUP_INTERVAL", d["cleanup_interval"].default),
+        )
+        kw.update(overrides)
+        return cls(**kw)

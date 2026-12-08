@@ -1,0 +1,89 @@
+# The identification image (server/Dockerfile, docs/adr/0002): check server/compose.yaml (docker compose config) and
+# server/Caddyfile (caddy validate, with the pinned Caddy image), build the image without a bundle and run, inside it,
+# mrdb-identify --help, mrdb-server --help and the server tests that need no bundle
+# (tests/test_identify_server.py; tests/test_identify_server_e2e.py skips without one).
+# Build only: nothing is pushed (publishing the image is a later step).
+name: identify-image
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "src/microrhododb/**"
+      - "pyproject.toml"
+      - "workflow/envs/identify.yml"
+      - "tests/test_identify_server*.py"
+      - ".dockerignore"
+      - ".github/workflows/identify-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identify-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # placeholder values for every variable compose.yaml and the Caddyfile read
+      - name: docker compose config (server/compose.yaml)
+        env:
+          MRDB_IMAGE: mrdb-identify:ci
+          MRDB_SITE_ADDRESS: example.org
+          MRDB_SITE_DIR: /tmp/mrdb-site
+          MRDB_DOWNLOADS_DIR: /tmp/mrdb-downloads
+          MRDB_CPUS: "2"
+          MRDB_THREADS: "2"
+          MRDB_CORS_ORIGIN: https://congjianl.github.io
+        run: docker compose -f server/compose.yaml config -q
+      - name: caddy validate (server/Caddyfile, the pinned Caddy image)
+        run: >
+          docker run --rm -e MRDB_SITE_ADDRESS=example.org -e MRDB_CORS_ORIGIN=https://congjianl.github.io
+          -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Caddy redacts job IDs even when the upstream is unavailable
+        run: |
+          proxy=$(docker run -d --add-host identify:127.0.0.1 -p 127.0.0.1::80 -e MRDB_SITE_ADDRESS=http://localhost \
+            -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0)
+          trap 'docker rm -f "$proxy" >/dev/null' EXIT
+          port=$(docker port "$proxy" 80/tcp | cut -d: -f2)
+          url="http://localhost:$port"
+          curl -sS --retry 5 --retry-all-errors --max-time 5 "$url/" -o /dev/null
+          job_id=ABCDEF0123456789ABCDEF0123456789
+          code=$(curl -sS "$url/api/jobs/$job_id/verdicts.json" -o /dev/null -w '%{http_code}')
+          if [ "$code" != 502 ]; then
+            echo "Expected an unavailable upstream to return 502, got $code"
+            exit 1
+          fi
+          access=$(docker exec "$proxy" cat /var/log/caddy/access.log)
+          runtime=$(docker logs "$proxy" 2>&1)
+          grep -F '/api/jobs/ABCDEF.../verdicts.json' <<< "$access"
+          if grep -Fq "$job_id" <<< "$access$runtime"; then
+            echo "A Caddy log contains a full job ID"
+            exit 1
+          fi
+      - name: Build the image without a bundle
+        run: >
+          docker build --platform linux/amd64 -f server/Dockerfile
+          --build-arg MRDB_BUNDLES= --build-arg MRDB_TEST_DEPS=1 -t mrdb-identify:ci .
+      - name: mrdb-identify --help (the default command)
+        run: |
+          docker run --rm mrdb-identify:ci
+          docker run --rm mrdb-identify:ci mrdb-identify --help
+          docker run --rm mrdb-identify:ci fetch --list
+      - name: mrdb-server --help
+        run: docker run --rm mrdb-identify:ci mrdb-server --help
+      - name: The pinned tools are in the image
+        run: docker run --rm mrdb-identify:ci sh -c 'hmmsearch -h | head -2 && diamond version && mafft --version && epa-ng --version'
+      - name: Server tests inside the image
+        run: >
+          docker run --rm --init -v "$PWD:/repo:ro" -w /repo mrdb-identify:ci
+          python -m pytest -q -p no:cacheprovider -rs tests/test_identify_server.py tests/test_identify_server_e2e.py
