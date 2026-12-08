@@ -72,8 +72,7 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
         while (s := c.get(f"/api/jobs/{job['id']}").json())["status"] not in ("done", "failed"):
             assert time.time() < end, "the job did not finish in 15 minutes"
             time.sleep(1)
-        log = (tmp_path / "data" / "jobs" / job["id"] / "run.log")
-        assert s["status"] == "done", (s, log.read_text() if log.exists() else "")
+        assert s["status"] == "done", s
         online_json = c.get(f"/api/jobs/{job['id']}/verdicts.json").json()
         online_tsv = c.get(f"/api/jobs/{job['id']}/verdicts.tsv").content
         assert not (tmp_path / "data" / "jobs" / job["id"] / "work").exists()

@@ -1,7 +1,7 @@
 """Identification jobs on disk, and the one worker that runs them in submission order.
 
-Each job is a directory under <data>/jobs/<id> holding the query FASTA (queries.faa), its status (status.json),
-the run log of mrdb-identify (run.log) and, when done, verdicts.json and verdicts.tsv. Everything is on disk so that
+Each job is a directory under <data>/jobs/<id> holding the query FASTA (queries.faa), its status (status.json)
+and, when done, verdicts.json and verdicts.tsv. Everything is on disk so that
 a restart loses nothing: queued jobs are queued again, and a job that was running is run once more, then failed.
 A job and everything in it is deleted `retention_days` after submission.
 """
@@ -24,6 +24,7 @@ ID_RE = re.compile(r"[A-Za-z0-9_-]{32}")    # token_urlsafe(24): 32 URL-safe cha
 MAX_ATTEMPTS = 2                            # a job interrupted by a restart runs once more, then fails
 QUEUED, RUNNING, DONE, FAILED = "queued", "running", "done", "failed"
 RESTART_ERROR = "the server restarted twice while this job was running; submit it again"
+RELEASE_ERROR = "the identification bundle changed after submission; submit the job again"
 INTERNAL_ERROR = "identification failed because of a server error; submit it again or use the local option"
 
 
@@ -69,6 +70,7 @@ class Job:
     finished: str = None
     error: str = None
     attempts: int = 0
+    manifest_sha256: str = None
 
 
 class JobStore:
@@ -81,14 +83,18 @@ class JobStore:
             raise KeyError(job_id)
         return self.root / job_id
 
-    def create(self, fasta, n_queries, release, now, retention):
+    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None):
         job_id = new_id()
         d = self.path(job_id)
         d.mkdir(mode=0o700)
-        (d / "queries.faa").write_text(fasta)
         job = Job(id=job_id, status=QUEUED, submitted=iso(now), expires=iso(now + retention), queries=n_queries,
-                  release=release)
-        self.save(job)
+                  release=release, manifest_sha256=manifest_sha256)
+        try:
+            (d / "queries.faa").write_text(fasta)
+            self.save(job)
+        except OSError:
+            self.delete(job_id)
+            raise
         return job
 
     def save(self, job):
@@ -129,13 +135,13 @@ class JobService:
 
     # ------------------------------------------------------------------------------------------------- submission
 
-    def submit(self, fasta, n_queries, release):
+    def submit(self, fasta, n_queries, release, manifest_sha256):
         """(job, its queue position). The position is taken under the queue lock, before the worker can take the
         job, so a new job always reports a position."""
         with self._cv:
             if len(self._waiting) >= self.settings.queue_limit:
                 raise Busy()
-            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention)
+            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256)
             self._waiting.append(job.id)
             position = len(self._waiting)
             self._cv.notify_all()
@@ -177,6 +183,7 @@ class JobService:
         """After a restart: delete expired jobs, queue again the queued ones and those that were running."""
         jobs = []
         for job_id in self.store.ids():
+            (self.store.path(job_id) / "run.log").unlink(missing_ok=True)   # raw output kept by older builds
             job = self.store.load(job_id)
             if job is None or self.expired(job):
                 self.store.delete(job_id)
@@ -290,7 +297,15 @@ class JobService:
         log.info("job %s started", short(job_id))
         cancelled = False
         try:
-            self.runner.run(d / "queries.faa", parts[0], parts[1], work, d / "run.log")
+            info = self.runner.release()
+            if info["release_tag"] != job.release or (
+                job.manifest_sha256 and info["manifest_sha256"] != job.manifest_sha256
+            ):
+                raise RunFailed(RELEASE_ERROR)
+            self.runner.run(d / "queries.faa", parts[0], parts[1], work)
+            actual = json.loads(parts[1].read_text()).get("bundle")
+            if job.manifest_sha256 and (not actual or actual["manifest_sha256"] != job.manifest_sha256):
+                raise RunFailed(RELEASE_ERROR)
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None

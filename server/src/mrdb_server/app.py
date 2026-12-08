@@ -220,9 +220,9 @@ def create_app(settings=None, runner=None, clock=utcnow):
             return too_large
         body = bytearray()
         async for chunk in request.stream():
-            body += chunk
-            if len(body) > max_body:
+            if len(body) + len(chunk) > max_body:
                 return too_large
+            body += chunk
         try:
             text = body.decode("utf-8")
         except UnicodeDecodeError:
@@ -244,11 +244,15 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if wait:
             return rate_limited(wait)
         try:
-            job, position = service.submit(fasta, n, info["release_tag"])
+            job, position = service.submit(fasta, n, info["release_tag"], info["manifest_sha256"])
         except Busy:
             limiter.release(ip, stamp)   # a refused submission uses no quota
             return error(503, "busy", "the server is busy; try again later or use the local option",
                          retry_after=BUSY_RETRY)
+        except OSError as e:
+            limiter.release(ip, stamp)
+            log.error("could not store identification job: %s", type(e).__name__)
+            return error(500, "internal", "the server could not store the job; try again later")
         urls = job_urls(job.id)
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "expires": job.expires,
                 "queries": job.queries, "release": job.release, "position": position, "urls": urls}

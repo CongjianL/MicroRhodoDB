@@ -81,27 +81,26 @@ class SubprocessRunner:
         if p is not None:
             kill_group(p)
 
-    def run(self, queries, out_tsv, out_json, workdir, log_path):
-        """Run mrdb-identify; its output goes to `log_path` (kept with the job, never to the server log)."""
+    def run(self, queries, out_tsv, out_json, workdir):
+        """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
         cmd = self.command(queries, out_tsv, out_json, workdir)
-        with open(log_path, "wb") as logf:
+        with self._lock:
+            if self._cancelled:
+                raise Cancelled()
+            # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=True)
+            self._proc = p
+        try:
+            code = p.wait(timeout=self.timeout)
+        except subprocess.TimeoutExpired:
+            raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
+                            f"submit fewer sequences or use the local option") from None
+        finally:   # whatever happened, nothing it started outlives the run
+            kill_group(p)
             with self._lock:
-                if self._cancelled:
-                    raise Cancelled()
-                # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
-                p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT,
-                                     start_new_session=True)
-                self._proc = p
-            try:
-                code = p.wait(timeout=self.timeout)
-            except subprocess.TimeoutExpired:
-                raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
-                                f"submit fewer sequences or use the local option") from None
-            finally:   # whatever happened, nothing it started outlives the run
-                kill_group(p)
-                with self._lock:
-                    self._proc = None
+                self._proc = None
         if self._cancelled:
             raise Cancelled()
         if code != 0:

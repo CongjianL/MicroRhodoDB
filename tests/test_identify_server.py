@@ -67,13 +67,15 @@ class FakeRunner:
         self.available, self.gate, self.fail, self.crash, self.calls = available, threading.Event(), None, False, []
         self.gate.set()
         self.workdirs = []
+        self.manifest_sha256 = RELEASE["manifest_sha256"]
+        self.output_manifest_sha256 = None
 
     def release(self):
         if not self.available:
             raise Unavailable("no bundle")
-        return RELEASE
+        return dict(RELEASE, manifest_sha256=self.manifest_sha256)
 
-    def run(self, queries, out_tsv, out_json, workdir, log_path):
+    def run(self, queries, out_tsv, out_json, workdir):
         self.calls.append(Path(queries).read_text())
         Path(workdir).mkdir(parents=True, exist_ok=True)
         (Path(workdir) / "scratch").write_text("x")
@@ -84,7 +86,9 @@ class FakeRunner:
         if self.fail:
             raise J.RunFailed(self.fail)
         Path(out_tsv).write_text("query\tdetection\nq1\ttype_I_rhodopsin\n")
-        Path(out_json).write_text(json.dumps({"format": "microrhododb-identify-verdicts", "verdicts": []}) + "\n")
+        digest = self.output_manifest_sha256 or self.manifest_sha256
+        Path(out_json).write_text(json.dumps({"format": "microrhododb-identify-verdicts", "verdicts": [],
+                                             "bundle": {"manifest_sha256": digest}}) + "\n")
 
 
 @pytest.fixture
@@ -281,6 +285,9 @@ def test_bad_json_and_bad_utf8_are_refused_with_400(make):
         r = c.post("/api/jobs", content=body, headers={"Content-Type": "application/json"})
         assert r.status_code == 400 and r.json()["error"] == "bad_request"
     r = c.post("/api/jobs", content=b">a\n\xff\xfe" + SEQ.encode(), headers=TEXT)
+    assert r.status_code == 400 and r.json()["error"] == "invalid_fasta"
+    r = c.post("/api/jobs", content=json.dumps({"fasta": f">a\ud800\n{SEQ}\n"}),
+               headers={"Content-Type": "application/json"})
     assert r.status_code == 400 and r.json()["error"] == "invalid_fasta"
 
 
@@ -521,6 +528,24 @@ def test_an_unexpected_runner_error_fails_the_job_without_its_message(make, runn
     assert submit(c).status_code == 202   # the worker keeps running
 
 
+def test_storage_failure_does_not_log_the_job_id_or_leave_a_partial_job(make, monkeypatch, caplog):
+    c = make(rate_limit=1)
+    store = c.app.state.service.store
+    full_id = J.new_id()
+
+    def write_failure(job):
+        raise OSError(28, "No space left on device", str(store.path(job.id) / "status.json"))
+
+    with monkeypatch.context() as m:
+        m.setattr(J, "new_id", lambda: full_id)
+        m.setattr(store, "save", write_failure)
+        r = submit(c)
+        assert r.status_code == 500 and r.json()["error"] == "internal"
+    assert not store.path(full_id).exists()
+    assert full_id not in caplog.text and full_id not in r.text
+    assert submit(c).status_code == 202
+
+
 def test_a_new_job_always_reports_its_queue_position(make):
     c = make(rate_limit=100)
     for _ in range(30):   # on an idle server the worker takes each job at once
@@ -604,6 +629,7 @@ def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, c
     done = store.create(fasta(("d", SEQ)), 1, "v1.7.0", t, timedelta(days=7))
     done.status = J.DONE
     store.save(done)
+    (store.path(done.id) / "run.log").write_text(MARKER_ID)
     for job in (once, twice):   # what the interrupted runs left behind
         d = store.path(job.id)
         (d / "work").mkdir()
@@ -617,8 +643,26 @@ def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, c
     assert f["error"] == J.RESTART_ERROR
     assert [x.split()[0] for x in runner.calls] == [">b", ">a"]   # submission order; done jobs are not rerun
     assert store.load(once.id).attempts == 2
+    assert not (store.path(done.id) / "run.log").exists()
     d = store.path(twice.id)
     assert not (d / "work").exists() and not list(d.glob("*.part"))
+
+
+@pytest.mark.parametrize(("release", "digest"), [("v1.6.2", None), ("v1.7.0", "cd" * 32)])
+def test_restart_fails_a_job_submitted_against_a_different_bundle(tmp_path, make, runner, clock, release, digest):
+    store = J.JobStore(tmp_path / "data")
+    job = store.create(fasta(("old", SEQ)), 1, release, clock.now, timedelta(days=7), digest)
+    assert wait_for(make(), job.id, "failed")["error"] == J.RELEASE_ERROR
+    assert runner.calls == []
+
+
+def test_a_runner_result_from_a_different_bundle_is_never_published(make, runner):
+    runner.output_manifest_sha256 = "cd" * 32
+    c = make()
+    job = submit(c).json()
+    assert wait_for(c, job["id"], "failed")["error"] == J.RELEASE_ERROR
+    assert c.get(job["urls"]["verdicts_json"]).status_code == 409
+    assert c.get(job["urls"]["verdicts_tsv"]).status_code == 409
 
 
 # ------------------------------------------------------------------------------------------------------------- IDs
@@ -765,20 +809,21 @@ def make_runner(tmp_path, body, timeout=60):
     return r
 
 
-def test_the_runner_runs_mrdb_identify_on_the_served_bundle(tmp_path):
-    r = make_runner(tmp_path, 'echo "$@" > "$(dirname "$0")/args"; echo "q-secret" ; exit 0')
-    r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_path, capfd):
+    r = make_runner(tmp_path, f'echo "$@" > "$(dirname "$0")/args"; echo "$@"; echo "{MARKER_SEQ}" >&2; exit 0')
+    r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
     assert (tmp_path / "args").read_text().split() == [
         "-m", "microrhododb.identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
         str(tmp_path / "w")]
-    assert (tmp_path / "run.log").read_text() == "q-secret\n"
+    assert capfd.readouterr() == ("", "")
+    assert not list(tmp_path.rglob("*.log"))
 
 
 def test_a_failing_run_raises_a_message_without_its_output(tmp_path):
     r = make_runner(tmp_path, f'echo "{MARKER_ID}" >&2; exit 3')
     with pytest.raises(J.RunFailed) as e:
-        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
     assert "exit status 3" in str(e.value) and MARKER_ID not in str(e.value)
 
 
@@ -787,7 +832,7 @@ def test_a_run_over_the_timeout_is_stopped_with_its_children(tmp_path):
     r = make_runner(tmp_path, f'sleep 60 & echo $! > "{pidfile}"; wait', timeout=1)
     t0 = time.time()
     with pytest.raises(J.RunFailed) as e:
-        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
     assert time.time() - t0 < 30 and "longer than" in str(e.value)
     time.sleep(0.2)
     assert gone(int(pidfile.read_text()))
@@ -799,7 +844,7 @@ def test_the_timeout_message_says_seconds_or_minutes(tmp_path):
         ("1 second", "45 seconds", "1 minute", "90 seconds", "15 minutes")
     r = make_runner(tmp_path, "sleep 30", timeout=1)
     with pytest.raises(J.RunFailed, match="longer than 1 second and"):
-        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
 
 
 def gone(pid):
@@ -822,7 +867,7 @@ def test_cancel_kills_the_running_identification_and_refuses_new_ones(tmp_path):
 
     def run():
         try:
-            r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+            r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
         except Exception as e:
             errors.append(e)
 
@@ -838,7 +883,7 @@ def test_cancel_kills_the_running_identification_and_refuses_new_ones(tmp_path):
     time.sleep(0.2)
     assert gone(int(pidfile.read_text()))
     with pytest.raises(J.Cancelled):
-        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w", tmp_path / "run.log")
+        r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
 
 
 def test_stopping_the_server_kills_the_running_job_which_runs_again_after_a_restart(tmp_path, clock, runner):

@@ -1,11 +1,18 @@
 # Caddy in front of the identification server (server/compose.yaml). Automatic HTTPS for MRDB_SITE_ADDRESS.
 # Caddy is the edge: it trusts no proxy, so it replaces any X-Forwarded-For a client sends with the client's address.
 
+{
+	# Runtime HTTP errors carry the original request URI and headers, outside the access log's filters.
+	log {
+		exclude http.log.error
+	}
+}
+
 {$MRDB_SITE_ADDRESS:localhost} {
 	# The logged path: a job ID shortened to its first 6 characters plus "...", as in the server's own log, so the
 	# access log never holds a whole job ID (which would give access to the job's verdicts).
 	map {path} {mrdb_log_path} {
-		~^(/api/jobs/[A-Za-z0-9_-]{6})[A-Za-z0-9_-]*(.*)$ "${1}...${2}"
+		~(?i)^(/+api/+jobs/+[A-Za-z0-9_-]{6})[A-Za-z0-9_-]*(.*)$ "${1}...${2}"
 		default {path}
 	}
 	log_append path {mrdb_log_path}

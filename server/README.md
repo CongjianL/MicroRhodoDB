@@ -128,9 +128,12 @@ Settings (environment variables):
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
 
-Jobs run one at a time. Each job directory holds `queries.faa`, `status.json`, `run.log` (the output of
-`mrdb-identify`) and the verdicts. Expired jobs are deleted on startup and every hour. After a restart, queued jobs
-are queued again, and a job that was running runs once more (then fails).
+Jobs run one at a time. Each job directory holds `queries.faa`, `status.json` and the verdicts. Expired jobs are
+deleted on startup and every hour. After a restart, queued jobs are queued again, and a job that was running runs once
+more (then fails). If the configured bundle changes before a job can finish, the job fails and can be resubmitted.
+The status endpoint and `status.json` retain the failure reason, including tool exit status or timeout.
+Raw tool diagnostics may contain query data and are discarded. Operators can use a non-confidential reproduction
+with the local CLI to inspect tool output.
 
 ### With docker compose
 

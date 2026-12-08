@@ -37,7 +37,11 @@ def _name(qid):
 
 def check(text, limits=Limits()):
     """(normalized FASTA, number of queries) for `text`, or FastaError."""
-    if len(text.encode("utf-8")) > limits.max_bytes:
+    try:
+        size = len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise FastaError("invalid_fasta", "the FASTA is not UTF-8 text") from None
+    if size > limits.max_bytes:
         raise FastaError("too_large", f"the FASTA is larger than {limits.max_bytes:,} bytes; for larger batches use "
                                       f"the local option (mrdb-identify)", status=413)
     records = []   # [header line, [sequence lines]]

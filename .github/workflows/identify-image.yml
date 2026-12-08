@@ -48,6 +48,25 @@ jobs:
           -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro"
           caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
           caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Caddy redacts job IDs even when the upstream is unavailable
+        run: |
+          proxy=$(docker run -d --add-host identify:127.0.0.1 -p 127.0.0.1::80 -e MRDB_SITE_ADDRESS=http://localhost \
+            -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0)
+          trap 'docker rm -f "$proxy" >/dev/null' EXIT
+          port=$(docker port "$proxy" 80/tcp | cut -d: -f2)
+          url="http://localhost:$port"
+          curl -sS --retry 5 --retry-connrefused "$url/" -o /dev/null
+          job_id=ABCDEF0123456789ABCDEF0123456789
+          code=$(curl -sS "$url/api/jobs/$job_id/verdicts.json" -o /dev/null -w '%{http_code}')
+          test "$code" = 502
+          access=$(docker exec "$proxy" cat /var/log/caddy/access.log)
+          runtime=$(docker logs "$proxy" 2>&1)
+          grep -F '/api/jobs/ABCDEF.../verdicts.json' <<< "$access"
+          if grep -Fq "$job_id" <<< "$access$runtime"; then
+            echo "A Caddy log contains a full job ID"
+            exit 1
+          fi
       - name: Build the image without a bundle
         run: >
           docker build --platform linux/amd64 -f server/Dockerfile
