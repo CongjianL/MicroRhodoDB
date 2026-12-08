@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml, safeExternalUrl } from "../../src/lib/safe";
-import { CSP, CSP_DIRECTIVES } from "../../csp.config";
+import { buildCsp, CSP, CSP_DIRECTIVES } from "../../csp.config";
 import { parseHash } from "../../src/app/routes";
 
 describe("PR-6 output hardening", () => {
@@ -23,6 +23,13 @@ describe("PR-6 CSP", () => {
     expect(CSP).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
     expect(CSP_DIRECTIVES["object-src"]).toEqual(["'none'"]);
     expect(CSP_DIRECTIVES["connect-src"]).toEqual(["'self'", "https://models.rcsb.org", "https://files.rcsb.org", "https://alphafold.ebi.ac.uk"]);
+  });
+
+  it("adds the configured identification origin to connect-src alone", () => {
+    const origin = "https://identify.example.org";
+    const connect = `connect-src ${CSP_DIRECTIVES["connect-src"].join(" ")}`;
+    expect(buildCsp(origin)).toBe(CSP.replace(connect, `${connect} ${origin}`));
+    expect(buildCsp(null)).toBe(CSP);
   });
 });
 
