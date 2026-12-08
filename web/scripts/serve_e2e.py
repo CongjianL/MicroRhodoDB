@@ -75,6 +75,10 @@ def main() -> None:
                 pass
 
     class Server(http.server.ThreadingHTTPServer):
+        # Parallel Chromium workers open asset connections in bursts. Python's default
+        # backlog of five can produce socket resets before a worker loads its page.
+        request_queue_size = 128
+
         def handle_error(self, request, client_address):
             # The browser legitimately aborts in-flight requests when a test closes its page;
             # ignore those resets, report anything else.
