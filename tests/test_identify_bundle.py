@@ -143,6 +143,17 @@ def test_fetch_replaces_a_damaged_installation(archive, tmp_path, cache, monkeyp
     assert B.fetch("v1.7.0", archive=archive) == B.installed("v1.7.0")
 
 
+@needs_db
+@pytest.mark.parametrize("bad_manifest", ["{", "[]", '{"format": "microrhododb-identify-bundle", "format_version": "1.0.0"}'])
+def test_fetch_replaces_a_malformed_manifest(archive, cache, monkeypatch, bad_manifest):
+    pin_to(monkeypatch, archive)
+    b = B.fetch("v1.7.0", archive=archive)
+    (b.scorer_root / B.MANIFEST).write_text(bad_manifest)
+    with pytest.raises(B.BundleError, match="fetch the bundle again"):
+        B.installed("v1.7.0")
+    assert B.fetch("v1.7.0", archive=archive) == b
+
+
 def test_fetch_refuses_a_release_without_a_known_bundle(cache):
     with pytest.raises(B.BundleError, match="v0.9.0"):
         B.fetch("v0.9.0")

@@ -16,6 +16,7 @@ import subprocess
 import sys
 from collections import Counter
 
+from .bundle import BundleError
 from .run import DEFAULT_TAG, run_identification
 from .table import write_json, write_tsv
 
@@ -69,7 +70,7 @@ def tool_warnings():
 
 
 def fetch_main(argv):
-    from .bundle import BundleError, fetch, installed, installed_path, known
+    from .bundle import fetch, installed, installed_path, known
     a = build_fetch_parser().parse_args(argv)
     if a.list:
         for tag, pin in sorted(known().items()):
@@ -99,7 +100,7 @@ def main(argv=None):
         print(f"warning: {w}", file=sys.stderr)
     try:
         res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir, threads=a.threads)
-    except (FileNotFoundError, ValueError) as e:
+    except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     write_tsv(res.verdicts, a.out)
     print(f"{len(res.verdicts)} queries -> {a.out}")
