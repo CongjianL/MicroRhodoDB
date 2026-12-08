@@ -6,6 +6,9 @@ const origin = "https://identify.example.org";
 const id = "aB_01-XYZ".padEnd(32, "x");
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+const waitForAbort: typeof fetch = (_, init) => new Promise((_, reject) => {
+  init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+});
 
 describe("identification API origin", () => {
   it.each([
@@ -102,15 +105,34 @@ describe("identification API client", () => {
     expect(() => api.verdictsUrl("../wrong", "json")).toThrow("link is invalid");
   });
 
-  it("aborts a health check on timeout", async () => {
+  it.each(["health", "status", "verdicts"] as const)("times out a %s request after 8 seconds", async (method) => {
     vi.useFakeTimers();
     try {
-      const fetcher = vi.fn<typeof fetch>((_, init) => new Promise((_, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-      }));
-      const result = createIdentifyApi(origin, fetcher, 100).health();
-      const assertion = expect(result).rejects.toThrow("took too long to respond");
-      await vi.advanceTimersByTimeAsync(100);
+      const fetcher = vi.fn(waitForAbort);
+      const api = createIdentifyApi(origin, fetcher);
+      const result = method === "health" ? api.health() : api[method](id);
+      const assertion = expect(result).rejects.toThrow("The identification server took too long to respond. Try again later.");
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await assertion;
+      expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("allows 120 seconds to submit and explains that a timed-out job may already be queued", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(waitForAbort);
+      const result = createIdentifyApi(origin, fetcher).submit(">query\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEV\n");
+      const assertion = expect(result).rejects.toThrow(
+        "The submission timed out. The server may have queued your job. The result link is unknown.",
+      );
+      await vi.advanceTimersByTimeAsync(119_999);
+      expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
       await assertion;
       expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);
     } finally {

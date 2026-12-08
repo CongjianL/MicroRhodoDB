@@ -2,6 +2,9 @@ import { isIdentifyJobId } from "./identifyConfig";
 
 declare const __IDENTIFY_API_ORIGIN__: string | null;
 
+const READ_TIMEOUT_MS = 8_000;
+const SUBMIT_TIMEOUT_MS = 120_000;
+
 export interface JobStatus {
   status: "queued" | "running" | "done" | "failed";
   submitted: string;
@@ -60,8 +63,10 @@ export function invalidIdentifyResponse(): IdentifyApiError {
   return new IdentifyApiError("The identification server returned an unexpected response. Try again later.");
 }
 
-export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch, timeoutMs = 8000) {
+export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch) {
   async function request<T>(path: string, read: (response: Response) => Promise<T>, init?: RequestInit): Promise<T> {
+    // A submission can upload a 1 MB FASTA over a slow connection.
+    const submitting = init?.method === "POST";
     const controller = new AbortController();
     const abort = () => controller.abort();
     if (init?.signal?.aborted) abort();
@@ -70,7 +75,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch,
     const timer = setTimeout(() => {
       timedOut = true;
       abort();
-    }, timeoutMs);
+    }, submitting ? SUBMIT_TIMEOUT_MS : READ_TIMEOUT_MS);
 
     try {
       const response = await fetcher(`${origin}/api${path}`, {
@@ -79,7 +84,11 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch,
       if (!response.ok) throw await responseError(response);
       return await read(response);
     } catch (error) {
-      if (timedOut) throw new IdentifyApiError("The identification server took too long to respond. Try again later.");
+      if (timedOut) {
+        throw new IdentifyApiError(submitting
+          ? "The submission timed out. The server may have queued your job. The result link is unknown."
+          : "The identification server took too long to respond. Try again later.");
+      }
       if (error instanceof IdentifyApiError) throw error;
       throw new IdentifyApiError("Could not reach the identification server. Check your connection and try again.");
     } finally {
