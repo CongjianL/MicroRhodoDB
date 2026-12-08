@@ -61,6 +61,18 @@ describe("parseHash", () => {
     expect(routeTitle({ name: "section", page: "search", params: new URLSearchParams() })).toBe("Search - MicroRhodoDB");
     expect(routeTitle({ name: "section", page: "evidence", params: new URLSearchParams() })).not.toMatch(/planned/i);
   });
+  it("keeps Identify tabs and accepts only URL-safe 32-character job IDs", () => {
+    const identify = parseHash("#/identify?tab=local");
+    expect(identify).toEqual({ name: "section", page: "identify", params: new URLSearchParams("tab=local") });
+    const id = "aB_01-XYZ".padEnd(32, "x");
+    const job = parseHash(href.identifyJob(id));
+    expect(job).toEqual({ name: "identify-job", id });
+    expect(routeTitle(job)).toBe("Identification results - MicroRhodoDB");
+    for (const invalid of ["", id.slice(1), id + "x", id.slice(1) + "%", id.slice(1) + "/", id + "\n", id + "/extra"]) {
+      expect(parseHash(href.identifyJob(invalid))).toMatchObject({ name: "not-found" });
+    }
+    expect(parseHash(`${href.identifyJob(id)}/extra`)).toMatchObject({ name: "not-found" });
+  });
 });
 
 describe("record deep links (PR-3)", () => {

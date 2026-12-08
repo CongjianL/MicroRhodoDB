@@ -31,7 +31,7 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   {
     id: "sequence-search",
     q: "Can I use the sequence search to classify my protein?",
-    a: <>No. The browser sequence search finds similar corpus sequences (top 10 after a 3-mer prefilter); it is not exhaustive and does not compute the membership score. The annotations next to each hit describe the corpus record, not your query. To identify your own proteins (family, clade and a function hint), run <code>mrdb-identify</code> from the repository and open its verdict file on <a href={href.section("identify")}>Identify</a>. See also <a href={href.section("search", "mode=sequence")}>Sequence search</a>.</>,
+    a: <>No. The browser sequence search finds similar corpus sequences (top 10 after a 3-mer prefilter); it is not exhaustive and does not compute the membership score. The annotations next to each hit describe the corpus record, not your query. For detection, clade and a function hint, submit your proteins online on <a href={href.section("identify")}>Identify</a>, or run <code>mrdb-identify</code> on your computer and choose <a href={href.section("identify", "tab=local")}>Open local results</a>. See also <a href={href.section("search", "mode=sequence")}>Sequence search</a>.</>,
   },
   {
     id: "watchlist",
@@ -58,7 +58,7 @@ const PAGES: [string, string, string][] = [
   ["Evidence Explorer", href.section("evidence"), "E1–E5 records by basis, E1 publications, curated overrides, conflicts, rules and validation."],
   ["Structures", href.section("structures"), "PDB entries, AlphaFold DB models and release predicted models, with a 3D viewer."],
   ["Search", href.section("search"), "Text and identifier search, and a browser sequence-similarity search."],
-  ["Identify", href.section("identify"), "Open a verdict file from mrdb-identify: detection, clade and function hint for your own proteins, read in your browser."],
+  ["Identify", href.section("identify"), "Submit proteins online or open a local verdict file to see detection, clade and function hints for your queries."],
   ["Downloads", href.section("downloads"), "Release files with SHA-256 checksums, the reference package and the website data files."],
 ];
 

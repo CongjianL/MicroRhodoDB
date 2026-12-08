@@ -40,7 +40,7 @@ export function checkFasta(text: string): FastaIssue | null {
   }
   if (duplicates.size) {
     const names = [...duplicates].sort().slice(0, 10).map(queryName).join(", ");
-    return { code: "duplicate_id", detail: `Sequence IDs must be unique. Repeated IDs: ${names}.` };
+    return { code: "duplicate_id", detail: `Use a unique ID for each sequence. The FASTA repeats ${names}.` };
   }
   for (const [i, { lines }] of records.entries()) {
     const sequence = lines.join("").toUpperCase();

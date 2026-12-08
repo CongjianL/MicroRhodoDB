@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CSP } from "../../csp.config";
 import { expect, test } from "./fixtures";
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/identify/verdicts_v1.7.0.json");
@@ -13,7 +14,7 @@ const upload = (name: string, text: string) => ({ name, mimeType: "application/j
 
 test.describe("Identify page", () => {
   test("shows one verdict per query with record and clade links, the hint marked as a hypothesis", async ({ page }) => {
-    await page.goto("#/identify");
+    await page.goto("#/identify?tab=local");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Identify");
     await page.getByTestId("identify-file").setInputFiles(FIXTURE);
     const rows = page.getByTestId("identify-row");
@@ -29,7 +30,7 @@ test.describe("Identify page", () => {
   });
 
   test("refuses a file made against another release and says why", async ({ page }) => {
-    await page.goto("#/identify");
+    await page.goto("#/identify?tab=local");
     const doc = JSON.parse(readFileSync(FIXTURE, "utf8"));
     doc.dataset_release = "1.6.2";
     await page.getByTestId("identify-file").setInputFiles(upload("old.json", JSON.stringify(doc)));
@@ -39,7 +40,7 @@ test.describe("Identify page", () => {
   });
 
   test("never sends the file anywhere", async ({ page, watch }) => {
-    await page.goto("#/identify");
+    await page.goto("#/identify?tab=local");
     await page.waitForLoadState("networkidle");
     const before = watch.requests.length;
     const posts: string[] = [];
@@ -49,5 +50,28 @@ test.describe("Identify page", () => {
     await page.waitForLoadState("networkidle");
     expect(posts).toEqual([]);
     expect(watch.requests.slice(before).filter((u) => /q_P02945|q_ubiquitin|verdicts/.test(u))).toEqual([]);
+  });
+
+  test("the default build offers local results and supports tab keyboard navigation and history", async ({ page, watch }) => {
+    await page.goto("#/identify");
+    const submit = page.getByRole("tab", { name: "Submit sequences" });
+    const local = page.getByRole("tab", { name: "Open local results" });
+    await expect(submit).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("status")).toHaveText("Online submission is not available yet.");
+    await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "identification container image" })).toBeVisible();
+    await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", CSP);
+    await submit.press("ArrowRight");
+    await expect(local).toBeFocused();
+    await expect(local).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/#\/identify\?tab=local$/);
+    await expect(page.getByRole("tabpanel", { name: "Open local results" })).toBeVisible();
+    await expect(page.getByTestId("identify-file")).toBeVisible();
+    await local.press("Home");
+    await expect(submit).toBeFocused();
+    await expect(submit).toHaveAttribute("aria-selected", "true");
+    await page.goBack();
+    await expect(local).toHaveAttribute("aria-selected", "true");
+    expect(watch.requests.some((url) => new URL(url).pathname.startsWith("/api/"))).toBe(false);
   });
 });
