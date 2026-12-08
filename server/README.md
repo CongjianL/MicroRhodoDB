@@ -36,11 +36,12 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 $ curl https://<host>/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
  "bundle_manifest_sha256": "…", "package_version": "1.7.1", "server_version": "1.7.1",
- "queue_length": 0, "running": 0, "queue_limit": 20}
+  "queue_length": 0, "running": 0, "queue_limit": 20,
+  "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000}}
 ```
 
-`503` with `"status": "unavailable"` when the server has no identification bundle. The website shows its Submit
-tab only when `accepting_jobs` is true.
+`503` with `"status": "unavailable"` when the server has no identification bundle. The website enables the form
+when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
 
 ### `POST /api/jobs`
 

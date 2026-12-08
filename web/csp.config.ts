@@ -6,7 +6,8 @@
  * frame-ancestors, report-uri and sandbox are ignored in a meta policy and are therefore omitted.
  *
  * connect-src lists the only third-party hosts the site fetches from: RCSB PDB coordinates
- * (models.rcsb.org BinaryCIF, files.rcsb.org mmCIF) and AlphaFold DB model files. All other external
+ * (models.rcsb.org BinaryCIF, files.rcsb.org mmCIF), AlphaFold DB model files and the configured
+ * identification server. All other external
  * resources are plain links opened in a new tab, which CSP does not govern.
  * style-src needs 'unsafe-inline' because ECharts and Mol* set inline styles/style elements.
  */
@@ -23,4 +24,11 @@ export const CSP_DIRECTIVES: Record<string, string[]> = {
   "form-action": ["'self'"],
 };
 
-export const CSP = Object.entries(CSP_DIRECTIVES).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
+export function buildCsp(identifyOrigin: string | null): string {
+  const directives = identifyOrigin && !CSP_DIRECTIVES["connect-src"].includes(identifyOrigin)
+    ? { ...CSP_DIRECTIVES, "connect-src": [...CSP_DIRECTIVES["connect-src"], identifyOrigin] }
+    : CSP_DIRECTIVES;
+  return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
+}
+
+export const CSP = buildCsp(null);

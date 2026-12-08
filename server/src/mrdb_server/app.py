@@ -10,6 +10,7 @@ import math
 import threading
 from collections import deque
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -185,7 +186,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
                 "dataset_release": info and info["dataset_release"], "release_tag": info and info["release_tag"],
                 "bundle_manifest_sha256": info and info["manifest_sha256"], "package_version": PACKAGE_VERSION,
                 "server_version": __version__, "queue_length": service.waiting(), "running": service.running(),
-                "queue_limit": settings.queue_limit}
+                "queue_limit": settings.queue_limit, "fasta_limits": asdict(limits)}
         return JSONResponse(body, status_code=200 if info else 503, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/jobs")

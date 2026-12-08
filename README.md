@@ -81,34 +81,6 @@ conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux
 python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
-**Identification** (package 1.7.1; same environment, plus MAFFT 7.526 and EPA-ng 0.3.8 from the pinned env). One
-verdict per protein query against the frozen release: *detection* (Type-I rhodopsin at the gated 0.70 threshold,
-heliorhodopsin, rhodopsin-like not Type-I, or not a rhodopsin), *classification* of Type-I queries into an MR_CLD3
-clade and subclade on MR_RT_003 under the same rule as release records, a *function hint* (the function of the
-nearest E1 record in that clade, given only when the helix-C motifs are equal: a hypothesis, never an evidence
-level) and any release records with the identical sequence. `tools/mrdb_search.py` now appends the same verdict
-columns to its output. Terms: `GLOSSARY.md`.
-
-```bash
-pip install -e .
-MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
-```
-
-Open `verdicts.json` on the website's **Identify** page (`#/identify`) to see the verdicts with links to record and
-clade pages. The file is read in your browser and is not uploaded.
-
-**Without installing anything:** the [Colab notebook](https://colab.research.google.com/github/CongjianL/MicroRhodoDB/blob/v1.7.1/notebooks/mrdb_identify_colab.ipynb)
-(`notebooks/mrdb_identify_colab.ipynb`) installs tag v1.7.1 and the small pinned environment
-`workflow/envs/identify.yml` (every pin equals `mrdb.lock.yml`), downloads and checks the v1.7.0 database, and writes
-the same `verdicts.tsv` and `verdicts.json`. Colab runs on Google's computers, so your sequences go there: do not use
-unpublished sequences you are not allowed to share; run `mrdb-identify` locally instead.
-
-```python
-from microrhododb.identify import identify
-for v in identify("my_proteins.faa"):
-    print(v.query, v.detection, v.clade_id, v.function_hint, v.hint_reference)
-```
-
 **Python API** (read-only):
 
 ```python
@@ -130,6 +102,37 @@ call conflicts, engineered constructs, LOCO validation, clade-function consensus
 novel-family layer, data dictionary; new in v1.7.0: curation decisions, genome occurrences, the species rhodopsin
 profile, prevalence per phylum, MR_CLD4 clades and record assignments, scan parameters) and `sequences_v170.fasta`. Tentative clade
 calls are marked in every export (`clade_confidence`, and `clade_display` = `TENTATIVE:<clade>`).
+
+## Identify your own sequences
+
+Each protein query gets a verdict against the frozen release. The verdict reports *detection* (Type-I rhodopsin at
+the gated 0.70 threshold, heliorhodopsin, rhodopsin-like outside Type-I, or no rhodopsin), MR_CLD3 clade and
+subclade placement on MR_RT_003 for Type-I queries, and any release records with the identical sequence. A
+*function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
+Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
+
+**Online (pending deployment).** Once the service is deployed, **Identify → Submit sequences** will accept pasted
+or uploaded protein FASTA. The default limits are 500 sequences and 1 MB per submission. The server will process
+sequences in the United States and delete them after 7 days. Keep confidential sequences on your own computer.
+
+**Local.** For larger batches or confidential sequences, run `mrdb-identify` with the pinned conda environment
+(`workflow/envs/identify.yml`). You can also [build and run the container image from the repository](server/README.md#building-the-image).
+The image has yet to be published. To run from a Linux checkout with the v1.7.0 release database in place:
+
+```bash
+conda env create -f workflow/envs/identify.yml && conda activate mrdb-identify
+pip install -e .
+MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
+```
+
+On the website, go to **Identify → Open local results** and select `verdicts.json` to view verdicts with links
+to records and clades. The file stays in your browser.
+
+```python
+from microrhododb.identify import identify
+for v in identify("my_proteins.faa"):
+    print(v.query, v.detection, v.clade_id, v.function_hint, v.hint_reference)
+```
 
 ## Reproducing the release
 

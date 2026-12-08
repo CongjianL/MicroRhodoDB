@@ -17,6 +17,8 @@ export const ROUTES: { name: string; hash: string; ready: (p: Page) => Promise<v
   { name: "watchlist", hash: "#/watchlist", ready: async (p) => { await expect(p.getByTestId("wl-table")).toBeVisible(); } },
   { name: "search_text", hash: "#/search?q=MR_CLD3_017", ready: async (p) => { await expect(p.getByTestId("text-results")).toBeVisible(); } },
   { name: "search_seq", hash: "#/search?mode=sequence", ready: async (p) => { await expect(p.getByTestId("seq-not-classifier")).toBeVisible(); } },
+  { name: "identify_submit_unavailable", hash: "#/identify", ready: async (p) => { await expect(p.getByRole("tabpanel", { name: "Submit sequences" })).toBeVisible(); } },
+  { name: "identify_local", hash: "#/identify?tab=local", ready: async (p) => { await expect(p.getByTestId("identify-file")).toBeVisible(); } },
   { name: "downloads", hash: "#/downloads", ready: async (p) => { await expect(p.getByTestId("dl-release-files")).toBeVisible(); } },
   { name: "methods", hash: "#/methods", ready: async (p) => { await expect(p.getByTestId("methods-denominators")).toBeVisible(); } },
   { name: "citation", hash: "#/citation", ready: async (p) => { await expect(p.getByTestId("cite-bibtex")).toBeVisible(); } },

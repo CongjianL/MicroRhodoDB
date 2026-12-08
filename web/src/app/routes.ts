@@ -6,6 +6,7 @@
  * #/novel redirects to #/watchlist. The legacy root #/ (old browse table) now opens Home,
  * which links to Browse.
  */
+import { isIdentifyJobId } from "../lib/identifyConfig";
 
 export type SectionPage =
   | "structures"
@@ -26,6 +27,7 @@ export type Route =
   | { name: "about" }
   | { name: "phylogeny"; params: URLSearchParams }
   | { name: "clade"; cladeId: string }
+  | { name: "identify-job"; id: string }
   | { name: "section"; page: SectionPage; params: URLSearchParams }
   | { name: "not-found"; path: string };
 
@@ -33,7 +35,7 @@ export type Route =
 export const SECTION_PAGES: Record<SectionPage, { title: string; nav: string; summary: string }> = {
   structures: { title: "Structure explorer", nav: "Structures", summary: "Experimental PDB entries, AlphaFold DB models and release models, with provenance." },
   search: { title: "Search", nav: "Search", summary: "Text search across records and an in-browser sequence-similarity search with stated limits." },
-  identify: { title: "Identify", nav: "Identify", summary: "Read a verdict file from mrdb-identify in your browser: detection, clade and function hint for your own proteins." },
+  identify: { title: "Identify", nav: "Identify", summary: "Submit protein sequences online or open a local verdict file to see detection, clade and function hints." },
   downloads: { title: "Downloads", nav: "Downloads", summary: "Release files, reference package and repository documents with SHA-256 checksums." },
   statistics: { title: "Statistics", nav: "Statistics", summary: "Database composition and annotation coverage with explicit denominators and SQL provenance." },
   evidence: { title: "Evidence explorer", nav: "Evidence", summary: "E1-E5 evidence, function-call basis, conflicts, curated membership overrides and validation." },
@@ -56,6 +58,12 @@ export function parseHash(hash: string): Route {
   const parts = path.split("/").filter(Boolean).map(safeDecode);
   const [head, arg, ...rest] = parts;
   if (head === undefined) return { name: "home" };
+  if (/^identify\/+job(?:\/|$)/.test(parts.join("/"))) {
+    // Keep malformed result links out of the generic not-found page's echoed path.
+    return rest.length === 1 && isIdentifyJobId(rest[0]) && h === `/identify/job/${rest[0]}`
+      ? { name: "identify-job", id: rest[0] }
+      : { name: "not-found", path: "/identify/job" };
+  }
   if (rest.length) return { name: "not-found", path };
   switch (head) {
     case "browse":
@@ -105,6 +113,7 @@ export const href = {
   about: () => "#/about",
   phylogeny: (query = "") => (query ? `#/phylogeny?${query.replace(/^\?/, "")}` : "#/phylogeny"),
   clade: (id: string) => `#/clade/${encodeURIComponent(id)}`,
+  identifyJob: (id: string) => `#/identify/job/${encodeURIComponent(id)}`,
   section: (p: SectionPage, query = "") => `#/${p}${query ? `?${query.replace(/^\?/, "")}` : ""}`,
 };
 
@@ -116,6 +125,7 @@ export function routeTitle(r: Route): string {
     case "about": return "About - MicroRhodoDB";
     case "phylogeny": return "Phylogeny - MicroRhodoDB";
     case "clade": return `${r.cladeId} - MicroRhodoDB`;
+    case "identify-job": return "Identification results - MicroRhodoDB";
     case "section": return `${SECTION_PAGES[r.page].title} - MicroRhodoDB`;
     case "not-found": return "Page not found - MicroRhodoDB";
   }
