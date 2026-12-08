@@ -1,12 +1,12 @@
 """Gather the evidence for each query with the pinned tools and the release, then apply the verdict rules.
 
-Needs a repository checkout (the frozen scorer in pipeline/v150 and pipeline/v140, tools/, the release's scorer files
-and refpkg/MR_RT_003) and HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs).
-The release database is opened read-only and never written (docs/adr/0001).
+Reads an identification bundle (bundle.py), or a release directory of a repository checkout, and needs HMMER 3.4,
+DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs). The frozen scorer modules run from the copies in
+frozen/ (byte-identical to pipeline/v150, pipeline/v140 and tools/; tests/test_identify_frozen.py), so no checkout is
+needed. The release database is opened read-only and never written (docs/adr/0001).
 """
 import contextlib
 import glob
-import hashlib
 import os
 import shutil
 import sqlite3
@@ -18,30 +18,30 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
 
-REPO = Path(__file__).resolve().parents[3]
-DEFAULT_RELEASE = REPO / "releases" / "v1.7.0"
-DEFAULT_REFPKG = REPO / "refpkg" / "MR_RT_003"
-for _p in (REPO / "pipeline" / "v150", REPO / "tools"):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+FROZEN = Path(__file__).resolve().parent / "frozen"
+if str(FROZEN) not in sys.path:
+    sys.path.insert(0, str(FROZEN))   # the frozen modules import each other by bare name, as in the repository
 
-PRIMARY_MODEL = "model_Q_pfam_F_R9.full.txt"
-EVAL_TREE = "eval_Q_pfam_F_R9.treefile"
+DEFAULT_TAG = "v1.7.0"
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
+
+
+def _checkout():
+    """The repository checkout this package runs from, or None when it is installed (e.g. as a wheel)."""
+    root = Path(__file__).resolve().parents[3]
+    ok = all((root / p).exists() for p in (".git", "pyproject.toml", "refpkg/MR_RT_003", "releases"))
+    return root if ok else None
+
+
+CHECKOUT = _checkout()
+REPO = CHECKOUT   # the repository root, or None outside a checkout
 
 
 def connect_ro(db):
     return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
-
-
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
 
 
 def release_db(release_dir, db_path):
@@ -133,7 +133,7 @@ def place(seqs, refpkg, workdir, threads):
     os.makedirs(workdir, exist_ok=True)
     internal = {f"query{i:06d}": q for i, q in enumerate(seqs)}
     write_fasta(os.path.join(workdir, "q.faa"), {k: seqs[q] for k, q in internal.items()})
-    rp, src = Path(refpkg), REPO / "pipeline" / "v150"
+    rp, src = Path(refpkg), FROZEN
     py = [sys.executable, "-I"]
     w = lambda f: os.path.join(workdir, f)
     subprocess.run(py + [str(src / "domain_trim.py"), w("q.faa"), str(rp / "hmm/PF01036.25.hmm"),
@@ -172,20 +172,53 @@ class Identification:
     callers such as tools/mrdb_search.py that report those outputs too."""
     db: str
     verdicts: list
+    bundle: Bundle    # what was read: an identification bundle, or a release directory of a checkout
     scores: Any       # pipeline/v150/score_v150.compute
     family: Any       # tools/family_flag.flags
     motif: Any        # tools/helixc_motif.derive
 
 
-def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4):
+def resolve(release=None, db_path=None, refpkg_dir=None):
+    """What to identify against. `release` is a release tag ('v1.7.0' or '1.7.0', default v1.7.0), an identification
+    bundle directory, or a release directory of a repository checkout. A tag means the checkout's release directory
+    when running from a checkout that has its database, else the bundle installed by `mrdb-identify fetch`."""
+    release = str(release or DEFAULT_TAG)
+    if os.path.isdir(release):
+        if os.path.isfile(os.path.join(release, "MANIFEST.json")):
+            if db_path or refpkg_dir:
+                raise ValueError("a bundle carries its own database and reference package; drop --db")
+            return Bundle.open(release)
+        refpkg = refpkg_dir or (CHECKOUT / "refpkg" / "MR_RT_003" if CHECKOUT else None)
+        if refpkg is None:
+            raise FileNotFoundError(f"{release} is not an identification bundle and there is no repository checkout "
+                                    f"to take refpkg/MR_RT_003 from")
+        return Bundle.from_release_dir(release, release_db(release, db_path), refpkg)
+    tag = tag_of(release)
+    rd = CHECKOUT / "releases" / tag if CHECKOUT else None
+    if rd is not None and rd.is_dir():
+        try:
+            return Bundle.from_release_dir(rd, release_db(str(rd), db_path),
+                                           refpkg_dir or CHECKOUT / "refpkg" / "MR_RT_003")
+        except FileNotFoundError:
+            if db_path:
+                raise
+    if db_path:
+        raise FileNotFoundError(f"--db needs a release directory; {tag} is not one here")
+    b = installed(tag)
+    if b is None:
+        raise FileNotFoundError(f"the {tag} identification bundle is not installed: run `mrdb-identify fetch {tag}`")
+    return b
+
+
+def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
+                       bundle=None):
     import pandas as pd
     import family_flag
     import helixc_motif
     import score_v150 as sc
-    R = str(release_dir or DEFAULT_RELEASE)
-    db = release_db(R, db_path)
+    b = bundle or resolve(release_dir, db_path, refpkg_dir)
+    db, R, sd = str(b.db), str(b.scorer_root), str(b.scorer)
     ids, seqs = read_queries(fasta)
-    sd = os.path.join(R, "scorer")
     cm = contextlib.nullcontext(workdir) if workdir else tempfile.TemporaryDirectory(prefix="mrdb_identify_")
     with cm as wd:
         os.makedirs(wd, exist_ok=True)
@@ -220,11 +253,11 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         first = {q: decide(Evidence(**base(q))) for q in ids}
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
-        placed = place(to_place, refpkg_dir or DEFAULT_REFPKG, os.path.join(wd, "place"), threads)
+        placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
-        return Identification(db=db, verdicts=verdicts, scores=scores, family=family, motif=motif)
+        return Identification(db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
-def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4):
+def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
-    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads).verdicts
+    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle).verdicts

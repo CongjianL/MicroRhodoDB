@@ -13,7 +13,9 @@ export interface ServedRelease {
 }
 
 export const FORMAT = "microrhododb-identify-verdicts";
-export const SCHEMA_VERSION = "1.0.0";
+/** Schema versions this reader accepts; 1.1.0 adds the optional `bundle` field, so a 1.0.0 file is also valid 1.1.0. */
+export const SCHEMA_VERSIONS: readonly string[] = ["1.0.0", "1.1.0"];
+export const SCHEMA_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1];
 
 export type RefusalKind = "not_json" | "not_a_verdict_file" | "schema_version" | "other_release" | "other_database"
   | "invalid";
@@ -87,8 +89,9 @@ export function parseVerdictFile(text: string, served: ServedRelease): ParseResu
   if (!isObject(d) || d.format !== FORMAT) {
     return refuse("not_a_verdict_file", "This JSON file is not a MicroRhodoDB verdict file (written by mrdb-identify --json).");
   }
-  if (d.schema_version !== SCHEMA_VERSION) {
-    return refuse("schema_version", `This verdict file uses schema ${String(d.schema_version)}; this site reads schema ${SCHEMA_VERSION}.`);
+  if (!SCHEMA_VERSIONS.includes(d.schema_version as string)) {
+    return refuse("schema_version", `This verdict file uses schema ${String(d.schema_version)}; this site reads schema ` +
+      `${SCHEMA_VERSIONS.join(" and ")}.`);
   }
   if (d.dataset_release !== served.dataset_release) {
     return refuse("other_release", `This file was made against MicroRhodoDB v${String(d.dataset_release)}; this site serves ` +

@@ -1,0 +1,12 @@
+{
+ "v1.6.2": {
+  "file": "mrdb-identify-bundle_v1.6.2.tar.gz",
+  "sha256": "951d7ad79c3c085f1f62889e899756d990a067b97a57b69ae6ca41b99ead6c4d",
+  "size": 1423085
+ },
+ "v1.7.0": {
+  "file": "mrdb-identify-bundle_v1.7.0.tar.gz",
+  "sha256": "aa9af91330a66424a31b0eb373e230c469ba2488116c73d3c88096ac40a5a2a5",
+  "size": 1423786
+ }
+}

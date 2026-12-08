@@ -2,6 +2,11 @@
 // web/src/data/schemas/identify-verdict.schema.json. Do not edit by hand.
 // MicroRhodoDB identification verdict file (written by mrdb-identify --json).
 
+export interface Bundle {
+  readonly format_version: string;
+  readonly manifest_sha256: Sha256;
+}
+
 export type CladeId = string | null;
 
 export type Classification = "assigned" | "unassigned" | "not_classified";
@@ -57,10 +62,11 @@ export interface Verdict {
 }
 
 export interface VerdictFile {
+  readonly bundle?: Bundle | null;
   readonly database_sha256: Sha256;
   readonly dataset_release: string;
   readonly format: "microrhododb-identify-verdicts";
-  readonly schema_version: "1.0.0";
+  readonly schema_version: "1.0.0" | "1.1.0";
   readonly tool: Tool;
   readonly verdicts: Array<Verdict>;
 }

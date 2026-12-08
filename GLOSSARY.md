@@ -43,6 +43,21 @@ _Avoid_: subfamily assignment
 A release record whose sequence equals the query's. It is shown beside the identification and never replaces it.
 _Avoid_: match, twin
 
+**Identification bundle**:
+The versioned set of files from one release that identification needs, the same for online and local
+identification.
+_Avoid_: refpkg (the reference tree package is only one part of it), data pack
+
+**Identification job**:
+One online submission of queries, identified together against the release the website serves. Its queries and
+verdicts expire after a fixed time; it is never part of a release.
+_Avoid_: task, run, request, search (the website's similarity search is a different thing)
+
+**Verdict file**:
+The identifications of a set of queries against one named release and identification bundle, as an identification job
+or a local identification writes them. The website opens it.
+_Avoid_: results file, output, report
+
 **Function hint**:
 A likely molecular function proposed for a query. It is a hypothesis, never an evidence level.
 _Avoid_: function call, function transfer, predicted function
