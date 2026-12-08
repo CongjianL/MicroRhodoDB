@@ -19,7 +19,8 @@ const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/R
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
 type Health = { state: "checking" | "ready" } | { state: "unavailable"; reason: string };
 
-export function IdentifySubmit({ localHref, openLocal }: {
+export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
+  initialFasta: string;
   localHref: string;
   openLocal: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
@@ -60,7 +61,7 @@ export function IdentifySubmit({ localHref, openLocal }: {
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} localLink={localLink} />;
+  return <SubmissionForm api={identifyApi} initialFasta={initialFasta} localLink={localLink} />;
 }
 
 function LocalOptions({ note, localLink, retry }: { note: string; localLink: ReactNode; retry?: () => void }) {
@@ -77,8 +78,12 @@ function LocalOptions({ note, localLink, retry }: { note: string; localLink: Rea
   );
 }
 
-function SubmissionForm({ api, localLink }: { api: NonNullable<typeof identifyApi>; localLink: ReactNode }) {
-  const [fasta, setFasta] = useState("");
+function SubmissionForm({ api, initialFasta, localLink }: {
+  api: NonNullable<typeof identifyApi>;
+  initialFasta: string;
+  localLink: ReactNode;
+}) {
+  const [fasta, setFasta] = useState(initialFasta);
   const [attempted, setAttempted] = useState(false);
   const [fileError, setFileError] = useState("");
   const [submitError, setSubmitError] = useState("");

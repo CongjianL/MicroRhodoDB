@@ -3,7 +3,7 @@
  * The local file stays in the browser. Both paths show verdicts for the release this site serves.
  * See GLOSSARY.md and ADRs 0001 and 0002.
  */
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
 import { Callout, PageTitle } from "../components/common";
@@ -11,10 +11,8 @@ import { IdentifyVerdicts } from "../components/IdentifyVerdicts";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadManifest, useResource } from "../data/loaders";
 import { parseVerdictFile, type ParseResult, type ServedRelease } from "../lib/identify";
+import { takeSearchFasta } from "../lib/identifyHandoff";
 import { IdentifySubmit } from "./IdentifySubmit";
-
-/** The notebook at the tag of this package version (tests/test_identify_notebook.py keeps it current). */
-const COLAB = "https://colab.research.google.com/github/CongjianL/MicroRhodoDB/blob/v1.7.1/notebooks/mrdb_identify_colab.ipynb";
 
 const TABS = ["submit", "local"] as const;
 type Tab = (typeof TABS)[number];
@@ -22,7 +20,12 @@ const tabHref = (tab: Tab) => href.section("identify", tab === "local" ? "tab=lo
 
 export default function IdentifyPage({ params }: { params: URLSearchParams }) {
   const active: Tab = params.get("tab") === "local" ? "local" : "submit";
+  const [searchFasta, setSearchFasta] = useState("");
   const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  useEffect(() => {
+    const fasta = takeSearchFasta();
+    if (fasta !== null) setSearchFasta(fasta);
+  }, []);
   const selectTab = (tab: Tab) => {
     pushHash(tabHref(tab));
     refs.current[tab]?.focus();
@@ -63,7 +66,7 @@ export default function IdentifyPage({ params }: { params: URLSearchParams }) {
         ))}
       </div>
       <div role="tabpanel" id="identify-panel-submit" aria-labelledby="identify-tab-submit" hidden={active !== "submit"} tabIndex={0}>
-        <IdentifySubmit localHref={tabHref("local")} openLocal={openLocal} />
+        <IdentifySubmit initialFasta={searchFasta} localHref={tabHref("local")} openLocal={openLocal} />
       </div>
       <div role="tabpanel" id="identify-panel-local" aria-labelledby="identify-tab-local" hidden={active !== "local"} tabIndex={0}>
         <LocalResults />
@@ -99,10 +102,6 @@ function LocalVerdictFile({ served }: { served: ServedRelease }) {
           <p className="mt-2">Identification runs the frozen scorer, HMMER, DIAMOND, MAFFT and EPA-ng, which do not run in a browser.
             Run it from the repository with the pinned environment, against release v{served.dataset_release}:</p>
           <pre className="mt-2 whitespace-pre-wrap break-words rounded bg-surface p-2 border border-line text-xs"><code>mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json</code></pre>
-          <p className="mt-2">Or, without installing anything, run the{" "}
-            <a href={COLAB} target="_blank" rel="noopener noreferrer" data-testid="identify-colab">Colab notebook</a>.
-            Colab runs on Google's computers, so your sequences go there: do not use unpublished sequences you are not
-            allowed to share.</p>
         </div>
         <div className="card p-4 text-sm">
           <h2 className="text-base">2. Open it here</h2>

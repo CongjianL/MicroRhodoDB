@@ -6,7 +6,7 @@
  *    BLOSUM62, top 10) run in a Web Worker. It is a similarity lookup against the corpus sequences only:
  *    it is not exhaustive and it never computes the official membership score.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { replaceHash } from "../app/navigation";
 import { href } from "../app/routes";
 import { EvidenceBadge, FlagBadge, FunctionLabel, MembershipBadge } from "../components/Badges";
@@ -21,6 +21,7 @@ import { METHOD, parseQuery, type QueryError } from "../features/search/swCore";
 import { FIELD_LABEL, browseOptions, fieldCounts, textSearch, type BrowseOption } from "../features/search/textSearch";
 import { toRows, type IndexRow } from "../lib/browse";
 import { fmtInt } from "../lib/format";
+import { storeSearchFasta } from "../lib/identifyHandoff";
 
 const TEXT_EXAMPLES = ["P02945", "MRDB000001", "1C3W", "MR_CLD3_017", "DTE", "bacteriorhodopsin", "Halobacterium"];
 
@@ -228,10 +229,16 @@ function SequenceMode() {
   };
 
   const running = st.s === "running";
+  const identifyHref = href.section("identify");
+  const handOff = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    storeSearchFasta(text);
+  };
+  const identifyLink = <a href={identifyHref} onClick={handOff}>Identify this sequence</a>;
   return (
     <section aria-labelledby="seq-h">
       <h2 id="seq-h" className="sr-only">Sequence search</h2>
-      <MethodCallout />
+      <MethodCallout identifyLink={identifyLink} />
       <div className="mt-4 max-w-4xl">
         <label htmlFor="seq-input" className="block text-sm font-medium">Protein sequence (plain text or one FASTA record)</label>
         <textarea id="seq-input" className="field mt-1 h-40 w-full font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)}
@@ -241,6 +248,7 @@ function SequenceMode() {
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={run} disabled={running} data-testid="seq-run">Search corpus sequences</button>
+          <a href={identifyHref} onClick={handOff} className="btn btn-secondary" data-testid="seq-identify">Identify this sequence</a>
           {running ? <button type="button" className="btn btn-secondary" onClick={() => client.current?.cancel()} data-testid="seq-cancel">Cancel</button> : null}
           <button type="button" className="btn btn-secondary" onClick={example} disabled={running} data-testid="seq-example">Load example (P02945)</button>
           <button type="button" className="btn btn-secondary" onClick={() => { setText(""); setSt({ s: "idle" }); }} disabled={running}>Clear</button>
@@ -258,26 +266,27 @@ function SequenceMode() {
         {st.s === "error" ? (
           <Callout tone="warn" title="The browser search failed" testId="seq-error">
             <p>{st.message}</p>
-            <Fallback />
+            <Fallback identifyLink={identifyLink} />
           </Callout>
         ) : null}
-        {st.s === "done" ? <SeqResults st={st} rows={rows} /> : null}
+        {st.s === "done" ? <SeqResults st={st} rows={rows} identifyLink={identifyLink} /> : null}
       </div>
     </section>
   );
 }
 
-function Fallback() {
+function Fallback({ identifyLink }: { identifyLink: ReactNode }) {
   return (
     <p className="mt-2 text-sm">
-      Alternatives: run <code>mrdb-identify</code> (and open its verdict file on <a href={href.section("identify")}>Identify</a>),
+      {identifyLink} online, or run <code>mrdb-identify</code> locally and <a href={href.section("identify", "tab=local")}>open its verdict file</a>.
+      For similarity searches,{" "}
       run <code>tools/mrdb_search.py</code> from the <Ext href="https://github.com/CongjianL/MicroRhodoDB">repository</Ext> against
       the release database, or download corpus.fasta from <a href={href.section("downloads")}>Downloads</a> and search it with BLAST or DIAMOND.
     </p>
   );
 }
 
-function MethodCallout() {
+function MethodCallout({ identifyLink }: { identifyLink: ReactNode }) {
   return (
     <Callout tone="info" title="What this search does, and what it does not" testId="seq-method">
       <ul className="list-disc space-y-1 pl-5">
@@ -285,10 +294,10 @@ function MethodCallout() {
         <li>It compares your sequence with the corpus sequences only. Only the {METHOD.prefilter} subjects sharing the most distinct 3-mers are aligned, so it is <strong>not exhaustive</strong>: a distant homolog can be missed, and absence from the top {METHOD.top} is not evidence that no related record exists.</li>
         <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. Membership, evidence and function shown for hits belong to the corpus records, not to the query.</li>
         <li data-testid="seq-cli">
-          To identify your own proteins (detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint), run{" "}
-          <code>mrdb-identify</code> (or the Colab notebook linked from <a href={href.section("identify")}>Identify</a>) and open its
-          verdict file on <a href={href.section("identify")}>Identify</a>. For the extended table with provisional status and a DIAMOND
-          nearest neighbour over the whole release, run <code>tools/mrdb_search.py</code> (both require the pinned environment: HMMER 3.4,
+          {identifyLink} online, or run <code>mrdb-identify</code> locally and <a href={href.section("identify", "tab=local")}>open its verdict file</a>.
+          Identification reports detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint.
+          For the extended table with provisional status and a DIAMOND nearest neighbour over the whole release, run{" "}
+          <code>tools/mrdb_search.py</code>. Both local commands use the pinned environment (HMMER 3.4,
           DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8). For your own all-against-all searches, download corpus.fasta from{" "}
           <a href={href.section("downloads")}>Downloads</a>.
         </li>
@@ -297,7 +306,7 @@ function MethodCallout() {
   );
 }
 
-function SeqResults({ st, rows }: { st: Extract<SeqState, { s: "done" }>; rows: IndexRow[] | null }) {
+function SeqResults({ st, rows, identifyLink }: { st: Extract<SeqState, { s: "done" }>; rows: IndexRow[] | null; identifyLink: ReactNode }) {
   const { result, ms, warnings, header } = st;
   const [open, setOpen] = useState<number | null>(null);
   return (
@@ -308,7 +317,7 @@ function SeqResults({ st, rows }: { st: Extract<SeqState, { s: "done" }>; rows: 
       <p className="my-3 text-sm" data-testid="seq-summary">
         Query{header ? <> <code>{header.slice(0, 60)}</code></> : null}: {fmtInt(result.queryLength)} residues. {fmtInt(result.prefiltered)} of {fmtInt(result.nSubjects)} corpus sequences passed the 3-mer prefilter and were aligned; top {fmtInt(result.hits.length)} shown ({(ms / 1000).toFixed(1)} s).
       </p>
-      {result.hits.length === 0 ? <EmptyState title="No alignment">No prefiltered sequence produced a positive local alignment score. <Fallback /></EmptyState> : (
+      {result.hits.length === 0 ? <EmptyState title="No alignment">No prefiltered sequence produced a positive local alignment score. <Fallback identifyLink={identifyLink} /></EmptyState> : (
         <TableRegion label="Sequence search hits" testId="seq-table">
           <table className="data-table">
             <thead>

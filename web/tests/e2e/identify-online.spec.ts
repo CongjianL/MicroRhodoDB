@@ -31,6 +31,29 @@ function job(status: "queued" | "running" | "done" | "failed", error: string | n
   return { id: ID, status, submitted: SUBMITTED, expires: EXPIRES, position: status === "queued" ? 2 : null, error };
 }
 
+test("hands a Search query to Identify once without putting it in the URL or submitting it", async ({ page }) => {
+  await health(page);
+  let submissions = 0;
+  await page.route(`${API}/jobs`, (route) => { submissions++; return route.abort(); });
+  const sequence = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK";
+
+  await page.goto("#/search?mode=sequence");
+  await page.getByTestId("seq-input").fill(sequence);
+  const identify = page.getByTestId("seq-identify");
+  await expect(identify).toHaveAttribute("href", "#/identify");
+  await identify.click();
+
+  await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}#/identify`);
+  await expect(page.getByRole("tab", { name: "Submit sequences" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
+  const fasta = page.getByLabel("Protein FASTA");
+  await expect(fasta).toHaveValue(`>query\n${sequence}`);
+
+  await page.reload();
+  await expect(fasta).toHaveValue("");
+  expect(submissions).toBe(0);
+});
+
 test("submits the example and shows queued, running and downloadable verdicts", async ({ page }) => {
   await page.clock.install();
   await health(page);
