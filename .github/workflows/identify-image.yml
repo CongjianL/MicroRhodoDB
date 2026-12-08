@@ -56,10 +56,13 @@ jobs:
           trap 'docker rm -f "$proxy" >/dev/null' EXIT
           port=$(docker port "$proxy" 80/tcp | cut -d: -f2)
           url="http://localhost:$port"
-          curl -sS --retry 5 --retry-connrefused "$url/" -o /dev/null
+          curl -sS --retry 5 --retry-all-errors --max-time 5 "$url/" -o /dev/null
           job_id=ABCDEF0123456789ABCDEF0123456789
           code=$(curl -sS "$url/api/jobs/$job_id/verdicts.json" -o /dev/null -w '%{http_code}')
-          test "$code" = 502
+          if [ "$code" != 502 ]; then
+            echo "Expected an unavailable upstream to return 502, got $code"
+            exit 1
+          fi
           access=$(docker exec "$proxy" cat /var/log/caddy/access.log)
           runtime=$(docker logs "$proxy" 2>&1)
           grep -F '/api/jobs/ABCDEF.../verdicts.json' <<< "$access"
