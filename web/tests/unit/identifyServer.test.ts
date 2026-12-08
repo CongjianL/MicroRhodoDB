@@ -4,6 +4,7 @@ import { createIdentifyApi } from "../../src/lib/identifyServer";
 
 const origin = "https://identify.example.org";
 const id = "aB_01-XYZ".padEnd(32, "x");
+const healthy = { accepting_jobs: true, dataset_release: "1.7.0", release_tag: "v1.7.0" };
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 const waitForAbort: typeof fetch = (_, init) => new Promise((_, reject) => {
@@ -29,13 +30,13 @@ describe("identification API client", () => {
       status: "queued", position: 2, error: null, submitted: "2026-12-07T10:00:00Z", expires: "2026-12-14T10:00:00Z",
     };
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(json({ accepting_jobs: true }))
+      .mockResolvedValueOnce(json(healthy))
       .mockResolvedValueOnce(json({ id }, 202))
       .mockResolvedValueOnce(json({ id, ...status }))
       .mockResolvedValueOnce(json({ verdicts: [] }));
     const api = createIdentifyApi(origin, fetcher);
     const fasta = ">q\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK\n";
-    expect(await api.health()).toEqual({ accepting_jobs: true });
+    expect(await api.health()).toEqual(healthy);
     expect(await api.submit(fasta)).toEqual({ id });
     expect(await api.status(id)).toEqual(status);
     expect(await api.verdicts(id)).toBe('{"verdicts":[]}');
@@ -67,8 +68,20 @@ describe("identification API client", () => {
   });
 
   it("treats a health 503 response as unavailable", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ status: "unavailable", accepting_jobs: false }, 503));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({
+      status: "unavailable", accepting_jobs: false, dataset_release: null, release_tag: null,
+    }, 503));
     await expect(createIdentifyApi(origin, fetcher).health()).rejects.toThrow("identification server is unavailable");
+  });
+
+  it.each([
+    { dataset_release: undefined },
+    { dataset_release: 1.7 },
+    { release_tag: null },
+    { release_tag: " " },
+  ])("refuses health responses with incomplete release metadata (%j)", async (fields) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ ...healthy, ...fields }));
+    await expect(createIdentifyApi(origin, fetcher).health()).rejects.toThrow("unexpected response");
   });
 
   it("accepts Retry-After as an HTTP date and ignores invalid header values", async () => {
@@ -93,7 +106,7 @@ describe("identification API client", () => {
       .mockResolvedValueOnce(html(502))
       .mockResolvedValueOnce(html(200))
       .mockResolvedValueOnce(html(200))
-      .mockResolvedValueOnce(json({ accepting_jobs: "true" }))
+      .mockResolvedValueOnce(json({ ...healthy, accepting_jobs: "true" }))
       .mockResolvedValueOnce(json({ id: "../wrong" }));
     const api = createIdentifyApi(origin, fetcher);
     await expect(api.health()).rejects.toThrow("Could not reach the identification server");

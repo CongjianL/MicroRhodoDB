@@ -5,6 +5,12 @@ declare const __IDENTIFY_API_ORIGIN__: string | null;
 const READ_TIMEOUT_MS = 8_000;
 const SUBMIT_TIMEOUT_MS = 120_000;
 
+interface IdentifyHealth {
+  accepting_jobs: boolean;
+  dataset_release: string;
+  release_tag: string;
+}
+
 export interface JobStatus {
   status: "queued" | "running" | "done" | "failed";
   submitted: string;
@@ -112,10 +118,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
 
   const verdictsPath = (id: string, format: "json" | "tsv") => `${jobPath(id)}/verdicts.${format}`;
   return {
-    async health(signal?: AbortSignal): Promise<{ accepting_jobs: boolean }> {
-      const { accepting_jobs } = await request("/health", readJson, { signal });
-      if (typeof accepting_jobs !== "boolean") throw invalidIdentifyResponse();
-      return { accepting_jobs };
+    async health(signal?: AbortSignal): Promise<IdentifyHealth> {
+      const { accepting_jobs, dataset_release, release_tag } = await request("/health", readJson, { signal });
+      if (typeof accepting_jobs !== "boolean"
+        || typeof dataset_release !== "string" || !dataset_release.trim()
+        || typeof release_tag !== "string" || !release_tag.trim()) throw invalidIdentifyResponse();
+      return { accepting_jobs, dataset_release, release_tag };
     },
     async submit(fasta: string, signal?: AbortSignal): Promise<{ id: string }> {
       const { id } = await request("/jobs", readJson, {

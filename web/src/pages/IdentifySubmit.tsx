@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
 import { Callout } from "../components/common";
+import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
 import { FASTA_LIMITS, FASTA_TOO_LARGE, checkFasta, decodeFasta } from "../lib/identifyFasta";
 import { IdentifyApiError, identifyApi } from "../lib/identifyServer";
@@ -28,12 +29,23 @@ export function IdentifySubmit({ localHref, openLocal }: {
   useEffect(() => {
     if (!identifyApi) return;
     const controller = new AbortController();
-    identifyApi.health(controller.signal).then((response) => {
+    Promise.all([identifyApi.health(controller.signal), loadManifest()]).then(([response, manifest]) => {
       if (controller.signal.aborted) return;
+      // Check the same release manifest the verdict reader uses before sending any sequences.
+      if (response.dataset_release !== manifest.dataset_release) {
+        setHealth({
+          state: "unavailable",
+          reason: `The identification server uses MicroRhodoDB v${response.dataset_release}. This website serves v${manifest.dataset_release}.`,
+        });
+        return;
+      }
       setHealth(response.accepting_jobs ? { state: "ready" }
         : { state: "unavailable", reason: "The identification server is currently not accepting jobs." });
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setHealth({ state: "unavailable", reason: errorMessage(error) });
+      if (!controller.signal.aborted) setHealth({
+        state: "unavailable",
+        reason: error instanceof IdentifyApiError ? error.message : "Could not verify the release this website serves.",
+      });
     });
     return () => controller.abort();
   }, [healthAttempt]);

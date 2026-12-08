@@ -19,9 +19,11 @@ function json(route: Route, body: unknown, status = 200, headers: Record<string,
   return route.fulfill({ status, json: body, headers: { ...CORS, ...headers } });
 }
 
-function health(page: Page, accepting = true, status = 200) {
+function health(page: Page, accepting = true, status = 200, datasetRelease = "1.7.0") {
   return page.route(`${API}/health`, (route) => json(route, {
     status: status === 200 ? "ok" : "unavailable", accepting_jobs: accepting,
+    dataset_release: status === 200 ? datasetRelease : null,
+    release_tag: status === 200 ? `v${datasetRelease}` : null,
   }, status));
 }
 
@@ -151,6 +153,17 @@ for (const [name, mock, message] of [
     await expect(page.getByTestId("identify-file")).toBeVisible();
   });
 }
+
+test("offers local identification when the server serves a different release", async ({ page }) => {
+  await health(page, true, 200, "1.6.2");
+  await page.goto("#/identify");
+  await expect(page.getByRole("status")).toHaveText(
+    "The identification server uses MicroRhodoDB v1.6.2. This website serves v1.7.0.",
+  );
+  await expect(page.getByLabel("Protein FASTA")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open local results", exact: true })).toBeVisible();
+});
 
 for (const [status, response, message] of [
   [429, { error: "rate_limited", detail: "try again later" }, "The submission rate limit was reached. Try again in 90 seconds."],
