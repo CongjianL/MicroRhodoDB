@@ -7,6 +7,16 @@ detail.
 
 ## [Unreleased]
 
+### Identification on the website
+
+Step 3 of the identification plan in `docs/adr/0002-online-identification-server.md`.
+
+- **Identify** adds a **Submit sequences** tab for pasting or uploading protein FASTA and a job page for checking
+  progress and downloading verdicts. **Open local results** continues to read `verdicts.json` in the browser.
+- **Search** adds **Identify this sequence**, which pre-fills the submission form without uploading the query or
+  including it in the link.
+- Removed: the Colab notebook (ADR 0002).
+
 ### Identification server and container image (not yet deployed; no release database changed)
 
 Step 2 of the identification plan in `docs/adr/0002-online-identification-server.md`. Nothing is deployed or
@@ -110,7 +120,7 @@ local option). The package version stays 1.7.1 until the publishing step, which 
   `workflow/envs/identify.yml` with micromamba 2.10.0 (python, numpy, pandas, scipy, biopython, ete3, pyhmmer, HMMER,
   DIAMOND, MAFFT, EPA-ng, each at its `mrdb.lock.yml` pin), fetches the v1.7.0 database with
   `web/scripts/fetch_release_db.py` (SHA-256 from `BINARIES.md`), runs `mrdb-identify` and offers `verdicts.tsv` and
-  `verdicts.json` for download. Tests (`tests/test_identify_notebook.py`): notice first, tag equals the package
+  `verdicts.json` for download. Notebook and environment tests: notice first, tag equals the package
   version, no stored outputs, its command line is accepted by the CLI parser (`cli.build_parser()`), every pin equals
   the lock, every package identification imports and every tool it runs is in the environment; opt-in
   `MRDB_IDENTIFY_ENV_SOLVE=1` checks that it resolves on linux-64 to exactly its pins. The run on Colab is a manual
