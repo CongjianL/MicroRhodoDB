@@ -5,7 +5,6 @@ import { Callout } from "../components/common";
 import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
 import { checkFasta, decodeFasta, fastaTooLarge, type FastaLimits } from "../lib/identifyFasta";
-import { rememberIdentifyJob } from "../lib/identifyHandoff";
 import { IdentifyApiError, identifyApi } from "../lib/identifyServer";
 
 // Bacteriorhodopsin and ubiquitin from tests/data/identify/queries.faa.
@@ -55,26 +54,14 @@ export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
   if (!identifyApi) return <LocalOptions note="Online submission is not available yet." localLink={localLink} />;
   if (health.state === "unavailable") {
     return (
-      <>
-        <LocalOptions note={health.reason} localLink={localLink} retry={() => {
-          setHealth({ state: "checking" });
-          setHealthAttempt((n) => n + 1);
-        }} />
-        <ExistingJobLink />
-      </>
+      <LocalOptions note={health.reason} localLink={localLink} retry={() => {
+        setHealth({ state: "checking" });
+        setHealthAttempt((n) => n + 1);
+      }} />
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return (
-    <>
-      <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} localLink={localLink} />
-      <ExistingJobLink />
-    </>
-  );
-}
-
-function ExistingJobLink() {
-  return <p className="mt-4"><a href={href.identifyJob()}>Open an identification job</a></p>;
+  return <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} localLink={localLink} />;
 }
 
 function LocalOptions({ note, localLink, retry }: { note: string; localLink: ReactNode; retry?: () => void }) {
@@ -145,10 +132,7 @@ function SubmissionForm({ api, limits, initialFasta, localLink }: {
     setSubmitError("");
     try {
       const { id } = await api.submit(fasta, controller.signal);
-      if (!controller.signal.aborted) {
-        rememberIdentifyJob(id);
-        pushHash(href.identifyJob());
-      }
+      if (!controller.signal.aborted) pushHash(href.identifyJob(id));
     } catch (error) {
       if (!controller.signal.aborted) setSubmitError(errorMessage(error));
     } finally {
@@ -186,7 +170,7 @@ function SubmissionForm({ api, limits, initialFasta, localLink }: {
       <Callout tone="info" title="Before you submit">
         <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.
           Run identification on your own computer and choose {localLink} instead.</p>
-        <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the job ID can read the verdicts until then.</p>
+        <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the result link can read the verdicts until then.</p>
       </Callout>
       {submitError ? <p role="alert" className="text-sm">{submitError}</p> : null}
       <button type="submit" className="btn btn-primary" disabled={reading || sending}>{sending ? "Submitting…" : "Submit"}</button>

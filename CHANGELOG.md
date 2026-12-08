@@ -12,9 +12,10 @@ detail.
 Step 3 of the identification plan in `docs/adr/0002-online-identification-server.md`.
 
 - **Identify** adds a **Submit sequences** tab and a job page for checking progress and downloading verdicts.
-  Online submission is pending deployment. **Open local results** reads `verdicts.json` in the browser.
+  A saved result link can reopen the verdicts until the job expires. Online submission is pending deployment.
+  **Open local results** reads `verdicts.json` in the browser.
 - **Search** adds **Identify this sequence**, which can pass a query to the submission form through tab storage.
-  Submitting it requires a separate action. Saved job IDs can reopen results from the job page.
+  Submitting it requires a separate action.
 - Removed: the Colab notebook (ADR 0002).
 
 ### Identification server and container image (not yet deployed; no release database changed)

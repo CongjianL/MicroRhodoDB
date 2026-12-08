@@ -61,15 +61,20 @@ describe("parseHash", () => {
     expect(routeTitle({ name: "section", page: "search", params: new URLSearchParams() })).toBe("Search - MicroRhodoDB");
     expect(routeTitle({ name: "section", page: "evidence", params: new URLSearchParams() })).not.toMatch(/planned/i);
   });
-  it("keeps Identify tabs and gives all jobs the same route without an ID", () => {
+  it("keeps Identify tabs and accepts only URL-safe 32-character job IDs", () => {
     const identify = parseHash("#/identify?tab=local");
     expect(identify).toEqual({ name: "section", page: "identify", params: new URLSearchParams("tab=local") });
     const id = "aB_01-XYZ".padEnd(32, "x");
-    const job = parseHash(href.identifyJob());
-    expect(job).toEqual({ name: "identify-job" });
+    const job = parseHash(href.identifyJob(id));
+    expect(job).toEqual({ name: "identify-job", id });
     expect(routeTitle(job)).toBe("Identification results - MicroRhodoDB");
-    for (const suffix of [id, "invalid", `${id}/extra`]) {
-      expect(parseHash(`${href.identifyJob()}/${suffix}`)).toEqual({ name: "not-found", path: "/identify/job" });
+    for (const invalid of ["", id.slice(1), id + "x", id.slice(1) + "%", id.slice(1) + "/", id + "\n", id + "/extra"]) {
+      expect(parseHash(href.identifyJob(invalid))).toEqual({ name: "not-found", path: "/identify/job" });
+    }
+    for (const malformed of [`#/identify/job//${id}`, `#/identify/job/${id}/`, `#/identify/job/%61${id.slice(1)}`,
+      `#/identify/job/${id}?tab=local`, `#/identify/job/${id}/extra`, `#/identify/job%2F${id}`,
+      `#/identify%2Fjob/${id}`]) {
+      expect(parseHash(malformed)).toEqual({ name: "not-found", path: "/identify/job" });
     }
   });
 });

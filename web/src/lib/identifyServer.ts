@@ -52,7 +52,7 @@ async function responseError(response: Response): Promise<IdentifyApiError> {
   let message: string;
   switch (status) {
     case 400: message = detail ?? "The server could not accept this submission."; break;
-    case 404: message = "This identification job has expired or its ID is unknown."; break;
+    case 404: message = "This identification job has expired or its link is unknown."; break;
     case 405: message = "The identification server does not support this request."; break;
     case 409: message = "Verdicts are available after the job finishes successfully."; break;
     case 413: message = detail ?? "The FASTA is too large. Use the local option for larger batches."; break;
@@ -94,7 +94,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
     } catch (error) {
       if (timedOut) {
         throw new IdentifyApiError(submitting
-          ? "The submission timed out. The server may have queued your job. The job ID is unknown."
+          ? "The submission timed out. The server may have queued your job. The result link is unknown."
           : "The identification server took too long to respond. Try again later.");
       }
       if (error instanceof IdentifyApiError) throw error;
@@ -113,11 +113,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
     }
   }
 
-  function jobRequest(id: string, signal?: AbortSignal): RequestInit {
-    if (!isIdentifyJobId(id)) throw new IdentifyApiError("The identification job ID is invalid.");
-    return { headers: { Authorization: `Bearer ${id}` }, signal };
+  function jobPath(id: string): string {
+    if (!isIdentifyJobId(id)) throw new IdentifyApiError("The identification job link is invalid.");
+    return `/jobs/${id}`;
   }
 
+  const verdictsPath = (id: string, format: "json" | "tsv") => `${jobPath(id)}/verdicts.${format}`;
   return {
     async health(signal?: AbortSignal): Promise<IdentifyHealth> {
       const { accepting_jobs, dataset_release, release_tag, fasta_limits } = await request("/health", readJson, { signal });
@@ -140,20 +141,22 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       return { id };
     },
     async status(id: string, signal?: AbortSignal): Promise<JobStatus> {
-      const { status, submitted, expires, position, error } = await request("/job", readJson, jobRequest(id, signal));
+      const { status, submitted, expires, position, error } = await request(jobPath(id), readJson, { signal });
       if ((status !== "queued" && status !== "running" && status !== "done" && status !== "failed")
         || typeof submitted !== "string" || !Number.isFinite(Date.parse(submitted))
         || typeof expires !== "string" || !Number.isFinite(Date.parse(expires))) throw invalidIdentifyResponse();
       return { status, submitted, expires, position: typeof position === "number" ? position : null,
         error: typeof error === "string" ? error : null };
     },
-    async verdicts(id: string, format: "json" | "tsv" = "json"): Promise<string> {
-      const expected = format === "json" ? "application/json" : "text/tab-separated-values";
-      return request(`/job/verdicts.${format}`, async (response) => {
-        const contentType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
-        if (contentType !== expected) throw invalidIdentifyResponse();
+    verdictsUrl(id: string, format: "json" | "tsv"): string {
+      return `${origin}/api${verdictsPath(id, format)}`;
+    },
+    verdicts(id: string, signal?: AbortSignal): Promise<string> {
+      // Pass the original text through the same parser as a local verdict file.
+      return request(verdictsPath(id, "json"), async (response) => {
+        if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") ?? "")) throw invalidIdentifyResponse();
         return response.text();
-      }, jobRequest(id));
+      }, { signal });
     },
   };
 }

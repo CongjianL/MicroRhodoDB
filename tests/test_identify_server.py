@@ -582,29 +582,6 @@ def test_there_is_no_job_listing(make):
 
 # ----------------------------------------------------------------------------------------------- 404s and expiry
 
-def test_browser_reads_one_job_using_bearer_credentials(make, clock, caplog):
-    c = make()
-    job_id = submit(c).json()["id"]
-    wait_for(c, job_id, "done")
-    origin = {"Origin": "https://congjianl.github.io"}
-    headers = {**origin, "Authorization": f"Bearer {job_id}"}
-    for suffix in ("", "/verdicts.json", "/verdicts.tsv"):
-        path = f"/api/job{suffix}"
-        preflight = c.options(path, headers={**origin, "Access-Control-Request-Method": "GET",
-                                            "Access-Control-Request-Headers": "authorization"})
-        assert preflight.status_code == 200 and "Authorization" in preflight.headers["access-control-allow-headers"]
-        response = c.get(path, headers=headers)
-        assert response.status_code == 200
-        assert response.content == c.get(f"/api/jobs/{job_id}{suffix}").content
-        assert response.headers["Cache-Control"] == "no-store"
-        assert response.headers["access-control-allow-origin"] == origin["Origin"]
-        assert c.get(path).status_code == 404
-        assert c.get(path, headers={"Authorization": f"Basic {job_id}"}).status_code == 404
-    clock.advance(days=7)
-    assert c.get("/api/job", headers=headers).status_code == 404
-    assert all(job_id not in record.getMessage() for record in server_records(caplog.records))
-
-
 def test_unknown_malformed_and_expired_ids_give_identical_404s(make, clock):
     c = make()
     j = submit(c).json()

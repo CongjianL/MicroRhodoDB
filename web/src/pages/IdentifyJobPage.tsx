@@ -6,8 +6,6 @@ import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadManifest, useResource } from "../data/loaders";
 import { saveText } from "../lib/exporters";
 import { parseVerdictFile } from "../lib/identify";
-import { isIdentifyJobId } from "../lib/identifyConfig";
-import { recallIdentifyJob, rememberIdentifyJob } from "../lib/identifyHandoff";
 import { IdentifyApiError, identifyApi, invalidIdentifyResponse, type JobStatus } from "../lib/identifyServer";
 
 const TITLE = "Identification results";
@@ -18,33 +16,11 @@ const MAX_TIMER_MS = 2_147_483_647;
 const DATE_FORMAT = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 type Api = NonNullable<typeof identifyApi>;
 
-export default function IdentifyJobPage() {
-  const [id, setId] = useState(recallIdentifyJob);
-  const [input, setInput] = useState("");
-  const [invalid, setInvalid] = useState(false);
+export default function IdentifyJobPage({ id }: { id: string }) {
   return (
     <div className="container-page pt-6">
       <PageTitle docTitle={`${TITLE} - MicroRhodoDB`}>{TITLE}</PageTitle>
-      {identifyApi ? (
-        <>
-          {id && isIdentifyJobId(id) ? <Job key={id} api={identifyApi} id={id} /> : null}
-          <form className="mt-6 max-w-lg space-y-2" autoComplete="off" onSubmit={(event) => {
-            event.preventDefault();
-            const value = input.trim();
-            if (!isIdentifyJobId(value)) { setInvalid(true); return; }
-            rememberIdentifyJob(value);
-            setId(value);
-            setInput("");
-          }}>
-            <label htmlFor="identify-job-id" className="block font-medium">Identification job ID</label>
-            <input id="identify-job-id" className="field w-full font-mono" type="text" value={input}
-              autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={invalid}
-              aria-describedby="identify-job-id-error" onChange={(event) => { setInput(event.target.value); setInvalid(false); }} />
-            <p id="identify-job-id-error" aria-live="polite" className="text-sm">{invalid ? "Enter a valid 32-character job ID." : null}</p>
-            <button className="btn btn-primary" type="submit">Open job</button>
-          </form>
-        </>
-      ) : (
+      {identifyApi ? <Job api={identifyApi} id={id} /> : (
         <p>Online identification is unavailable on this site. You can <a href={href.section("identify", "tab=local")}>open a local verdict file</a>.</p>
       )}
     </div>
@@ -113,7 +89,6 @@ function Job({ api, id }: { api: Api; id: string }) {
   const { job, error } = useJobStatus(api, id, attempt);
   return (
     <>
-      <p className="mb-4 text-sm">Save this job ID to reopen the verdicts. Anyone with the ID can use it until the job expires. <code className="select-all break-all">{id}</code></p>
       {error ? (
         <div className="mb-4">
           <p role="alert">{error.message}{error.retrying ? " This page will check again automatically." : ""}</p>
@@ -132,6 +107,7 @@ function Job({ api, id }: { api: Api; id: string }) {
             <dt>Submitted</dt><dd><JobTime value={job.submitted} /></dd>
             <dt>Expires</dt><dd><JobTime value={job.expires} /></dd>
           </dl>
+          <p className="mb-4 text-sm">Save this result link. It is the only way back to the verdicts, and anyone who has it can use it until it expires.</p>
           {job.status === "done" ? <JobVerdictFile api={api} id={id} /> : null}
         </>
       ) : error ? null : <p role="status">Checking identification status…</p>}
@@ -146,19 +122,6 @@ function JobTime({ value }: { value: string }) {
 function JobVerdictFile({ api, id }: { api: Api; id: string }) {
   const manifest = useResource(loadManifest);
   const response = useResource(() => api.verdicts(id), [api, id]);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
-  async function downloadTsv() {
-    setDownloading(true);
-    setDownloadError("");
-    try {
-      saveText(await api.verdicts(id, "tsv"), "verdicts.tsv", "text/tab-separated-values");
-    } catch (cause) {
-      setDownloadError(cause instanceof IdentifyApiError ? cause.message : invalidIdentifyResponse().message);
-    } finally {
-      setDownloading(false);
-    }
-  }
   if (response.state === "error") {
     return <ErrorState error={response.error} retry={response.error instanceof IdentifyApiError && response.error.status === 404 ? undefined : response.retry} what="the verdict file" />;
   }
@@ -172,14 +135,15 @@ function JobVerdictFile({ api, id }: { api: Api; id: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-secondary" onClick={() => saveText(response.data, "verdicts.json", "application/json")}>
-          Download verdicts.json
-        </button>
-        <button type="button" className="btn btn-secondary" disabled={downloading} onClick={() => void downloadTsv()}>
-          {downloading ? "Downloading verdicts.tsv…" : "Download verdicts.tsv"}
-        </button>
+        <a className="btn btn-secondary" href={api.verdictsUrl(id, "json")} referrerPolicy="no-referrer"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            // The JSON endpoint is inline, and the mirror cannot use the download attribute cross-origin.
+            event.preventDefault();
+            saveText(response.data, "verdicts.json", "application/json");
+          }}>Download verdicts.json</a>
+        <a className="btn btn-secondary" href={api.verdictsUrl(id, "tsv")} referrerPolicy="no-referrer">Download verdicts.tsv</a>
       </div>
-      {downloadError ? <p role="alert" className="mb-4">{downloadError}</p> : null}
       {result.ok ? <IdentifyVerdicts file={result.file} />
         : <Callout tone="warn" title="Cannot show the verdict file" testId="identify-refusal">{result.reason}</Callout>}
     </>

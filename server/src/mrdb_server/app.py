@@ -160,7 +160,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service, app.state.limiter, app.state.settings = service, limiter, settings
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST"],
-                       allow_headers=["Authorization", "Content-Type"], expose_headers=["Retry-After", "Location"],
+                       allow_headers=["Content-Type"], expose_headers=["Retry-After", "Location"],
                        allow_credentials=False, max_age=600)
 
     @app.exception_handler(StarletteHTTPException)
@@ -292,23 +292,6 @@ def create_app(settings=None, runner=None, clock=utcnow):
     @app.get("/api/jobs/{job_id}/verdicts.tsv")
     def verdicts_tsv(job_id: str):
         return result(job_id, "verdicts.tsv", "text/tab-separated-values; charset=utf-8", "verdicts.tsv")
-
-    # The website keeps the ID out of browser URLs, including failed requests shown in the console.
-    def bearer_job_id(request):
-        scheme, _, job_id = request.headers.get("authorization", "").partition(" ")
-        return job_id if scheme.lower() == "bearer" else ""
-
-    @app.get("/api/job")
-    def browser_status(request: Request):
-        return status(bearer_job_id(request))
-
-    @app.get("/api/job/verdicts.json")
-    def browser_verdicts_json(request: Request):
-        return verdicts_json(bearer_job_id(request))
-
-    @app.get("/api/job/verdicts.tsv")
-    def browser_verdicts_tsv(request: Request):
-        return verdicts_tsv(bearer_job_id(request))
 
     return app
 

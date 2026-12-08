@@ -81,9 +81,6 @@ $ curl -o verdicts.tsv  https://<host>/api/jobs/Xb3…/verdicts.tsv
 
 `409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
 
-The website uses `GET /api/job`, `GET /api/job/verdicts.json` and `GET /api/job/verdicts.tsv` with the job ID in the
-`Authorization: Bearer <id>` header. These endpoints return the same data and keep the ID out of browser URLs.
-
 ### Limits and error codes
 
 | Limit | Default | Environment variable | Error |
