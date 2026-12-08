@@ -114,20 +114,27 @@ class Bundle:
         mpath = root / MANIFEST
         if not mpath.is_file():
             raise BundleError(f"{root} is not an identification bundle (no {MANIFEST})")
-        raw = mpath.read_bytes()
-        m = json.loads(raw)
-        if m.get("format") != FORMAT or m.get("format_version") != FORMAT_VERSION:
-            raise BundleError(f"{mpath}: not a {FORMAT} {FORMAT_VERSION} manifest")
         want = {DB_FILE, *(f"scorer/{f}" for f in SCORER_FILES), *(f"{REFPKG}/{f}" for f in REFPKG_FILES)}
-        if set(m["files"]) != want:
-            raise BundleError(f"{mpath}: unexpected file list")
-        for rel, meta in sorted(m["files"].items()):
-            p = root / rel
-            if not p.is_file() or p.stat().st_size != meta["size"] or sha256_file(p) != meta["sha256"]:
-                raise BundleError(f"{p} is missing or differs from {MANIFEST}; fetch the bundle again")
+        try:
+            raw = mpath.read_bytes()
+            m = json.loads(raw)
+            if m["format"] != FORMAT or m["format_version"] != FORMAT_VERSION:
+                raise BundleError(f"{mpath}: not a {FORMAT} {FORMAT_VERSION} manifest")
+            if set(m["files"]) != want:
+                raise BundleError(f"{mpath}: unexpected file list")
+            source_sha = m["source_database"]["sha256"]
+            if any(not isinstance(s, str) or not s for s in (source_sha, m["release_tag"], m["dataset_release"])):
+                raise BundleError(f"{mpath}: invalid release metadata")
+            for rel in sorted(want):
+                meta = m["files"][rel]
+                p = root / rel
+                if not p.is_file() or p.stat().st_size != meta["size"] or sha256_file(p) != meta["sha256"]:
+                    raise BundleError(f"{p} is missing or differs from {MANIFEST}; fetch the bundle again")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise BundleError(f"{mpath}: cannot verify identification bundle; fetch the bundle again") from e
         return cls(scorer_root=root, refpkg=root / REFPKG, db=root / DB_FILE,
                    manifest_sha256=hashlib.sha256(raw).hexdigest(),
-                   _source_db_sha256=m["source_database"]["sha256"])
+                   _source_db_sha256=source_sha)
 
 
 # ------------------------------------------------------------------------------------------------------------ build
