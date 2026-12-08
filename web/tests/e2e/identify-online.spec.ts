@@ -138,8 +138,13 @@ for (const [name, mock, message] of [
     await page.goto("#/identify");
     await expect(page.getByRole("status")).toHaveText(message);
     await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
-    await expect(page.getByText("pip install .", { exact: false })).toBeVisible();
-    await expect(page.getByRole("link", { name: "identification container image" })).toBeVisible();
+    await expect(page.getByText("mrdb-identify my_proteins.faa --release v1.7.0 -o verdicts.tsv --json verdicts.json", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "installation instructions" })).toHaveAttribute(
+      "href", "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences",
+    );
+    await expect(page.getByRole("link", { name: "identification container image" })).toHaveAttribute(
+      "href", "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image",
+    );
     await page.getByRole("link", { name: "Open local results", exact: true }).click();
     await expect(page).toHaveURL(/#\/identify\?tab=local$/);
     await expect(page.getByRole("tab", { name: "Open local results" })).toBeFocused();

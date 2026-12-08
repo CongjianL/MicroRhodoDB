@@ -13,7 +13,8 @@ MLELLPTAVEGVSQAQITGRPEWIWLALGTALMGLGTLYFLVKGMGVSDPDAKKFYAITTLVPAIAFTMYLSMLLGYGLT
 MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 `;
 
-const SERVER_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md";
+const INSTALL_DOCS = "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences";
+const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
 type Health = { state: "checking" | "ready" } | { state: "unavailable"; reason: string };
 
@@ -55,11 +56,9 @@ function LocalOptions({ note, localLink, retry }: { note: string; localLink: Rea
     <section aria-labelledby="identify-local-options" className="card max-w-3xl space-y-3 p-4 text-sm">
       <h2 id="identify-local-options" className="text-base">Run identification locally</h2>
       <p role="status">{note}</p>
-      <p>Run these commands from a repository checkout with the pinned identification tools.</p>
-      <pre className="whitespace-pre-wrap break-words rounded border border-line bg-surface p-2 text-xs"><code>{`pip install .
-mrdb-identify fetch ${RELEASE_LABEL}
-${LOCAL_COMMAND}`}</code></pre>
-      <p>Or run the <a href={`${SERVER_DOCS}#local-identification-with-the-image`}>identification container image</a>.</p>
+      <p>Follow the <a href={INSTALL_DOCS}>installation instructions</a> to set up <code>mrdb-identify</code>.</p>
+      <pre className="whitespace-pre-wrap break-words rounded border border-line bg-surface p-2 text-xs"><code>{LOCAL_COMMAND}</code></pre>
+      <p>Or run the <a href={IMAGE_DOCS}>identification container image</a>.</p>
       <p>Then choose {localLink} and select <code>verdicts.json</code>.</p>
       {retry ? <button type="button" className="btn btn-secondary" onClick={retry}>Check availability again</button> : null}
     </section>
