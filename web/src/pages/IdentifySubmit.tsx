@@ -4,7 +4,8 @@ import { href } from "../app/routes";
 import { Callout } from "../components/common";
 import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
-import { FASTA_LIMITS, FASTA_TOO_LARGE, checkFasta, decodeFasta } from "../lib/identifyFasta";
+import { checkFasta, decodeFasta, fastaTooLarge, type FastaLimits } from "../lib/identifyFasta";
+import { rememberIdentifyJob } from "../lib/identifyHandoff";
 import { IdentifyApiError, identifyApi } from "../lib/identifyServer";
 
 // Bacteriorhodopsin and ubiquitin from tests/data/identify/queries.faa.
@@ -17,7 +18,7 @@ MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 const INSTALL_DOCS = "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences";
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
-type Health = { state: "checking" | "ready" } | { state: "unavailable"; reason: string };
+type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null } | { state: "unavailable"; reason: string };
 
 export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
   initialFasta: string;
@@ -40,7 +41,7 @@ export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
         });
         return;
       }
-      setHealth(response.accepting_jobs ? { state: "ready" }
+      setHealth(response.accepting_jobs ? { state: "ready", limits: response.fasta_limits }
         : { state: "unavailable", reason: "The identification server is currently not accepting jobs." });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setHealth({
@@ -54,14 +55,26 @@ export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
   if (!identifyApi) return <LocalOptions note="Online submission is not available yet." localLink={localLink} />;
   if (health.state === "unavailable") {
     return (
-      <LocalOptions note={health.reason} localLink={localLink} retry={() => {
-        setHealth({ state: "checking" });
-        setHealthAttempt((n) => n + 1);
-      }} />
+      <>
+        <LocalOptions note={health.reason} localLink={localLink} retry={() => {
+          setHealth({ state: "checking" });
+          setHealthAttempt((n) => n + 1);
+        }} />
+        <ExistingJobLink />
+      </>
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} initialFasta={initialFasta} localLink={localLink} />;
+  return (
+    <>
+      <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} localLink={localLink} />
+      <ExistingJobLink />
+    </>
+  );
+}
+
+function ExistingJobLink() {
+  return <p className="mt-4"><a href={href.identifyJob()}>Open an identification job</a></p>;
 }
 
 function LocalOptions({ note, localLink, retry }: { note: string; localLink: ReactNode; retry?: () => void }) {
@@ -71,15 +84,16 @@ function LocalOptions({ note, localLink, retry }: { note: string; localLink: Rea
       <p role="status">{note}</p>
       <p>Follow the <a href={INSTALL_DOCS}>installation instructions</a> to set up <code>mrdb-identify</code>.</p>
       <pre className="whitespace-pre-wrap break-words rounded border border-line bg-surface p-2 text-xs"><code>{LOCAL_COMMAND}</code></pre>
-      <p>Or run the <a href={IMAGE_DOCS}>identification container image</a>.</p>
+      <p>The repository also has instructions for building and running the <a href={IMAGE_DOCS}>identification container image</a>.</p>
       <p>Then choose {localLink} and select <code>verdicts.json</code>.</p>
       {retry ? <button type="button" className="btn btn-secondary" onClick={retry}>Check availability again</button> : null}
     </section>
   );
 }
 
-function SubmissionForm({ api, initialFasta, localLink }: {
+function SubmissionForm({ api, limits, initialFasta, localLink }: {
   api: NonNullable<typeof identifyApi>;
+  limits: FastaLimits | null;
   initialFasta: string;
   localLink: ReactNode;
 }) {
@@ -90,7 +104,7 @@ function SubmissionForm({ api, initialFasta, localLink }: {
   const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
   const submission = useRef<AbortController | null>(null);
-  const issue = useMemo(() => checkFasta(fasta), [fasta]);
+  const issue = useMemo(() => checkFasta(fasta, limits), [fasta, limits]);
   const inlineError = fileError || ((fasta || attempted) ? issue?.detail : undefined);
   useEffect(() => () => submission.current?.abort(), []);
 
@@ -103,8 +117,8 @@ function SubmissionForm({ api, initialFasta, localLink }: {
 
   async function loadFile(file: File) {
     updateFasta("");
-    if (file.size > FASTA_LIMITS.bytes) {
-      setFileError(FASTA_TOO_LARGE.detail);
+    if (limits && file.size > limits.max_bytes) {
+      setFileError(fastaTooLarge(limits.max_bytes).detail);
       return;
     }
     setReading(true);
@@ -131,7 +145,10 @@ function SubmissionForm({ api, initialFasta, localLink }: {
     setSubmitError("");
     try {
       const { id } = await api.submit(fasta, controller.signal);
-      if (!controller.signal.aborted) pushHash(href.identifyJob(id));
+      if (!controller.signal.aborted) {
+        rememberIdentifyJob(id);
+        pushHash(href.identifyJob());
+      }
     } catch (error) {
       if (!controller.signal.aborted) setSubmitError(errorMessage(error));
     } finally {
@@ -146,7 +163,8 @@ function SubmissionForm({ api, initialFasta, localLink }: {
         <div>
           <label htmlFor="identify-fasta" className="font-medium">Protein FASTA</label>
           <p id="identify-fasta-limits" className="mt-1 text-sm text-ink-2">
-            Up to {FASTA_LIMITS.queries} sequences, {FASTA_LIMITS.minLength}–{FASTA_LIMITS.maxLength.toLocaleString("en-US")} amino acids each, and 1 MB (1,000,000 bytes) total.
+            {limits ? `Up to ${limits.max_sequences.toLocaleString("en-US")} sequences, ${limits.min_length.toLocaleString("en-US")}–${limits.max_length.toLocaleString("en-US")} amino acids each, and ${limits.max_bytes.toLocaleString("en-US")} bytes total.`
+              : "For larger batches, use the local option."}
           </p>
           <textarea id="identify-fasta" rows={8} className="field mt-2 w-full font-mono text-sm"
             value={fasta} onChange={(event) => updateFasta(event.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
@@ -168,7 +186,7 @@ function SubmissionForm({ api, initialFasta, localLink }: {
       <Callout tone="info" title="Before you submit">
         <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.
           Run identification on your own computer and choose {localLink} instead.</p>
-        <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the result link can read the verdicts until then.</p>
+        <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the job ID can read the verdicts until then.</p>
       </Callout>
       {submitError ? <p role="alert" className="text-sm">{submitError}</p> : null}
       <button type="submit" className="btn btn-primary" disabled={reading || sending}>{sending ? "Submitting…" : "Submit"}</button>

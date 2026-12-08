@@ -1,17 +1,24 @@
-/** Browser pre-check for the default limits in server/src/mrdb_server/fasta.py. */
-export const FASTA_LIMITS = { bytes: 1_000_000, queries: 500, minLength: 30, maxLength: 5000 } as const;
+/** Submission limits reported by the identification server. */
+export interface FastaLimits {
+  max_bytes: number;
+  max_sequences: number;
+  min_length: number;
+  max_length: number;
+}
 
 const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029]/;
 const BLANKS = /^[ \t]+|[ \t]+$/g;
 const UTF8_ERROR = { code: "invalid_fasta", detail: "The FASTA is not UTF-8 text." };
-export const FASTA_TOO_LARGE = { code: "too_large", detail: "The FASTA exceeds 1 MB (1,000,000 bytes). Use the local option for larger batches." };
+export function fastaTooLarge(bytes: number) {
+  return { code: "too_large", detail: `The FASTA exceeds ${bytes.toLocaleString("en-US")} bytes. Use the local option for larger batches.` };
+}
 
 type FastaIssue = { code: string; detail: string };
 
 /** Keep the validation order in sync with the server so the same issue is shown first. */
-export function checkFasta(text: string): FastaIssue | null {
+export function checkFasta(text: string, limits: FastaLimits | null): FastaIssue | null {
   if (/[\uD800-\uDFFF]/u.test(text)) return UTF8_ERROR;
-  if (new TextEncoder().encode(text).length > FASTA_LIMITS.bytes) return FASTA_TOO_LARGE;
+  if (limits && new TextEncoder().encode(text).length > limits.max_bytes) return fastaTooLarge(limits.max_bytes);
 
   const records: { header: string; lines: string[] }[] = [];
   // Only CR and LF end a line. Keeping other whitespace here lets the checks catch control characters.
@@ -23,8 +30,8 @@ export function checkFasta(text: string): FastaIssue | null {
     else return { code: "invalid_fasta", detail: "Start the FASTA with a header line (\u201c>ID …\u201d)." };
   }
   if (!records.length) return { code: "no_sequences", detail: "No FASTA sequences found." };
-  if (records.length > FASTA_LIMITS.queries) {
-    return { code: "too_many_sequences", detail: "Submit at most 500 sequences per job. Use the local option for larger batches." };
+  if (limits && records.length > limits.max_sequences) {
+    return { code: "too_many_sequences", detail: `Submit at most ${limits.max_sequences.toLocaleString("en-US")} sequences per job. Use the local option for larger batches.` };
   }
   const unsafe = records.findIndex(({ header }) => CONTROL.test(header));
   if (unsafe >= 0) return { code: "invalid_fasta", detail: `The header of sequence ${unsafe + 1} contains a control character.` };
@@ -54,11 +61,11 @@ export function checkFasta(text: string): FastaIssue | null {
     if (bases >= 0.9 * residues.length) {
       return { code: "nucleotide_sequence", detail: `Sequence ${name} looks like a nucleotide sequence. Submit translated protein sequences.` };
     }
-    if (residues.length < FASTA_LIMITS.minLength) {
-      return { code: "sequence_too_short", detail: `Sequence ${name} needs at least 30 residues.` };
+    if (limits && residues.length < limits.min_length) {
+      return { code: "sequence_too_short", detail: `Sequence ${name} needs at least ${limits.min_length.toLocaleString("en-US")} residues.` };
     }
-    if (residues.length > FASTA_LIMITS.maxLength) {
-      return { code: "sequence_too_long", detail: `Sequence ${name} exceeds 5,000 residues.` };
+    if (limits && residues.length > limits.max_length) {
+      return { code: "sequence_too_long", detail: `Sequence ${name} exceeds ${limits.max_length.toLocaleString("en-US")} residues.` };
     }
   }
   return null;

@@ -36,11 +36,12 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 $ curl https://<host>/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
  "bundle_manifest_sha256": "…", "package_version": "1.7.1", "server_version": "1.7.1",
- "queue_length": 0, "running": 0, "queue_limit": 20}
+  "queue_length": 0, "running": 0, "queue_limit": 20,
+  "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000}}
 ```
 
-`503` with `"status": "unavailable"` when the server has no identification bundle. The website shows its Submit
-tab only when `accepting_jobs` is true.
+`503` with `"status": "unavailable"` when the server has no identification bundle. The website enables the form
+when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
 
 ### `POST /api/jobs`
 
@@ -79,6 +80,9 @@ $ curl -o verdicts.tsv  https://<host>/api/jobs/Xb3…/verdicts.tsv
 ```
 
 `409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
+
+The website uses `GET /api/job`, `GET /api/job/verdicts.json` and `GET /api/job/verdicts.tsv` with the job ID in the
+`Authorization: Bearer <id>` header. These endpoints return the same data and keep the ID out of browser URLs.
 
 ### Limits and error codes
 

@@ -111,13 +111,13 @@ subclade placement on MR_RT_003 for Type-I queries, and any release records with
 *function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
 Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
-**Online (available from release 1.7.2).** On the website, go to **Identify → Submit sequences** and paste or
-upload a protein FASTA file. Each submission can contain up to 500 sequences and 1 MB of FASTA. Your sequences
-go to a server in the United States and are deleted 7 days after submission. Do not submit confidential sequences.
+**Online (pending deployment).** Once the service is deployed, **Identify → Submit sequences** will accept pasted
+or uploaded protein FASTA. The default limits are 500 sequences and 1 MB per submission. The server will process
+sequences in the United States and delete them after 7 days. Keep confidential sequences on your own computer.
 
 **Local.** For larger batches or confidential sequences, run `mrdb-identify` with the pinned conda environment
-(`workflow/envs/identify.yml`) or use the [container image](server/README.md#local-identification-with-the-image)
-(available from release 1.7.2). To run from a Linux checkout with the v1.7.0 release database in place:
+(`workflow/envs/identify.yml`). You can also [build and run the container image from the repository](server/README.md#building-the-image).
+The image has yet to be published. To run from a Linux checkout with the v1.7.0 release database in place:
 
 ```bash
 conda env create -f workflow/envs/identify.yml && conda activate mrdb-identify

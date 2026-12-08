@@ -69,7 +69,6 @@ function pageKey(r: Route): string {
     case "record": return `record/${r.accession}`;
     case "phylogeny": return "phylogeny";
     case "clade": return `clade/${r.cladeId}`;
-    case "identify-job": return `identify-job/${r.id}`;
     case "section": return `section/${r.page}`;
     case "not-found": return `nf/${r.path}`;
     default: return r.name;
@@ -84,7 +83,7 @@ function page(r: Route) {
     case "about": return <AboutPage />;
     case "phylogeny": return <PhylogenyPage params={r.params} />;
     case "clade": return <CladePage key={r.cladeId} cladeId={r.cladeId} />;
-    case "identify-job": return <IdentifyJobPage key={r.id} id={r.id} />;
+    case "identify-job": return <IdentifyJobPage />;
     case "section": return sectionPage(r.page, r.params);
     case "not-found": return <NotFoundPage path={r.path} />;
   }

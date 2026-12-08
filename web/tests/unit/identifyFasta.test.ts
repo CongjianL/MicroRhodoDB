@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { FASTA_LIMITS, checkFasta, decodeFasta } from "../../src/lib/identifyFasta";
+import { checkFasta, decodeFasta } from "../../src/lib/identifyFasta";
 
 // Same valid query and cases as tests/test_identify_server.py.
 const SEQ = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK";
 const fasta = (...records: [string, string][]) => records.map(([id, sequence]) => `>${id}\n${sequence}\n`).join("");
 const many = (n: number) => fasta(...Array.from({ length: n }, (_, i): [string, string] => [`s${i}`, SEQ]));
+const limits = { max_bytes: 1_000_000, max_sequences: 500, min_length: 30, max_length: 5000 };
 
 describe("FASTA pre-check", () => {
   it.each([
@@ -31,7 +32,7 @@ describe("FASTA pre-check", () => {
     ["only stops", fasta(["stars", "***"]), "empty_sequence"],
     ["invalid UTF-16", fasta(["a\ud800", SEQ]), "invalid_fasta"],
   ])("rejects %s under the same rule as the server", (_, text, code) => {
-    const result = checkFasta(text);
+    const result = checkFasta(text, limits);
     expect(result?.code).toBe(code);
     expect(result?.detail).not.toContain(SEQ);
   });
@@ -43,21 +44,31 @@ describe("FASTA pre-check", () => {
     ["CRLF, CR, leading and embedded blanks, lowercase and stops", `\r\n  >q1\r\na * m\t${SEQ.toLowerCase()}\r`],
     ["Unicode IDs separated by non-ASCII whitespace", fasta(["é😀\u00a0description", SEQ])],
     ["89% nucleotide letters", fasta(["q", "A".repeat(89) + "M".repeat(11)])],
-  ])("accepts %s", (_, text) => expect(checkFasta(text)).toBeNull());
+  ])("accepts %s", (_, text) => expect(checkFasta(text, limits)).toBeNull());
+
+  it("enforces the advertised bounds and leaves unadvertised bounds to the server", () => {
+    const short = fasta(["short", "M".repeat(29)]);
+    expect(checkFasta(short, null)).toBeNull();
+    expect(checkFasta(short, { ...limits, min_length: 29 })).toBeNull();
+    expect(checkFasta(many(501), { ...limits, max_sequences: 501 })).toBeNull();
+    expect(checkFasta(fasta(["long", "M".repeat(5001)]), { ...limits, max_length: 5001 })).toBeNull();
+    expect(checkFasta(short, { ...limits, min_length: 29, max_bytes: 1 })?.code).toBe("too_large");
+  });
 
   it("measures the raw text in UTF-8 bytes and takes the exact limit", () => {
     const query = fasta(["q", SEQ]);
-    const remaining = FASTA_LIMITS.bytes - query.length;
+    const remaining = limits.max_bytes - query.length;
     const padded = query.replace(">q", ">q " + "é".repeat(Math.floor((remaining - 1) / 2)) + " ".repeat((remaining - 1) % 2));
-    expect(new TextEncoder().encode(padded)).toHaveLength(FASTA_LIMITS.bytes);
-    expect(checkFasta(padded)).toBeNull();
-    expect(checkFasta(padded + "\n")?.code).toBe("too_large");
+    expect(new TextEncoder().encode(padded)).toHaveLength(limits.max_bytes);
+    expect(checkFasta(padded, limits)).toBeNull();
+    expect(checkFasta(padded + "\n", limits)?.code).toBe("too_large");
+    expect(checkFasta(padded + "\n", { ...limits, max_bytes: limits.max_bytes + 1 })).toBeNull();
   });
 
   it("refuses invalid UTF-8 uploads and preserves a leading BOM for server parity", () => {
     expect(decodeFasta(Uint8Array.of(255, 254).buffer)).toBeNull();
     const text = "\uFEFF" + fasta(["q", SEQ]);
     expect(decodeFasta(new TextEncoder().encode(text).buffer)).toBe(text);
-    expect(checkFasta(text)?.code).toBe("invalid_fasta");
+    expect(checkFasta(text, limits)?.code).toBe("invalid_fasta");
   });
 });

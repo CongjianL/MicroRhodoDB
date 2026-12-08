@@ -4,7 +4,8 @@ import { createIdentifyApi } from "../../src/lib/identifyServer";
 
 const origin = "https://identify.example.org";
 const id = "aB_01-XYZ".padEnd(32, "x");
-const healthy = { accepting_jobs: true, dataset_release: "1.7.0", release_tag: "v1.7.0" };
+const healthy = { accepting_jobs: true, dataset_release: "1.7.0", release_tag: "v1.7.0",
+  fasta_limits: { max_sequences: 501, max_bytes: 1_000_001, min_length: 29, max_length: 5001 } };
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 const waitForAbort: typeof fetch = (_, init) => new Promise((_, reject) => {
@@ -25,7 +26,7 @@ describe("identification API origin", () => {
 });
 
 describe("identification API client", () => {
-  it("checks health, posts FASTA as plain text, reads job status and uses absolute verdict URLs", async () => {
+  it("posts FASTA as plain text and sends job IDs only as bearer credentials", async () => {
     const status = {
       status: "queued", position: 2, error: null, submitted: "2026-12-07T10:00:00Z", expires: "2026-12-14T10:00:00Z",
     };
@@ -33,26 +34,35 @@ describe("identification API client", () => {
       .mockResolvedValueOnce(json(healthy))
       .mockResolvedValueOnce(json({ id }, 202))
       .mockResolvedValueOnce(json({ id, ...status }))
-      .mockResolvedValueOnce(json({ verdicts: [] }));
+      .mockResolvedValueOnce(json({ verdicts: [] }))
+      .mockResolvedValueOnce(new Response("query\tdetection\n", { headers: { "Content-Type": "text/tab-separated-values; charset=utf-8" } }));
     const api = createIdentifyApi(origin, fetcher);
     const fasta = ">q\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEK\n";
     expect(await api.health()).toEqual(healthy);
     expect(await api.submit(fasta)).toEqual({ id });
     expect(await api.status(id)).toEqual(status);
     expect(await api.verdicts(id)).toBe('{"verdicts":[]}');
-    expect(api.verdictsUrl(id, "tsv")).toBe(`${origin}/api/jobs/${id}/verdicts.tsv`);
+    expect(await api.verdicts(id, "tsv")).toBe("query\tdetection\n");
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-      `${origin}/api/health`, `${origin}/api/jobs`, `${origin}/api/jobs/${id}`, api.verdictsUrl(id, "json"),
+      `${origin}/api/health`, `${origin}/api/jobs`, `${origin}/api/job`, `${origin}/api/job/verdicts.json`, `${origin}/api/job/verdicts.tsv`,
     ]);
     expect(fetcher.mock.calls[1][1]).toMatchObject({
       method: "POST", headers: { "Content-Type": "text/plain" }, body: fasta,
-      credentials: "omit", cache: "no-store", redirect: "error",
+      credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
     });
+    for (const [, init] of fetcher.mock.calls.slice(2)) {
+      expect(init).toMatchObject({ headers: { Authorization: `Bearer ${id}` }, redirect: "error", referrerPolicy: "no-referrer" });
+    }
+  });
+
+  it("allows health responses without valid advertised FASTA bounds", async () => {
+    const api = createIdentifyApi(origin, vi.fn<typeof fetch>().mockResolvedValue(json({ ...healthy, fasta_limits: { max_bytes: "wrong" } })));
+    expect((await api.health()).fasta_limits).toBeNull();
   });
 
   it.each([
     [400, "invalid_fasta", "the FASTA has no header", null, "the FASTA has no header"],
-    [404, "not_found", "no such job", null, "This identification job has expired or its link is unknown."],
+    [404, "not_found", "no such job", null, "This identification job has expired or its ID is unknown."],
     [405, "method_not_allowed", "", null, "The identification server does not support this request."],
     [409, "not_done", "", null, "Verdicts are available after the job finishes successfully."],
     [413, "too_large", "larger than 1 MB", null, "larger than 1 MB"],
@@ -115,7 +125,7 @@ describe("identification API client", () => {
     await expect(api.verdicts(id)).rejects.toThrow("unexpected response");
     await expect(api.health()).rejects.toThrow("unexpected response");
     await expect(api.submit("")).rejects.toThrow("unexpected response");
-    expect(() => api.verdictsUrl("../wrong", "json")).toThrow("link is invalid");
+    await expect(api.verdicts("../wrong")).rejects.toThrow("ID is invalid");
   });
 
   it.each(["health", "status", "verdicts"] as const)("times out a %s request after 8 seconds", async (method) => {
@@ -141,7 +151,7 @@ describe("identification API client", () => {
       const fetcher = vi.fn(waitForAbort);
       const result = createIdentifyApi(origin, fetcher).submit(">query\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEV\n");
       const assertion = expect(result).rejects.toThrow(
-        "The submission timed out. The server may have queued your job. The result link is unknown.",
+        "The submission timed out. The server may have queued your job. The job ID is unknown.",
       );
       await vi.advanceTimersByTimeAsync(119_999);
       expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);

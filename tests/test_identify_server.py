@@ -144,7 +144,16 @@ def test_health_reports_release_bundle_and_queue(make):
     from microrhododb.api import __version__
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
-                 "queue_length": 0, "running": 0, "queue_limit": 20}
+                 "queue_length": 0, "running": 0, "queue_limit": 20,
+                 "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1_000_000}}
+
+
+def test_advertised_fasta_limits_match_the_submission_limits(make):
+    c = make(min_length=29, max_length=5001, max_fasta_bytes=1_000_001, max_sequences=501)
+    limits = c.get("/api/health").json()["fasta_limits"]
+    assert limits == {"min_length": 29, "max_length": 5001, "max_bytes": 1_000_001, "max_sequences": 501}
+    r = submit(c, fasta(("short", "M" * limits["min_length"]), ("long", "M" * limits["max_length"])))
+    assert r.status_code == 202
 
 
 def test_without_a_bundle_health_and_submission_say_unavailable(make):
@@ -572,6 +581,29 @@ def test_there_is_no_job_listing(make):
 
 
 # ----------------------------------------------------------------------------------------------- 404s and expiry
+
+def test_browser_reads_one_job_using_bearer_credentials(make, clock, caplog):
+    c = make()
+    job_id = submit(c).json()["id"]
+    wait_for(c, job_id, "done")
+    origin = {"Origin": "https://congjianl.github.io"}
+    headers = {**origin, "Authorization": f"Bearer {job_id}"}
+    for suffix in ("", "/verdicts.json", "/verdicts.tsv"):
+        path = f"/api/job{suffix}"
+        preflight = c.options(path, headers={**origin, "Access-Control-Request-Method": "GET",
+                                            "Access-Control-Request-Headers": "authorization"})
+        assert preflight.status_code == 200 and "Authorization" in preflight.headers["access-control-allow-headers"]
+        response = c.get(path, headers=headers)
+        assert response.status_code == 200
+        assert response.content == c.get(f"/api/jobs/{job_id}{suffix}").content
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.headers["access-control-allow-origin"] == origin["Origin"]
+        assert c.get(path).status_code == 404
+        assert c.get(path, headers={"Authorization": f"Basic {job_id}"}).status_code == 404
+    clock.advance(days=7)
+    assert c.get("/api/job", headers=headers).status_code == 404
+    assert all(job_id not in record.getMessage() for record in server_records(caplog.records))
+
 
 def test_unknown_malformed_and_expired_ids_give_identical_404s(make, clock):
     c = make()

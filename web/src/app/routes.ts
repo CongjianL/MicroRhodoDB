@@ -6,8 +6,6 @@
  * #/novel redirects to #/watchlist. The legacy root #/ (old browse table) now opens Home,
  * which links to Browse.
  */
-import { isIdentifyJobId } from "../lib/identifyConfig";
-
 export type SectionPage =
   | "structures"
   | "search"
@@ -27,7 +25,7 @@ export type Route =
   | { name: "about" }
   | { name: "phylogeny"; params: URLSearchParams }
   | { name: "clade"; cladeId: string }
-  | { name: "identify-job"; id: string }
+  | { name: "identify-job" }
   | { name: "section"; page: SectionPage; params: URLSearchParams }
   | { name: "not-found"; path: string };
 
@@ -59,9 +57,9 @@ export function parseHash(hash: string): Route {
   const [head, arg, ...rest] = parts;
   if (head === undefined) return { name: "home" };
   if (head === "identify" && arg === "job") {
-    // Keep malformed result links out of the generic not-found page's echoed path.
-    return rest.length === 1 && isIdentifyJobId(rest[0])
-      ? { name: "identify-job", id: rest[0] }
+    // Result IDs are entered on the page. Never echo an ID in a not-found message.
+    return rest.length === 0
+      ? { name: "identify-job" }
       : { name: "not-found", path: "/identify/job" };
   }
   if (rest.length) return { name: "not-found", path };
@@ -113,7 +111,7 @@ export const href = {
   about: () => "#/about",
   phylogeny: (query = "") => (query ? `#/phylogeny?${query.replace(/^\?/, "")}` : "#/phylogeny"),
   clade: (id: string) => `#/clade/${encodeURIComponent(id)}`,
-  identifyJob: (id: string) => `#/identify/job/${encodeURIComponent(id)}`,
+  identifyJob: () => "#/identify/job",
   section: (p: SectionPage, query = "") => `#/${p}${query ? `?${query.replace(/^\?/, "")}` : ""}`,
 };
 

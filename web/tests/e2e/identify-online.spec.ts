@@ -6,12 +6,14 @@ import { IDENTIFY_E2E_URL, MOCK_IDENTIFY_ORIGIN } from "../identifyE2eConfig";
 
 const API = `${MOCK_IDENTIFY_ORIGIN}/api`;
 const ID = "aB_01-XYZ".padEnd(32, "x");
-const JOB = `${API}/jobs/${ID}`;
-const JOB_HASH = `#/identify/job/${ID}`;
+const JOB = `${API}/job`;
+const JOB_HASH = "#/identify/job";
 const SUBMITTED = "2026-12-07T10:00:00Z";
 const EXPIRES = "2026-12-14T10:00:00Z";
 const VERDICTS = readFileSync(new URL("../fixtures/identify/verdicts_v1.7.0.json", import.meta.url), "utf8");
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After",
+  "Access-Control-Allow-Headers": "Authorization", "Access-Control-Allow-Methods": "GET, POST" };
+const LIMITS = { max_sequences: 500, max_bytes: 1_000_000, min_length: 30, max_length: 5000 };
 
 test.use({ baseURL: IDENTIFY_E2E_URL });
 
@@ -19,16 +21,23 @@ function json(route: Route, body: unknown, status = 200, headers: Record<string,
   return route.fulfill({ status, json: body, headers: { ...CORS, ...headers } });
 }
 
-function health(page: Page, accepting = true, status = 200, datasetRelease = "1.7.0") {
+function health(page: Page, accepting = true, status = 200, datasetRelease = "1.7.0", limits = LIMITS) {
   return page.route(`${API}/health`, (route) => json(route, {
     status: status === 200 ? "ok" : "unavailable", accepting_jobs: accepting,
     dataset_release: status === 200 ? datasetRelease : null,
     release_tag: status === 200 ? `v${datasetRelease}` : null,
+    fasta_limits: limits,
   }, status));
 }
 
 function job(status: "queued" | "running" | "done" | "failed", error: string | null = null) {
   return { id: ID, status, submitted: SUBMITTED, expires: EXPIRES, position: status === "queued" ? 2 : null, error };
+}
+
+async function openJob(page: Page) {
+  await page.goto(JOB_HASH);
+  await page.getByLabel("Identification job ID").fill(ID);
+  await page.getByRole("button", { name: "Open job" }).click();
 }
 
 test("hands a Search query to Identify once without putting it in the URL or submitting it", async ({ page }) => {
@@ -74,8 +83,10 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   }));
   const pageErrors: string[] = [];
   const consoleMessages: string[] = [];
+  const requests: { url: string; headers: Record<string, string>; body: string | null }[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
-  page.on("console", (message) => consoleMessages.push(message.text()));
+  page.on("console", (message) => consoleMessages.push(`${message.text()} ${message.location().url}`));
+  page.on("request", (request) => requests.push({ url: request.url(), headers: request.headers(), body: request.postData() }));
 
   await page.goto("#/identify");
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", buildCsp(MOCK_IDENTIFY_ORIGIN));
@@ -94,19 +105,35 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await expect(page.getByTestId("identify-hint-caveat")).toContainText("hypothesis");
   await expect(page.locator("time").first()).toHaveAttribute("datetime", SUBMITTED);
   await expect(page.locator("time").last()).toHaveAttribute("datetime", EXPIRES);
-  await expect(page.getByText(/only way back to the verdicts/)).toBeVisible();
+  await expect(page.getByText(/Save this job ID to reopen the verdicts/)).toBeVisible();
 
   for (const format of ["json", "tsv"]) {
-    const link = page.getByRole("link", { name: `Download verdicts.${format}` });
-    await expect(link).toHaveAttribute("href", `${JOB}/verdicts.${format}`);
+    const button = page.getByRole("button", { name: `Download verdicts.${format}` });
     const download = page.waitForEvent("download");
-    await link.click();
+    await button.click();
     expect((await download).suggestedFilename()).toBe(`verdicts.${format}`);
   }
   await page.clock.fastForward(12_000);
   expect(polls).toBe(3);
   expect(pageErrors).toEqual([]);
   expect(consoleMessages.join("\n")).not.toMatch(new RegExp(`${ID}|MLELLPTAVEGVSQAQ`));
+  for (const request of requests) {
+    expect(`${request.url} ${request.headers.referer ?? ""}`).not.toMatch(new RegExp(`${ID}|MLELLPTAVEGVSQAQ`));
+    if (request.url.startsWith(JOB) && request.url !== `${API}/jobs`) {
+      expect(request.headers.authorization).toBe(`Bearer ${ID}`);
+      expect(request.headers.referer).toBeUndefined();
+    } else {
+      expect(request.headers.authorization).toBeUndefined();
+    }
+    if (request.url !== `${API}/jobs`) expect(request.body ?? "").not.toContain("MLELLPTAVEGVSQAQ");
+  }
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(ID);
+  await page.goBack();
+  await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}#/identify`);
+  await page.goForward();
+  await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}${JOB_HASH}`);
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "Identification complete" })).toBeVisible();
 });
 
 test("shows the failure reason and stops polling without requesting verdicts", async ({ page }) => {
@@ -118,7 +145,7 @@ test("shows the failure reason and stops polling without requesting verdicts", a
     return json(route, job("failed", "Identification timed out after 900 seconds."));
   });
   await page.route(`${JOB}/verdicts.json`, (route) => { verdictRequests++; return route.abort(); });
-  await page.goto(JOB_HASH);
+  await openJob(page);
   await expect(page.getByRole("status")).toHaveText("Identification failed");
   await expect(page.getByRole("alert")).toHaveText("Identification timed out after 900 seconds.");
   await page.clock.fastForward(12_000);
@@ -127,10 +154,13 @@ test("shows the failure reason and stops polling without requesting verdicts", a
 });
 
 test("says when a job has expired or is unknown", async ({ page }) => {
+  const messages: string[] = [];
+  page.on("console", (message) => messages.push(`${message.text()} ${message.location().url}`));
   await page.route(JOB, (route) => json(route, { error: "not_found", detail: "no such identification job" }, 404));
-  await page.goto(JOB_HASH);
-  await expect(page.getByRole("alert")).toHaveText("This identification job has expired or its link is unknown.");
+  await openJob(page);
+  await expect(page.getByRole("alert")).toHaveText("This identification job has expired or its ID is unknown.");
   await expect(page.getByTestId("identify-table")).toHaveCount(0);
+  expect(messages.join("\n")).not.toContain(ID);
 });
 
 test("refuses an online verdict file made against another release", async ({ page }) => {
@@ -138,17 +168,22 @@ test("refuses an online verdict file made against another release", async ({ pag
   old.dataset_release = "1.6.2";
   await page.route(JOB, (route) => json(route, job("done")));
   await page.route(`${JOB}/verdicts.json`, (route) => json(route, old));
-  await page.goto(JOB_HASH);
+  await openJob(page);
   await expect(page.getByTestId("identify-refusal")).toContainText("was made against MicroRhodoDB v1.6.2");
   await expect(page.getByTestId("identify-refusal")).toContainText("this site serves v1.7.0");
   await expect(page.getByTestId("identify-table")).toHaveCount(0);
 });
 
-test("an invalid job ID opens the not-found page without calling the API", async ({ page }) => {
+test("refuses invalid IDs without calling the API or echoing IDs from unexpected URLs", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => { if (request.url().startsWith(API)) requests.push(request.url()); });
-  await page.goto("#/identify/job/invalid");
+  await page.goto(JOB_HASH);
+  await page.getByLabel("Identification job ID").fill("../invalid");
+  await page.getByRole("button", { name: "Open job" }).click();
+  await expect(page.getByLabel("Identification job ID")).toHaveAttribute("aria-invalid", "true");
+  await page.goto(`${JOB_HASH}/${ID}`);
   await expect(page.getByTestId("not-found")).toBeVisible();
+  await expect(page.getByTestId("not-found")).not.toContainText(ID);
   await expect(page).toHaveTitle("Page not found - MicroRhodoDB");
   expect(requests).toEqual([]);
 });
@@ -242,16 +277,56 @@ test("pauses job polling while the page is hidden", async ({ page }) => {
     polls++;
     return json(route, job("queued"));
   });
-  await page.goto(JOB_HASH);
-  await expect(page.getByRole("status")).toHaveText("Checking identification status…");
+  await openJob(page);
+  await expect(page.getByText("Checking identification status…", { exact: true })).toBeVisible();
   await page.clock.fastForward(12_000);
   expect(polls).toBe(0);
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("status")).toHaveText("Queued · Position 2");
+  await expect(page.getByText("Queued · Position 2", { exact: true })).toBeVisible();
   expect(polls).toBe(1);
+});
+
+test("stops polling after repeated outages and lets the user resume when the server recovers", async ({ page }) => {
+  await page.clock.install();
+  let polls = 0;
+  await page.route(JOB, (route) => ++polls <= 4
+    ? json(route, { error: "unavailable" }, 503, { "Retry-After": "20" })
+    : json(route, job("running")));
+  await openJob(page);
+  await expect(page.getByRole("alert")).toContainText("This page will check again automatically.");
+  await page.clock.fastForward(15_000);
+  expect(polls).toBe(1);
+  for (let next = 2; next <= 4; next++) {
+    await page.clock.fastForward(21_000);
+    await expect.poll(() => polls).toBe(next);
+  }
+  const retry = page.getByRole("button", { name: "Check status again" });
+  await expect(retry).toBeVisible();
+  await page.clock.fastForward(60_000);
+  expect(polls).toBe(4);
+  await retry.click();
+  await expect(page.getByRole("status")).toHaveText("Running");
+  expect(polls).toBe(5);
+});
+
+test("accepts an uploaded FASTA at the server's configured minimum", async ({ page }) => {
+  await health(page, true, 200, "1.7.0", { ...LIMITS, min_length: 29 });
+  const fasta = `>short\n${"M".repeat(29)}\n`;
+  await page.route(`${API}/jobs`, (route) => {
+    expect(route.request().postData()).toBe(fasta);
+    return json(route, job("queued"), 202);
+  });
+  await page.route(JOB, (route) => json(route, job("queued")));
+  await page.goto("#/identify");
+  await page.getByLabel("Upload a FASTA file").setInputFiles({
+    name: "queries.faa", mimeType: "text/plain", buffer: Buffer.from(fasta),
+  });
+  await expect(page.getByLabel("Protein FASTA")).toHaveAttribute("aria-invalid", "false");
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
 });
 
 test("the online submission form fits a phone viewport and has no serious accessibility violations", async ({ page }) => {
