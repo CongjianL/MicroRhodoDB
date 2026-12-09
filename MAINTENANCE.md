@@ -242,9 +242,36 @@ and shows whether the service is available. Local identification can fetch verif
 project mirror is down. Diagnose the failed service using the commands above and roll back a recent update
 if needed.
 
-Each year, check the registrar's domain expiry, renewal price and payment method for `microrhododb.org`.
-Check the VPS provider's renewal or recurring billing date, plan price and payment method. Keep the Caddy
-data volume so it can renew its TLS certificates automatically.
+### Renewals
+
+Two paid services keep `microrhododb.org` online. Check both a month before the domain expires (next check:
+2027-11-09).
+
+| Service | Provider | Term | What to check |
+|---|---|---|---|
+| Domain `microrhododb.org` | Spaceship (registrar); DNS on Cloudflare's free plan | registered 2026-12-09, expires **2027-12-09** | auto-renew on, payment card valid, contact email current |
+| VPS `vps` (66.42.108.93) | address in Vultr's range; billed monthly | while the account is paid | payment card or prepaid credit, plan price |
+
+Domain: in Spaceship, open **Domain Manager → microrhododb.org**, turn on **Auto-renew** and check the payment
+method; **Renew** extends it manually by one or more years. Keep the registrant contact email current: renewal
+reminders go there, and an unanswered contact verification email can suspend the domain. Check the expiry date
+from any machine:
+
+```bash
+curl -fsSL https://rdap.publicinterestregistry.org/rdap/domain/microrhododb.org \
+  | python3 -c 'import json,sys; print([e["eventDate"] for e in json.load(sys.stdin)["events"] if e["eventAction"] == "expiration"])'
+```
+
+If the domain lapses, `microrhododb.org` stops resolving: the Pages mirror still serves browsing and local
+verdict files, but online submission stops on both sites because the mirror calls the same API.
+
+VPS: in the provider's account, check **Billing** for a valid payment method or enough credit. An unpaid
+server is suspended and later destroyed, together with `~/mrdb` and the jobs volume; rebuild it with the
+steps above (DNS, host setup, deploy).
+
+Nothing else needs renewing. Caddy renews the TLS certificates itself, about every 60 days; keep its data
+volume, and look at `docker compose logs caddy` if browsers report a certificate error. Cloudflare DNS (free
+plan), GitHub Pages, GHCR and PyPI have no term to renew.
 
 ## Funding
 
