@@ -68,6 +68,37 @@ gh release upload v1.6.2 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mr
 gh release upload v1.7.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.7.0.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
 ```
 
+## Download archives (v1.7.0)
+
+Build from the repository root with `python tools/build_download_archives.py --repo . --out work/downloads`.
+The builder verifies each input against the frozen release or reference-package SHA256SUMS. Each archive has
+a matching `.sha256` sidecar for `sha256sum -c`. The uncompressed USTAR digest also verifies the contents
+when the local gzip implementation produces different compressed bytes.
+
+| Asset | Bytes | Archive SHA-256 | Uncompressed tar SHA-256 |
+|---|---:|---|---|
+| `mrdb-detection-hmms_v1.7.0.tar.gz` | 194864 | `5aef464ad0cd9478de9f3bc26fea803b1d70ba662d1e069b59050e2906e5f445` | `c74d61e68eef9f92779e951e314e37123d53fd50edfe3d98454013d94bdd9fc9` |
+| `mrdb-refpkg-MR_RT_003_v1.7.0.tar.gz` | 584156 | `6504e4d2a8dac2fa8fc0c362fca07a1d61d8ef3ced0b7083f792d3b3adb5cff8` | `0c9b26f540a58060f7559212a32cb663487974d998db46c68aa3567de7041ce3` |
+
+After release approval, publish the archives and sidecars to GitHub Release v1.7.0 and
+`https://microrhododb.org/downloads/v1.7.0/<asset>`:
+
+```bash
+gh release upload v1.7.0 work/downloads/mrdb-{detection-hmms,refpkg-MR_RT_003}_v1.7.0.tar.gz{,.sha256} --clobber=false -R CongjianL/MicroRhodoDB
+rsync -a work/downloads/mrdb-{detection-hmms,refpkg-MR_RT_003}_v1.7.0.tar.gz{,.sha256} vps:mrdb/downloads/v1.7.0/
+```
+
+The Downloads page also links to the existing SQLite and identification bundle assets and their checksum
+sidecars. From the main checkout, prepare the bundle sidecar and publish it after approval. The SQLite
+sidecar is already a GitHub Release asset. Download it before syncing that database and checksum to the mirror.
+
+```bash
+(cd work/bundles && sha256sum mrdb-identify-bundle_v1.7.0.tar.gz) > work/downloads/mrdb-identify-bundle_v1.7.0.tar.gz.sha256
+gh release upload v1.7.0 work/downloads/mrdb-identify-bundle_v1.7.0.tar.gz.sha256 --clobber=false -R CongjianL/MicroRhodoDB
+gh release download v1.7.0 --pattern microrhododb_v1.7.0.sqlite.sha256 -D work/downloads -R CongjianL/MicroRhodoDB
+rsync -a releases/v1.7.0/db/microrhododb_v1.7.0.sqlite work/downloads/{microrhododb_v1.7.0.sqlite,mrdb-identify-bundle_v1.7.0.tar.gz}.sha256 vps:mrdb/downloads/v1.7.0/
+```
+
 ## Prior-release databases (not on the GitHub Release)
 
 These are not currently published. They are needed only to rebuild v1.6.0 with the Snakemake workflow (from

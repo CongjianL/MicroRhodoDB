@@ -102,7 +102,7 @@ export function parseQuery(text: string): ParsedQuery | { ok: false; error: Quer
       error: {
         code: "multi_record",
         records: headers,
-        message: `The input contains ${headers} FASTA records. The browser search accepts one query at a time; for batch identification use mrdb-identify (viewable on #/identify) or tools/mrdb_search.py with the release database.`,
+        message: `The input contains ${headers} FASTA records. The browser search accepts one query at a time. Use Identify to submit multiple protein sequences.`,
       },
     };
   }

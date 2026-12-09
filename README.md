@@ -111,7 +111,7 @@ subclade placement on MR_RT_003 for Type-I queries, and any release records with
 *function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
 Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
-**Online.** **Identify → Submit sequences** accepts pasted or uploaded protein FASTA. The default limits are
+**Online.** **Identify → Submit sequences** accepts pasted protein FASTA or a single file you choose or drag onto the form. The default limits are
 500 sequences and 1 MB per submission. The server processes sequences in the United States and deletes them
 after 7 days. Keep confidential sequences on your own computer. [Open Identify](https://microrhododb.org/#/identify)
 
@@ -129,13 +129,12 @@ dependencies, then install `mrdb-identify` from PyPI and fetch the bundle:
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install microrhododb
+pip install 'microrhododb[identify]==1.7.2'
 mrdb-identify fetch v1.7.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-On the website, go to **Identify → Open local results** and select `verdicts.json` to view verdicts with links
-to records and clades. The file stays in your browser.
+Read `verdicts.tsv` as a table. Use `verdicts.json` for programs that need the structured verdicts.
 
 ```python
 from microrhododb.identify import identify

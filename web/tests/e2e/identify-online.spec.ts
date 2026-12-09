@@ -46,7 +46,7 @@ test("hands a Search query to Identify once without putting it in the URL or sub
   await identify.click();
 
   await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}#/identify`);
-  await expect(page.getByRole("tab", { name: "Submit sequences" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Submit sequences" })).toBeVisible();
   await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
   const fasta = page.getByLabel("Protein FASTA");
   await expect(fasta).toHaveValue(`>query\n${sequence}`);
@@ -96,7 +96,14 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await expect(page.getByRole("status")).toHaveText("Running");
   await page.clock.fastForward(4200);
   await expect(page.getByTestId("identify-row")).toHaveCount(5);
-  await expect(page.getByTestId("identify-row").filter({ hasText: "q_P02945" })).toContainText("Type-I rhodopsin");
+  const rows = page.getByTestId("identify-row");
+  const br = rows.filter({ hasText: "q_P02945" });
+  await expect(br).toContainText("Type-I rhodopsin");
+  await expect(br.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
+  await expect(br.getByRole("link", { name: "MRDB000001" }).first()).toHaveAttribute("href", "#/record/MRDB000001");
+  await expect(br).toContainText("proton_pump");
+  await expect(rows.filter({ hasText: "q_ubiquitin" })).toContainText("Not a rhodopsin");
+  await expect(page.getByTestId("identify-provenance")).toContainText("1.7.1");
   await expect(page.getByTestId("identify-hint-caveat")).toContainText("hypothesis");
   await expect(page.locator("time").first()).toHaveAttribute("datetime", SUBMITTED);
   await expect(page.locator("time").last()).toHaveAttribute("datetime", EXPIRES);
@@ -176,22 +183,19 @@ for (const [name, mock, message] of [
   ["not accepting jobs", (page: Page) => health(page, false), /currently not accepting jobs/],
   ["unreachable", (page: Page) => page.route(`${API}/health`, (route) => route.abort()), /Could not reach the identification server/],
 ] as const) {
-  test(`hides submission when the server is ${name} and links to local results`, async ({ page }) => {
+  test(`hides submission when the server is ${name} and links to local installation`, async ({ page }) => {
     await mock(page);
     await page.goto("#/identify");
     await expect(page.getByRole("status")).toHaveText(message);
     await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
     await expect(page.getByText("mrdb-identify my_proteins.faa --release v1.7.0 -o verdicts.tsv --json verdicts.json", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "installation instructions" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "mrdb-identify locally" })).toHaveAttribute(
       "href", "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences",
     );
     await expect(page.getByRole("link", { name: "identification container image" })).toHaveAttribute(
       "href", "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image",
     );
-    await page.getByRole("link", { name: "Open local results", exact: true }).click();
-    await expect(page).toHaveURL(/#\/identify\?tab=local$/);
-    await expect(page.getByRole("tab", { name: "Open local results" })).toBeFocused();
-    await expect(page.getByTestId("identify-file")).toBeVisible();
+    await expect(page.getByText(/TSV \(for reading\) and JSON \(for programs\)/)).toBeVisible();
   });
 }
 
@@ -203,7 +207,7 @@ test("offers local identification when the server serves a different release", a
   );
   await expect(page.getByLabel("Protein FASTA")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open local results", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "mrdb-identify locally", exact: true })).toBeVisible();
 });
 
 for (const [status, response, message] of [
@@ -248,6 +252,118 @@ test("refuses invalid FASTA inline, then accepts a FASTA file", async ({ page })
   await page.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
   expect(submissions).toEqual([uploaded]);
+});
+
+for (const tab of ["local", "submit", "unknown"]) {
+  test(`cleans a legacy Identify bookmark (${tab}) without adding history`, async ({ page }) => {
+    await health(page);
+    await page.goto("#/help");
+    await page.goto(`#/identify?${new URLSearchParams({ tab })}`);
+    await expect(page.getByLabel("Protein FASTA")).toBeVisible();
+    await expect(page).toHaveURL(IDENTIFY_E2E_URL + "#/identify");
+    await expect(page.getByRole("tablist")).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(IDENTIFY_E2E_URL + "#/help");
+  });
+}
+
+for (const scenario of ["one", "two", "oversized", "invalid UTF-8"] as const) {
+  test(`handles a FASTA drop: ${scenario}`, async ({ page }) => {
+    await health(page, true, 200, "1.7.0", { ...LIMITS, max_bytes: 64 });
+    await page.goto("#/identify");
+    const field = page.getByLabel("Protein FASTA");
+    const zone = page.getByTestId("identify-dropzone");
+    const original = ">original\n" + "M".repeat(30);
+    const replacement = ">replacement\n" + "M".repeat(30);
+    await field.fill(original);
+    const transfer = await page.evaluateHandle(({ scenario, replacement }) => {
+      const dt = new DataTransfer();
+      let content: BlobPart = replacement;
+      if (scenario === "oversized") content = "M".repeat(65);
+      if (scenario === "invalid UTF-8") content = new Uint8Array([255]);
+      dt.items.add(new File([content], "one.faa"));
+      if (scenario === "two") dt.items.add(new File([replacement], "two.faa"));
+      return dt;
+    }, { scenario, replacement });
+    await zone.dispatchEvent("dragenter", { dataTransfer: transfer });
+    await field.dispatchEvent("dragenter", { dataTransfer: transfer });
+    await zone.dispatchEvent("dragleave", { dataTransfer: transfer });
+    await zone.dispatchEvent("dragover", { dataTransfer: transfer });
+    const hint = page.getByText("Drop a FASTA file to load it");
+    await expect(hint).toBeVisible();
+    await zone.dispatchEvent("drop", { dataTransfer: transfer });
+    await expect(hint).toHaveCount(0);
+    if (scenario === "one") await expect(field).toHaveValue(replacement);
+    if (scenario === "two") {
+      await expect(page.locator("#identify-fasta-error")).toHaveText("Drop one FASTA file at a time.");
+      await expect(field).toHaveValue(original);
+    }
+    if (scenario === "oversized") await expect(page.locator("#identify-fasta-error")).toContainText("The FASTA exceeds 64 bytes.");
+    if (scenario === "invalid UTF-8") await expect(page.locator("#identify-fasta-error")).toHaveText("The FASTA file is not UTF-8 text.");
+  });
+}
+
+test("empty and directory drops leave the current sequence in place", async ({ page }) => {
+  await health(page);
+  await page.goto("#/identify");
+  const field = page.getByLabel("Protein FASTA");
+  for (const directory of [false, true]) {
+    const fasta = `>${directory ? "directory" : "empty"}\n` + "M".repeat(30);
+    await field.fill(fasta);
+    const transfer = await page.evaluateHandle((directory) => {
+      const data = new DataTransfer();
+      if (directory) {
+        data.items.add(new File([], "folder"));
+        // A synthetic File has no filesystem entry. Model the entry supplied by a directory drag.
+        Object.defineProperty(data, "items", { value: [{ webkitGetAsEntry: () => ({ isDirectory: true }) }] });
+      } else {
+        Object.defineProperty(data, "types", { value: ["Files"] });
+      }
+      return data;
+    }, directory);
+    await page.getByTestId("identify-dropzone").dispatchEvent("drop", { dataTransfer: transfer });
+    await expect(page.locator("#identify-fasta-error")).toHaveText("Drop a FASTA file here.");
+    await expect(field).toHaveValue(fasta);
+  }
+});
+
+test("ignores a second file while submitting", async ({ page }) => {
+  await health(page);
+  await page.route(`${API}/jobs`, () => {});
+  await page.goto("#/identify");
+  const original = ">private\n" + "M".repeat(30);
+  const field = page.getByLabel("Protein FASTA");
+  await field.fill(original);
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(page.getByLabel("Upload a FASTA file")).toBeDisabled();
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([">replacement"], "replacement.faa"));
+    return data;
+  });
+  const zone = page.getByTestId("identify-dropzone");
+  await zone.dispatchEvent("dragenter", { dataTransfer: transfer });
+  await expect(page.getByText("Drop a FASTA file to load it")).toHaveCount(0);
+  await zone.dispatchEvent("drop", { dataTransfer: transfer });
+  await expect(field).toHaveValue(original);
+});
+
+test("outside drops prevent file navigation only while Identify is mounted", async ({ page }) => {
+  await health(page, false);
+  await page.goto("#/identify");
+  await expect(page.getByRole("status")).toContainText("not accepting jobs");
+  const canceled = () => page.evaluate(() => ["Files", "text/plain"].map((type) => {
+    const transfer = new DataTransfer();
+    if (type === "Files") transfer.items.add(new File(["query"], "query.faa"));
+    else transfer.setData(type, "query");
+    return ["dragover", "drop"].map((name) => !document.body.dispatchEvent(new DragEvent(name, {
+      cancelable: true, bubbles: true, dataTransfer: transfer,
+    })));
+  }));
+  expect(await canceled()).toEqual([[true, true], [false, false]]);
+  await page.goto("#/help");
+  await expect(page.getByRole("heading", { name: "Help", exact: true })).toBeVisible();
+  expect(await canceled()).toEqual([[false, false], [false, false]]);
 });
 
 test("pauses job polling while the page is hidden", async ({ page }) => {

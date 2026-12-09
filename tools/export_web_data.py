@@ -776,13 +776,13 @@ def parse_cff(text):
     return out
 
 
-def build_downloads(repo, md, db_sha):
+def build_downloads(repo, md, db, db_sha):
     sums = read_sums(repo / RELEASE_DIR / "SHA256SUMS")
     rel_paths = [f"{RELEASE_DIR}/{p}" for p, _ in sums]
     tracked = git_tracked(repo, rel_paths + [d for d, _ in REPO_DOCUMENTS])
     release_files = []
     for p, h in sums:
-        full = repo / RELEASE_DIR / p
+        full = db if p == RELEASE_DB_FILE else repo / RELEASE_DIR / p
         in_git = p not in RELEASE_ASSETS_NOT_IN_GIT
         if tracked is not None:
             require((f"{RELEASE_DIR}/{p}" in tracked) == in_git,
@@ -1590,7 +1590,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     }), 9 + 11 + 5)
 
     # ---------------- downloads (schema 1.4.0, PR-5)
-    dl = build_downloads(repo, md, db_sha)
+    dl = build_downloads(repo, md, db, db_sha)
     put(R + "downloads.json", dumps(dl), len(dl["release_files"]))
 
     # ---------------- summary + manifest + current

@@ -134,7 +134,7 @@ def test_downloads_checksums_match_files_on_disk():
     not_in_git = [f["path"] for f in d["release_files"] if not f["in_git_at_tag"]]
     assert not_in_git == ["db/microrhododb_v1.7.0.sqlite"]
     for f in d["release_files"]:
-        p = REPO / "releases/v1.7.0" / f["path"]
+        p = REPO / "releases/v1.7.0" / f["path"] if f["in_git_at_tag"] else DB
         assert p.is_file(), f["path"]
         assert sha(p) == f["sha256"], f["path"]
         assert p.stat().st_size == f["bytes"], f["path"]

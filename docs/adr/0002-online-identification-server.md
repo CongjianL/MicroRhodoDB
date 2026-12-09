@@ -25,4 +25,7 @@ requires the website's verdicts to equal the command line's.
   extra storage and queue services and the server would no longer be one portable container.
 - The server runs the same package, data bundle and container image that local users download; there is no
   server-only code path, so an online and a local identification against the same release are identical.
-- The Colab notebook is retired. Opening a local verdict file on the website stays, for local batch runs.
+- The Colab notebook is retired.
+- Amended 2026-12-09: the website no longer opens local verdict files. It offers one way in, submitting sequences;
+  local identifications are read from the command line's own output (TSV for people, JSON for programs), decided
+  after a review of the live site.

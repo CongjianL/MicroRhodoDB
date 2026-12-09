@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
+import { LocalIdentification } from "../components/LocalIdentification";
 import { Callout } from "../components/common";
 import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
@@ -14,21 +15,25 @@ MLELLPTAVEGVSQAQITGRPEWIWLALGTALMGLGTLYFLVKGMGVSDPDAKKFYAITTLVPAIAFTMYLSMLLGYGLT
 MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 `;
 
-const INSTALL_DOCS = "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences";
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
 type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null } | { state: "unavailable"; reason: string };
 
-export function IdentifySubmit({ active, initialFasta, localHref, openLocal }: {
-  active: boolean;
-  initialFasta: string;
-  localHref: string;
-  openLocal: (event: MouseEvent<HTMLAnchorElement>) => void;
-}) {
+export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
   const [health, setHealth] = useState<Health>({ state: "checking" });
-  const localLink = <a href={localHref} onClick={openLocal}>Open local results</a>;
   useEffect(() => {
-    if (!active || !identifyApi || health.state !== "checking") return;
+    function preventFileNavigation(event: DragEvent) {
+      if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+    }
+    window.addEventListener("dragover", preventFileNavigation);
+    window.addEventListener("drop", preventFileNavigation);
+    return () => {
+      window.removeEventListener("dragover", preventFileNavigation);
+      window.removeEventListener("drop", preventFileNavigation);
+    };
+  }, []);
+  useEffect(() => {
+    if (!identifyApi || health.state !== "checking") return;
     const controller = new AbortController();
     Promise.all([identifyApi.health(controller.signal), loadManifest()]).then(([response, manifest]) => {
       if (controller.signal.aborted) return;
@@ -49,37 +54,35 @@ export function IdentifySubmit({ active, initialFasta, localHref, openLocal }: {
       });
     });
     return () => controller.abort();
-  }, [active, health.state]);
+  }, [health.state]);
 
-  if (!identifyApi) return <LocalOptions note="Online submission is not available yet." localLink={localLink} />;
+  if (!identifyApi) return <LocalOptions note="Online submission is not available yet." />;
   if (health.state === "unavailable") {
     return (
-      <LocalOptions note={health.reason} localLink={localLink} retry={() => setHealth({ state: "checking" })} />
+      <LocalOptions note={health.reason} retry={() => setHealth({ state: "checking" })} />
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} localLink={localLink} />;
+  return <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} />;
 }
 
-function LocalOptions({ note, localLink, retry }: { note: string; localLink: ReactNode; retry?: () => void }) {
+function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
   return (
     <section aria-labelledby="identify-local-options" className="card max-w-3xl space-y-3 p-4 text-sm">
       <h2 id="identify-local-options" className="text-base">Run identification locally</h2>
       <p role="status">{note}</p>
-      <p>Follow the <a href={INSTALL_DOCS}>installation instructions</a> to set up <code>mrdb-identify</code>.</p>
+      <p><LocalIdentification /></p>
       <pre className="whitespace-pre-wrap break-words rounded border border-line bg-surface p-2 text-xs"><code>{LOCAL_COMMAND}</code></pre>
       <p>The repository also has instructions for building and running the <a href={IMAGE_DOCS}>identification container image</a>.</p>
-      <p>Then choose {localLink} and select <code>verdicts.json</code>.</p>
       {retry ? <button type="button" className="btn btn-secondary" onClick={retry}>Check availability again</button> : null}
     </section>
   );
 }
 
-function SubmissionForm({ api, limits, initialFasta, localLink }: {
+function SubmissionForm({ api, limits, initialFasta }: {
   api: NonNullable<typeof identifyApi>;
   limits: FastaLimits | null;
   initialFasta: string;
-  localLink: ReactNode;
 }) {
   const [fasta, setFasta] = useState(initialFasta);
   const [attempted, setAttempted] = useState(false);
@@ -87,6 +90,9 @@ function SubmissionForm({ api, limits, initialFasta, localLink }: {
   const [submitError, setSubmitError] = useState("");
   const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
+  const dragDepth = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const disabled = reading || sending;
   const submission = useRef<AbortController | null>(null);
   const issue = useMemo(() => checkFasta(fasta, limits), [fasta, limits]);
   const inlineError = fileError || ((fasta || attempted) ? issue?.detail : undefined);
@@ -140,20 +146,56 @@ function SubmissionForm({ api, limits, initialFasta, localLink }: {
 
   return (
     <form className="card max-w-3xl space-y-4 p-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <fieldset disabled={reading || sending} className="space-y-3">
+      <h2 className="text-lg">Submit sequences</h2>
+      <fieldset disabled={disabled} className={`min-w-0 space-y-3 rounded-md border-2 border-dashed p-3 ${dragging ? "border-accent bg-accent-soft" : "border-line"}`}
+        data-testid="identify-dropzone"
+        onDragEnter={(event) => {
+          if (disabled || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          dragDepth.current++;
+          setDragging(true);
+        }}
+        onDragOver={(event) => {
+          if (disabled || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (!dragDepth.current) setDragging(false);
+        }}
+        onDrop={(event) => {
+          const transfer = event.dataTransfer;
+          if (!transfer.types.includes("Files")) return;
+          event.preventDefault();
+          dragDepth.current = 0;
+          setDragging(false);
+          if (disabled) return;
+          if (transfer.files.length > 1) {
+            setFileError("Drop one FASTA file at a time.");
+          } else if (!transfer.files.length || Array.from(transfer.items).some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
+            setFileError("Drop a FASTA file here.");
+          } else {
+            void loadFile(transfer.files[0]);
+          }
+        }}>
         <div>
           <label htmlFor="identify-fasta" className="font-medium">Protein FASTA</label>
           <p id="identify-fasta-limits" className="mt-1 text-sm text-ink-2">
             {limits ? `Up to ${limits.max_sequences.toLocaleString("en-US")} sequences, ${limits.min_length.toLocaleString("en-US")}–${limits.max_length.toLocaleString("en-US")} amino acids each, and ${limits.max_bytes.toLocaleString("en-US")} bytes total.`
               : "For larger batches, use the local option."}
           </p>
+          <p id="identify-fasta-help" aria-live="polite" className="mt-1 text-sm font-medium">
+            {dragging ? "Drop a FASTA file to load it" : "Paste sequences, choose a file, or drag a FASTA file here."}
+          </p>
           <textarea id="identify-fasta" rows={8} className="field mt-2 w-full font-mono text-sm"
             value={fasta} onChange={(event) => updateFasta(event.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
-            aria-invalid={!!inlineError} aria-describedby="identify-fasta-limits identify-fasta-error" />
+            aria-invalid={!!inlineError} aria-describedby="identify-fasta-help identify-fasta-limits identify-fasta-error" />
           <p id="identify-fasta-error" aria-live="polite" className="text-sm">{inlineError}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm">Upload a FASTA file
+          <label className="min-w-0 text-sm">Upload a FASTA file
             <input type="file" accept=".fa,.faa,.fasta,.txt" className="field mt-1 block max-w-full"
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
@@ -165,12 +207,12 @@ function SubmissionForm({ api, limits, initialFasta, localLink }: {
         </div>
       </fieldset>
       <Callout tone="info" title="Before you submit">
-        <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.
-          Run identification on your own computer and choose {localLink} instead.</p>
+        <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.{" "}
+          <LocalIdentification /></p>
         <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the result link can read the verdicts until then.</p>
       </Callout>
       {submitError ? <p role="alert" className="text-sm">{submitError}</p> : null}
-      <button type="submit" className="btn btn-primary" disabled={reading || sending}>{sending ? "Submitting…" : "Submit"}</button>
+      <button type="submit" className="btn btn-primary" disabled={disabled}>{sending ? "Submitting…" : "Submit"}</button>
     </form>
   );
 }

@@ -43,6 +43,18 @@ _Avoid_: subfamily assignment
 A release record whose sequence equals the query's. It is shown beside the identification and never replaces it.
 _Avoid_: match, twin
 
+**Reference set**:
+The release records at or above one chosen evidence level (E1, E1-E2, ... E1-E5) that a query's nearest records are
+searched in. Decoys and engineered constructs are never in a reference set. Choosing a different reference set never
+changes an identification.
+_Avoid_: tier, E-level database, search database
+
+**Nearest record**:
+A record of the chosen reference set that is among the most similar to a query, shown with its evidence level beside
+the identification. Records sharing one MRDB accession count as one nearest record. Like an identical record, it
+never replaces or changes the identification.
+_Avoid_: hit, match, neighbour (for what users see)
+
 **Identification bundle**:
 The versioned set of files from one release that identification needs, the same for online and local
 identification.
@@ -53,9 +65,15 @@ One online submission of queries, identified together against the release the we
 verdicts expire after a fixed time; it is never part of a release.
 _Avoid_: task, run, request, search (the website's similarity search is a different thing)
 
+**Proteome scan**:
+The identification of every protein in one organism's proteome, reporting the proteins that have a rhodopsin domain
+and counting the rest, including proteins too short or too long to identify. Each protein gets the same
+identification it would get on its own.
+_Avoid_: candidate search (candidate is a curated record status), genome mining
+
 **Verdict file**:
 The identifications of a set of queries against one named release and identification bundle, as an identification job
-or a local identification writes them. The website opens it.
+or a local identification writes them.
 _Avoid_: results file, output, report
 
 **Function hint**:
