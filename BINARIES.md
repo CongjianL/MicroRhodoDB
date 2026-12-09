@@ -45,6 +45,29 @@ sha256sum -c MicroRhodoDB_v1.6.0_only.tar.gz.sha256
 | `MicroRhodoDB_v1.6.0_only.tar.gz` | 11984255 | `d093ba26b72b512dbbc8550931a3763951fc3706a8a9f7ce49fffe5737f9fb14` |
 | `MicroRhodoDB_v1.6.0_only.tar.gz.sha256` | 98 | `7cfe6a92b9b21e0513f16848dd1db3d3525dd820ab2d6effee65370f4d7bf886` |
 
+## Identification bundles
+
+`mrdb-identify fetch` checks the archive size and SHA-256 against `src/microrhododb/identify/bundles.json`, then
+checks the size and SHA-256 of every file against the bundled manifest. The GitHub Release asset paths are
+`<release-tag>/<asset>`. The project mirror uses the same paths below `https://microrhododb.org/downloads/`.
+
+| GitHub Release | Asset | Bytes | Archive SHA-256 | Manifest SHA-256 |
+|---|---|---|---|---|
+| `v1.6.2` | `mrdb-identify-bundle_v1.6.2.tar.gz` | 1423085 | `951d7ad79c3c085f1f62889e899756d990a067b97a57b69ae6ca41b99ead6c4d` | `bcd1eb13ddb41923162d9558cab2db8cd866dbb4588ce7ee91dd6c9935ff38c1` |
+| `v1.7.0` | `mrdb-identify-bundle_v1.7.0.tar.gz` | 1423786 | `aa9af91330a66424a31b0eb373e230c469ba2488116c73d3c88096ac40a5a2a5` | `fe3a2ee6adb78397ecc13c753120b03baacdf42f8913ca6cccbba8d88944e3b2` |
+
+Both archives were rebuilt from the frozen databases with SQLite 3.54.1, matched their existing pins, and
+installed from a local directory with `mrdb-identify fetch`. Both reproduced all five verdicts in
+`web/tests/fixtures/identify/verdicts_v1.7.0.json`. The v1.7.0 database and manifest SHA-256s also match the
+fixture. Each verdict file records its own release and tool version.
+
+After release approval, upload from the main checkout's `work/bundles/` directory:
+
+```bash
+gh release upload v1.6.2 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.6.2.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
+gh release upload v1.7.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.7.0.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
+```
+
 ## Prior-release databases (not on the GitHub Release)
 
 These are not currently published. They are needed only to rebuild v1.6.0 with the Snakemake workflow (from

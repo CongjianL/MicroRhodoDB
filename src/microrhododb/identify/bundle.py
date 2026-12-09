@@ -41,9 +41,9 @@ REFPKG_FILES = ("hmm/PF01036.25.hmm", "hmm/PF18761.8.hmm", "alignment/MR_RT_003.
                 "alignment/MR_RT_003.trim.faa.log", f"placement_models/{PRIMARY_MODEL}",
                 f"placement_models/{EVAL_TREE}", "tips_annot.tsv", "clades/MR_CLD3_tips.tsv")
 
-# Download locations, tried in order: {base}/{tag}/{file}. The project's own server goes first once it has a domain
-# (PR 4 of the identification plan); MRDB_BUNDLE_BASE_URLS (space-separated) replaces the list.
-PROJECT_DOWNLOADS = None
+# Download locations, tried in order: {base}/{tag}/{file}.
+# MRDB_BUNDLE_BASE_URLS (space-separated) replaces the list.
+PROJECT_DOWNLOADS = "https://microrhododb.org/downloads"
 GITHUB_DOWNLOADS = "https://github.com/CongjianL/MicroRhodoDB/releases/download"
 
 # The rows identification reads (run.py, frozen/helixc_motif.py, api.MicroRhodoDB.version), copied unchanged. Columns
@@ -252,9 +252,9 @@ def _download(url, dest):
 
 
 def fetch(release, archive=None, log=None):
-    """Install the bundle of `release` into the cache and return it. `archive` is a local copy of the .tar.gz (for
-    machines without internet access); otherwise each base URL is tried in turn. The archive must have the size and
-    SHA-256 pinned in bundles.json, wherever it came from."""
+    """Install the bundle of `release` into the cache and return it. `archive` is a local .tar.gz or the directory
+    containing it. With no local source, try each base URL in turn. The archive must match the size and SHA-256
+    pinned in bundles.json."""
     log = log or (lambda s: print(s, file=sys.stderr))
     tag = tag_of(release)
     pins = known()
@@ -269,7 +269,11 @@ def fetch(release, archive=None, log=None):
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".fetch_", dir=dest.parent) as tmp:
         got, errors = None, []
-        sources = [Path(archive)] if archive else [f"{b.rstrip('/')}/{tag}/{pin['file']}" for b in base_urls()]
+        if archive:
+            path = Path(archive)
+            sources = [path / pin["file"] if path.is_dir() else path]
+        else:
+            sources = [f"{b.rstrip('/')}/{tag}/{pin['file']}" for b in base_urls()]
         for src in sources:
             local = Path(tmp) / pin["file"]
             try:

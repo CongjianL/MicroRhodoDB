@@ -1,6 +1,6 @@
 """mrdb-identify: identify protein queries against a frozen MicroRhodoDB release.
 
-  mrdb-identify fetch [v1.7.0 ...] [--from FILE.tar.gz] [--list]      install identification bundles
+  mrdb-identify fetch [v1.7.0 ...] [--from PATH] [--list]      install identification bundles
   mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
 
 One row per query: detection (gated 0.70 threshold), classification on MR_RT_003 (MR_CLD3 clade/subclade under the
@@ -49,7 +49,7 @@ def build_fetch_parser():
                                              "version pins.")
     ap.add_argument("releases", nargs="*", default=[DEFAULT_TAG], help=f"release tags (default {DEFAULT_TAG})")
     ap.add_argument("--from", dest="archive", default=None,
-                    help="a downloaded mrdb-identify-bundle_<tag>.tar.gz, for machines without internet access")
+                    help="a downloaded mrdb-identify-bundle_<tag>.tar.gz or the directory containing it")
     ap.add_argument("--list", action="store_true", help="list the known bundles and which are installed")
     return ap
 
