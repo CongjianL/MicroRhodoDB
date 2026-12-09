@@ -44,7 +44,7 @@ release, add a pending publisher with PyPI project name `microrhododb`. Use GitH
 credential through GitHub OIDC. [PyPI Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
 After release approval and merge, upload the two bundles using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
-Then dispatch the workflows from `main`:
+Dispatch the image workflow from `main`. Dispatch the PyPI workflow once the Trusted Publisher is configured:
 
 ```bash
 gh workflow run identify-image.yml --ref main -R CongjianL/MicroRhodoDB
@@ -52,7 +52,8 @@ gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB
 ```
 
 After the first image push, set the `mrdb-identify` package visibility to **Public** in GitHub's package
-settings. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.2`. The moving dataset tag
+settings. If GHCR accepts the image layers but denies the tag push, check for the tag and retry the failed
+publishing job once. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.2`. The moving dataset tag
 `ghcr.io/congjianl/mrdb-identify:v1.7.0` follows package releases for that dataset.
 
 ## Hosting
@@ -64,8 +65,8 @@ settings. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.2`. The moving da
 | Browser mirror | GitHub Pages, https://congjianl.github.io/MicroRhodoDB/site/ | while the GitHub account and GitHub Pages remain available |
 | Release databases and archives | GitHub Release assets | while the account exists; no archival deposit with a DOI exists yet |
 
-The website is static and can be served by any static host. Online identification uses the API on
-`microrhododb.org` from both the primary website and the Pages mirror.
+The website is static and can be served by any static host. The identification build uses the API on
+`microrhododb.org` when served from the primary website or the Pages mirror.
 
 ## Identification server
 
@@ -74,9 +75,10 @@ The US VPS (`vps` SSH alias, `licj@66.42.108.93`) runs Ubuntu 26.10 and has 3 vC
 
 ### One-time DNS and host setup
 
-In Cloudflare DNS, add **DNS only** (grey cloud) A records for `microrhododb.org` and `www.microrhododb.org`,
-both pointing to `66.42.108.93`. Leave AAAA records absent while the VPS has no IPv6. This gives Caddy direct
-access to HTTP-01 validation and lets users in mainland China connect directly to the VPS. Confirm DNS from the Mac:
+In Cloudflare DNS, set a **DNS only** (grey cloud) A record for `microrhododb.org` pointing to
+`66.42.108.93` and a DNS-only CNAME for `www.microrhododb.org` pointing to `microrhododb.org`.
+Leave AAAA records absent while the VPS has no IPv6. This gives Caddy direct access to HTTP-01 validation
+and lets users in mainland China connect directly to the VPS. Confirm DNS from the Mac:
 
 ```bash
 dig +short microrhododb.org A
@@ -85,8 +87,15 @@ dig +short microrhododb.org AAAA
 dig +short www.microrhododb.org AAAA
 ```
 
-Both A lookups should return `66.42.108.93`. The AAAA lookups should be empty. An operator with the VPS sudo
-password logs in using `ssh -t vps` and runs:
+Both A lookups should include `66.42.108.93`, and neither AAAA lookup should include an IPv6 address. The
+`www` lookups can also show the CNAME. If a local proxy substitutes a synthetic address, check the public
+answer with DNS over HTTPS:
+
+```bash
+curl -fsS 'https://dns.google/resolve?name=www.microrhododb.org&type=A' | jq -r '.Answer[].data'
+```
+
+An operator with VPS sudo access logs in using `ssh -t vps` and runs:
 
 ```bash
 uname -m                         # the published image requires x86_64
@@ -118,21 +127,23 @@ ssh vps 'docker version && docker compose version'
 ### Deploy the verified site, bundles and image
 
 Run these commands from the release checkout on the Mac. Use the `mrdb-site.tar.gz` and its checksum from the
-successful website deployment run's `mrdb-site-release-<source-sha>` artifact. This is the same build served
-by the Pages mirror. Substitute that run's ID and source commit when prompted.
+verified `mrdb-site-release-<source-sha>` artifact of a `deploy-site` run. The artifact is available once
+the build job succeeds. GitHub Pages serves that build after the `github-pages` environment reviewer approves
+the deployment. Substitute that run's ID and source commit when prompted.
 
 ```bash
-gh run list --workflow deploy-site.yml --status success -R CongjianL/MicroRhodoDB
-printf 'Successful deploy-site run ID: '
+gh run list --workflow deploy-site.yml --branch main -R CongjianL/MicroRhodoDB
+printf 'Deploy-site run ID with a successful build: '
 read -r run_id
 printf 'Website source commit (40 hexadecimal characters): '
 read -r site_sha
 record=$(mktemp -d)
 gh run download "$run_id" -R CongjianL/MicroRhodoDB -n "mrdb-site-release-$site_sha" -D "$record"
 (cd "$record/release" && shasum -a 256 -c mrdb-site.tar.gz.sha256)
-mkdir "$record/site"
-tar -xzf "$record/release/mrdb-site.tar.gz" -C "$record/site"
-python web/scripts/verify_site_artifact.py "$record/site" --repo . --expect-commit "$site_sha" --require-clean
+artifact="$record/extracted"
+mkdir "$artifact"
+tar -xzf "$record/release/mrdb-site.tar.gz" -C "$artifact"
+python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit "$site_sha" --require-clean
 ```
 
 Deploy under `/home/licj/mrdb` so `licj` can copy files and run Compose over SSH without sudo. The VPS pulls
@@ -142,7 +153,7 @@ source commit so a rollback can remount a previous artifact.
 ```bash
 ssh vps 'mkdir -p ~/mrdb/sites ~/mrdb/downloads/v1.6.2 ~/mrdb/downloads/v1.7.0'
 ssh vps "mkdir -p ~/mrdb/sites/$site_sha"
-rsync -a "$record/site/" "vps:mrdb/sites/$site_sha/"
+rsync -a "$artifact/" "vps:mrdb/sites/$site_sha/"
 ssh vps "cd ~/mrdb/sites/$site_sha && sha256sum -c SHA256SUMS"
 
 bundles=/Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles
@@ -176,7 +187,7 @@ curl -fsSI https://www.microrhododb.org/
 curl -fsSI https://microrhododb.org/downloads/v1.7.0/mrdb-identify-bundle_v1.7.0.tar.gz
 curl -fsS -D - -o /dev/null -H 'Origin: https://congjianl.github.io' https://microrhododb.org/api/health
 python web/scripts/site_rollback.py verify-served \
-  --base https://microrhododb.org/MicroRhodoDB/ --sums "$record/site/SHA256SUMS"
+  --base https://microrhododb.org/MicroRhodoDB/ --sums "$artifact/SHA256SUMS"
 ```
 
 Health should show `"accepting_jobs": true`, `"release_tag": "v1.7.0"` and `"package_version": "1.7.2"`.
@@ -223,8 +234,8 @@ ssh vps 'cd ~/mrdb && docker compose exec -T caddy tail -n 30 /var/log/caddy/acc
 ```
 
 During an outage, direct users to the [GitHub Pages mirror](https://congjianl.github.io/MicroRhodoDB/site/)
-for browsing, downloads and opening local verdict files. Its Submit tab checks API health and shows the
-service as unavailable. Local identification can fetch verified bundles from GitHub Releases while the
+for browsing, downloads and opening local verdict files. The identification build's Submit tab checks API health
+and shows whether the service is available. Local identification can fetch verified bundles from GitHub Releases while the
 project mirror is down. Diagnose the failed service using the commands above and roll back a recent update
 if needed.
 

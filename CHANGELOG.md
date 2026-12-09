@@ -5,12 +5,11 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [1.7.2]
+## [1.7.2] - 2026-12-09
 
-<!-- TODO: Add the release date when 1.7.2 is published. -->
-
-- The `microrhododb` wheel and source distribution are prepared for PyPI Trusted Publishing. The container image
-  is prepared for GitHub Container Registry. The v1.7.0 and v1.6.2 identification bundles are listed in `BINARIES.md`.
+- The identification service is live at `microrhododb.org`, and `ghcr.io/congjianl/mrdb-identify:1.7.2` is
+  available from GitHub Container Registry. PyPI publication of the wheel and source distribution is pending
+  Trusted Publisher setup. The release tags and checksums for both identification bundles are in `BINARIES.md`.
   The dataset release remains v1.7.0.
 
 ### Identification on the website
@@ -18,7 +17,7 @@ detail.
 Step 3 of the identification plan in `docs/adr/0002-online-identification-server.md`.
 
 - **Identify** adds a **Submit sequences** tab and a job page for checking progress and downloading verdicts.
-  A saved result link can reopen the verdicts until the job expires. Online submission is pending deployment.
+  A saved result link can reopen the verdicts until the job expires.
   **Open local results** reads `verdicts.json` in the browser.
 - **Search** adds **Identify this sequence**, which can pass a query to the submission form through tab storage.
   Submitting it requires a separate action.
