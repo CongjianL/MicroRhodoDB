@@ -1,11 +1,18 @@
 # Caddy in front of the identification server (server/compose.yaml). Automatic HTTPS for MRDB_SITE_ADDRESS.
 # Caddy is the edge: it trusts no proxy, so it replaces any X-Forwarded-For a client sends with the client's address.
-
 {
+	servers {
+		protocols h1 h2
+	}
+
 	# Runtime HTTP errors carry the original request URI and headers, outside the access log's filters.
 	log {
 		exclude http.log.error
 	}
+}
+
+{$MRDB_WWW_ADDRESS:www.localhost} {
+	redir https://{$MRDB_SITE_ADDRESS:localhost}{uri} permanent
 }
 
 {$MRDB_SITE_ADDRESS:localhost} {
@@ -76,13 +83,24 @@
 		reverse_proxy identify:8000
 	}
 
-	handle /downloads/* {
-		root * /srv
+	handle_path /downloads/* {
+		root * /srv/downloads
+		header {
+			Cache-Control "public, max-age=31536000, immutable"
+			match status 200 206 304
+		}
+		file_server
+	}
+
+	# Keep the Pages base path so the same verified site can be served at the apex.
+	handle_path /MicroRhodoDB/* {
+		root * /srv/site
 		file_server
 	}
 
 	handle {
 		root * /srv/site
+		rewrite / /site/index.html
 		file_server
 	}
 

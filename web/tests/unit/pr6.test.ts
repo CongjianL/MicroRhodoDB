@@ -25,11 +25,10 @@ describe("PR-6 CSP", () => {
     expect(CSP_DIRECTIVES["connect-src"]).toEqual(["'self'", "https://models.rcsb.org", "https://files.rcsb.org", "https://alphafold.ebi.ac.uk"]);
   });
 
-  it("adds the configured identification origin to connect-src alone", () => {
-    const origin = "https://identify.example.org";
+  it("adds exactly the configured identification origin to connect-src alone", () => {
     const connect = `connect-src ${CSP_DIRECTIVES["connect-src"].join(" ")}`;
-    expect(buildCsp(origin)).toBe(CSP.replace(connect, `${connect} ${origin}`));
-    expect(buildCsp(null)).toBe(CSP);
+    expect(CSP).toBe(buildCsp(null).replace(connect, `${connect} https://microrhododb.org`));
+    expect(buildCsp("https://identify.example.org")).toBe(buildCsp(null).replace(connect, `${connect} https://identify.example.org`));
   });
 });
 

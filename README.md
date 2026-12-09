@@ -115,14 +115,23 @@ Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict
 or uploaded protein FASTA. The default limits are 500 sequences and 1 MB per submission. The server will process
 sequences in the United States and delete them after 7 days. Keep confidential sequences on your own computer.
 
-**Local.** For larger batches or confidential sequences, run `mrdb-identify` with the pinned conda environment
-(`workflow/envs/identify.yml`). You can also [build and run the container image from the repository](server/README.md#building-the-image).
-The image has yet to be published. To run from a Linux checkout with the v1.7.0 release database in place:
+**Local.** Starting with package 1.7.2, you can install `mrdb-identify` and fetch the v1.7.0 identification bundle.
+On Linux, use the pinned environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python dependencies:
 
 ```bash
-conda env create -f workflow/envs/identify.yml && conda activate mrdb-identify
-pip install -e .
-MRDB_DB=releases/v1.7.0/db/microrhododb_v1.7.0.sqlite mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
+curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
+conda env create -f identify.yml
+conda activate mrdb-identify
+pip install microrhododb
+mrdb-identify fetch v1.7.0
+mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
+```
+
+The linux/amd64 container includes the tools and identification bundle:
+
+```bash
+docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
+  ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
 On the website, go to **Identify → Open local results** and select `verdicts.json` to view verdicts with links

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CSP } from "../../csp.config";
-import { expect, test } from "./fixtures";
+import { expect, IDENTIFY_HEALTH_URL, test } from "./fixtures";
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/identify/verdicts_v1.7.0.json");
 const upload = (name: string, text: string) => ({ name, mimeType: "application/json", buffer: Buffer.from(text) });
@@ -53,11 +53,13 @@ test.describe("Identify page", () => {
   });
 
   test("the default build offers local results and supports tab keyboard navigation and history", async ({ page, watch }) => {
+    const health = page.waitForRequest(IDENTIFY_HEALTH_URL);
     await page.goto("#/identify");
     const submit = page.getByRole("tab", { name: "Submit sequences" });
     const local = page.getByRole("tab", { name: "Open local results" });
     await expect(submit).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("status")).toHaveText("Online submission is not available yet.");
+    await expect(page.getByRole("status")).toHaveText("The identification server is currently not accepting jobs.");
+    expect((await health).method()).toBe("GET");
     await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "identification container image" })).toBeVisible();
     await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", CSP);
@@ -70,8 +72,9 @@ test.describe("Identify page", () => {
     await local.press("Home");
     await expect(submit).toBeFocused();
     await expect(submit).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("status")).toHaveText("The identification server is currently not accepting jobs.");
     await page.goBack();
     await expect(local).toHaveAttribute("aria-selected", "true");
-    expect(watch.requests.some((url) => new URL(url).pathname.startsWith("/api/"))).toBe(false);
+    expect(new Set(watch.requests.filter((url) => new URL(url).pathname.startsWith("/api/")))).toEqual(new Set([IDENTIFY_HEALTH_URL]));
   });
 });

@@ -33,9 +33,9 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 ### `GET /api/health`
 
 ```console
-$ curl https://<host>/api/health
+$ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
- "bundle_manifest_sha256": "…", "package_version": "1.7.1", "server_version": "1.7.1",
+ "bundle_manifest_sha256": "…", "package_version": "1.7.2", "server_version": "1.7.2",
   "queue_length": 0, "running": 0, "queue_limit": 20,
   "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000}}
 ```
@@ -49,7 +49,7 @@ Send the FASTA as the request body (`Content-Type: text/plain` or `text/x-fasta`
 (`application/json`).
 
 ```console
-$ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://<host>/api/jobs
+$ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.org/api/jobs
 {"id": "Xb3…", "status": "queued", "submitted": "2026-12-07T10:00:00Z", "expires": "2026-12-14T10:00:00Z",
  "queries": 5, "release": "v1.7.0", "position": 1,
  "urls": {"status": "/api/jobs/Xb3…", "verdicts_json": "/api/jobs/Xb3…/verdicts.json",
@@ -61,7 +61,7 @@ $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://<host>/api/jo
 ### `GET /api/jobs/{id}`
 
 ```console
-$ curl https://<host>/api/jobs/Xb3…
+$ curl https://microrhododb.org/api/jobs/Xb3…
 {"id": "Xb3…", "status": "done", "submitted": "…", "started": "…", "finished": "…", "expires": "…",
  "queries": 5, "release": "v1.7.0", "position": null, "error": null, "urls": {…}}
 ```
@@ -75,8 +75,8 @@ The verdict file (schema `identify-verdict` 1.1.0) and the TSV, exactly as `mrdb
 them. The website's Identify page opens the verdict file.
 
 ```console
-$ curl -o verdicts.json https://<host>/api/jobs/Xb3…/verdicts.json
-$ curl -o verdicts.tsv  https://<host>/api/jobs/Xb3…/verdicts.tsv
+$ curl -o verdicts.json https://microrhododb.org/api/jobs/Xb3…/verdicts.json
+$ curl -o verdicts.tsv  https://microrhododb.org/api/jobs/Xb3…/verdicts.tsv
 ```
 
 `409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
@@ -102,18 +102,22 @@ ID, never its sequence. Only accepted jobs count towards the rate limit. For lar
 ## Local identification with the image
 
 ```console
-$ docker run --rm -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" <image> my.faa -o v.tsv --json v.json
+$ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
+    ghcr.io/congjianl/mrdb-identify:1.7.2 my.faa -o v.tsv --json v.json
 ```
 
 The image holds the v1.7.0 bundle and the pinned tools. `--user` lets the container write into your directory on
-Linux. Other commands: `<image> fetch --list`, `<image> mrdb-identify --help`.
+Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.2 fetch --list` to list
+installed bundles. The dataset tag `ghcr.io/congjianl/mrdb-identify:v1.7.0` tracks the latest published package
+image for that dataset. Pin the package tag for reproducible identification.
 
 ## Running the server
 
 The image runs the server with `mrdb-server`:
 
 ```console
-$ docker run --rm -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data <image> mrdb-server
+$ docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data \
+    ghcr.io/congjianl/mrdb-identify:1.7.2 mrdb-server
 $ curl http://127.0.0.1:8000/api/health
 ```
 
@@ -138,19 +142,21 @@ with the local CLI to inspect tool output.
 
 ### With docker compose
 
-`server/compose.yaml` runs the server behind Caddy, which also serves the static website and downloads:
+`server/compose.yaml` runs the server behind Caddy. Use the [deployment runbook](../MAINTENANCE.md#identification-server)
+for the public service. To try the image locally, run from `server/`:
 
 ```console
-$ cd server
-$ MRDB_SITE_ADDRESS=example.org MRDB_SITE_DIR=/srv/mrdb/site MRDB_DOWNLOADS_DIR=/srv/mrdb/downloads \
-    docker compose up -d --build
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose pull
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose up -d --no-build
 ```
 
 - `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
-  memory, with job data in the `jobs` volume. The VM of ADR 0002 has 2 vCPUs and 4 GB; Docker refuses a CPU limit
-  above the host's CPU count. On a larger host, set `MRDB_CPUS` and `MRDB_THREADS` (both default 2) together.
+  memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.2 GB of memory. Set `MRDB_CPUS`
+  and `MRDB_THREADS` (both default 2) together when changing the service's allocation.
 - `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
-  to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR`, everything else from `MRDB_SITE_DIR`. Request
+  to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR` with immutable caching, and `/` serves the
+  site from the verified Pages artifact in `MRDB_SITE_DIR`. Assets retain the `/MicroRhodoDB/site/` prefix.
+  `MRDB_WWW_ADDRESS` redirects to the apex. Request
   bodies are limited at the proxy (1100 KB on `/api/jobs`, 4 KB elsewhere under `/api/`); the proxy's own 413 is
   the server's JSON error `too_large`, with the CORS header for `MRDB_CORS_ORIGIN` (default the GitHub Pages
   mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
@@ -169,6 +175,10 @@ packages pinned in `server/constraints.txt`). The bundles named in `--build-arg 
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
 does). The image runs as an unprivileged user.
+
+The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.2` and its dataset tag,
+`ghcr.io/congjianl/mrdb-identify:v1.7.0`, when manually run on main. Upload the pinned identification bundle
+before dispatching the workflow.
 
 ## Tests
 

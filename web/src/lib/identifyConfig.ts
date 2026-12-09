@@ -1,5 +1,5 @@
 /** The main site and its GitHub Pages mirror use the same identification server. */
-export const IDENTIFY_API_ORIGIN: string | null = null;
+export const IDENTIFY_API_ORIGIN: string | null = "https://microrhododb.org";
 
 export function resolveIdentifyApiOrigin(override?: string): string | null {
   if (!override || /[\x00-\x20\x7f\s]/.test(override) || !/^https?:\/\/[^/?#@\\]+\/?$/i.test(override)) return IDENTIFY_API_ORIGIN;

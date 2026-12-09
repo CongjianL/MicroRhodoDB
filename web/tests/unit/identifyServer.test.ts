@@ -13,15 +13,16 @@ const waitForAbort: typeof fetch = (_, init) => new Promise((_, reject) => {
 });
 
 describe("identification API origin", () => {
+  const production = "https://microrhododb.org";
   it.each([
-    [undefined, null], ["", null], [origin, origin], [origin + "/", origin],
+    [undefined, production], ["", production], [origin, origin], [origin + "/", origin],
     ["HTTPS://Identify.Example.org:443/", origin],
     ["http://localhost:8000", "http://localhost:8000"], ["http://127.0.0.1:8000", "http://127.0.0.1:8000"],
-    ["http://127.1:8000", null], ["http://example.org", null], ["https://example.org:99999", null],
-    [origin + "/api", null], [origin + "/./", null], [origin + "?", null], [origin + "#", null],
-    ["https://user:secret@identify.example.org", null], ["https://identify.example.org;img-src", null],
-    ["https://example.org\\", null], ["https://example.org\n", null], ["https://example.org\x00", null],
-    ["//example.org", null], ["javascript:alert(1)", null],
+    ["http://127.1:8000", production], ["http://example.org", production], ["https://example.org:99999", production],
+    [origin + "/api", production], [origin + "/./", production], [origin + "?", production], [origin + "#", production],
+    ["https://user:secret@identify.example.org", production], ["https://identify.example.org;img-src", production],
+    ["https://example.org\\", production], ["https://example.org\n", production], ["https://example.org\x00", production],
+    ["//example.org", production], ["javascript:alert(1)", production],
   ])("resolves %s to %s", (value, expected) => expect(resolveIdentifyApiOrigin(value)).toBe(expected));
 });
 
