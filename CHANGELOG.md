@@ -8,8 +8,8 @@ detail.
 ## [1.7.2] - 2026-12-09
 
 - The identification service is live at `microrhododb.org`, and `ghcr.io/congjianl/mrdb-identify:1.7.2` is
-  available from GitHub Container Registry. PyPI publication of the wheel and source distribution is pending
-  Trusted Publisher setup. The release tags and checksums for both identification bundles are in `BINARIES.md`.
+  available from GitHub Container Registry. The `microrhododb` 1.7.2 wheel and source distribution are on PyPI,
+  published through Trusted Publishing. The release tags and checksums for both identification bundles are in `BINARIES.md`.
   The dataset release remains v1.7.0.
 
 ### Identification on the website
