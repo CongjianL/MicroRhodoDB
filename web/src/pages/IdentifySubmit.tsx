@@ -19,16 +19,16 @@ const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/R
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
 type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null } | { state: "unavailable"; reason: string };
 
-export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
+export function IdentifySubmit({ active, initialFasta, localHref, openLocal }: {
+  active: boolean;
   initialFasta: string;
   localHref: string;
   openLocal: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const [health, setHealth] = useState<Health>({ state: "checking" });
-  const [healthAttempt, setHealthAttempt] = useState(0);
   const localLink = <a href={localHref} onClick={openLocal}>Open local results</a>;
   useEffect(() => {
-    if (!identifyApi) return;
+    if (!active || !identifyApi || health.state !== "checking") return;
     const controller = new AbortController();
     Promise.all([identifyApi.health(controller.signal), loadManifest()]).then(([response, manifest]) => {
       if (controller.signal.aborted) return;
@@ -49,15 +49,12 @@ export function IdentifySubmit({ initialFasta, localHref, openLocal }: {
       });
     });
     return () => controller.abort();
-  }, [healthAttempt]);
+  }, [active, health.state]);
 
   if (!identifyApi) return <LocalOptions note="Online submission is not available yet." localLink={localLink} />;
   if (health.state === "unavailable") {
     return (
-      <LocalOptions note={health.reason} localLink={localLink} retry={() => {
-        setHealth({ state: "checking" });
-        setHealthAttempt((n) => n + 1);
-      }} />
+      <LocalOptions note={health.reason} localLink={localLink} retry={() => setHealth({ state: "checking" })} />
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;

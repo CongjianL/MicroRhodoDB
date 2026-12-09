@@ -49,6 +49,7 @@ test.describe("Identify page", () => {
     await expect(page.getByTestId("identify-row")).toHaveCount(5);
     await page.waitForLoadState("networkidle");
     expect(posts).toEqual([]);
+    expect(watch.requests.filter((url) => new URL(url).pathname.startsWith("/api/"))).toEqual([]);
     expect(watch.requests.slice(before).filter((u) => /q_P02945|q_ubiquitin|verdicts/.test(u))).toEqual([]);
   });
 
