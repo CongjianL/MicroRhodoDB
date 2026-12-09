@@ -3,6 +3,7 @@
 Online identification of protein queries against a frozen MicroRhodoDB release
 (`docs/adr/0002-online-identification-server.md`). You submit sequences as an identification job, the server
 identifies them with `mrdb-identify` against the release's identification bundle, and you fetch the verdict file.
+[Open Identify](https://microrhododb.org/#/identify)
 
 The server does no identification of its own. Each job runs the same `mrdb-identify` command, with the same
 bundle, that a local user runs. An online and a local identification of the same queries against the same release
@@ -22,8 +23,8 @@ One container image holds both: `mrdb-identify` for local use (its default comma
   are rotated daily and deleted after 14 days.
 - A job is reachable only through its ID, a random 192-bit value. Anyone who has the ID can read the verdicts until
   they expire, so share it only with people who may see them. There is no list of jobs.
-- The website calls the API from the same origin. The GitHub Pages mirror (`https://congjianl.github.io`) calls it
-  cross-origin; no other origin is allowed.
+- The primary website calls the API from the same origin. The API allows cross-origin calls from the GitHub
+  Pages mirror's origin (`https://congjianl.github.io`).
 
 ## API
 

@@ -111,12 +111,19 @@ subclade placement on MR_RT_003 for Type-I queries, and any release records with
 *function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
 Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
-**Online (pending deployment).** Once the service is deployed, **Identify → Submit sequences** will accept pasted
-or uploaded protein FASTA. The default limits are 500 sequences and 1 MB per submission. The server will process
-sequences in the United States and delete them after 7 days. Keep confidential sequences on your own computer.
+**Online.** **Identify → Submit sequences** accepts pasted or uploaded protein FASTA. The default limits are
+500 sequences and 1 MB per submission. The server processes sequences in the United States and deletes them
+after 7 days. Keep confidential sequences on your own computer. [Open Identify](https://microrhododb.org/#/identify)
 
-**Local.** Starting with package 1.7.2, you can install `mrdb-identify` and fetch the v1.7.0 identification bundle.
-On Linux, use the pinned environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python dependencies:
+**Local.** The linux/amd64 container includes the tools and the v1.7.0 identification bundle:
+
+```bash
+docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
+  ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
+```
+
+PyPI publication of package 1.7.2 is pending. Once it is published, use the pinned Linux environment for
+HMMER, DIAMOND, MAFFT, EPA-ng and their Python dependencies, then install `mrdb-identify` and fetch the bundle:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
@@ -125,13 +132,6 @@ conda activate mrdb-identify
 pip install microrhododb
 mrdb-identify fetch v1.7.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
-```
-
-The linux/amd64 container includes the tools and identification bundle:
-
-```bash
-docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-  ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
 On the website, go to **Identify → Open local results** and select `verdicts.json` to view verdicts with links
