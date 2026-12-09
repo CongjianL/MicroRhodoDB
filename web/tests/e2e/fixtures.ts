@@ -28,8 +28,10 @@ export const test = base.extend<{ watch: Watch }>({
     page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
     page.on("requestfailed", (r) => {
-      // Aborted blob: downloads are not failures.
-      if (!r.url().startsWith("blob:")) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+      const error = r.failure()?.errorText;
+      // Leaving Submit cancels its health request. Blob download cancellation is also expected.
+      if (r.url().startsWith("blob:") || (r.url() === IDENTIFY_HEALTH_URL && error === "net::ERR_ABORTED")) return;
+      errors.push(`requestfailed: ${r.url()} ${error}`);
     });
     page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
     page.on("request", (r) => requests.push(r.url()));
