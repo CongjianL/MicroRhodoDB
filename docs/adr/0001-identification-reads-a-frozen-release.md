@@ -17,6 +17,9 @@ release step.
 - A query uses the same rules as records: the gated 0.70 detection threshold for the headline verdict, the record clade
   rule on MR_RT_003 (primary model, LWR >= 0.9, pendant QC ok), and the E2-style motif rule for the function hint (same
   clade, helix-C motif equal to the nearest E1 record's).
+- A query's identification does not depend on what it is submitted with. Profile-HMM searches use a fixed search
+  space (Z = 5466, the v1.7.0 corpus size), as the family flag already did, so a protein gets the same verdict alone,
+  in a batch, or inside a proteome (decided 2026-12-09; the records whose detection would change are reviewed first).
 - ~~The website stays server-free (`MAINTENANCE.md`).~~ Superseded by ADR 0002: online identification runs on a
   server. Whatever runs in the browser must give the same verdict as the command line, or say clearly what it leaves
   out.
