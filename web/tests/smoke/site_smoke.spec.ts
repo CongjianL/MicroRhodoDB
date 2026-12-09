@@ -8,7 +8,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { test as raw, expect as rawExpect, type Page } from "@playwright/test";
-import { expect, expectNoHorizontalOverflow, IDENTIFY_HEALTH_URL, test } from "../e2e/fixtures";
+import { expect, expectNoHorizontalOverflow, IDENTIFY_HEALTH_URL, mockIdentifyHealth, test } from "../e2e/fixtures";
 import { ROUTES } from "../e2e/pr6Routes";
 import { mockStructures } from "../e2e/structureMocks";
 
@@ -72,6 +72,7 @@ test.describe("mandatory routes", () => {
   }
 
   test("the only off-site request during a sweep of every route is identification health", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     for (const r of ROUTES) {
       await page.goto(r.hash);
       await r.ready(page);

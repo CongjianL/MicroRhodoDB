@@ -11,7 +11,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./fixtures";
+import { expect, mockIdentifyHealth, test } from "./fixtures";
 import { ROUTES } from "./pr6Routes";
 
 const OUT = resolve(process.env.AUDIT_DIR ?? "test-results/pr6-audit");
@@ -30,6 +30,7 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport: { width: vp.w, height: vp.h } });
     for (const r of ROUTES) {
       test(`${r.name}: no serious/critical WCAG A/AA violations; semantics`, async ({ page, watch }) => {
+        if (r.name === "identify_submit_unavailable") await mockIdentifyHealth(page);
         await page.goto(r.hash);
         await r.ready(page);
         await page.waitForLoadState("networkidle");

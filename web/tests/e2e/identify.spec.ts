@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CSP } from "../../csp.config";
-import { expect, IDENTIFY_HEALTH_URL, test } from "./fixtures";
+import { expect, IDENTIFY_HEALTH_URL, mockIdentifyHealth, test } from "./fixtures";
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/identify/verdicts_v1.7.0.json");
 const upload = (name: string, text: string) => ({ name, mimeType: "application/json", buffer: Buffer.from(text) });
@@ -53,6 +53,7 @@ test.describe("Identify page", () => {
   });
 
   test("the default build offers local results and supports tab keyboard navigation and history", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     const health = page.waitForRequest(IDENTIFY_HEALTH_URL);
     await page.goto("#/identify");
     const submit = page.getByRole("tab", { name: "Submit sequences" });

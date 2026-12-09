@@ -62,7 +62,7 @@ Step 1 of the identification plan in `docs/adr/0002-online-identification-server
 local option).
 
 - **Identification bundles.** `tools/build_identify_bundle.py` builds `mrdb-identify-bundle_<tag>.tar.gz` (about 1.4 MB)
-  from a release: the 13 scorer files and 8 MR_RT_003 files identification reads, a slim identification database
+  from a release: the 9 scorer files and 8 MR_RT_003 files identification reads, a slim identification database
   (2.9 MB: the `protein`, `v_master`, `record_clade` and `release_metadata` rows it reads, copied unchanged) and a
   manifest with the SHA-256 of every file and of the full release database. The archive is a function of its inputs
   (sorted entries, fixed times and owners). Bundles for v1.7.0 and v1.6.2 are pinned in
