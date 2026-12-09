@@ -42,6 +42,9 @@ On pypi.org, add a GitHub Trusted Publisher under **Publishing** for the `micror
 release, add a pending publisher with PyPI project name `microrhododb`. Use GitHub owner `CongjianL`, repository
 `MicroRhodoDB`, workflow `publish-pypi.yml`, and environment `pypi`. The publishing job gets a short-lived
 credential through GitHub OIDC. [PyPI Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+The publisher was set up on 2026-12-09 and 1.7.2 was the first upload. If the publishing job fails with
+`invalid-publisher`, compare the publisher on pypi.org with the claims printed in the job log (owner, repository,
+workflow file name and environment); a publisher saved with the wrong owner must be deleted and added again.
 
 After release approval and merge, upload the two bundles using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
 Dispatch the image workflow from `main`. Dispatch the PyPI workflow once the Trusted Publisher is configured:

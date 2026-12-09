@@ -122,8 +122,8 @@ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u)
   ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-PyPI publication of package 1.7.2 is pending. Once it is published, use the pinned Linux environment for
-HMMER, DIAMOND, MAFFT, EPA-ng and their Python dependencies, then install `mrdb-identify` and fetch the bundle:
+Without the container, use the pinned Linux environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python
+dependencies, then install `mrdb-identify` from PyPI and fetch the bundle:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
