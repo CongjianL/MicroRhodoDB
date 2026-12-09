@@ -20,7 +20,7 @@ ARG MAMBA_DOCKERFILE_ACTIVATE=1
 
 # The microrhododb package (its Python dependencies come from the environment above), then the server.
 ARG MRDB_TEST_DEPS=0
-COPY --chown=$MAMBA_USER:$MAMBA_USER pyproject.toml README.md /tmp/mrdb/
+COPY --chown=$MAMBA_USER:$MAMBA_USER pyproject.toml README.md LICENSE /tmp/mrdb/
 COPY --chown=$MAMBA_USER:$MAMBA_USER src/ /tmp/mrdb/src/
 # server/ file by file: the bundle archives in server/bundles/ never enter a layer (they are bind-mounted below)
 COPY --chown=$MAMBA_USER:$MAMBA_USER server/pyproject.toml server/README.md server/constraints.txt \

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "microrhododb"
-version = "1.7.1"
+version = "1.7.2"
 description = "MicroRhodoDB — versioned, evidence-aware, reproducibly validated Type-I microbial rhodopsin knowledgebase (read-only query API for the v1.7.0 release)"
 readme = "README.md"
 requires-python = ">=3.10"

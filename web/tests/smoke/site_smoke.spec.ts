@@ -8,7 +8,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { test as raw, expect as rawExpect, type Page } from "@playwright/test";
-import { expect, expectNoHorizontalOverflow, test } from "../e2e/fixtures";
+import { expect, expectNoHorizontalOverflow, IDENTIFY_HEALTH_URL, mockIdentifyHealth, test } from "../e2e/fixtures";
 import { ROUTES } from "../e2e/pr6Routes";
 import { mockStructures } from "../e2e/structureMocks";
 
@@ -71,15 +71,18 @@ test.describe("mandatory routes", () => {
     });
   }
 
-  test("only same-origin requests during a sweep of every route (no third-party calls without user action)", async ({ page, watch }) => {
-    const origins = new Set<string>();
-    page.on("request", (q) => origins.add(new URL(q.url()).origin));
+  test("the only off-site request during a sweep of every route is identification health", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     for (const r of ROUTES) {
       await page.goto(r.hash);
       await r.ready(page);
     }
     const self = new URL(page.url()).origin;
-    expect([...origins].filter((o) => o !== self && !o.startsWith("data:") && o !== "null")).toEqual([]);
+    const offsite = watch.requests.filter((url) => {
+      const origin = new URL(url).origin;
+      return origin !== self && origin !== "null";
+    });
+    expect(new Set(offsite)).toEqual(new Set(self === new URL(IDENTIFY_HEALTH_URL).origin ? [] : [IDENTIFY_HEALTH_URL]));
     expect(watch.errors).toEqual([]);
   });
 });

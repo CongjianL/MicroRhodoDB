@@ -16,8 +16,9 @@ maintainer on 2026-10-24.
   record (`sequence_source.source_release`), and reports InterPro counts with retrieval dates.
 - **Curation updates:** literature-driven E1 changes and error corrections reported by users are batched into
   the next minor release. Every curator decision is recorded with decider and date in the release database.
-- **Versioning:** semantic versions. Released databases are immutable; corrections always go into a new release
-  with a `CHANGELOG.md` entry.
+- **Versioning:** the Python package uses the dataset's major and minor versions plus a package patch. Version
+  1.7.2 identifies against dataset release v1.7.0 by default. Released databases are immutable. Dataset
+  corrections go into a new release with a `CHANGELOG.md` entry.
 
 ## Identification bundles (release step)
 
@@ -34,16 +35,202 @@ release database is final:
 Before tagging, `MRDB_IDENTIFY_ENV_SOLVE=1 pytest tests/test_identify_env.py` checks that
 `workflow/envs/identify.yml` still resolves on linux-64.
 
+## Publishing the identification package and image
+
+Configure the `pypi` environment in GitHub under **Settings → Environments** and restrict deployment to `main`.
+On pypi.org, add a GitHub Trusted Publisher under **Publishing** for the `microrhododb` project. For the first
+release, add a pending publisher with PyPI project name `microrhododb`. Use GitHub owner `CongjianL`, repository
+`MicroRhodoDB`, workflow `publish-pypi.yml`, and environment `pypi`. The publishing job gets a short-lived
+credential through GitHub OIDC. [PyPI Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+
+After release approval and merge, upload the two bundles using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
+Then dispatch the workflows from `main`:
+
+```bash
+gh workflow run identify-image.yml --ref main -R CongjianL/MicroRhodoDB
+gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB
+```
+
+After the first image push, set the `mrdb-identify` package visibility to **Public** in GitHub's package
+settings. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.2`. The moving dataset tag
+`ghcr.io/congjianl/mrdb-identify:v1.7.0` follows package releases for that dataset.
+
 ## Hosting
 
 | Component | Location | Term |
 |---|---|---|
 | Source, flat files, browser | GitHub repository `CongjianL/MicroRhodoDB` | while the account exists |
-| Browser (live) | GitHub Pages, https://congjianl.github.io/MicroRhodoDB/site/ | no fixed term: online while the GitHub account and GitHub Pages remain available |
+| Browser and identification API | https://microrhododb.org/ | renew the domain registration and VPS service |
+| Browser mirror | GitHub Pages, https://congjianl.github.io/MicroRhodoDB/site/ | while the GitHub account and GitHub Pages remain available |
 | Release databases and archives | GitHub Release assets | while the account exists; no archival deposit with a DOI exists yet |
 
-The browser is a static site with no server component, so any static host (or a local copy opened from disk)
-can serve it.
+The website is static and can be served by any static host. Online identification uses the API on
+`microrhododb.org` from both the primary website and the Pages mirror.
+
+## Identification server
+
+The US VPS (`vps` SSH alias, `licj@66.42.108.93`) runs Ubuntu 26.10 and has 3 vCPUs, 7.2 GB of RAM and
+218 GB free at setup. The Compose identification service uses 2 CPUs and up to 3 GB of RAM.
+
+### One-time DNS and host setup
+
+In Cloudflare DNS, add **DNS only** (grey cloud) A records for `microrhododb.org` and `www.microrhododb.org`,
+both pointing to `66.42.108.93`. Leave AAAA records absent while the VPS has no IPv6. This gives Caddy direct
+access to HTTP-01 validation and lets users in mainland China connect directly to the VPS. Confirm DNS from the Mac:
+
+```bash
+dig +short microrhododb.org A
+dig +short www.microrhododb.org A
+dig +short microrhododb.org AAAA
+dig +short www.microrhododb.org AAAA
+```
+
+Both A lookups should return `66.42.108.93`. The AAAA lookups should be empty. An operator with the VPS sudo
+password logs in using `ssh -t vps` and runs:
+
+```bash
+uname -m                         # the published image requires x86_64
+sudo apt update
+sudo apt install -y ca-certificates curl rsync
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+. /etc/os-release
+printf 'Types: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' \
+  "${UBUNTU_CODENAME:-$VERSION_CODENAME}" "$(dpkg --print-architecture)" \
+  | sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo ufw allow 80,443/tcp
+sudo ufw status
+sudo usermod -aG docker licj
+exit
+```
+
+Open a new SSH session so the Docker group takes effect. The provisioning commands use Docker's apt
+repository. [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+
+```bash
+ssh vps 'docker version && docker compose version'
+```
+
+### Deploy the verified site, bundles and image
+
+Run these commands from the release checkout on the Mac. Use the `mrdb-site.tar.gz` and its checksum from the
+successful website deployment run's `mrdb-site-release-<source-sha>` artifact. This is the same build served
+by the Pages mirror. Substitute that run's ID and source commit when prompted.
+
+```bash
+gh run list --workflow deploy-site.yml --status success -R CongjianL/MicroRhodoDB
+printf 'Successful deploy-site run ID: '
+read -r run_id
+printf 'Website source commit (40 hexadecimal characters): '
+read -r site_sha
+record=$(mktemp -d)
+gh run download "$run_id" -R CongjianL/MicroRhodoDB -n "mrdb-site-release-$site_sha" -D "$record"
+(cd "$record/release" && shasum -a 256 -c mrdb-site.tar.gz.sha256)
+mkdir "$record/site"
+tar -xzf "$record/release/mrdb-site.tar.gz" -C "$record/site"
+python web/scripts/verify_site_artifact.py "$record/site" --repo . --expect-commit "$site_sha" --require-clean
+```
+
+Deploy under `/home/licj/mrdb` so `licj` can copy files and run Compose over SSH without sudo. The VPS pulls
+the public image anonymously. Keep GitHub authentication on the Mac. The site directories are keyed by verified
+source commit so a rollback can remount a previous artifact.
+
+```bash
+ssh vps 'mkdir -p ~/mrdb/sites ~/mrdb/downloads/v1.6.2 ~/mrdb/downloads/v1.7.0'
+ssh vps "mkdir -p ~/mrdb/sites/$site_sha"
+rsync -a "$record/site/" "vps:mrdb/sites/$site_sha/"
+ssh vps "cd ~/mrdb/sites/$site_sha && sha256sum -c SHA256SUMS"
+
+bundles=/Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles
+for tag in v1.6.2 v1.7.0; do
+  rsync -a "$bundles/mrdb-identify-bundle_$tag.tar.gz" "vps:mrdb/downloads/$tag/"
+done
+ssh vps 'cd ~/mrdb/downloads && sha256sum v*/mrdb-identify-bundle_*.tar.gz'
+# Compare both hashes with BINARIES.md.
+
+scp server/compose.yaml server/Caddyfile vps:mrdb/
+ssh vps "cat > ~/mrdb/.env" <<EOF
+MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2
+MRDB_RELEASE=v1.7.0
+MRDB_SITE_ADDRESS=microrhododb.org
+MRDB_WWW_ADDRESS=www.microrhododb.org
+MRDB_SITE_DIR=./sites/$site_sha
+MRDB_DOWNLOADS_DIR=./downloads
+EOF
+ssh vps 'cd ~/mrdb && docker compose config -q && docker compose pull && docker compose up -d --no-build'
+```
+
+Caddy serves the verified site at the apex, keeps its CSP meta tag and serves its assets under
+`/MicroRhodoDB/site/`. It adds the headers in `server/Caddyfile`. It serves bundles under
+`/downloads/<release-tag>/<asset>` with immutable caching and redirects `www` to the apex. Caddy proxies
+`/api/*` on the same origin. The Pages mirror's origin `https://congjianl.github.io` is allowed by CORS.
+
+```bash
+ssh vps 'cd ~/mrdb && docker compose ps'
+curl --retry 10 --retry-all-errors --retry-delay 5 -fsS https://microrhododb.org/api/health
+curl -fsSI https://www.microrhododb.org/
+curl -fsSI https://microrhododb.org/downloads/v1.7.0/mrdb-identify-bundle_v1.7.0.tar.gz
+curl -fsS -D - -o /dev/null -H 'Origin: https://congjianl.github.io' https://microrhododb.org/api/health
+python web/scripts/site_rollback.py verify-served \
+  --base https://microrhododb.org/MicroRhodoDB/ --sums "$record/site/SHA256SUMS"
+```
+
+Health should show `"accepting_jobs": true`, `"release_tag": "v1.7.0"` and `"package_version": "1.7.2"`.
+Check the manifest SHA-256 against [BINARIES.md](BINARIES.md#identification-bundles). The `www` redirect should
+point to `https://microrhododb.org/`. The final API request should return
+`Access-Control-Allow-Origin: https://congjianl.github.io`.
+
+### Update and rollback
+
+Stage the new verified site and any new bundle using the preceding copy and SHA-256 commands. A dataset change
+requires matching `MRDB_RELEASE`, the image's installed bundle, and the site's dataset. Before changing a dataset,
+allow outstanding jobs to finish. Save the live settings before editing the image tag, release and site path:
+
+```bash
+ssh vps 'cd ~/mrdb && cp .env .env.previous'
+scp vps:mrdb/.env ./mrdb-deploy.env
+# Edit MRDB_IMAGE, MRDB_RELEASE and MRDB_SITE_DIR in mrdb-deploy.env for this update.
+scp ./mrdb-deploy.env vps:mrdb/.env
+ssh vps 'cd ~/mrdb && docker compose config -q && docker compose pull && docker compose up -d --no-build'
+curl -fsS https://microrhododb.org/api/health
+```
+
+If updating the proxy configuration, save the active `compose.yaml` and `Caddyfile` before copying the new
+files. Run `ssh vps 'cd ~/mrdb && docker compose up -d --no-build --force-recreate caddy'` after changing
+the Caddyfile so the container remounts it. Repeat the site and download checks above after updates.
+
+To roll back an image, dataset or site update, restore the saved settings and keep the existing job volume:
+
+```bash
+ssh vps 'cd ~/mrdb && cp .env.previous .env && docker compose pull && docker compose up -d --no-build'
+curl -fsS https://microrhododb.org/api/health
+```
+
+### Logs, expiry and outages
+
+Jobs expire seven days after submission. The server removes expired job directories on startup and hourly.
+The `jobs` volume survives container updates. Caddy's access log retains time, client address, method, path
+and status. The path redacts each job ID to its first six characters. The logs omit bodies, headers and
+query strings. Caddy rotates the access log daily or at 10 MiB and keeps rotated logs for up to 14 days.
+
+```bash
+ssh vps 'cd ~/mrdb && docker compose logs --tail=100 identify caddy'
+ssh vps 'cd ~/mrdb && docker compose exec -T caddy tail -n 30 /var/log/caddy/access.log'
+```
+
+During an outage, direct users to the [GitHub Pages mirror](https://congjianl.github.io/MicroRhodoDB/site/)
+for browsing, downloads and opening local verdict files. Its Submit tab checks API health and shows the
+service as unavailable. Local identification can fetch verified bundles from GitHub Releases while the
+project mirror is down. Diagnose the failed service using the commands above and roll back a recent update
+if needed.
+
+Each year, check the registrar's domain expiry, renewal price and payment method for `microrhododb.org`.
+Check the VPS provider's renewal or recurring billing date, plan price and payment method. Keep the Caddy
+data volume so it can renew its TLS certificates automatically.
 
 ## Funding
 

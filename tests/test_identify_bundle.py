@@ -125,6 +125,14 @@ def test_fetch_installs_from_the_first_mirror_that_has_the_pinned_archive(archiv
 
 
 @needs_db
+def test_fetch_cli_installs_the_pinned_archive_from_a_directory(archive, cache, monkeypatch):
+    from microrhododb.identify.cli import main
+    pin_to(monkeypatch, archive)
+    assert main(["fetch", "v1.7.0", "--from", str(archive.parent)]) == 0
+    assert B.installed("v1.7.0").scorer_root == cache / "bundles" / "v1.7.0"
+
+
+@needs_db
 def test_fetch_refuses_an_archive_that_differs_from_the_pin(archive, tmp_path, cache, monkeypatch):
     monkeypatch.setattr(B, "known", lambda: {"v1.7.0": {"file": archive.name, "sha256": "0" * 64,
                                                         "size": os.path.getsize(archive)}})
@@ -161,6 +169,41 @@ def test_fetch_refuses_a_release_without_a_known_bundle(cache):
 
 def test_this_package_version_pins_the_v162_and_v170_bundles():
     assert sorted(B.known()) == ["v1.6.2", "v1.7.0"]
+    assert all(pin["file"] == B.archive_name(tag) for tag, pin in B.known().items())
+
+
+def test_public_bundle_download_urls(monkeypatch):
+    monkeypatch.delenv("MRDB_BUNDLE_BASE_URLS", raising=False)
+    assert B.base_urls() == [
+        "https://microrhododb.org/downloads",
+        "https://github.com/CongjianL/MicroRhodoDB/releases/download",
+    ]
+
+
+@needs_db
+@pytest.mark.parametrize("valid_fallback", [True, False])
+def test_fetch_verifies_the_project_download_and_github_fallback(archive, cache, monkeypatch, valid_fallback):
+    pin_to(monkeypatch, archive)
+    monkeypatch.delenv("MRDB_BUNDLE_BASE_URLS", raising=False)
+    seen = []
+
+    def download(url, dest):
+        seen.append(url)
+        shutil.copyfile(archive, dest)
+        if url.startswith(B.PROJECT_DOWNLOADS) or not valid_fallback:
+            # Corrupt the content without changing the size to exercise the SHA-256 check.
+            with dest.open("r+b") as f:
+                f.write(b"invalid")
+
+    monkeypatch.setattr(B, "_download", download)
+    if valid_fallback:
+        assert B.fetch("v1.7.0").scorer_root == cache / "bundles" / "v1.7.0"
+    else:
+        with pytest.raises(B.BundleError, match="SHA-256") as error:
+            B.fetch("v1.7.0")
+        assert str(error.value).count("SHA-256") == 2
+        assert B.installed("v1.7.0") is None
+    assert seen == [f"{base}/v1.7.0/{archive.name}" for base in B.base_urls()]
 
 
 @needs_db

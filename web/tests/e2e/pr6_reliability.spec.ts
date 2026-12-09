@@ -8,7 +8,7 @@
  * uncaught page errors only; all other tests use the strict fixture (no console errors at all).
  */
 import { test as raw, expect as rawExpect, type Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, mockIdentifyHealth, test } from "./fixtures";
 import { ROUTES } from "./pr6Routes";
 import { mockStructures } from "./structureMocks";
 
@@ -31,6 +31,7 @@ function pageErrors(page: Page) {
 
 test.describe("PR-6 security", () => {
   test("CSP meta is present in the production build; every mandatory route renders with zero CSP violations", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     await instrument(page);
     await page.goto("#/");
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
@@ -59,6 +60,7 @@ test.describe("PR-6 security", () => {
   });
 
   test("external links: rel=noopener noreferrer on every target=_blank; no script URLs anywhere", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     for (const r of ROUTES) {
       await page.goto(r.hash);
       await r.ready(page);
@@ -213,6 +215,7 @@ raw.describe("PR-6 failure injection (uncaught errors only)", () => {
 
 test.describe("PR-6 repeated interactions and resource use", () => {
   test("rapid navigation across all routes (3 rounds) and back/forward: no errors, bounded JS heap", async ({ page, watch }) => {
+    await mockIdentifyHealth(page);
     const cdp = await page.context().newCDPSession(page);
     const heap = async () => {
       await cdp.send("HeapProfiler.collectGarbage");

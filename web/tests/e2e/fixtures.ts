@@ -12,6 +12,14 @@ export interface Watch {
 }
 
 export const HEAVY = [/^records-index\.json$/, /^accessions\.json$/, /^records\//, /^sequences\//, /^publications\.json$/, /^structures-index\.json$/, /^evidence-index\.json$/, /^export_manifest\.json$/];
+export const IDENTIFY_HEALTH_URL = "https://microrhododb.org/api/health";
+
+export async function mockIdentifyHealth(page: Page): Promise<void> {
+  await page.route(IDENTIFY_HEALTH_URL, (route) => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" },
+    json: { accepting_jobs: false, dataset_release: "1.7.0", release_tag: "v1.7.0", fasta_limits: {} },
+  }));
+}
 
 export const test = base.extend<{ watch: Watch }>({
   watch: async ({ page }, use) => {
@@ -20,8 +28,10 @@ export const test = base.extend<{ watch: Watch }>({
     page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
     page.on("requestfailed", (r) => {
-      // Aborted blob: downloads are not failures.
-      if (!r.url().startsWith("blob:")) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+      const error = r.failure()?.errorText;
+      // Leaving Submit cancels its health request. Blob download cancellation is also expected.
+      if (r.url().startsWith("blob:") || (r.url() === IDENTIFY_HEALTH_URL && error === "net::ERR_ABORTED")) return;
+      errors.push(`requestfailed: ${r.url()} ${error}`);
     });
     page.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
     page.on("request", (r) => requests.push(r.url()));

@@ -1,3 +1,5 @@
+import { IDENTIFY_API_ORIGIN } from "./src/lib/identifyConfig";
+
 /**
  * PR-6: Content-Security-Policy for the static GitHub Pages build.
  *
@@ -31,4 +33,4 @@ export function buildCsp(identifyOrigin: string | null): string {
   return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
 }
 
-export const CSP = buildCsp(null);
+export const CSP = buildCsp(IDENTIFY_API_ORIGIN);

@@ -17,8 +17,8 @@ services:
     init: true
     environment:
       MRDB_DATA: /data
-      MRDB_RELEASE: v1.7.0
-      # the VM of ADR 0002 has 2 vCPUs; set MRDB_CPUS and MRDB_THREADS together on a larger host
+      MRDB_RELEASE: ${MRDB_RELEASE:-v1.7.0}
+      # Match MRDB_CPUS and MRDB_THREADS if changing the service's allocation.
       MRDB_THREADS: "${MRDB_THREADS:-2}"
       # X-Forwarded-For counts only from Caddy, on the fixed network below
       MRDB_TRUSTED_PROXIES: 172.30.0.0/24
@@ -46,14 +46,14 @@ services:
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
-      # the site address: the project's domain once it exists (step 4); localhost until then
+      # Bare host names in production. Local values use the local Caddy CA.
       MRDB_SITE_ADDRESS: ${MRDB_SITE_ADDRESS:-localhost}
+      MRDB_WWW_ADDRESS: ${MRDB_WWW_ADDRESS:-www.localhost}
       # the GitHub Pages mirror: Caddy's own JSON 413 on /api/ carries the CORS header for it
       MRDB_CORS_ORIGIN: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ${MRDB_SITE_DIR:-./www/site}:/srv/site:ro

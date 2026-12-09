@@ -60,7 +60,7 @@ pilot records isolated from membership.
   neighboring family for boundary control.
 - **Not a real-time mirror of UniProt/MGnify.** Sources are pinned per
   release (v1.x: UniProtKB 2026_02). Updates require a new release.
-- **Not a mutable database.** Identification (package 1.7.1, `microrhododb.identify`, `mrdb-identify`) gives
+- **Not a mutable database.** Identification (`microrhododb.identify`, `mrdb-identify`) gives
   user protein sequences (queries) a verdict against one frozen release: detection at the gated 0.70
   threshold, an MR_CLD3 clade on MR_RT_003 under the record rule, and a function hint, which is a hypothesis
   and never an evidence level. It reads the release and never writes to it: queries are never added, and

@@ -5,7 +5,13 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [Unreleased]
+## [1.7.2]
+
+<!-- TODO: Add the release date when 1.7.2 is published. -->
+
+- The `microrhododb` wheel and source distribution are prepared for PyPI Trusted Publishing. The container image
+  is prepared for GitHub Container Registry. The v1.7.0 and v1.6.2 identification bundles are listed in `BINARIES.md`.
+  The dataset release remains v1.7.0.
 
 ### Identification on the website
 
@@ -18,10 +24,9 @@ Step 3 of the identification plan in `docs/adr/0002-online-identification-server
   Submitting it requires a separate action.
 - Removed: the Colab notebook (ADR 0002).
 
-### Identification server and container image (not yet deployed; no release database changed)
+### Identification server and container image
 
-Step 2 of the identification plan in `docs/adr/0002-online-identification-server.md`. Nothing is deployed or
-published yet; the package version stays 1.7.1.
+Step 2 of the identification plan in `docs/adr/0002-online-identification-server.md`.
 
 - **`mrdb-server`** (new `server/` distribution `mrdb-server`, separate from the `microrhododb` package, which has
   no server code or dependencies). An identification job API under `/api/`: `GET /api/health`, `POST /api/jobs`
@@ -49,20 +54,20 @@ published yet; the package version stays 1.7.1.
   `tests/test_identify_server_e2e.py` (a job on the v1.7.0 bundle gives the same verdict file and TSV as
   `mrdb-identify` run directly). CI (`.github/workflows/identify-image.yml`) checks `server/compose.yaml` (`docker
   compose config`) and `server/Caddyfile` (`caddy validate`), builds the image without a bundle and runs the server
-  tests inside it; it never pushes.
+  tests inside it. A separate job publishes the bundled image on manual dispatch from main.
 
-### Identification without a repository checkout (not yet published; no release database changed)
+### Identification without a repository checkout
 
 Step 1 of the identification plan in `docs/adr/0002-online-identification-server.md` (online server, static site,
-local option). The package version stays 1.7.1 until the publishing step, which also uploads the bundles.
+local option).
 
 - **Identification bundles.** `tools/build_identify_bundle.py` builds `mrdb-identify-bundle_<tag>.tar.gz` (about 1.4 MB)
-  from a release: the 13 scorer files and 8 MR_RT_003 files identification reads, a slim identification database
+  from a release: the 9 scorer files and 8 MR_RT_003 files identification reads, a slim identification database
   (2.9 MB: the `protein`, `v_master`, `record_clade` and `release_metadata` rows it reads, copied unchanged) and a
   manifest with the SHA-256 of every file and of the full release database. The archive is a function of its inputs
   (sorted entries, fixed times and owners). Bundles for v1.7.0 and v1.6.2 are pinned in
   `src/microrhododb/identify/bundles.json`.
-- **`mrdb-identify fetch [v1.7.0 ...] [--from FILE] [--list]`** installs bundles into `~/.cache/microrhododb` (or
+- **`mrdb-identify fetch [v1.7.0 ...] [--from PATH] [--list]`** installs bundles into `~/.cache/microrhododb` (or
   `MRDB_CACHE`), from the first download location that has the pinned archive, or from a local copy for machines
   without internet access; an archive whose SHA-256 differs from the pin is refused. A bundle is checked against its
   manifest whenever it is opened.

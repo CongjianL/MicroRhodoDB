@@ -66,7 +66,7 @@ export default function IdentifyPage({ params }: { params: URLSearchParams }) {
         ))}
       </div>
       <div role="tabpanel" id="identify-panel-submit" aria-labelledby="identify-tab-submit" hidden={active !== "submit"} tabIndex={0}>
-        <IdentifySubmit initialFasta={searchFasta} localHref={tabHref("local")} openLocal={openLocal} />
+        <IdentifySubmit active={active === "submit"} initialFasta={searchFasta} localHref={tabHref("local")} openLocal={openLocal} />
       </div>
       <div role="tabpanel" id="identify-panel-local" aria-labelledby="identify-tab-local" hidden={active !== "local"} tabIndex={0}>
         <LocalResults />

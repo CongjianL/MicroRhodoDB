@@ -1,0 +1,115 @@
+name: publish-pypi
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install release tooling
+        run: python -m pip install "build==1.6.1" "setuptools==84.2.1" "twine==7.0.0"
+      - name: Build twice without a checkout or tags
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          for attempt in 1 2; do
+            src="$RUNNER_TEMP/source-$attempt"
+            mkdir "$src"
+            git archive HEAD | tar -x -C "$src"
+            python -m build --no-isolation --outdir "$RUNNER_TEMP/dist-$attempt" "$src"
+          done
+          python -m twine check --strict "$RUNNER_TEMP/dist-1/"*
+      - name: Check versions, contents and reproducibility
+        run: |
+          python - <<'PY'
+          import os
+          import tarfile
+          import tomllib
+          from email.parser import BytesParser
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+
+          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+          name, version = project["name"], project["version"]
+          temp = Path(os.environ["RUNNER_TEMP"])
+          wheel = f"{name}-{version}-py3-none-any.whl"
+          sdist = f"{name}-{version}.tar.gz"
+          first, second = temp / "dist-1", temp / "dist-2"
+          for directory in (first, second):
+              assert {p.name for p in directory.iterdir()} == {wheel, sdist}
+
+          def check_metadata(data):
+              metadata = BytesParser().parsebytes(data)
+              assert (metadata["Name"], metadata["Version"]) == (name, version)
+
+          def unpack_sdist(path):
+              # Tar/gzip timestamps may differ. Compare filenames, modes and all file contents.
+              with tarfile.open(path, "r:gz") as archive:
+                  return {m.name: (m.mode, archive.extractfile(m).read()) for m in archive if m.isfile()}
+
+          assert (first / wheel).read_bytes() == (second / wheel).read_bytes(), "Wheel bytes differ"
+          contents = unpack_sdist(first / sdist)
+          assert contents == unpack_sdist(second / sdist), "Source distribution contents differ"
+          check_metadata(contents[f"{name}-{version}/PKG-INFO"][1])
+          dist_info = f"{name}-{version}.dist-info"
+          with ZipFile(first / wheel) as archive:
+              check_metadata(archive.read(f"{dist_info}/METADATA"))
+              files = set(archive.namelist())
+              assert {
+                  f"{dist_info}/entry_points.txt",
+                  "microrhododb/identify/bundles.json",
+                  "microrhododb/identify/frozen/score_v150.py",
+              } <= files
+              for file in files:
+                  path = PurePosixPath(file)
+                  assert path.parts[0] in (name, dist_info), file
+                  assert not set(path.parts) & {"releases", "work", "web"}, file
+                  assert not file.endswith((".sqlite", ".sqlite3", ".db", ".tar.gz")), file
+                  assert not path.name.startswith("mrdb-identify-bundle_"), file
+          print(f"{wheel}: {(first / wheel).stat().st_size:,} bytes, {len(files)} files")
+          print(f"{sdist}: {(first / sdist).stat().st_size:,} bytes")
+          PY
+      - name: Install the wheel and check both help commands
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv check-wheel
+          check-wheel/bin/python -m pip install dist-1/*.whl
+          check-wheel/bin/mrdb-identify --help
+          check-wheel/bin/mrdb-identify fetch --help
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pypi-dists
+          path: ${{ runner.temp }}/dist-1/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/microrhododb/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pypi-dists
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
