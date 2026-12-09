@@ -152,7 +152,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       return `${origin}/api${verdictsPath(id, format)}`;
     },
     verdicts(id: string, signal?: AbortSignal): Promise<string> {
-      // Pass the original text through the same parser as a local verdict file.
+      // Preserve the original verdict JSON for validation and download.
       return request(verdictsPath(id, "json"), async (response) => {
         if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") ?? "")) throw invalidIdentifyResponse();
         return response.text();

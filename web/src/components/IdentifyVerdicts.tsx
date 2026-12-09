@@ -1,4 +1,4 @@
-/** Provenance and verdict table shared by local verdict files and online jobs. */
+/** Provenance and verdict table for a completed identification job. */
 import { href } from "../app/routes";
 import type { HintNote, PlacementFlag, Verdict, VerdictFile } from "../data/identifyTypes";
 import { Callout } from "./common";

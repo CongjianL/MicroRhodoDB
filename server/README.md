@@ -73,7 +73,9 @@ next). `error` says why a job failed. Poll every few seconds.
 ### `GET /api/jobs/{id}/verdicts.json` and `GET /api/jobs/{id}/verdicts.tsv`
 
 The verdict file (schema `identify-verdict` 1.1.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
-them. The website's Identify page opens the verdict file.
+them. The job page displays the verdicts. Users can also
+[run `mrdb-identify` locally](https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences) to produce TSV
+for reading and JSON for programs.
 
 ```console
 $ curl -o verdicts.json https://microrhododb.org/api/jobs/Xb3…/verdicts.json

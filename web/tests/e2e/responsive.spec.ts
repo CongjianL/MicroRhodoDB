@@ -36,7 +36,7 @@ const PAGES: { name: string; hash: string; ready: (p: Page) => Promise<void> }[]
   { name: "watchlist", hash: "#/watchlist", ready: async (p) => { await expect(p.getByTestId("wl-table")).toBeVisible(); } },
   { name: "search_text", hash: "#/search?q=P02945", ready: async (p) => { await expect(p.getByTestId("text-results")).toBeVisible(); } },
   { name: "search_seq", hash: "#/search?mode=sequence", ready: async (p) => { await expect(p.getByTestId("seq-not-classifier")).toBeVisible(); } },
-  { name: "downloads", hash: "#/downloads", ready: async (p) => { await expect(p.getByTestId("dl-release-files")).toBeVisible(); } },
+  { name: "downloads", hash: "#/downloads", ready: async (p) => { await expect(p.getByTestId("dl-database")).toBeVisible(); } },
   { name: "methods", hash: "#/methods", ready: async (p) => { await expect(p.getByTestId("methods-denominators")).toBeVisible(); } },
   { name: "citation", hash: "#/citation", ready: async (p) => { await expect(p.getByTestId("cite-bibtex")).toBeVisible(); } },
   { name: "help", hash: "#/help", ready: async (p) => { await expect(p.getByTestId("help-faq")).toBeVisible(); } },

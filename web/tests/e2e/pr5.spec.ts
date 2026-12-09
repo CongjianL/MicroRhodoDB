@@ -99,6 +99,9 @@ test.describe("PR-5 section pages", () => {
       await page.getByTestId("seq-run").click();
       await expect(page.getByTestId("seq-invalid").locator("[data-code]")).toHaveAttribute("data-code", code);
     }
+    // Hold the fresh worker's corpus request so cancellation is independent of search speed.
+    await page.reload();
+    await page.context().route("**/sequences/corpus.fasta", () => {});
     await page.getByTestId("seq-example").click();
     await expect(page.getByTestId("seq-input")).not.toHaveValue("");
     await page.getByTestId("seq-run").click();
@@ -106,10 +109,22 @@ test.describe("PR-5 section pages", () => {
     await expect(page.getByTestId("seq-cancelled")).toBeVisible();
   });
 
-  test("Downloads: 40 release files listed, export manifest linked but not fetched", async ({ page, watch }) => {
+  test("Downloads groups the release assets and direct downloads into four sections", async ({ page, watch }) => {
     await page.goto("#/downloads");
-    await expect(page.getByTestId("dl-release-files")).toBeVisible();
-    await expect(page.locator('[data-testid^="dl-file-"]')).toHaveCount(40);
+    const repo = "https://github.com/CongjianL/MicroRhodoDB";
+    const raw = `${repo}/raw/v1.7.0`;
+    const database = page.getByTestId("dl-database");
+    const identify = page.getByTestId("dl-identify");
+    const tree = page.getByTestId("dl-tree");
+    const checksums = page.getByTestId("dl-checksums");
+    await expect(page.locator("main section h2")).toHaveText(["Database", "Identification tool", "Phylogenetic tree", "Checksums and releases"]);
+    await expect(database.getByRole("link", { name: "Complete database (SQLite)", exact: true })).toHaveAttribute("href", `${repo}/releases/download/v1.7.0/microrhododb_v1.7.0.sqlite`);
+    await expect(database.getByRole("link", { name: "Records", exact: true })).toHaveAttribute("href", `${raw}/releases/v1.7.0/tables/records_v170.tsv`);
+    await expect(identify.getByRole("link", { name: "Identify sequences online" })).toHaveAttribute("href", "#/identify");
+    await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${raw}/refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile`);
+    await expect(checksums.getByRole("link", { name: "SHA256SUMS", exact: true })).toHaveAttribute("href", `${raw}/releases/v1.7.0/SHA256SUMS`);
+    await expect(page.locator('main a[href*="export_manifest.json"]')).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Repository documents and tools|Website data files|Long-term availability|Release files|Reference package MR_RT_003/ })).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect(watch.dataFiles().filter((f) => f === "export_manifest.json")).toEqual([]);
   });

@@ -201,7 +201,7 @@ test.describe("PR-7c.2 multi-source records", () => {
 test.describe("PR-7c.2 lazy loading", () => {
   const PAGES: [string, string][] = [
     ["#/", "stat-cards"], ["#/browse", "results-table"], ["#/search?q=MR_CLD3_017", "text-results"],
-    ["#/phylogeny", "tree-canvas"], ["#/downloads", "dl-release-files"],
+    ["#/phylogeny", "tree-canvas"], ["#/downloads", "dl-database"],
   ];
   for (const [hash, ready] of PAGES) {
     test(`no habitat request on ${hash}`, async ({ page, watch }) => {

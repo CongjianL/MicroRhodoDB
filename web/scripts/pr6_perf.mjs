@@ -78,7 +78,7 @@ const ROUTES = [
     { name: "seq_load_example", run: async (p) => p.click('[data-testid="seq-example"]'), done: '[data-testid="seq-input"]:not([data-length="0"])' },
     { name: "seq_search_P02945", run: async (p) => p.click('[data-testid="seq-run"]'), done: '[data-testid="seq-hit-1"][data-acc="P02945"]', timeout: 180000 },
   ] },
-  { id: "downloads", hash: "#/downloads", ready: '[data-testid="dl-release-files"] tbody tr' },
+  { id: "downloads", hash: "#/downloads", ready: '[data-testid="dl-database"] li' },
   { id: "methods", hash: "#/methods", ready: '[data-testid="methods-denominators"]' },
   { id: "citation", hash: "#/citation", ready: '[data-testid="cite-bibtex"]' },
   { id: "help", hash: "#/help", ready: '[data-testid="help-faq"]' },

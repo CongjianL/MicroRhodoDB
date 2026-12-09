@@ -1,5 +1,5 @@
 /**
- * Seams 2 and 3 of identification on the website: parseVerdictFile reads a verdict file uploaded to #/identify.
+ * The identification job page validates the server’s verdict JSON with parseVerdictFile.
  * The fixture is written by the Python CLI (mrdb-identify --json; tests/test_identify_cli.py keeps it current), so
  * accepting it is the cross-language contract. The file is accepted only for the release and database the site serves.
  */
@@ -10,7 +10,7 @@ import { parseVerdictFile } from "../../src/lib/identify";
 
 const WEB = resolve(__dirname, "../..");
 const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
-/** Written by package 1.7.1 (schema 1.0.0, before identification bundles); such files must keep opening. */
+/** Written by package 1.7.1 (schema 1.0.0, before identification bundles); the job reader also accepts this earlier schema. */
 const FIXTURE_100 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.0.0.json"), "utf8");
 const SERVED = { dataset_release: "1.7.0", sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974" };
 

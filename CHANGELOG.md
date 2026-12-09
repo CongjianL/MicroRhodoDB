@@ -5,6 +5,14 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
+## Unreleased
+
+- Identify accepts a FASTA file by drag and drop as well as paste and the file picker. The website no longer opens
+  local verdict files (ADR 0002); a local `mrdb-identify` run is read from its TSV, or its JSON in a program.
+  Existing `#/identify?tab=local` bookmarks open the submission form.
+- Downloads groups the v1.7.0 database and core tables, identification tool, reference tree and checksums. Two
+  reproducible archives package the detection HMMs and seeds, and the full MR_RT_003 reference package.
+
 ## [1.7.2] - 2026-12-09
 
 - The identification service is live at `microrhododb.org`, and `ghcr.io/congjianl/mrdb-identify:1.7.2` is

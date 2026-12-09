@@ -7,6 +7,7 @@ One row per query: detection (gated 0.70 threshold), classification on MR_RT_003
 record rule), function hint (a hypothesis from the nearest E1 record in the clade with the same helix-C motif, never
 an evidence level) and identical release records. --release takes a release tag (the bundle installed by `fetch`, or
 the release directory when run from a repository checkout), a bundle directory, or a checkout's release directory.
+Local installation: https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences
 Needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs/identify.yml).
 """
 import argparse
@@ -31,7 +32,7 @@ def build_parser():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query")
     ap.add_argument("-o", "--out", default="mrdb_identify.tsv")
-    ap.add_argument("--json", default=None, help="also write the verdict file the website's Identify page opens")
+    ap.add_argument("--json", default=None, help="also write JSON for programs, alongside the TSV for reading")
     ap.add_argument("--release", default=DEFAULT_TAG,
                     help="release tag, identification bundle directory or checkout release directory (default "
                          f"{DEFAULT_TAG})")

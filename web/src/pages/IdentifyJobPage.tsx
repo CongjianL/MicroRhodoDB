@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { href } from "../app/routes";
 import { Callout, PageTitle } from "../components/common";
+import { LocalIdentification } from "../components/LocalIdentification";
 import { IdentifyVerdicts } from "../components/IdentifyVerdicts";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadManifest, useResource } from "../data/loaders";
@@ -21,7 +21,7 @@ export default function IdentifyJobPage({ id }: { id: string }) {
     <div className="container-page pt-6">
       <PageTitle docTitle={`${TITLE} - MicroRhodoDB`}>{TITLE}</PageTitle>
       {identifyApi ? <Job api={identifyApi} id={id} /> : (
-        <p>Online identification is unavailable on this site. You can <a href={href.section("identify", "tab=local")}>open a local verdict file</a>.</p>
+        <p>Online identification is unavailable on this site. <LocalIdentification /></p>
       )}
     </div>
   );

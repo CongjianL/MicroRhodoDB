@@ -237,8 +237,9 @@ ssh vps 'cd ~/mrdb && docker compose exec -T caddy tail -n 30 /var/log/caddy/acc
 ```
 
 During an outage, direct users to the [GitHub Pages mirror](https://congjianl.github.io/MicroRhodoDB/site/)
-for browsing, downloads and opening local verdict files. The identification build's Submit tab checks API health
-and shows whether the service is available. Local identification can fetch verified bundles from GitHub Releases while the
+for browsing and downloads. The Identify page checks API health and shows whether the service is available.
+Users can [run `mrdb-identify` locally](https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences)
+to produce TSV for reading and JSON for programs. Local identification can fetch verified bundles from GitHub Releases while the
 project mirror is down. Diagnose the failed service using the commands above and roll back a recent update
 if needed.
 

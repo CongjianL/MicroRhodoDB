@@ -1,6 +1,6 @@
 /**
  * Reader for identification verdict files (mrdb-identify --json; schema web/src/data/schemas/identify-verdict.schema.json).
- * Pure: the #/identify page reads the file in the browser and passes its text here; nothing is sent anywhere.
+ * The identification job page supplies the server response and the release manifest for validation.
  * Terms: GLOSSARY.md. A function hint is a hypothesis, never an evidence level (docs/adr/0001).
  */
 import type { VerdictFile } from "../data/identifyTypes";
