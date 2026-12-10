@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-for p in (REPO / "src", REPO / "server" / "src"):
+for p in (REPO / "identify" / "src", REPO / "src", REPO / "server" / "src"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
@@ -31,6 +31,7 @@ pytest.importorskip("httpx")
 warnings.filterwarnings("ignore", message=".*httpx2.*")   # starlette 1.10 TestClient prefers httpx2; httpx works
 from fastapi.testclient import TestClient  # noqa: E402
 
+from mrdb_identify import NearestSearch
 from mrdb_server import __version__ as SERVER_VERSION  # noqa: E402
 from mrdb_server import jobs as J  # noqa: E402
 from mrdb_server.app import RateLimiter, client_ip, create_app  # noqa: E402
@@ -67,16 +68,18 @@ class FakeRunner:
         self.available, self.gate, self.fail, self.crash, self.calls = available, threading.Event(), None, False, []
         self.gate.set()
         self.workdirs = []
+        self.searches = []
         self.manifest_sha256 = RELEASE["manifest_sha256"]
         self.output_manifest_sha256 = None
 
     def release(self):
         if not self.available:
             raise Unavailable("no bundle")
-        return dict(RELEASE, manifest_sha256=self.manifest_sha256)
+        return dict(RELEASE, reference_sets={"E1": 76}, manifest_sha256=self.manifest_sha256)
 
-    def run(self, queries, out_tsv, out_json, workdir):
+    def run(self, queries, out_tsv, out_json, workdir, search):
         self.calls.append(Path(queries).read_text())
+        self.searches.append(search)
         Path(workdir).mkdir(parents=True, exist_ok=True)
         (Path(workdir) / "scratch").write_text("x")
         self.workdirs.append(Path(workdir))
@@ -85,6 +88,7 @@ class FakeRunner:
             raise RuntimeError(f"crash with {MARKER_ID}")
         if self.fail:
             raise J.RunFailed(self.fail)
+        Path(out_tsv).with_name("verdicts_nearest.tsv").write_text("query\trank\n")
         Path(out_tsv).write_text("query\tdetection\nq1\ttype_I_rhodopsin\n")
         digest = self.output_manifest_sha256 or self.manifest_sha256
         Path(out_json).write_text(json.dumps({"format": "microrhododb-identify-verdicts", "verdicts": [],
@@ -141,7 +145,10 @@ def test_health_reports_release_bundle_and_queue(make):
     r = c.get("/api/health")
     assert r.status_code == 200
     h = r.json()
-    from microrhododb.api import __version__
+    from mrdb_identify import __version__
+    assert h.pop("reference_sets") == {"E1": 76}
+    assert h.pop("nearest_defaults") == {"reference_set": "E5", "max_nearest": 10, "evalue": 1e-5, "min_identity": None}
+    assert h.pop("nearest_ranges")["max_nearest"] == {"min": 1, "max": 50}
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
                  "queue_length": 0, "running": 0, "queue_limit": 20,
@@ -168,8 +175,10 @@ def test_server_version_equals_the_package_it_serves():
     from microrhododb.api import __version__
     package = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
     server = tomllib.loads((REPO / "server" / "pyproject.toml").read_text())["project"]
+    identify = tomllib.loads((REPO / "identify/pyproject.toml").read_text())["project"]
+    assert identify["version"] == SERVER_VERSION
     assert SERVER_VERSION == server["version"] == __version__ == package["version"]
-    assert f"microrhododb=={__version__}" in server["dependencies"]
+    assert f"mrdb-identify=={__version__}" in server["dependencies"]
 
 
 # ------------------------------------------------------------------------------------------------------ submission
@@ -183,11 +192,53 @@ def test_submission_as_text_xfasta_and_json(make, runner):
         j = r.json()
         assert j["status"] == "queued" and j["queries"] == 1 and j["release"] == "v1.7.0"
         assert j["urls"] == {"status": f"/api/jobs/{j['id']}", "verdicts_json": f"/api/jobs/{j['id']}/verdicts.json",
+                             "nearest_tsv": f"/api/jobs/{j['id']}/nearest.tsv",
                              "verdicts_tsv": f"/api/jobs/{j['id']}/verdicts.tsv"}
         assert r.headers["Location"] == j["urls"]["status"]
         assert r.headers["Cache-Control"] == "no-store"
         wait_for(c, j["id"], "done")
     assert [q.split()[0] for q in runner.calls] == [">a", ">b", ">c"]
+
+
+@pytest.mark.parametrize("field,value", [("reference_set", "E6"), ("max_nearest", 1.5), ("max_nearest", True),
+                                         ("evalue", 0), ("min_identity", 101)])
+def test_invalid_nearest_parameters_return_a_clear_error(make, field, value):
+    c = make()
+    response = c.post("/api/jobs", json={"fasta": fasta(("a", SEQ)), field: value})
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_nearest_search" and field in response.json()["detail"]
+
+
+def test_multipart_search_parameters_are_passed_to_runner(make, runner):
+    c = make()
+    fields = {"fasta": fasta(("a", SEQ)), "reference_set": "E2", "max_nearest": "2",
+              "min_identity": "90", "evalue": "0.001"}
+    response = c.post("/api/jobs", files={k: (None, v) for k, v in fields.items()})
+    assert response.status_code == 202
+    wait_for(c, response.json()["id"], "done")
+    assert runner.searches == [NearestSearch("E2", 2, 0.001, 90)]
+
+
+@pytest.mark.parametrize("encode", ["multipart", "urlencoded"])
+def test_blank_optional_form_fields_use_the_defaults(make, runner, encode):
+    c = make()
+    fields = {"fasta": fasta(("a", SEQ)), "reference_set": "E3", "max_nearest": "", "evalue": "", "min_identity": ""}
+    if encode == "multipart":
+        response = c.post("/api/jobs", files={k: (None, v) for k, v in fields.items()})
+    else:
+        response = c.post("/api/jobs", data=fields)
+    assert response.status_code == 202, response.text
+    wait_for(c, response.json()["id"], "done")
+    assert runner.searches == [NearestSearch("E3")]
+
+
+def test_a_finished_job_without_nearest_tsv_does_not_advertise_it(make):
+    c = make()
+    j = submit(c).json()["id"]
+    assert "nearest_tsv" in wait_for(c, j, "done")["urls"]
+    (c.app.state.settings.data / "jobs" / j / "nearest.tsv").unlink()   # as for a job finished before PR 2
+    urls = c.get(f"/api/jobs/{j}").json()["urls"]
+    assert set(urls) == {"status", "verdicts_json", "verdicts_tsv"}
 
 
 def test_the_queries_are_written_one_line_per_sequence(make, runner):
@@ -199,7 +250,7 @@ def test_the_queries_are_written_one_line_per_sequence(make, runner):
     assert runner.calls[-1] == f">q1 desc\n{SEQ}\n>q2\n{SEQ.lower()}*\n"
 
 
-@pytest.mark.parametrize("ctype", [None, "application/x-www-form-urlencoded", "multipart/form-data", "text/html"])
+@pytest.mark.parametrize("ctype", [None, "text/html"])
 def test_other_media_types_are_refused_with_415(make, ctype):
     c = make()
     r = submit(c, headers={"Content-Type": ctype} if ctype else {})
@@ -629,7 +680,8 @@ def test_cleanup_runs_on_startup(tmp_path, make, clock):
 def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, clock):
     store = J.JobStore(tmp_path / "data")
     t = clock.now - timedelta(minutes=10)
-    queued = store.create(fasta(("a", SEQ)), 1, "v1.7.0", t, timedelta(days=7))
+    search = NearestSearch("E2", 4, 0.1, 75)
+    queued = store.create(fasta(("a", SEQ)), 1, "v1.7.0", t, timedelta(days=7), nearest_search=search)
     once = store.create(fasta(("b", SEQ)), 1, "v1.7.0", t - timedelta(minutes=1), timedelta(days=7))
     once.status, once.started, once.attempts = J.RUNNING, J.iso(t), 1
     store.save(once)
@@ -652,6 +704,7 @@ def test_restart_requeues_queued_and_running_jobs_once(tmp_path, make, runner, c
     f = wait_for(c, twice.id, "failed")
     assert f["error"] == J.RESTART_ERROR
     assert [x.split()[0] for x in runner.calls] == [">b", ">a"]   # submission order; done jobs are not rerun
+    assert runner.searches == [NearestSearch(), search]
     assert store.load(once.id).attempts == 2
     assert not (store.path(done.id) / "run.log").exists()
     d = store.path(twice.id)
@@ -823,9 +876,9 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
     r = make_runner(tmp_path, f'echo "$@" > "$(dirname "$0")/args"; echo "$@"; echo "{MARKER_SEQ}" >&2; exit 0')
     r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
     assert (tmp_path / "args").read_text().split() == [
-        "-m", "microrhododb.identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
+        "-m", "mrdb_identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
-        str(tmp_path / "w")]
+        str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05"]
     assert capfd.readouterr() == ("", "")
     assert not list(tmp_path.rglob("*.log"))
 
@@ -933,7 +986,7 @@ def test_without_a_bundle_the_runner_is_unavailable(tmp_path, monkeypatch):
 
 def test_mrdb_server_help_needs_no_bundle():
     import subprocess
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO / "src"), str(REPO / "server" / "src")]),
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO / "identify" / "src"), str(REPO / "src"), str(REPO / "server" / "src")]),
                MRDB_CACHE="/nonexistent")
     r = subprocess.run([sys.executable, "-m", "mrdb_server", "--help"], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and "mrdb-server" in r.stdout

@@ -1,16 +1,25 @@
 {
  "format": "microrhododb-identify-verdicts",
- "schema_version": "1.1.0",
+ "schema_version": "1.2.0",
  "dataset_release": "1.7.0",
  "database_sha256": "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
  "bundle": {
   "format_version": "1.0.0",
   "manifest_sha256": "fe3a2ee6adb78397ecc13c753120b03baacdf42f8913ca6cccbba8d88944e3b2"
  },
+ "nearest_search": {
+  "reference_set": "E5",
+  "max_nearest": 10,
+  "evalue": 1e-05,
+  "min_identity": null,
+  "reference_set_size": 5191,
+  "diamond_version": "2.1.10"
+ },
  "tool": {
-  "package_version": "1.7.1",
-  "git_commit": "a8637ecc36ba8cd22eb70b8e20b0b17257123dee",
-  "git_dirty": false
+  "package": "mrdb-identify",
+  "package_version": "1.7.3",
+  "git_commit": null,
+  "git_dirty": null
  },
  "verdicts": [
   {
@@ -40,6 +49,23 @@
      "subclade_id": null,
      "is_reference_tip": false
     }
+   ],
+   "nearest_records": [
+    {
+     "mrdb_acc": "MRDB001869",
+     "source_accs": [
+      "A0A0G4E9A8"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "typeI_candidate_architecture_supported",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 1.0,
+     "bits": 1368.0,
+     "evalue": 0.0,
+     "query_coverage": 1.0
+    }
    ]
   },
   {
@@ -68,6 +94,158 @@
      "clade_id": null,
      "subclade_id": null,
      "is_reference_tip": false
+    }
+   ],
+   "nearest_records": [
+    {
+     "mrdb_acc": "MRDB004848",
+     "source_accs": [
+      "A0A143YUX7"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 1.0,
+     "bits": 516.0,
+     "evalue": 1.59e-189,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004885",
+     "source_accs": [
+      "A0A1N6G458"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.894,
+     "bits": 474.0,
+     "evalue": 6.55e-173,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB005087",
+     "source_accs": [
+      "A0AB38BLM1"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.848,
+     "bits": 459.0,
+     "evalue": 3.82e-166,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004890",
+     "source_accs": [
+      "A0A1W1IHM2"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.863,
+     "bits": 458.0,
+     "evalue": 2.34e-166,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004972",
+     "source_accs": [
+      "A0A5C5E7R1"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.859,
+     "bits": 458.0,
+     "evalue": 2.34e-166,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB005086",
+     "source_accs": [
+      "A0AB38A063"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.852,
+     "bits": 457.0,
+     "evalue": 4.71e-166,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004917",
+     "source_accs": [
+      "A0A2T5IM70"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.856,
+     "bits": 455.0,
+     "evalue": 2.82e-165,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004849",
+     "source_accs": [
+      "A0A143Z1K4"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.852,
+     "bits": 455.0,
+     "evalue": 3.87e-165,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB004883",
+     "source_accs": [
+      "A0A1L8QUF5"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.871,
+     "bits": 441.0,
+     "evalue": 4.84e-160,
+     "query_coverage": 0.943
+    },
+    {
+     "mrdb_acc": "MRDB005128",
+     "source_accs": [
+      "A0ABT6NGG0"
+     ],
+     "evidence_level": "E5",
+     "membership_status": "heliorhodopsin",
+     "func_class": "unresolved",
+     "clade_id": null,
+     "subclade_id": null,
+     "identity": 0.831,
+     "bits": 441.0,
+     "evalue": 9.96e-160,
+     "query_coverage": 0.992
     }
    ]
   },
@@ -108,6 +286,160 @@
      "subclade_id": "MR_CLD3_009.02",
      "is_reference_tip": false
     }
+   ],
+   "nearest_records": [
+    {
+     "mrdb_acc": "MRDB003783",
+     "source_accs": [
+      "A0ABR6K4I3",
+      "A0ABU5LT17"
+     ],
+     "evidence_level": "E2",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 1.0,
+     "bits": 451.0,
+     "evalue": 1.12e-164,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB001838",
+     "source_accs": [
+      "A0A0C9NB29",
+      "A0A411LJN5"
+     ],
+     "evidence_level": "E1",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.93,
+     "bits": 424.0,
+     "evalue": 6.49e-154,
+     "query_coverage": 0.991
+    },
+    {
+     "mrdb_acc": "MRDB003784",
+     "source_accs": [
+      "A0ABR6N636"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.852,
+     "bits": 390.0,
+     "evalue": 1.02e-140,
+     "query_coverage": 0.991
+    },
+    {
+     "mrdb_acc": "MRDB003955",
+     "source_accs": [
+      "A0ABX2JGI8"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.834,
+     "bits": 385.0,
+     "evalue": 9.74e-139,
+     "query_coverage": 0.991
+    },
+    {
+     "mrdb_acc": "MRDB002154",
+     "source_accs": [
+      "A0A1I5TGT5"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.825,
+     "bits": 382.0,
+     "evalue": 1.86e-137,
+     "query_coverage": 0.991
+    },
+    {
+     "mrdb_acc": "MRDB002104",
+     "source_accs": [
+      "A0A1H7SYW1"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.833,
+     "bits": 377.0,
+     "evalue": 3.47e-135,
+     "query_coverage": 0.987
+    },
+    {
+     "mrdb_acc": "MRDB003051",
+     "source_accs": [
+      "A0A840FC48"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.825,
+     "bits": 369.0,
+     "evalue": 3.46e-132,
+     "query_coverage": 0.987
+    },
+    {
+     "mrdb_acc": "MRDB003979",
+     "source_accs": [
+      "A0ABY4X9P0"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "sensory_like",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.834,
+     "bits": 368.0,
+     "evalue": 6.48e-132,
+     "query_coverage": 0.9390000000000001
+    },
+    {
+     "mrdb_acc": "MRDB003872",
+     "source_accs": [
+      "A0ABU8H3H6"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.808,
+     "bits": 368.0,
+     "evalue": 1.14e-131,
+     "query_coverage": 0.991
+    },
+    {
+     "mrdb_acc": "MRDB002899",
+     "source_accs": [
+      "A0A7W7AHM2"
+     ],
+     "evidence_level": "E4",
+     "membership_status": "typeI_member_core",
+     "func_class": "light_gated_channel",
+     "clade_id": "MR_CLD3_009",
+     "subclade_id": "MR_CLD3_009.02",
+     "identity": 0.814,
+     "bits": 367.0,
+     "evalue": 2.3e-131,
+     "query_coverage": 0.978
+    }
    ]
   },
   {
@@ -147,6 +479,162 @@
      "subclade_id": null,
      "is_reference_tip": true
     }
+   ],
+   "nearest_records": [
+    {
+     "mrdb_acc": "MRDB000001",
+     "source_accs": [
+      "B0R5N9",
+      "P02945"
+     ],
+     "evidence_level": "E1",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 1.0,
+     "bits": 506.0,
+     "evalue": 1.92e-185,
+     "query_coverage": 1.0
+    },
+    {
+     "mrdb_acc": "MRDB002791",
+     "source_accs": [
+      "A0A6B9F3P5"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.845,
+     "bits": 436.0,
+     "evalue": 8.43e-158,
+     "query_coverage": 0.958
+    },
+    {
+     "mrdb_acc": "MRDB003596",
+     "source_accs": [
+      "A0ABD6CVB1"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.845,
+     "bits": 434.0,
+     "evalue": 4.87e-157,
+     "query_coverage": 0.958
+    },
+    {
+     "mrdb_acc": "MRDB002451",
+     "source_accs": [
+      "A0A368N8T4"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.853,
+     "bits": 433.0,
+     "evalue": 1.4e-156,
+     "query_coverage": 0.958
+    },
+    {
+     "mrdb_acc": "MRDB002063",
+     "source_accs": [
+      "A0A1G7RA78"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.618,
+     "bits": 298.0,
+     "evalue": 1.88e-103,
+     "query_coverage": 0.9470000000000001
+    },
+    {
+     "mrdb_acc": "MRDB000049",
+     "source_accs": [
+      "A0A1I6G6Y6",
+      "P96787"
+     ],
+     "evidence_level": "E1",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.623,
+     "bits": 285.0,
+     "evalue": 3.88e-98,
+     "query_coverage": 0.9009999999999999
+    },
+    {
+     "mrdb_acc": "MRDB003581",
+     "source_accs": [
+      "A0ABD6ALL9"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.576,
+     "bits": 280.0,
+     "evalue": 2.57e-96,
+     "query_coverage": 0.9690000000000001
+    },
+    {
+     "mrdb_acc": "MRDB000046",
+     "source_accs": [
+      "A0A256IUW2",
+      "P69051",
+      "P69052"
+     ],
+     "evidence_level": "E1",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.606,
+     "bits": 279.0,
+     "evalue": 7.83e-96,
+     "query_coverage": 0.92
+    },
+    {
+     "mrdb_acc": "MRDB003571",
+     "source_accs": [
+      "A0ABD5YA12"
+     ],
+     "evidence_level": "E3",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.576,
+     "bits": 277.0,
+     "evalue": 5.96e-95,
+     "query_coverage": 0.9690000000000001
+    },
+    {
+     "mrdb_acc": "MRDB004684",
+     "source_accs": [
+      "Q6R5N7"
+     ],
+     "evidence_level": "E2",
+     "membership_status": "typeI_member_core",
+     "func_class": "proton_pump",
+     "clade_id": "MR_CLD3_B01",
+     "subclade_id": null,
+     "identity": 0.597,
+     "bits": 277.0,
+     "evalue": 5.96e-95,
+     "query_coverage": 0.9009999999999999
+    }
    ]
   },
   {
@@ -165,7 +653,8 @@
    "hint_reference": null,
    "hint_identity": null,
    "hint_note": "not_classified",
-   "identical_records": []
+   "identical_records": [],
+   "nearest_records": []
   }
  ]
 }

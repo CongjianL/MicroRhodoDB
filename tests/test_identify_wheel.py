@@ -19,8 +19,8 @@ import sys
 import pytest
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-sys.path.insert(0, os.path.join(REPO, "src"))
-from microrhododb.identify import bundle as B  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "identify", "src"))
+from mrdb_identify import bundle as B  # noqa: E402
 
 DB = os.environ.get("MRDB_DB", os.path.join(REPO, "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
 QUERIES = os.path.join(REPO, "tests", "data", "identify", "queries.faa")
@@ -48,13 +48,13 @@ def installed(tmp_path_factory):
     src = t / "src"   # build from a copy, so the build leaves nothing in the repository
     src.mkdir()
     for f in ("pyproject.toml", "README.md", "LICENSE"):
-        shutil.copy(os.path.join(REPO, f), src / f)
-    shutil.copytree(os.path.join(REPO, "src"), src / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
+        shutil.copy(os.path.join(REPO, "identify", f), src / f)
+    shutil.copytree(os.path.join(REPO, "identify", "src"), src / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
     run([sys.executable, "-m", "pip", "wheel", str(src), "--no-deps", "--no-build-isolation", "-q", "-w", str(t / "dist")])
-    (whl,) = (t / "dist").glob("microrhododb-*.whl")
-    run([sys.executable, "-m", "venv", "--system-site-packages", str(t / "venv")])
+    (whl,) = (t / "dist").glob("mrdb_identify-*.whl")
+    run([sys.executable, "-m", "venv", str(t / "venv")])
     py = t / "venv" / "bin" / "python"
-    run([str(py), "-m", "pip", "install", "--no-deps", "--no-index", "-q", str(whl)])
+    run([str(py), "-m", "pip", "install", "-q", str(whl)])
     work = t / "work"
     work.mkdir()
     shutil.copy(QUERIES, work / "queries.faa")
@@ -64,7 +64,7 @@ def installed(tmp_path_factory):
 
 
 def test_the_installed_package_is_not_the_checkout(installed):
-    r = run([str(installed["py"]), "-I", "-c", "import microrhododb.identify.run as r; print(r.__file__); print(r.CHECKOUT)"],
+    r = run([str(installed["py"]), "-I", "-c", "import mrdb_identify.run as r; print(r.__file__); print(r.CHECKOUT)"],
             cwd=installed["work"], env=installed["env"])
     path, checkout = r.stdout.split()
     assert not path.startswith(REPO) and checkout == "None"
@@ -78,13 +78,63 @@ def test_fetch_then_identify_outside_the_checkout_gives_the_checkouts_verdicts(i
     run([exe, "queries.faa", "-o", "v.tsv", "--json", "v.json"], **kw)
     doc = json.loads((installed["work"] / "v.json").read_text())
 
-    from microrhododb.identify import run_identification
-    from microrhododb.identify.table import verdict_document
+    from mrdb_identify import run_identification
+    from mrdb_identify.table import verdict_document
     ref = run_identification(QUERIES, db_path=DB, release_dir=os.path.join(REPO, "releases", "v1.7.0"),
                              workdir=str(tmp_path / "ref"))
-    want = json.loads(json.dumps(verdict_document(ref.verdicts, ref.db, ref.bundle)))
+    want = json.loads(json.dumps(verdict_document(ref.verdicts, ref.db, ref.bundle, ref.nearest_search)))
     assert doc["verdicts"] == want["verdicts"]
     assert (doc["dataset_release"], doc["database_sha256"]) == (want["dataset_release"], want["database_sha256"])
     assert doc["bundle"]["manifest_sha256"] == hashlib.sha256(
         (installed["cache"] / "bundles" / "v1.7.0" / "MANIFEST.json").read_bytes()).hexdigest()
     assert (doc["tool"]["git_commit"], doc["tool"]["git_dirty"]) == (None, None)
+
+
+def test_wheel_metadata_and_compatibility_import(tmp_path):
+    from email.parser import BytesParser
+    from pathlib import Path
+    from zipfile import ZipFile
+
+    dist = tmp_path / "wheels"
+    source = Path(REPO)
+    for name, project in (("api", source), ("identify", source / "identify")):
+        copy = tmp_path / name
+        copy.mkdir()
+        for file in ("pyproject.toml", "LICENSE", "README.md"):
+            shutil.copy(project / file, copy / file)
+        shutil.copytree(project / "src", copy / "src", ignore=shutil.ignore_patterns("*.egg-info", "__pycache__"))
+        run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "-w", str(dist), str(copy)])
+
+    def metadata(wheel):
+        with ZipFile(wheel) as archive:
+            info, = (path for path in archive.namelist() if path.endswith(".dist-info/METADATA"))
+            return BytesParser().parsebytes(archive.read(info))
+
+    core, = dist.glob("microrhododb-*.whl")
+    identify, = dist.glob("mrdb_identify-*.whl")
+    assert metadata(core)["Version"] == metadata(identify)["Version"] == "1.7.3"
+    assert 'mrdb-identify==1.7.3; extra == "identify"' in metadata(core).get_all("Requires-Dist")
+    assert "six>=1.16" in metadata(identify).get_all("Requires-Dist")
+    assert all("microrhododb" not in dep for dep in metadata(identify).get_all("Requires-Dist"))
+
+    # Put the built packages ahead of any checkout import paths; block the optional
+    # package explicitly to exercise the missing-extra message on developer machines.
+    check = """
+import sys
+sys.path[:0] = sys.argv[1:]
+sys.modules["mrdb_identify"] = None
+try:
+    import microrhododb.identify
+except ImportError as exc:
+    assert 'pip install "microrhododb[identify]"' in str(exc), exc
+else:
+    raise AssertionError("missing optional dependency should raise ImportError")
+del sys.modules["mrdb_identify"]
+from microrhododb.identify import identify, run_identification, NearestSearch
+import mrdb_identify
+assert identify is mrdb_identify.identify and run_identification is mrdb_identify.run_identification
+assert NearestSearch is mrdb_identify.NearestSearch
+"""
+    target = tmp_path / "installed"
+    run([sys.executable, "-m", "pip", "install", "--target", str(target), "--no-deps", str(core), str(identify)])
+    run([sys.executable, "-I", "-c", check, str(target)], cwd=tmp_path)

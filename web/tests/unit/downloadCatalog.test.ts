@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import {
-  bundle, databaseFiles, detection, installCommands, reference, RELEASE_DIR, sqlite, treeFiles, TREE_DIR,
+  bundle, databaseFiles, detection, installCommands, reference, referenceSets, referenceSetAsset, RELEASE_DIR, sqlite, treeFiles, TREE_DIR,
 } from "../../src/data/downloadCatalog";
 import { RELEASE_LABEL } from "../../src/data/release";
 import { WEB } from "./helpers";
@@ -20,19 +20,22 @@ it("publishes checksummed release paths and tracked direct downloads", () => {
 });
 
 it("matches the published archive and identification bundle pins", () => {
-  expect(JSON.parse(read("src/microrhododb/identify/bundles.json"))[RELEASE_LABEL]).toEqual({
+  expect(JSON.parse(read("identify/src/mrdb_identify/bundles.json"))[RELEASE_LABEL]).toEqual({
     file: bundle.name, size: bundle.bytes, sha256: bundle.sha256,
   });
   const binaries = read("BINARIES.md");
+  for (const set of referenceSets) {
+    expect(binaries).toContain(`| \`${referenceSetAsset(set.level)}\` | ${set.records} | ${set.bytes} | \`${set.sha256}\` |`);
+  }
   for (const archive of [detection, reference]) {
     expect(binaries).toContain(`| \`${archive.name}\` | ${archive.bytes} | \`${archive.sha256}\` |`);
   }
 });
 
 it("offers the package and image versions from pyproject.toml with the documented commands", () => {
-  const version = read("pyproject.toml").match(/^version = "([^"]+)"/m)![1];
+  const version = read("identify/pyproject.toml").match(/^version = "([^"]+)"/m)![1];
   const commands = installCommands.map((block) => block.command);
-  expect(commands.join("\n")).toContain(`pip install 'microrhododb[identify]==${version}'`);
+  expect(commands.join("\n")).toContain(`pip install mrdb-identify==${version}`);
   expect(commands.join("\n")).toContain(`ghcr.io/congjianl/mrdb-identify:${version} `);
   expect(commands).toContain(`mrdb-identify fetch ${RELEASE_LABEL}`);
   const readme = read("README.md");

@@ -17,7 +17,7 @@ maintainer on 2026-10-24.
 - **Curation updates:** literature-driven E1 changes and error corrections reported by users are batched into
   the next minor release. Every curator decision is recorded with decider and date in the release database.
 - **Versioning:** the Python package uses the dataset's major and minor versions plus a package patch. Version
-  1.7.2 identifies against dataset release v1.7.0 by default. Released databases are immutable. Dataset
+  1.7.3 identifies against dataset release v1.7.0 by default. Released databases are immutable. Dataset
   corrections go into a new release with a `CHANGELOG.md` entry.
 
 ## Identification bundles (release step)
@@ -27,20 +27,24 @@ release database is final:
 
 1. `python tools/build_identify_bundle.py releases/v<version> --pin` writes
    `work/identify_bundles/mrdb-identify-bundle_v<version>.tar.gz` and records its size and SHA-256 in
-   `src/microrhododb/identify/bundles.json`. Build with the `workflow/envs` environment: another SQLite version may
+   `identify/src/mrdb_identify/bundles.json`. Build with the `workflow/envs` environment: another SQLite version may
    write the slim database with other bytes.
 2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`.
 3. Attach the archive to the release's GitHub Release and list it in `BINARIES.md`.
+
+For each release, run `mrdb-identify reference-sets --release v<version> --export work/reference_sets`.
+DIAMOND builds reference databases on first use. Set `MRDB_REFSET_CACHE` to choose the writable cache. The image
+prebuilds the same databases in `$MRDB_CACHE/reference_sets`, where jobs have read-only access.
+Record FASTA counts, sizes and hashes in `BINARIES.md` and mirror the FASTAs and their checksum sidecars with the bundle.
 
 Before tagging, `MRDB_IDENTIFY_ENV_SOLVE=1 pytest tests/test_identify_env.py` checks that
 `workflow/envs/identify.yml` still resolves on linux-64.
 
 ## Publishing the identification package and image
 
-Configure the `pypi` environment in GitHub under **Settings → Environments** and restrict deployment to `main`.
-On pypi.org, add a GitHub Trusted Publisher under **Publishing** for the `microrhododb` project. For the first
-release, add a pending publisher with PyPI project name `microrhododb`. Use GitHub owner `CongjianL`, repository
-`MicroRhodoDB`, workflow `publish-pypi.yml`, and environment `pypi`. The publishing job gets a short-lived
+Configure the `pypi` (microrhododb) and `pypi-mrdb-identify` (mrdb-identify) environments in GitHub under **Settings → Environments** and restrict deployments to `main`.
+On pypi.org, add a GitHub Trusted Publisher under **Publishing** for each project. For a first release, use a pending publisher with its exact distribution name. Use GitHub owner `CongjianL`, repository
+`MicroRhodoDB`, workflow `publish-pypi.yml`, and the corresponding environment above. The publishing job gets a short-lived
 credential through GitHub OIDC. [PyPI Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 The publisher was set up on 2026-12-09 and 1.7.2 was the first upload. If the publishing job fails with
 `invalid-publisher`, compare the publisher on pypi.org with the claims printed in the job log (owner, repository,
@@ -51,12 +55,13 @@ Dispatch the image workflow from `main`. Dispatch the PyPI workflow once the Tru
 
 ```bash
 gh workflow run identify-image.yml --ref main -R CongjianL/MicroRhodoDB
-gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB
+gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB -f package=mrdb-identify
+gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB -f package=microrhododb
 ```
 
 After the first image push, set the `mrdb-identify` package visibility to **Public** in GitHub's package
 settings. If GHCR accepts the image layers but denies the tag push, check for the tag and retry the failed
-publishing job once. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.2`. The moving dataset tag
+publishing job once. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.3`. The moving dataset tag
 `ghcr.io/congjianl/mrdb-identify:v1.7.0` follows package releases for that dataset.
 
 ## Hosting
@@ -149,6 +154,11 @@ tar -xzf "$record/release/mrdb-site.tar.gz" -C "$artifact"
 python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit "$site_sha" --require-clean
 ```
 
+A 1.7.3 server writes verdict schema 1.2.0, which websites built before 1.7.3 refuse. Deploy the website (on the
+VPS and the GitHub Pages mirror) together with or before the 1.7.3 server, never after it. The 1.7.3 website works
+with an older server and shows the reference-set options once the server's health lists the reference sets.
+Upload the reference-set FASTAs first (see BINARIES.md) so the Downloads links work.
+
 Deploy under `/home/licj/mrdb` so `licj` can copy files and run Compose over SSH without sudo. The VPS pulls
 the public image anonymously. Keep GitHub authentication on the Mac. The site directories are keyed by verified
 source commit so a rollback can remount a previous artifact.
@@ -168,7 +178,7 @@ ssh vps 'cd ~/mrdb/downloads && sha256sum v*/mrdb-identify-bundle_*.tar.gz'
 
 scp server/compose.yaml server/Caddyfile vps:mrdb/
 ssh vps "cat > ~/mrdb/.env" <<EOF
-MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2
+MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3
 MRDB_RELEASE=v1.7.0
 MRDB_SITE_ADDRESS=microrhododb.org
 MRDB_WWW_ADDRESS=www.microrhododb.org
@@ -193,7 +203,7 @@ python web/scripts/site_rollback.py verify-served \
   --base https://microrhododb.org/MicroRhodoDB/ --sums "$artifact/SHA256SUMS"
 ```
 
-Health should show `"accepting_jobs": true`, `"release_tag": "v1.7.0"` and `"package_version": "1.7.2"`.
+Health should show `"accepting_jobs": true`, `"release_tag": "v1.7.0"` and `"package_version": "1.7.3"`.
 Check the manifest SHA-256 against [BINARIES.md](BINARIES.md#identification-bundles). The `www` redirect should
 point to `https://microrhododb.org/`. The final API request should return
 `Access-Control-Allow-Origin: https://congjianl.github.io`.

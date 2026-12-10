@@ -9,9 +9,9 @@ Expected values are written from those rules, not computed by the code under tes
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "identify", "src"))
 
-from microrhododb.identify import OUTGROUP, E1Neighbour, Evidence, IdenticalRecord, Placement, decide  # noqa: E402
+from mrdb_identify import OUTGROUP, E1Neighbour, Evidence, IdenticalRecord, Placement, decide  # noqa: E402
 
 
 def evidence(**kw):

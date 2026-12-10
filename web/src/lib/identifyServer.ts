@@ -6,7 +6,15 @@ declare const __IDENTIFY_API_ORIGIN__: string | null;
 const READ_TIMEOUT_MS = 8_000;
 const SUBMIT_TIMEOUT_MS = 120_000;
 
+export interface SearchParameters {
+  reference_set: string;
+  max_nearest: number;
+  evalue: number;
+  min_identity: number | null;
+}
+
 interface IdentifyHealth {
+  reference_sets?: Record<string, number>;
   accepting_jobs: boolean;
   dataset_release: string;
   release_tag: string;
@@ -121,7 +129,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
   const verdictsPath = (id: string, format: "json" | "tsv") => `${jobPath(id)}/verdicts.${format}`;
   return {
     async health(signal?: AbortSignal): Promise<IdentifyHealth> {
-      const { accepting_jobs, dataset_release, release_tag, fasta_limits } = await request("/health", readJson, { signal });
+      const { accepting_jobs, dataset_release, release_tag, fasta_limits, reference_sets } = await request("/health", readJson, { signal });
       if (typeof accepting_jobs !== "boolean"
         || typeof dataset_release !== "string" || !dataset_release.trim()
         || typeof release_tag !== "string" || !release_tag.trim()) throw invalidIdentifyResponse();
@@ -131,11 +139,15 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
         && typeof min_length === "number" && Number.isSafeInteger(min_length)
         && typeof max_length === "number" && Number.isSafeInteger(max_length)
         ? { max_bytes, max_sequences, min_length, max_length } : null;
-      return { accepting_jobs, dataset_release, release_tag, fasta_limits: limits };
+      const sets = Object.entries(object(reference_sets)).filter(
+        (entry): entry is [string, number] => /^E[1-5]$/.test(entry[0]) && Number.isSafeInteger(entry[1]) && Number(entry[1]) >= 0,
+      );
+      return { ...(sets.length === 5 ? { reference_sets: Object.fromEntries(sets) } : {}), accepting_jobs, dataset_release, release_tag, fasta_limits: limits };
     },
-    async submit(fasta: string, signal?: AbortSignal): Promise<{ id: string }> {
+    async submit(fasta: string, signal?: AbortSignal, search?: SearchParameters): Promise<{ id: string }> {
       const { id } = await request("/jobs", readJson, {
-        method: "POST", headers: { "Content-Type": "text/plain" }, body: fasta, signal,
+        method: "POST", signal, headers: { "Content-Type": search ? "application/json" : "text/plain" },
+        body: search ? JSON.stringify({ fasta, ...search }) : fasta,
       });
       if (typeof id !== "string" || !isIdentifyJobId(id)) throw invalidIdentifyResponse();
       return { id };
@@ -148,6 +160,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       return { status, submitted, expires, position: typeof position === "number" ? position : null,
         error: typeof error === "string" ? error : null };
     },
+    nearestUrl(id: string): string { return `${origin}/api${jobPath(id)}/nearest.tsv`; },
     verdictsUrl(id: string, format: "json" | "tsv"): string {
       return `${origin}/api${verdictsPath(id, format)}`;
     },

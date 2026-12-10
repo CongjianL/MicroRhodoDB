@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-for p in (REPO / "src", REPO / "server" / "src"):
+for p in (REPO / "identify" / "src", REPO / "src", REPO / "server" / "src"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
@@ -29,7 +29,7 @@ pytest.importorskip("httpx")
 warnings.filterwarnings("ignore", message=".*httpx2.*")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from microrhododb.identify import bundle as B  # noqa: E402
+from mrdb_identify import bundle as B  # noqa: E402
 from mrdb_server.app import create_app  # noqa: E402
 from mrdb_server.settings import Settings  # noqa: E402
 
@@ -55,8 +55,8 @@ def bundle_dir(tmp_path_factory):
 
 
 def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monkeypatch):
-    # the runner starts `python -m microrhododb.identify`: from this checkout, as installed in the image
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(REPO / "src"), os.environ.get("PYTHONPATH", "")]))
+    # the runner starts `python -m mrdb_identify`: from this checkout, as installed in the image
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(REPO / "identify" / "src"), str(REPO / "src"), os.environ.get("PYTHONPATH", "")]))
     monkeypatch.delenv("MRDB_DB", raising=False)
     app = create_app(Settings(data=tmp_path / "data", release=str(bundle_dir), threads=2))
     with TestClient(app) as c:
@@ -65,7 +65,9 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
         assert (health["status"], health["dataset_release"], health["release_tag"]) == ("ok", "1.7.0", TAG)
         assert health["bundle_manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
         assert manifest["release_tag"] == TAG
-        r = c.post("/api/jobs", content=QUERIES.read_bytes(), headers={"Content-Type": "text/plain"})
+        assert health["reference_sets"]["E5"] == 5191
+        r = c.post("/api/jobs", data={"fasta": QUERIES.read_text(), "reference_set": "E3", "max_nearest": "3",
+                                      "min_identity": "40", "evalue": "0.01"})
         assert r.status_code == 202, r.text
         job = r.json()
         end = time.time() + 15 * 60
@@ -74,17 +76,20 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
             time.sleep(1)
         assert s["status"] == "done", s
         online_json = c.get(f"/api/jobs/{job['id']}/verdicts.json").json()
+        online_nearest = c.get(job["urls"]["nearest_tsv"]).content
         online_tsv = c.get(f"/api/jobs/{job['id']}/verdicts.tsv").content
         assert not (tmp_path / "data" / "jobs" / job["id"] / "work").exists()
 
     local = tmp_path / "local"
     local.mkdir()
-    subprocess.run([sys.executable, "-m", "microrhododb.identify", str(QUERIES), "-o", str(local / "v.tsv"),
-                    "--json", str(local / "v.json"), "--release", str(bundle_dir), "--threads", "2"],
+    subprocess.run([sys.executable, "-m", "mrdb_identify", str(QUERIES), "-o", str(local / "v.tsv"),
+                    "--json", str(local / "v.json"), "--release", str(bundle_dir), "--threads", "2",
+                    "--reference-set", "E3", "--max-nearest", "3", "--min-identity", "40", "--evalue", "0.01"],
                    check=True, capture_output=True)
     local_json = json.loads((local / "v.json").read_text())
-    for k in ("verdicts", "dataset_release", "database_sha256", "bundle"):
+    for k in ("verdicts", "nearest_search", "dataset_release", "database_sha256", "bundle"):
         assert online_json[k] == local_json[k], k
     assert online_json["bundle"]["manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
     assert len(online_json["verdicts"]) == job["queries"] == 5
+    assert online_nearest == (local / "v_nearest.tsv").read_bytes()
     assert online_tsv == (local / "v.tsv").read_bytes()

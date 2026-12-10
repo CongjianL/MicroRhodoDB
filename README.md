@@ -119,7 +119,7 @@ after 7 days. Keep confidential sequences on your own computer. [Open Identify](
 
 ```bash
 docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-  ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
+  ghcr.io/congjianl/mrdb-identify:1.7.3 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
 Without the container, use the pinned Linux environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python
@@ -129,15 +129,21 @@ dependencies, then install `mrdb-identify` from PyPI and fetch the bundle:
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install 'microrhododb[identify]==1.7.2'
+pip install mrdb-identify==1.7.3
 mrdb-identify fetch v1.7.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Read `verdicts.tsv` as a table. Use `verdicts.json` for programs that need the structured verdicts.
+Read `verdicts.tsv` for the identification and top nearest record, or `verdicts_nearest.tsv` for the ranked records.
+The default search reports up to ten nearest records from E1–E5. Use `--reference-set E3` to search E1–E3 or
+`mrdb-identify reference-sets --export work/reference_sets` to export all five sets. Choosing a set only changes
+the nearest records. The JSON file includes search settings and the structured verdicts.
+
+The Python API is available from `mrdb_identify`. Existing callers can install `microrhododb[identify]` and
+keep using `from microrhododb.identify import identify`.
 
 ```python
-from microrhododb.identify import identify
+from mrdb_identify import identify
 for v in identify("my_proteins.faa"):
     print(v.query, v.detection, v.clade_id, v.function_hint, v.hint_reference)
 ```

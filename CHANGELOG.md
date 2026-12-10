@@ -7,6 +7,11 @@ detail.
 
 ## Unreleased
 
+- Standalone `mrdb-identify` 1.7.3 ships the identification CLI and Python API. The query package retains its
+  `microrhododb[identify]` install alias and Python import.
+- Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.
+  Verdict schema 1.2.0 records search settings, and a separate TSV lists every rank. Downloads offers each set as FASTA.
+
 - Identify accepts a FASTA file by drag and drop as well as paste and the file picker. The website no longer opens
   local verdict files (ADR 0002); a local `mrdb-identify` run is read from its TSV, or its JSON in a program.
   Existing `#/identify?tab=local` bookmarks open the submission form.

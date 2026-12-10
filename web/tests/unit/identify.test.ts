@@ -27,7 +27,7 @@ describe("parseVerdictFile", () => {
       ["q_ubiquitin", "not_a_rhodopsin"],
     ]);
     expect(r.file.verdicts[2].clade_id).toBe("MR_CLD3_009");
-    expect(r.file.schema_version).toBe("1.1.0");
+    expect(r.file.schema_version).toBe("1.2.0");
     expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it("accepts a schema 1.0.0 file written before identification bundles, with the same verdicts", () => {
@@ -37,7 +37,9 @@ describe("parseVerdictFile", () => {
     if (!old.ok || !now.ok) return;
     expect(old.file.schema_version).toBe("1.0.0");
     expect(old.file.bundle).toBeUndefined();
-    expect(old.file.verdicts).toEqual(now.file.verdicts);
+    expect(old.file.verdicts).toEqual(now.file.verdicts.map(({ nearest_records, ...v }) => v));
+    const prior = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"), "utf8");
+    expect(parseVerdictFile(prior, SERVED).ok).toBe(true);
   });
   it("accepts a file made from a repository checkout (bundle null)", () => {
     expect(parseVerdictFile(edit((d) => { d.bundle = null; }), SERVED).ok).toBe(true);
@@ -104,6 +106,12 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
   it("a missing field and an unexpected one", () => {
     expect(parseVerdictFile(verdict0((v) => { delete v.function_hint; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0((v) => { v.evidence_level = "E2"; }), SERVED)).toMatchObject({ kind: "invalid" });
+  });
+  it("requires search provenance and the nearest list for schema 1.2.0", () => {
+    expect(parseVerdictFile(edit(d => { delete d.nearest_search; }), SERVED)).toMatchObject({ kind: "invalid" });
+    expect(parseVerdictFile(verdict0(v => { delete v.nearest_records; }), SERVED)).toMatchObject({ kind: "invalid" });
+    expect(parseVerdictFile(edit(d => { (d.nearest_search as Record<string, unknown>).max_nearest = 2.5; }), SERVED))
+      .toMatchObject({ kind: "invalid" });
   });
   it("a score outside 0-1", () => {
     expect(parseVerdictFile(verdict0((v) => { v.membership_score = 1.5; }), SERVED)).toMatchObject({ kind: "invalid" });

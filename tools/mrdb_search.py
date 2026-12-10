@@ -6,7 +6,7 @@ MicroRhodoDB release records (default: the v1.7.0 release in this repository/arc
 
 Requires the pinned identification tools (workflow/envs: HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526, EPA-ng 0.3.8,
 Biopython and ete3) on PATH. DIAMOND is used for the scorer's seed-homology feature, for the E1 function-hint search
-in microrhododb.identify, and for the nearest-neighbour search below.
+in mrdb_identify, and for the nearest-neighbour search below.
 
 Per query:
   * frozen v1.2 scorer (PF01036/PF18761 HMMs, retinal-lysine check at BR K216, seed homology, topology)
@@ -32,7 +32,7 @@ Per query:
     call-conflict and engineered-construct flags from v_master. If the neighbour has no confident clade
     but a distant (pendant-QC-failed) placement, nn_tentative_clade_id/name are filled and nn_tentative_clade_note says
     "distant placement, low confidence"; these are not clade assignments.
-  * Identification verdict columns (appended from microrhododb.identify): detection, meets_member_score,
+  * Identification verdict columns (appended from mrdb_identify): detection, meets_member_score,
     classification, clade_id, subclade_id, placement_flag, function_hint, hint_reference, hint_identity, hint_note,
     identical_records.
 Function is NOT transferred as an evidence level: the nearest-neighbour annotation is reported with its identity, and
@@ -44,10 +44,10 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "pipeline", "v150"))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "..", "src"))
+sys.path.insert(0, os.path.join(HERE, "..", "identify", "src"))
 
-from microrhododb.identify.run import connect_ro, run_identification, sha256_file  # noqa: E402
-from microrhododb.identify.table import VERDICT_COLUMNS, verdict_row  # noqa: E402
+from mrdb_identify.run import connect_ro, run_identification, sha256_file  # noqa: E402
+from mrdb_identify.table import VERDICT_COLUMNS, verdict_row  # noqa: E402
 
 
 def release_index(db, workdir, dia):
@@ -110,7 +110,7 @@ def main():
             sys.exit(f"missing release file: {f}")
     try:
         res = run_identification(a.query, db_path=a.db, release_dir=R, workdir=os.path.join(a.workdir, "identify"),
-                                 threads=a.threads)
+                                 threads=a.threads, nearest=None)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     os.makedirs(a.workdir, exist_ok=True)

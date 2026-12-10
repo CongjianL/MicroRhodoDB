@@ -9,16 +9,17 @@ import contextlib
 import glob
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from . import reference_sets
+from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
 
 FROZEN = Path(__file__).resolve().parent / "frozen"
@@ -38,10 +39,6 @@ def _checkout():
 
 CHECKOUT = _checkout()
 REPO = CHECKOUT   # the repository root, or None outside a checkout
-
-
-def connect_ro(db):
-    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
 
 
 def release_db(release_dir, db_path):
@@ -176,6 +173,7 @@ class Identification:
     scores: Any       # pipeline/v150/score_v150.compute
     family: Any       # tools/family_flag.flags
     motif: Any        # tools/helixc_motif.derive
+    nearest_search: dict | None
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
@@ -211,7 +209,7 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
 
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None):
+                       bundle=None, nearest=NearestSearch()):
     import pandas as pd
     import family_flag
     import helixc_motif
@@ -255,9 +253,13 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
-        return Identification(db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
+        search = None
+        if nearest is not None:
+            records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
+            verdicts = [replace(v, nearest_records=records.get(v.query, ())) for v in verdicts]
+        return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
-def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None):
+def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None, nearest=NearestSearch()):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
-    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle).verdicts
+    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest).verdicts

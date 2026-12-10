@@ -10,8 +10,11 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+from contextlib import closing
+from collections import Counter
 
-from microrhododb.identify import bundle as B
+from mrdb_identify import NearestSearch, bundle as B
+from mrdb_identify.reference_sets import LEVELS, members
 
 from .jobs import Cancelled, RunFailed
 
@@ -65,13 +68,19 @@ class SubprocessRunner:
         The bundle is checked against its manifest once; mrdb-identify checks it again for every job."""
         if self._info is None:
             b, m = open_bundle(self.release_arg)
-            self._info = {"release_tag": m["release_tag"], "dataset_release": m["dataset_release"],
+            with closing(B.connect_ro(b.db)) as con:
+                counts = Counter(row[2] for row in members(con, "E5"))
+            sizes = {level: sum(counts[k] for k in LEVELS if k <= level) for level in LEVELS}
+            self._info = {"reference_sets": sizes, "release_tag": m["release_tag"], "dataset_release": m["dataset_release"],
                           "manifest_sha256": b.manifest_sha256, "bundle_dir": str(b.scorer_root)}
         return self._info
 
-    def command(self, queries, out_tsv, out_json, workdir):
-        return [self.python, "-m", "microrhododb.identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
-                "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir)]
+    def command(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
+        identity = [] if search.min_identity is None else ["--min-identity", str(search.min_identity)]
+        return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
+                "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
+                "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
+                "--evalue", str(search.evalue), *identity]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""
@@ -81,10 +90,10 @@ class SubprocessRunner:
         if p is not None:
             kill_group(p)
 
-    def run(self, queries, out_tsv, out_json, workdir):
+    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
-        cmd = self.command(queries, out_tsv, out_json, workdir)
+        cmd = self.command(queries, out_tsv, out_json, workdir, search)
         with self._lock:
             if self._cancelled:
                 raise Cancelled()

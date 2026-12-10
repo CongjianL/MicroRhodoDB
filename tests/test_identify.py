@@ -14,7 +14,7 @@ import sys
 import pytest
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path.insert(0, os.path.join(REPO, "src"))
+sys.path.insert(0, os.path.join(REPO, "identify", "src"))
 DB = os.environ.get("MRDB_DB", os.path.join(REPO, "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 
@@ -35,7 +35,7 @@ QUERIES = {   # query ID -> release record whose sequence it carries
 @pytest.fixture(scope="module")
 def verdicts(tmp_path_factory):
     import sqlite3
-    from microrhododb.identify import identify
+    from mrdb_identify import identify
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     seq = dict(con.execute(f"select source_acc, sequence from protein where source_acc in "
                            f"({','.join('?' * len(QUERIES))})", list(QUERIES.values())))
@@ -98,3 +98,18 @@ def test_identical_records_are_reported_with_their_curated_values(verdicts):
     e2 = {r.source_acc: r for r in verdicts["q_e2_member"].identical_records}["A0ABR6K4I3"]
     assert (e2.mrdb_acc, e2.membership_status, e2.evidence_level, e2.func_class, e2.clade_id) == \
         ("MRDB003783", "typeI_member_core", "E2", "proton_pump", "MR_CLD3_009")
+
+
+def test_disabling_nearest_preserves_every_verdict_field(tmp_path):
+    import json
+    from pathlib import Path
+    from mrdb_identify import run_identification
+    from mrdb_identify.table import verdict_document
+
+    repo = Path(REPO)
+    result = run_identification(repo / "tests/data/identify/queries.faa", db_path=DB, workdir=tmp_path, nearest=None)
+    doc = verdict_document(result.verdicts, result.db, result.bundle, result.nearest_search)
+    assert doc["nearest_search"] is None
+    assert all(v.pop("nearest_records") == [] for v in doc["verdicts"])
+    fixture = repo / "web/tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"
+    assert doc["verdicts"] == json.loads(fixture.read_bytes())["verdicts"]
