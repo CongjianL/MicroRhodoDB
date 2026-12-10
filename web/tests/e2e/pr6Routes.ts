@@ -4,11 +4,11 @@ import { expect, type Page } from "@playwright/test";
 export const ROUTES: { name: string; hash: string; ready: (p: Page) => Promise<void> }[] = [
   { name: "home", hash: "#/", ready: async (p) => { await expect(p.getByTestId("stat-cards")).toBeVisible(); await expect(p.getByTestId("tree-preview")).toBeVisible(); } },
   { name: "browse", hash: "#/browse", ready: async (p) => { await expect(p.getByTestId("results-table")).toBeVisible(); } },
-  { name: "browse_clade017_tent", hash: "#/browse?group=all&eng=1&clade=MR_CLD3_017&tent=1", ready: async (p) => { await expect(p.getByTestId("caveat-count")).toBeVisible(); } },
+  { name: "browse_clade017_tent", hash: "#/browse?group=all&eng=1&clade=MR_CLD3_017&tent=1", ready: async (p) => { await expect(p.getByTestId("results-table")).toBeVisible(); } },
   { name: "record_P02945", hash: "#/record/P02945", ready: async (p) => { await expect(p.getByTestId("sequence")).toBeVisible(); } },
   { name: "record_engineered", hash: "#/record/A0ABF7PQA2", ready: async (p) => { await expect(p.getByTestId("sequence")).toBeVisible(); } },
   { name: "record_not_found", hash: "#/record/ZZZ999", ready: async (p) => { await expect(p.getByTestId("record-not-found")).toBeVisible(); } },
-  { name: "about", hash: "#/about", ready: async (p) => { await expect(p.getByTestId("clade-support-notice")).toBeVisible(); } },
+  { name: "about", hash: "#/about", ready: async (p) => { await expect(p.getByRole("heading", { name: "Release provenance" })).toBeVisible(); } },
   { name: "phylogeny", hash: "#/phylogeny", ready: async (p) => { await expect(p.getByTestId("tree-canvas")).toBeVisible(); } },
   { name: "clade_017", hash: "#/clade/MR_CLD3_017", ready: async (p) => { await expect(p.getByTestId("clade-tree-canvas")).toBeVisible(); } },
   { name: "statistics", hash: "#/statistics", ready: async (p) => { await expect(p.getByTestId("chart-evidence-level")).toBeVisible(); } },

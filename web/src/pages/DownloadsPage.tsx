@@ -4,7 +4,8 @@ import { PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import {
   bundle, databaseFiles, detection, installCommands, mirrorAsset, rawFile, reference,
-  referenceSets, referenceSetAsset, referenceSetLabel, releaseAsset, RELEASE_DIR, sqlite, treeFiles, TREE_DIR,
+  referenceSets, referenceSetAsset, referenceSetLabel, releaseAsset, releasesPage, RELEASE_DIR, sqlite,
+  structureAssets, treeFiles, TREE_DIR, type ReleaseAsset,
 } from "../data/downloadCatalog";
 import { loadDownloads, useResource } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
@@ -16,7 +17,7 @@ export default function DownloadsPage() {
   const res = useResource(loadDownloads);
   return (
     <div className="container-page pt-6">
-      <PageTitle docTitle="Downloads - MicroRhodoDB" lead={`MicroRhodoDB ${RELEASE_LABEL}: the database, the identification tool and the reference tree.`}>
+      <PageTitle docTitle="Downloads - MicroRhodoDB" lead={`Data and tools for discovering and characterising rhodopsins in MicroRhodoDB ${RELEASE_LABEL}.`}>
         Downloads
       </PageTitle>
       {res.state === "loading" ? <LoadingSkeleton lines={8} /> : null}
@@ -52,8 +53,8 @@ function FileRow({ label, description, url, bytes, asset }: {
   );
 }
 
-function ArchiveRow({ archive }: { archive: typeof bundle }) {
-  return <FileRow {...archive} url={releaseAsset(archive.name)} asset={archive.name} />;
+function AssetRow({ file }: { file: ReleaseAsset }) {
+  return <FileRow {...file} url={releaseAsset(file.name)} asset={file.name} />;
 }
 
 function Command({ label, command }: typeof installCommands[number]) {
@@ -73,20 +74,20 @@ function Command({ label, command }: typeof installCommands[number]) {
 
 function Body({ data }: { data: Downloads }) {
   const sizes = new Map(data.release_files.map((file) => [file.path, file.bytes]));
-  const assets = [sqlite.asset, bundle.name, detection.name, reference.name, ...referenceSets.map(s => referenceSetAsset(s.level))];
   return (
     <>
       <Section id="dl-database" title="Database">
-        <p>Export filtered subsets as TSV or FASTA from <a href={href.browse()}>Browse</a>.</p>
         <ul>
           <FileRow {...sqlite} url={releaseAsset(sqlite.asset)} bytes={sizes.get(sqlite.path)} />
-          {databaseFiles.map((file) => <FileRow key={file.path} {...file} url={rawFile(`${RELEASE_DIR}/${file.path}`)} bytes={sizes.get(file.path)} />)}
+          {databaseFiles.map((file) => "name" in file
+            ? <AssetRow key={file.name} file={file} />
+            : <FileRow key={file.path} {...file} url={rawFile(`${RELEASE_DIR}/${file.path}`)} bytes={sizes.get(file.path)} />)}
         </ul>
       </Section>
-      <Section id="dl-identify" title="Identification tool">
+      <Section id="dl-identify" title="Discovery kit">
         <p><a href={href.section("identify")}>Identify sequences online</a>, or run <code>mrdb-identify</code> locally with HMMER, DIAMOND, MAFFT and EPA-ng.</p>
         {installCommands.map((block) => <Command key={block.label} {...block} />)}
-        <ul><ArchiveRow archive={bundle} /><ArchiveRow archive={detection} /></ul>
+        <ul><AssetRow file={detection} /></ul>
         <h3 id="dl-reference-sets" className="font-medium">Reference sets</h3>
         <table className="data-table" aria-labelledby="dl-reference-sets">
           <thead><tr><th scope="col">Evidence level</th><th scope="col">Records</th><th scope="col">FASTA</th></tr></thead>
@@ -100,32 +101,24 @@ function Body({ data }: { data: Downloads }) {
             </tr>;
           })}</tbody>
         </table>
+        <ul><AssetRow file={bundle} /></ul>
+      </Section>
+      <Section id="dl-structures" title="Structures">
+        <p>The index links to models hosted by AlphaFold DB under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <ul>{structureAssets.map((file) => <AssetRow key={file.name} file={file} />)}</ul>
       </Section>
       <Section id="dl-tree" title="Phylogenetic tree">
         <p>Explore the reference tree on the <a href={href.phylogeny()}>Phylogeny</a> page.</p>
         <ul>
           {treeFiles.map((file) => <FileRow key={file.path} {...file} url={rawFile(`${TREE_DIR}/${file.path}`)} />)}
-          <ArchiveRow archive={reference} />
+          <AssetRow file={reference} />
         </ul>
       </Section>
-      <Section id="dl-checksums" title="Checksums and releases">
-        <p>Verify release files against <a href={rawFile(`${RELEASE_DIR}/SHA256SUMS`)}>SHA256SUMS</a>. The following assets have individual <code>.sha256</code> sidecars.</p>
-        <ul className="list-disc space-y-1 pl-5">
-          {assets.map((name) => <li key={name} className="link-row break-all">
-            <a href={releaseAsset(`${name}.sha256`)}>{name}.sha256</a>{" · "}
-            <a href={mirrorAsset(`${name}.sha256`)} aria-label={`Mirror for ${name}.sha256`}>mirror</a>
-          </li>)}
-        </ul>
-        <p><a href={rawFile(`${RELEASE_DIR}/RELEASE_NOTES_${RELEASE_LABEL}.md`)}>Release notes for {RELEASE_LABEL}</a>. See <a href={href.section("citation")}>Citation</a> to cite the data release.</p>
+      <div className="mb-8 max-w-4xl space-y-3 text-sm" data-testid="dl-checksums">
+        <p>Checksums and older releases · <a href={rawFile(`${RELEASE_DIR}/SHA256SUMS`)}>SHA256SUMS</a> · <a href={releasesPage}>GitHub releases</a></p>
         <p data-testid="dl-license">Licence: {data.release.license ?? "not recorded"} (as stored in the release metadata). The repository{" "}
           <Ext href={data.repository_documents.find((file) => file.path === "LICENSE")?.url ?? data.release.url}>LICENSE</Ext> file contains the CC BY 4.0 text. CITATION.cff declares {data.citation.license ?? "no licence"}.</p>
-        <h3 className="font-medium">Release history</h3>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {data.release_history.slice().reverse().map((release) => <li key={release.release} className="link-row">
-            <Ext href={release.url}>{release.release}</Ext>{release.current ? " (current)" : ""}
-          </li>)}
-        </ul>
-      </Section>
+      </div>
     </>
   );
 }

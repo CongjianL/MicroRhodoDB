@@ -7,7 +7,6 @@
 import { useMemo, useState } from "react";
 import { href } from "../app/routes";
 import { FlagBadge } from "../components/Badges";
-import { CladeSupportNotice } from "../components/CladeSupportNotice";
 import { Breadcrumbs, PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import type { CladeLevel1, Clades, ExplorerTip, Subclade } from "../data/types";
@@ -74,12 +73,6 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
       >
         {c.name ?? c.clade_id}
       </PageTitle>
-
-      {legacy && top ? (
-        <div className="mb-4 max-w-4xl" data-testid="clade-legacy-banner">
-          <CladeSupportNotice clades={clades} only={[top.clade_id]} extra={!l1 ? <p className="mt-1">This subclade itself meets the thresholds (SH-aLRT {a.iqtree_run1_sh_alrt} / UFBoot {a.iqtree_run1_ufboot}); its parent clade is the legacy assignment.</p> : undefined} />
-        </div>
-      ) : null}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <section className="card p-4" aria-labelledby="cs-h" data-testid="clade-stats">

@@ -73,7 +73,7 @@ def write_archive(out, top, files):
             gz.write(buffer.getbuffer())
     checksum = f"{sha256(archive.read_bytes())}  {archive.name}\n"
     (out / f"{archive.name}.sha256").write_text(checksum, encoding="ascii")
-    print(checksum, end="")
+    return checksum
 
 
 def build(repo, out):
@@ -91,8 +91,8 @@ def build(repo, out):
     reference = checked_files(refpkg)
     reference["SHA256SUMS"] = (refpkg / "SHA256SUMS").read_bytes()
     out.mkdir(parents=True, exist_ok=True)
-    write_archive(out, f"mrdb-detection-hmms_{TAG}", detection)
-    write_archive(out, f"mrdb-refpkg-MR_RT_003_{TAG}", reference)
+    print(write_archive(out, f"mrdb-detection-hmms_{TAG}", detection), end="")
+    print(write_archive(out, f"mrdb-refpkg-MR_RT_003_{TAG}", reference), end="")
 
 
 if __name__ == "__main__":

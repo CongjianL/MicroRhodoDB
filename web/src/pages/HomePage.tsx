@@ -4,7 +4,6 @@
  */
 import { useMemo } from "react";
 import { SECTION_PAGES, href, routeForQuery } from "../app/routes";
-import { CladeSupportNotice } from "../components/CladeSupportNotice";
 import { Callout, PageTitle, SearchBox, StatCard } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadClades, loadManifest, loadNewick, loadSummary, loadTips, loadVocabulary, useResource, type Resource } from "../data/loaders";
@@ -190,9 +189,6 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
           <div className="min-w-0 space-y-3">
             <CladeLegend clades={clades} colorOf={treeModel && "model" in treeModel ? treeModel.model.colorOf : undefined} />
           </div>
-        </div>
-        <div className="mt-4">
-          <CladeSupportNotice clades={clades} />
         </div>
       </section>
 

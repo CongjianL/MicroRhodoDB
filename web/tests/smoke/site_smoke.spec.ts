@@ -1,7 +1,7 @@
 /**
  * PR-7 deployment smoke tests for a built artifact (served like GitHub Pages) or the live site (read-only).
  * Covers: root redirect + base path, BUILD_INFO provenance, every mandatory route, MRDB and source-accession deep
- * links, PDB and predicted-structure loading, the MR_CLD3_017 warning and corrected run1 support, responsive layout
+ * links, PDB and predicted-structure loading, MR_CLD3_017 legacy status and corrected run1 support, responsive layout
  * and accessibility (axe serious/critical), missing-data and external-outage behaviour, security headers in HTML
  * (CSP) and network confinement. External structure services are answered from committed fixtures.
  * See playwright.smoke.config.ts for targets and environment variables.
@@ -102,7 +102,7 @@ test.describe("deep links and scientific warnings", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("MR_CLD3_017: tentative caveat, corrected run1 support 50.3/72, legacy-assignment banner", async ({ page, watch }) => {
+  test("MR_CLD3_017: tentative caveat, corrected run1 support 50.3/72, legacy assignment", async ({ page, watch }) => {
     await page.goto("#/record/A0A135LS53");
     const rec = page.getByTestId("record-page");
     await expect(rec).toContainText("tentative");
@@ -111,9 +111,10 @@ test.describe("deep links and scientific warnings", () => {
     const cp = page.getByTestId("clade-page");
     await expect(cp.getByTestId("clade-support")).toContainText("SH-aLRT 50.3 / UFBoot 72");
     await expect(cp.getByTestId("clade-support")).toContainText("fails thresholds");
-    await expect(cp.getByTestId("clade-legacy-banner")).toBeVisible();
+    await expect(cp.getByText("legacy assignment", { exact: true })).toBeVisible();
     await page.goto("#/");
-    await expect(page.getByTestId("support-MR_CLD3_017")).toHaveText(/SH-aLRT 50\.3 \/ UFBoot 72/);
+    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("50.3");
+    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("72");
     expect(watch.errors).toEqual([]);
   });
 });

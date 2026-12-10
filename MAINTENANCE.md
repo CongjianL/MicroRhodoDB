@@ -157,7 +157,9 @@ python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit 
 A 1.7.3 server writes verdict schema 1.2.0, which websites built before 1.7.3 refuse. Deploy the website (on the
 VPS and the GitHub Pages mirror) together with or before the 1.7.3 server, never after it. The 1.7.3 website works
 with an older server and shows the reference-set options once the server's health lists the reference sets.
-Upload the reference-set FASTAs first (see BINARIES.md) so the Downloads links work.
+Before deploying, upload the v1.7.0 reference-set FASTAs, record metadata TSV, structure index TSV,
+experimental structures archive and AlphaFold fetch script with their SHA-256 sidecars to GitHub Releases
+and the download mirror. See `BINARIES.md` for the checksums and upload commands.
 
 Deploy under `/home/licj/mrdb` so `licj` can copy files and run Compose over SSH without sudo. The VPS pulls
 the public image anonymously. Keep GitHub authentication on the Mac. The site directories are keyed by verified

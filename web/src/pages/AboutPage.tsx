@@ -1,6 +1,5 @@
 /** About (#/about). Lightweight: manifest, summary, clades and vocabulary only. */
 import { href } from "../app/routes";
-import { CladeSupportNotice } from "../components/CladeSupportNotice";
 import { PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadClades, loadManifest, loadSummary, loadVocabulary, useResource } from "../data/loaders";
@@ -69,7 +68,6 @@ export default function AboutPage() {
               Support values shown on this site are the original IQ-TREE values mapped to the rooted tree by bipartition. Internal-node labels in the rooted
               tree file are not used because several were found to be attached to the wrong nodes after re-rooting.
             </p>
-            <div className="not-prose my-4"><CladeSupportNotice clades={c} /></div>
 
             <h2>Release provenance</h2>
             <dl className="not-prose grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">

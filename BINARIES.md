@@ -150,3 +150,36 @@ gh release upload v1.7.0 work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa wo
 rsync -a work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa* vps:mrdb/downloads/v1.7.0/
 ssh vps 'cd ~/mrdb/downloads/v1.7.0 && chmod 644 mrdb-reference-set_* && sha256sum -c mrdb-reference-set_v1.7.0_E*.faa.sha256'
 ```
+
+## Record and structure downloads
+
+Set `MRDB_DB` to the v1.7.0 SQLite file and run `python -m tools.build_discovery_downloads --fetch-rcsb`
+from the repository root. The command writes the four files and their SHA-256 sidecars to `work/downloads/`.
+Keep the source mmCIF files and `fetched-date.txt` in `work/downloads/rcsb/` for byte-identical offline rebuilds.
+Run the same command without `--fetch-rcsb` to rebuild from the cache. The cache for the pins below was
+completed on 2026-12-10 UTC.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mrdb-record-metadata_v1.7.0.tsv` | 3074545 | `1f8ac427d8bce9224a6f52ca64121d3b5a161d4eff9736cda8cedbfab85073df` |
+| `mrdb-structure-index_v1.7.0.tsv` | 627488 | `de07c8d7032fe5838bf3a17b91e0f7e6193fa73f3f217c365b3447c9fc9c2fee` |
+| `mrdb-experimental-structures_v1.7.0.tar.gz` | 58180508 | `e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10` |
+| `mrdb-fetch-alphafold_v1.7.0.sh` | 1287 | `57127793bd4d7f378f390663db74ba7d79ba901b9c0e4f261e405d8e3ba0d46b` |
+
+The metadata covers 5,466 records. The structure index contains 4,871 record-to-structure rows, and the
+archive contains 438 distinct experimental structures. Download the AlphaFold DB models listed in the index
+with `sh mrdb-fetch-alphafold_v1.7.0.sh mrdb-structure-index_v1.7.0.tsv models/`.
+
+Attach the files and their sidecars to the v1.7.0 GitHub Release and copy them to the mirror before deploying
+the Downloads page.
+
+```bash
+assets=(mrdb-record-metadata_v1.7.0.tsv mrdb-structure-index_v1.7.0.tsv
+        mrdb-experimental-structures_v1.7.0.tar.gz mrdb-fetch-alphafold_v1.7.0.sh)
+(
+  cd work/downloads
+  for asset in "${assets[@]}"; do shasum -a 256 -c "$asset.sha256" || exit; done
+  gh release upload v1.7.0 -R CongjianL/MicroRhodoDB "${assets[@]}" "${assets[@]/%/.sha256}"
+  rsync -a "${assets[@]}" "${assets[@]/%/.sha256}" vps:mrdb/downloads/v1.7.0/
+)
+```
