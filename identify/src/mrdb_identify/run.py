@@ -209,7 +209,7 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
 
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None):
+                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None):
     import pandas as pd
     import family_flag
     import helixc_motif
@@ -273,23 +273,12 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                 # Summed EPA-ng weights may exceed 1 by floating-point rounding.
                 clade_lwr=min(p.clade_lwr, 1.0) if p else None,
             ))
-        eligible = {v.query: seqs[v.query] for v in report if v.detection != "not_a_rhodopsin"}
-        verdicts = report
-        if eligible:
-            predictor, note = tm.select(tm_mode, tmhmm)
-            counts, note = tm.predict(predictor, eligible, threads, wd) if predictor else ({}, note)
-            verdicts = []
-            for v in report:
-                if predictor and v.query in counts:
-                    v = replace(v, tm_status="predicted", tm_helices=counts[v.query], tm_predictor=predictor.name)
-                elif v.query in eligible:
-                    v = replace(v, tm_status="not_run", tm_note=note)
-                verdicts.append(v)
+        verdicts = tm.annotate(report, seqs, threads, wd, mode=tm_mode, tmhmm=tmhmm, max_queries=tm_max)
         return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,
-             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None):
+             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
     return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest,
-                              tm_mode=tm_mode, tmhmm=tmhmm).verdicts
+                              tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max).verdicts

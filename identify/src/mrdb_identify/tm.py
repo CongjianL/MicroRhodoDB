@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError, version
 from importlib.util import find_spec
 from pathlib import Path
@@ -141,3 +141,29 @@ def predict(predictor, seqs, threads, workdir):
         note = (f"{predictor.name} exited with an error." if proc.returncode else
                 f"{predictor.name} returned no prediction for this query.")
         return {q: counts[key] for key, q in keys.items() if key in counts}, note
+
+
+def capped_note(max_queries):
+    return (f"TM helices are predicted for the first {max_queries} queries with a rhodopsin domain in a run; "
+            "run mrdb-identify locally to predict them all.")
+
+
+def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None):
+    """Add TM-helix fields to verdicts with a rhodopsin domain, in input order; the first max_queries are predicted.
+    Only the tm_* fields change, so an identification never depends on the predictor."""
+    eligible = [v.query for v in verdicts if v.detection != "not_a_rhodopsin"]
+    if not eligible:
+        return list(verdicts)
+    run = eligible if max_queries is None else eligible[:max_queries]
+    predictor, note = select(mode, tmhmm)
+    counts, note = predict(predictor, {q: seqs[q] for q in run}, threads, workdir) if predictor else ({}, note)
+    skipped, out = set(eligible) - set(run), []
+    for v in verdicts:
+        if predictor and v.query in counts:
+            v = replace(v, tm_status="predicted", tm_helices=counts[v.query], tm_predictor=predictor.name)
+        elif v.query in skipped and predictor:
+            v = replace(v, tm_status="not_run", tm_note=capped_note(max_queries))
+        elif v.query in eligible:
+            v = replace(v, tm_status="not_run", tm_note=note)
+        out.append(v)
+    return out

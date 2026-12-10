@@ -93,7 +93,9 @@ export default function HelpPage() {
         <p className="mb-2">Each query shows the rhodopsin domain and its coverage, predicted transmembrane (TM) helices,
           the retinal Schiff-base lysine, the key motif at positions 85/89/96, the reference clade and placement
           likelihood weight ratio (LWR), the function hint and the nearest records.</p>
-        <p>Online jobs use TMbed for proteins with a rhodopsin domain. Local runs can also use TMHMM 2.0.
+        <p>Online jobs use TMbed for the first 50 proteins with a rhodopsin domain in each job, because it takes about
+          14 seconds per protein on the server; run mrdb-identify locally to predict them all. Local runs can also use
+          TMHMM 2.0.
           Seven TM helices are consistent with a rhodopsin. Other counts are warnings, and detection,
           classification and the function hint depend on the frozen release rules.</p>
       </section>

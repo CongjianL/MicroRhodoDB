@@ -96,7 +96,7 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
     subprocess.run([sys.executable, "-m", "mrdb_identify", str(QUERIES), "-o", str(local / "v.tsv"),
                     "--json", str(local / "v.json"), "--release", str(bundle_dir), "--threads", "2",
                     "--reference-set", "E3", "--max-nearest", "3", "--min-identity", "40", "--evalue", "0.01",
-                    "--tm", "tmbed"],
+                    "--tm", "tmbed", "--tm-max", "50"],
                    check=True, capture_output=True)
     local_json = json.loads((local / "v.json").read_text())
     for k in ("verdicts", "nearest_search", "dataset_release", "database_sha256", "bundle"):

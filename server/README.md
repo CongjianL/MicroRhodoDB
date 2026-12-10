@@ -105,7 +105,8 @@ $ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 | Sequence length | 30 to 5,000 residues | `MRDB_MIN_LENGTH`, `MRDB_MAX_LENGTH` | `400 sequence_too_short`, `sequence_too_long` |
 | Submissions per client address | 10 per hour | `MRDB_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
 | Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
-| Run time per job | 15 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
+| Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
+| TM-helix predictions per job | first 50 queries with a rhodopsin domain | `MRDB_TM_MAX` | others `not_run` |
 | Retention | 7 days after submission | `MRDB_RETENTION_DAYS` | `404 not_found` afterwards |
 
 Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences`, `empty_id`, `duplicate_id`
@@ -181,19 +182,24 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-bui
 
 ### Prepare the TMbed model once
 
-On the VPS, run from the Compose directory. This uses a separate Python environment and saves the
+On the VPS, run from the Compose directory. This uses a temporary container and saves the
 ProtT5 encoder and five TMbed classifier files in the model directory mounted by the service.
 
 ```sh
-python3 -m venv .tmbed-venv
-.tmbed-venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
-.tmbed-venv/bin/python -m pip install "transformers==4.57.6" \
-  "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz"
-model_dir="$(pwd)/tmbed-model"
-env -u HF_HOME .tmbed-venv/bin/tmbed download --no-use-gpu --model-dir "$model_dir"
-.tmbed-venv/bin/python -c 'import shutil, sys, tmbed; from pathlib import Path; shutil.copytree(Path(tmbed.__file__).parent / "models/cnn", Path(sys.argv[1]) / "cnn", dirs_exist_ok=True)' "$model_dir"
-chmod -R a+rX "$model_dir"
+mkdir -p tmbed-model
+docker run --rm -v "$PWD/tmbed-model:/model" python:3.12-slim sh -c '
+  set -e
+  pip install -q --root-user-action=ignore --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
+  pip install -q --root-user-action=ignore "transformers==4.57.6" \
+    "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz"
+  env -u HF_HOME tmbed download --no-use-gpu --model-dir /model
+  python -c "import shutil, tmbed; from pathlib import Path; shutil.copytree(Path(tmbed.__file__).parent / \"models/cnn\", \"/model/cnn\", dirs_exist_ok=True)"'
+sudo chown -R "$(id -u):$(id -g)" tmbed-model && chmod -R a+rX tmbed-model
 ```
+
+A temporary container is used because the host Python may lack `pip` in new virtual environments. On the
+v1.7.0 VPS (3 vCPU, 7.4 GB RAM) TMbed took about 14 s per protein with 2 CPUs and peaked at about 6.6 GB, hence
+`MRDB_TM_MAX=50` and the 30-minute job limit.
 
 Set `MRDB_TMBED_MODEL_DIR` in the Compose environment if you choose a host path other than `./tmbed-model`.
 Compose mounts it read-only at `/opt/mrdb/tmbed-model`. Use the same mount for local runs with the image.

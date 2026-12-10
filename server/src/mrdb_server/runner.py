@@ -57,14 +57,14 @@ def kill_group(p):
 
 
 class SubprocessRunner:
-    def __init__(self, release, threads=4, timeout=15 * 60, python=sys.executable, *, tm="tmbed",
-                 tmbed_model=Path("/opt/mrdb/tmbed-model")):
+    def __init__(self, release, threads=4, timeout=30 * 60, python=sys.executable, *, tm="tmbed",
+                 tmbed_model=Path("/opt/mrdb/tmbed-model"), tm_max=50):
         self.release_arg, self.threads, self.timeout, self.python = release, threads, timeout, python
         self._info = None
         self._lock = threading.Lock()
         self._proc = None
         self._cancelled = False
-        self.tm, self.tmbed_model = tm, tmbed_model
+        self.tm, self.tmbed_model, self.tm_max = tm, tmbed_model, tm_max
 
     def release(self):
         """{"release_tag", "dataset_release", "manifest_sha256", "bundle_dir"}; Unavailable without a bundle.
@@ -83,7 +83,7 @@ class SubprocessRunner:
         return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
                 "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
                 "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
-                "--evalue", str(search.evalue), *identity, "--tm", self.tm]
+                "--evalue", str(search.evalue), *identity, "--tm", self.tm, "--tm-max", str(self.tm_max)]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""

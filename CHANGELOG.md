@@ -12,7 +12,8 @@ detail.
 - Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.
   Verdict schema 1.2.0 records search settings, and a separate TSV lists every rank. Downloads offers each set as FASTA.
 - Identification reports show the domain, TM helices, retinal Schiff-base lysine, key motif, clade, function hint
-  and nearest records. Online jobs use optional CPU TMbed prediction. Local runs can also use TMHMM 2.0.
+  and nearest records. Online jobs use optional CPU TMbed prediction for the first 50 queries with a rhodopsin domain per job
+  (`MRDB_TM_MAX`; `--tm-max` locally), and the job time limit is 30 minutes. Local runs can also use TMHMM 2.0.
   The helix count is reported alongside the identification. Verdict schema 1.2.0 and TSV include the new fields.
 
 - Identify accepts a FASTA file by drag and drop as well as paste and the file picker. The website no longer opens

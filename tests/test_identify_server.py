@@ -159,7 +159,7 @@ def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
     assert h.pop("nearest_ranges")["max_nearest"] == {"min": 1, "max": 50}
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
-                 "tm_predictor": "TMbed 1.0.2",
+                 "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50,
                  "queue_length": 0, "running": 0, "queue_limit": 20,
                  "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1_000_000}}
 
@@ -365,14 +365,14 @@ def test_limits_come_from_the_environment(tmp_path):
     s = Settings.from_env({"MRDB_DATA": str(tmp_path), "MRDB_MAX_SEQUENCES": "3", "MRDB_MIN_LENGTH": "10",
                            "MRDB_MAX_LENGTH": "100", "MRDB_MAX_FASTA_BYTES": "2000", "MRDB_RATE_LIMIT": "2",
                            "MRDB_QUEUE_LIMIT": "4", "MRDB_RETENTION_DAYS": "1", "MRDB_TRUSTED_PROXIES": "10.0.0.0/8 ::1",
-                           "MRDB_CORS_ORIGINS": "https://a.example, https://b.example", "MRDB_JOB_TIMEOUT": "60"})
+                           "MRDB_CORS_ORIGINS": "https://a.example, https://b.example", "MRDB_JOB_TIMEOUT": "60", "MRDB_TM_MAX": "5"})
     assert (s.max_sequences, s.min_length, s.max_length, s.max_fasta_bytes, s.rate_limit, s.queue_limit,
-            s.retention_days, s.job_timeout) == (3, 10, 100, 2000, 2, 4, 1, 60)
+            s.retention_days, s.job_timeout, s.tm_max) == (3, 10, 100, 2000, 2, 4, 1, 60, 5)
     assert s.trusted_proxies == ("10.0.0.0/8", "::1") and s.cors_origins == ("https://a.example", "https://b.example")
     d = Settings.from_env({})
     assert (d.max_sequences, d.min_length, d.max_length, d.max_fasta_bytes, d.rate_limit, d.queue_limit,
-            d.retention_days, d.job_timeout, d.release, d.trusted_proxies, d.cors_origins) == \
-        (500, 30, 5000, 1_000_000, 10, 20, 7, 900, "v1.7.0", (), ("https://congjianl.github.io",))
+            d.retention_days, d.job_timeout, d.tm_max, d.release, d.trusted_proxies, d.cors_origins) == \
+        (500, 30, 5000, 1_000_000, 10, 20, 7, 1800, 50, "v1.7.0", (), ("https://congjianl.github.io",))
 
 
 # ------------------------------------------------------------------------------------------------------ rate limit
@@ -887,7 +887,7 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
     assert (tmp_path / "args").read_text().split() == [
         "-m", "mrdb_identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
-        str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05", "--tm", "tmbed"]
+        str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05", "--tm", "tmbed", "--tm-max", "50"]
     assert capfd.readouterr() == ("", "")
     assert not list(tmp_path.rglob("*.log"))
 

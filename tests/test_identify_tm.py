@@ -1,5 +1,6 @@
 """Optional predictor discovery and parsing without real model weights."""
 import sys
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -68,3 +69,37 @@ def test_predictor_timeout_is_reported_without_raising(tmp_path, monkeypatch):
     predictor = tm.Predictor("tmbed", "TMbed 1.0.2", (sys.executable, "-m", "tmbed"))
     assert tm.predict(predictor, {"q": "AAA"}, 2, tmp_path) == (
         {}, "TM-helix prediction exceeded the time available for this job.")
+
+
+@dataclass(frozen=True)
+class _V:
+    query: str
+    detection: str
+    tm_status: str | None = None
+    tm_helices: int | None = None
+    tm_predictor: str | None = None
+    tm_note: str | None = None
+
+
+def test_annotate_predicts_the_first_max_queries_with_a_domain_in_input_order(tmp_path, monkeypatch):
+    verdicts = [_V("a", "type_I_rhodopsin"), _V("u", "not_a_rhodopsin"), _V("b", "heliorhodopsin"),
+                _V("c", "type_I_rhodopsin")]
+    seqs = {"a": "MA", "u": "MU", "b": "MB", "c": "MC"}
+    asked = []
+    predictor = tm.Predictor("tmbed", "TMbed 1.0.2", ("tmbed",))
+    monkeypatch.setattr(tm, "select", lambda mode, tmhmm: (predictor, None))
+    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: 7 for q in batch}, ""))
+    out = tm.annotate(verdicts, seqs, 2, tmp_path, max_queries=2)
+    assert asked == [["a", "b"]]
+    assert [(v.query, v.tm_status, v.tm_helices) for v in out] == [
+        ("a", "predicted", 7), ("u", None, None), ("b", "predicted", 7), ("c", "not_run", None)]
+    assert out[3].tm_note == tm.capped_note(2) and out[1] == verdicts[1]
+    assert [replace(v, tm_status=None, tm_helices=None, tm_predictor=None, tm_note=None) for v in out] == verdicts
+    assert [v.tm_status for v in tm.annotate(verdicts, seqs, 2, tmp_path)] == ["predicted", None, "predicted", "predicted"]
+
+
+def test_annotate_without_a_predictor_reports_why_not_the_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr(tm, "select", lambda mode, tmhmm: (None, "TMbed is not installed."))
+    out = tm.annotate([_V("a", "type_I_rhodopsin"), _V("b", "type_I_rhodopsin")], {"a": "M", "b": "M"}, 1, tmp_path,
+                      max_queries=1)
+    assert [(v.tm_status, v.tm_note) for v in out] == [("not_run", "TMbed is not installed.")] * 2
