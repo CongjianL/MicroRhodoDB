@@ -164,7 +164,7 @@ completed on 2026-12-10 UTC.
 | `mrdb-record-metadata_v1.7.0.tsv` | 3074545 | `1f8ac427d8bce9224a6f52ca64121d3b5a161d4eff9736cda8cedbfab85073df` |
 | `mrdb-structure-index_v1.7.0.tsv` | 627488 | `de07c8d7032fe5838bf3a17b91e0f7e6193fa73f3f217c365b3447c9fc9c2fee` |
 | `mrdb-experimental-structures_v1.7.0.tar.gz` | 58180508 | `e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10` |
-| `mrdb-fetch-alphafold_v1.7.0.sh` | 1287 | `57127793bd4d7f378f390663db74ba7d79ba901b9c0e4f261e405d8e3ba0d46b` |
+| `mrdb-fetch-alphafold_v1.7.0.sh` | 1568 | `154246fd61c6565a774c515a83fd5179fe181dbc62874c1a793a415ea7d3eb61` |
 
 The metadata covers 5,466 records. The structure index contains 4,871 record-to-structure rows, and the
 archive contains 438 distinct experimental structures. Download the AlphaFold DB models listed in the index
@@ -182,4 +182,8 @@ assets=(mrdb-record-metadata_v1.7.0.tsv mrdb-structure-index_v1.7.0.tsv
   gh release upload v1.7.0 -R CongjianL/MicroRhodoDB "${assets[@]}" "${assets[@]/%/.sha256}"
   rsync -a "${assets[@]}" "${assets[@]/%/.sha256}" vps:mrdb/downloads/v1.7.0/
 )
+ssh vps 'cd ~/mrdb/downloads/v1.7.0 && chmod 644 mrdb-record-metadata_* mrdb-structure-index_* \
+  mrdb-experimental-structures_* mrdb-fetch-alphafold_* && sha256sum -c mrdb-record-metadata_v1.7.0.tsv.sha256 \
+  mrdb-structure-index_v1.7.0.tsv.sha256 mrdb-experimental-structures_v1.7.0.tar.gz.sha256 \
+  mrdb-fetch-alphafold_v1.7.0.sh.sha256'
 ```

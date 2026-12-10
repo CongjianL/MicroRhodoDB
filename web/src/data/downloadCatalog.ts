@@ -40,7 +40,7 @@ export const structureAssets: ReleaseAsset[] = [
     bytes: 58180508, sha256: "e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10" },
   { name: `mrdb-fetch-alphafold_${RELEASE_LABEL}.sh`, label: "AlphaFold fetch script",
     description: "Download models listed in the structure index with sh and curl.",
-    bytes: 1287, sha256: "57127793bd4d7f378f390663db74ba7d79ba901b9c0e4f261e405d8e3ba0d46b" },
+    bytes: 1568, sha256: "154246fd61c6565a774c515a83fd5179fe181dbc62874c1a793a415ea7d3eb61" },
 ];
 export const treeFiles: CatalogFile[] = [
   { path: "tree/MR_RT_003.rooted.treefile", label: "Reference tree (Newick)", description: "Rooted MR_RT_003 tree used for identification." },

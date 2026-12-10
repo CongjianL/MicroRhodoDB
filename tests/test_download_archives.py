@@ -211,3 +211,30 @@ printf '%s\\n' "$1" > "$output"
     url = samples["alphafold"]["url"]
     model, = models.iterdir()
     assert model.name == url.rsplit("/", 1)[1] and model.read_text() == url + "\n"
+
+
+def test_fetch_script_keeps_going_after_a_failed_download_and_reports_it(discovery, tmp_path):
+    _, out, _ = discovery
+    fields, rows = read_tsv(out / INDEX)
+    alphafold = [row for row in rows if row["structure_type"] == "alphafold"][:3]
+    index = tmp_path / "sample.tsv"
+    with index.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(alphafold)
+    bad = alphafold[0]["url"]
+    curl = tmp_path / "curl"
+    curl.write_text("#!/bin/sh\n"
+                    "for a; do url=$a; done\n"
+                    "while [ \"$#\" -gt 1 ]; do\n"
+                    "    if [ \"$1\" = --output ]; then output=$2; shift; fi\n"
+                    "    shift\n"
+                    "done\n"
+                    f"[ \"$url\" = \"{bad}\" ] && exit 22\n"
+                    "printf '%s\\n' \"$url\" > \"$output\"\n")
+    curl.chmod(0o755)
+    models = tmp_path / "models"
+    result = subprocess.run(["sh", out / FETCH, index, models], capture_output=True, text=True,
+                            env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"})
+    assert result.returncode == 1 and "1 model(s) could not be downloaded" in result.stderr
+    assert sorted(m.name for m in models.iterdir()) == sorted(r["url"].rsplit("/", 1)[1] for r in alphafold[1:])

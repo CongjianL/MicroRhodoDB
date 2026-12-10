@@ -1,4 +1,5 @@
 """Optional predictor discovery and parsing without real model weights."""
+import os
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -15,7 +16,8 @@ def test_tmbed_counts_only_runs_of_alpha_helix_and_handles_missing_queries(tmp_p
     monkeypatch.setenv("HF_HOME", "upstream-cache")
     monkeypatch.delenv("_MRDB_TM_DEADLINE", raising=False)
 
-    def run(args, *, env, **kwargs):
+    def run(args, *, env, cwd, start_new_session, **kwargs):
+        assert start_new_session and Path(cwd).is_dir()
         assert args[:4] == [sys.executable, "-m", "tmbed", "predict"]
         assert args[args.index("--threads") + 1] == "4"
         assert "--no-use-gpu" in args
@@ -25,9 +27,9 @@ def test_tmbed_counts_only_runs_of_alpha_helix_and_handles_missing_queries(tmp_p
         Path(args[args.index("-p") + 1]).write_text(
             ">query000000\nAAAAAAAAAAAA\n.HHhBbShhSS.\n>query000001\nAA\nSS\n"
         )
-        return SimpleNamespace(returncode=0)
+        return SimpleNamespace(returncode=0, pid=0, wait=lambda timeout=None: 0)
 
-    monkeypatch.setattr(tm.subprocess, "run", run)
+    monkeypatch.setattr(tm.subprocess, "Popen", run)
     predictor = tm.Predictor("tmbed", "TMbed 1.0.2", (sys.executable, "-m", "tmbed"), model)
     counts, note = tm.predict(predictor, {"a|example": "A" * 12, "b": "AA", "missing": "AA"}, 4, tmp_path)
     assert counts == {"a|example": 2, "b": 0}
@@ -103,3 +105,36 @@ def test_annotate_without_a_predictor_reports_why_not_the_cap(tmp_path, monkeypa
     out = tm.annotate([_V("a", "type_I_rhodopsin"), _V("b", "type_I_rhodopsin")], {"a": "M", "b": "M"}, 1, tmp_path,
                       max_queries=1)
     assert [(v.tm_status, v.tm_note) for v in out] == [("not_run", "TMbed is not installed.")] * 2
+
+
+def test_a_predictor_over_its_deadline_is_stopped_with_its_children(tmp_path, monkeypatch):
+    pidfile = tmp_path / "child.pid"
+    script = tmp_path / "tmhmm"
+    script.write_text(f"#!/bin/sh\nsleep 60 &\necho $! > {pidfile}\nwait\n")
+    script.chmod(0o755)
+    monkeypatch.setenv("_MRDB_TM_DEADLINE", str(tm.time.monotonic() + 1.5))
+    start = tm.time.monotonic()
+    counts, note = tm.predict(tm.Predictor("tmhmm", "TMHMM 2.0d", (str(script),)), {"q": "AAA"}, 1, tmp_path)
+    assert (counts, note) == ({}, "TM-helix prediction exceeded the time available for this job.")
+    assert tm.time.monotonic() - start < 10
+    child = int(pidfile.read_text())
+    for _ in range(50):   # the killed child is reaped by init shortly after
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            break
+        tm.time.sleep(0.1)
+    else:
+        raise AssertionError("the predictor's child process survived the timeout")
+
+
+def test_annotate_skips_sequences_over_the_length_limit_before_the_cap(tmp_path, monkeypatch):
+    verdicts = [_V("long", "type_I_rhodopsin"), _V("a", "type_I_rhodopsin"), _V("b", "type_I_rhodopsin")]
+    seqs = {"long": "M" * 11, "a": "M" * 10, "b": "M" * 5}
+    asked = []
+    monkeypatch.setattr(tm, "select", lambda mode, tmhmm: (tm.Predictor("tmbed", "TMbed 1.0.2", ("tmbed",)), None))
+    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: 7 for q in batch}, ""))
+    out = tm.annotate(verdicts, seqs, 1, tmp_path, max_queries=1, max_length=10)
+    assert asked == [["a"]]
+    assert [(v.tm_status, v.tm_note) for v in out] == [
+        ("not_run", tm.too_long_note(10)), ("predicted", None), ("not_run", tm.capped_note(1))]

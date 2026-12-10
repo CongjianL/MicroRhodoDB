@@ -208,8 +208,21 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
     return b
 
 
+def reported_clade_lwr(v, p):
+    """The placement weight behind the clade the verdict reports: backbone groups (MR_CLD3_B01/B02) are level-2
+    groups promoted to the clade (rules.classify), so they carry the level-2 weight; no clade, no weight.
+    Summed EPA-ng weights may exceed 1 by floating-point rounding."""
+    if p is None or v.clade_id is None:
+        return None
+    if v.clade_id == p.clade_id:
+        return min(p.clade_lwr, 1.0)
+    if v.clade_id == p.subclade_id:
+        return min(p.subclade_lwr, 1.0)
+    return None
+
+
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None):
+                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
     import pandas as pd
     import family_flag
     import helixc_motif
@@ -270,15 +283,15 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                 domain_coverage=float(r.hmm_cov) if domain else None,
                 retinal_lysine=bool(r.has_retinal_lysine) if lysine_applicable else None,
                 retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
-                # Summed EPA-ng weights may exceed 1 by floating-point rounding.
-                clade_lwr=min(p.clade_lwr, 1.0) if p else None,
+                clade_lwr=reported_clade_lwr(v, p),
             ))
-        verdicts = tm.annotate(report, seqs, threads, wd, mode=tm_mode, tmhmm=tmhmm, max_queries=tm_max)
+        verdicts = tm.annotate(report, seqs, threads, wd, mode=tm_mode, tmhmm=tmhmm, max_queries=tm_max,
+                                 max_length=tm_max_length)
         return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,
-             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None):
+             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
     return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest,
-                              tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max).verdicts
+                              tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max, tm_max_length=tm_max_length).verdicts

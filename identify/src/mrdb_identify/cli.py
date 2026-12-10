@@ -50,6 +50,8 @@ def build_parser():
                     help="TM-helix predictor (default: MRDB_TM, else auto)")
     ap.add_argument("--tm-max", type=int, metavar="N", default=None,
                     help="predict TM helices for at most N queries with a rhodopsin domain (default: all)")
+    ap.add_argument("--tm-max-length", type=int, metavar="N", default=None,
+                    help="predict TM helices only for sequences of up to N residues (default: any length)")
     ap.add_argument("--tmhmm", metavar="PATH", help="TMHMM 2.0 executable (default: MRDB_TMHMM, else tmhmm on PATH)")
     ap.add_argument("--reference-set", choices=refs.LEVELS, default="E5", help="cumulative evidence level (E3 = E1-E3)")
     ap.add_argument("--max-nearest", type=int, default=10, help="nearest records per query (1-50, default 10)")
@@ -145,15 +147,19 @@ def main(argv=None):
         parser.error(f"invalid MRDB_TM value {a.tm!r}; choose {', '.join(tm.MODES)}")
     if a.tm_max is not None and a.tm_max < 1:
         parser.error("--tm-max must be at least 1")
+    if a.tm_max_length is not None and a.tm_max_length < 1:
+        parser.error("--tm-max-length must be at least 1")
     for w in tool_warnings():
         print(f"warning: {w}", file=sys.stderr)
     try:
         params = refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
         res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
-                                 threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max)
+                                 threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max,
+                                 tm_max_length=a.tm_max_length)
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
-    if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max))
+    if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
+                                                        tm.too_long_note(a.tm_max_length or 0))
            for v in res.verdicts):
         print(f"TM-helix prediction unavailable for one or more queries. {tm.INSTALL}", file=sys.stderr)
     write_tsv(res.verdicts, a.out)

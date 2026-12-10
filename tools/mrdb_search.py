@@ -110,7 +110,7 @@ def main():
             sys.exit(f"missing release file: {f}")
     try:
         res = run_identification(a.query, db_path=a.db, release_dir=R, workdir=os.path.join(a.workdir, "identify"),
-                                 threads=a.threads, nearest=None)
+                                 threads=a.threads, nearest=None, tm_mode="none")  # TM helices are not used here
     except (FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     os.makedirs(a.workdir, exist_ok=True)

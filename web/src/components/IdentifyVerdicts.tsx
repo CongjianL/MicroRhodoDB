@@ -63,9 +63,9 @@ const STATE = {
 
 function Step({ title, state, children }: { title: string; state: keyof typeof STATE; children?: ReactNode }) {
   return <li className="border-t border-line py-2">
-    <h4 className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
+    <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
       {title} <span className="text-xs font-normal text-ink-2">{STATE[state]}</span>
-    </h4>
+    </h3>
     <div className="text-sm text-ink-2 empty:hidden">{children}</div>
   </li>;
 }
@@ -86,14 +86,14 @@ function QueryReport({ v, searched }: { v: Verdict; searched: boolean }) {
   return (
     <article aria-label={`Identification report for ${v.query}`} data-testid="identify-row"
       className="rounded-lg border border-line bg-surface px-4 py-3 [overflow-wrap:anywhere]">
-      <h3 className="font-mono text-base font-semibold">{v.query}</h3>
+      <h2 className="font-mono text-base font-semibold">{v.query}</h2>
       <p className="mt-1 text-sm">
         <strong>{DETECTION[v.detection]}</strong>{" · "}
         score {v.membership_score.toFixed(4)}{v.meets_member_score ? " (≥ 0.86)" : ""}
       </p>
       {v.novel_family_hit ? <p className="text-sm">Family HMM {v.novel_family_hit}</p> : null}
       {v.identical_records.length > 0 ? <div className="mt-2 text-sm">
-        <h4 className="font-medium">Identical release records</h4>
+        <h3 className="font-medium">Identical release records</h3>
         <ul>{v.identical_records.map(r => <li key={r.source_acc}>
           <a href={href.record(r.mrdb_acc)}>{r.mrdb_acc}</a> {r.source_acc} · {r.membership_status} · {r.evidence_level}
           {r.func_class ? ` · ${r.func_class}` : ""}
@@ -126,7 +126,7 @@ function QueryReport({ v, searched }: { v: Verdict; searched: boolean }) {
         <Step title="Clade" state={cladeState}>
           {v.clade_id ? <a href={href.clade(v.clade_id)}>{v.clade_id}</a> : v.classification === "unassigned" ? "Unassigned" : null}
           {v.subclade_id ? ` · ${v.subclade_id}` : ""}
-          {v.clade_lwr != null ? <> · LWR {v.clade_lwr.toFixed(3)}</> : v.clade_lwr === undefined
+          {v.clade_lwr != null ? <> · LWR {v.clade_lwr.toFixed(3)}</> : v.clade_lwr === undefined && v.clade_id
             ? <span className="block">LWR not available</span> : null}
           {v.placement_flag ? <span className="block">{PLACEMENT_FLAG[v.placement_flag]}</span> : null}
         </Step>

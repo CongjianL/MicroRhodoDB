@@ -38,7 +38,7 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 $ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
  "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
-  "tm_predictor": "TMbed 1.0.2",
+  "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
   "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
   "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
   "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
@@ -106,7 +106,7 @@ $ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 | Submissions per client address | 10 per hour | `MRDB_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
 | Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
-| TM-helix predictions per job | first 50 queries with a rhodopsin domain | `MRDB_TM_MAX` | others `not_run` |
+| TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
 | Retention | 7 days after submission | `MRDB_RETENTION_DAYS` | `404 not_found` afterwards |
 
 Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences`, `empty_id`, `duplicate_id`
@@ -146,7 +146,9 @@ Settings (environment variables):
 | `MRDB_DATA` | `/data` | job data, one directory per job |
 | `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
 | `MRDB_TM` | `tmbed` | Use CPU TMbed for the identification report, or set to `none` to skip |
-| `MRDB_TMBED_MODEL` | `/opt/mrdb/tmbed-model` | Directory of the preinstalled ProtT5 encoder |
+| `MRDB_TMBED_MODEL` | `/opt/mrdb/tmbed-model` | Directory of the ProtT5 encoder; the image also reads TMbed's classifier weights from `/opt/mrdb/tmbed-model/cnn`, so mount the model directory there |
+| `MRDB_TM_MAX` | 50 | TM-helix predictions per job (first queries with a rhodopsin domain) |
+| `MRDB_TM_MAX_LENGTH` | 1500 | longest sequence given a TM-helix prediction (TMbed memory grows with length) |
 | `MRDB_TRUSTED_PROXIES` | none | addresses or networks of the reverse proxy; `X-Forwarded-For` counts only from them |
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
@@ -169,7 +171,7 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-bui
 ```
 
 - `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 6 GB of
-  memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.2 GB of memory. Set `MRDB_CPUS`
+  memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.4 GB of memory. Set `MRDB_CPUS`
   and `MRDB_THREADS` (both default 2) together when changing the service's allocation.
 - `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
   to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR` with immutable caching, and `/` serves the

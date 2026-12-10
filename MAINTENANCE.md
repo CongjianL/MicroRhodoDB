@@ -78,7 +78,7 @@ The website is static and can be served by any static host. The identification b
 
 ## Identification server
 
-The US VPS (`vps` SSH alias, `licj@66.42.108.93`) runs Ubuntu 26.10 and has 3 vCPUs, 7.2 GB of RAM and
+The US VPS (`vps` SSH alias, `licj@66.42.108.93`) runs Ubuntu 26.10 and has 3 vCPUs, 7.4 GB of RAM and
 218 GB free at setup. The Compose identification service uses 2 CPUs and up to 6 GB of RAM.
 
 ### One-time TMbed model setup

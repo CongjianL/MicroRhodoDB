@@ -2,6 +2,7 @@
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -103,6 +104,14 @@ def _tmhmm_counts(output):
     return counts
 
 
+def _kill_group(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+    proc.wait()
+
+
 def predict(predictor, seqs, threads, workdir):
     """Predict a batch using internal IDs. Missing results can be reported per query."""
     deadline = os.getenv("_MRDB_TM_DEADLINE")
@@ -130,11 +139,15 @@ def predict(predictor, seqs, threads, workdir):
         stdout_path = output if predictor.kind == "tmhmm" else Path(os.devnull)
         try:
             with stdout_path.open("w") as stdout:
-                proc = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.DEVNULL,
-                                      env=env, timeout=timeout)
+                # Own process group, so a timeout also stops helpers the predictor started (TMHMM's decodeanhmm).
+                proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.DEVNULL,
+                                        env=env, cwd=tmp, start_new_session=True)
+                try:
+                    proc.wait(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    _kill_group(proc)
+                    return {}, timeout_note
             raw = output.read_text(errors="replace") if output.is_file() else ""
-        except subprocess.TimeoutExpired:
-            return {}, timeout_note
         except OSError:
             return {}, f"{predictor.name} could not be run."
         counts = _tmbed_counts(raw, sequences) if predictor.kind == "tmbed" else _tmhmm_counts(raw)
@@ -148,20 +161,31 @@ def capped_note(max_queries):
             "run mrdb-identify locally to predict them all.")
 
 
-def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None):
-    """Add TM-helix fields to verdicts with a rhodopsin domain, in input order; the first max_queries are predicted.
+def too_long_note(max_length):
+    return (f"TM helices are predicted for sequences of up to {max_length:,} residues in a run; "
+            "run mrdb-identify locally for longer ones.")
+
+
+def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None, max_length=None):
+    """Add TM-helix fields to verdicts with a rhodopsin domain, in input order. Sequences longer than max_length are
+    skipped (TMbed's memory grows with length); of the rest, the first max_queries are predicted.
     Only the tm_* fields change, so an identification never depends on the predictor."""
     eligible = [v.query for v in verdicts if v.detection != "not_a_rhodopsin"]
     if not eligible:
         return list(verdicts)
-    run = eligible if max_queries is None else eligible[:max_queries]
+    too_long = {q for q in eligible if max_length is not None and len(seqs[q]) > max_length}
+    fitting = [q for q in eligible if q not in too_long]
+    run = fitting if max_queries is None else fitting[:max_queries]
     predictor, note = select(mode, tmhmm)
-    counts, note = predict(predictor, {q: seqs[q] for q in run}, threads, workdir) if predictor else ({}, note)
-    skipped, out = set(eligible) - set(run), []
+    counts, note = (predict(predictor, {q: seqs[q] for q in run}, threads, workdir) if predictor and run
+                    else ({}, note))
+    capped, out = set(fitting) - set(run), []
     for v in verdicts:
         if predictor and v.query in counts:
             v = replace(v, tm_status="predicted", tm_helices=counts[v.query], tm_predictor=predictor.name)
-        elif v.query in skipped and predictor:
+        elif predictor and v.query in too_long:
+            v = replace(v, tm_status="not_run", tm_note=too_long_note(max_length))
+        elif predictor and v.query in capped:
             v = replace(v, tm_status="not_run", tm_note=capped_note(max_queries))
         elif v.query in eligible:
             v = replace(v, tm_status="not_run", tm_note=note)

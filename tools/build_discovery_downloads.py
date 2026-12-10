@@ -79,15 +79,24 @@ mkdir "$scratch"
 trap 'rm -f "$scratch/model"; rmdir "$scratch"' 0
 trap 'exit 1' HUP INT TERM
 
+failed=0
 while IFS= read -r url; do
     model="$output/${url##*/}"
     [ ! -s "$model" ] || continue
-    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-        --retry 2 --output "$scratch/model" "$url"
-    mv "$scratch/model" "$model"
+    if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --connect-timeout 30 --max-time 300 --retry 2 --output "$scratch/model" "$url"; then
+        mv "$scratch/model" "$model"
+    else
+        failed=$((failed + 1))
+        rm -f "$scratch/model"
+    fi
 done <<EOF
 $urls
 EOF
+if [ "$failed" -gt 0 ]; then
+    printf '%s model(s) could not be downloaded; run the script again to retry them.\n' "$failed" >&2
+    exit 1
+fi
 """
 
 EXPERIMENTAL_README = """# MicroRhodoDB v1.7.0 experimental structures
