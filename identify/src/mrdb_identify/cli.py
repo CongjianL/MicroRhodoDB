@@ -107,8 +107,11 @@ def reference_sets_main(argv):
     parser.add_argument("--export", type=Path, help="write FASTA and SHA-256 files in DIR", metavar="DIR")
     parser.add_argument("--build", action="store_true", help="prebuild all five DIAMOND databases")
     args = parser.parse_args(argv)
-    bundle = resolve(args.release)
-    tag = tag_of(dataset_release(bundle.db))
+    try:
+        bundle = resolve(args.release)
+        tag = tag_of(dataset_release(bundle.db))
+    except (BundleError, FileNotFoundError, ValueError) as e:
+        sys.exit(str(e))
     if args.export:
         args.export.mkdir(parents=True, exist_ok=True)
     with closing(connect_ro(bundle.db)) as con:

@@ -154,6 +154,11 @@ tar -xzf "$record/release/mrdb-site.tar.gz" -C "$artifact"
 python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit "$site_sha" --require-clean
 ```
 
+A 1.7.3 server writes verdict schema 1.2.0, which websites built before 1.7.3 refuse. Deploy the website (on the
+VPS and the GitHub Pages mirror) together with or before the 1.7.3 server, never after it. The 1.7.3 website works
+with an older server and shows the reference-set options once the server's health lists the reference sets.
+Upload the reference-set FASTAs first (see BINARIES.md) so the Downloads links work.
+
 Deploy under `/home/licj/mrdb` so `licj` can copy files and run Compose over SSH without sudo. The VPS pulls
 the public image anonymously. Keep GitHub authentication on the Mac. The site directories are keyed by verified
 source commit so a rollback can remount a previous artifact.

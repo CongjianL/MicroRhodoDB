@@ -185,7 +185,7 @@ $ docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
 packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v1.7.0`)
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
-does). The image prebuilds all five reference databases for each installed release under /opt/mrdb/cache/reference_sets.
+does). The image prebuilds the DIAMOND databases of all five reference sets for each installed release under /opt/mrdb/cache/reference_sets.
 The server runs as an unprivileged user with read-only access to them.
 
 The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.3` and its dataset tag,

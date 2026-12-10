@@ -219,6 +219,28 @@ def test_multipart_search_parameters_are_passed_to_runner(make, runner):
     assert runner.searches == [NearestSearch("E2", 2, 0.001, 90)]
 
 
+@pytest.mark.parametrize("encode", ["multipart", "urlencoded"])
+def test_blank_optional_form_fields_use_the_defaults(make, runner, encode):
+    c = make()
+    fields = {"fasta": fasta(("a", SEQ)), "reference_set": "E3", "max_nearest": "", "evalue": "", "min_identity": ""}
+    if encode == "multipart":
+        response = c.post("/api/jobs", files={k: (None, v) for k, v in fields.items()})
+    else:
+        response = c.post("/api/jobs", data=fields)
+    assert response.status_code == 202, response.text
+    wait_for(c, response.json()["id"], "done")
+    assert runner.searches == [NearestSearch("E3")]
+
+
+def test_a_finished_job_without_nearest_tsv_does_not_advertise_it(make):
+    c = make()
+    j = submit(c).json()["id"]
+    assert "nearest_tsv" in wait_for(c, j, "done")["urls"]
+    (c.app.state.settings.data / "jobs" / j / "nearest.tsv").unlink()   # as for a job finished before PR 2
+    urls = c.get(f"/api/jobs/{j}").json()["urls"]
+    assert set(urls) == {"status", "verdicts_json", "verdicts_tsv"}
+
+
 def test_the_queries_are_written_one_line_per_sequence(make, runner):
     c = make()
     wrapped = f">q1 desc\r\n{SEQ[:20]}\r\n{SEQ[20:]} \r\n\r\n>q2\n{SEQ.lower()}*\n"

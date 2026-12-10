@@ -94,8 +94,8 @@ function Body({ data }: { data: Downloads }) {
             const name = referenceSetAsset(level);
             return <tr key={level}>
               <th scope="row">{referenceSetLabel(level)}</th><td>{records.toLocaleString("en-US")}</td>
-              <td><a href={releaseAsset(name)} aria-label={`Download ${level} FASTA`}>Download</a>{" · "}
-                <a href={mirrorAsset(name)} aria-label={`Mirror for ${level} FASTA`}>mirror</a>{" "}
+              <td><a href={releaseAsset(name)} aria-label={`Download ${referenceSetLabel(level)} FASTA`}>Download</a>{" · "}
+                <a href={mirrorAsset(name)} aria-label={`Mirror for ${referenceSetLabel(level)} FASTA`}>mirror</a>{" "}
                 <span className="text-ink-2">({fmtBytes(bytes)})</span></td>
             </tr>;
           })}</tbody>

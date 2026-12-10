@@ -86,6 +86,10 @@ def _build(bundle, level, dest, tmp):
     os.replace(db, dest)
 
 
+def _user_cache():
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "microrhododb"
+
+
 # Keep the fallback private and reusable throughout this process.
 _fallback = None
 
@@ -98,16 +102,15 @@ def database(bundle, level):
     prebuilt = cache_dir() / "reference_sets" / name
     if prebuilt.is_file():
         return prebuilt
-    user_cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "microrhododb"
-    writable = Path(os.environ.get("MRDB_REFSET_CACHE") or user_cache / "reference_sets")
     try:
+        writable = Path(os.environ.get("MRDB_REFSET_CACHE") or _user_cache() / "reference_sets")
         if writable.resolve().is_relative_to(bundle.scorer_root.resolve()):
             raise OSError("the configured cache is inside the release directory")
         writable.mkdir(parents=True, exist_ok=True)
         if (writable / name).is_file():
             return writable / name
         staging = tempfile.TemporaryDirectory(dir=writable)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:   # RuntimeError: no home directory to put a cache in
         global _fallback
         if _fallback is None:
             _fallback = tempfile.TemporaryDirectory(prefix="mrdb_reference_sets_")

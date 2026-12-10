@@ -5,7 +5,7 @@
  */
 import { expect, test } from "./fixtures";
 import { mockStructures, molstarChunk } from "./structureMocks";
-import { referenceSets } from "../../src/data/downloadCatalog";
+import { referenceSetLabel, referenceSets } from "../../src/data/downloadCatalog";
 import { fmtBytes } from "../../src/lib/citation";
 
 const SECTIONS = ["statistics", "evidence", "structures", "watchlist", "search", "downloads", "methods", "citation", "help"];
@@ -126,12 +126,13 @@ test.describe("PR-5 section pages", () => {
     const sets = identify.getByRole("table", { name: "Reference sets" });
     await expect(sets.getByRole("rowheader")).toHaveText(["E1", "E1–E2", "E1–E3", "E1–E4", "E1–E5"]);
     for (const { level, records, bytes } of referenceSets) {
-      const row = sets.getByRole("row").filter({ has: page.getByRole("link", { name: `Download ${level} FASTA` }) });
+      const label = referenceSetLabel(level);
+      const row = sets.getByRole("row").filter({ has: page.getByRole("link", { name: `Download ${label} FASTA`, exact: true }) });
       const asset = `v1.7.0/mrdb-reference-set_v1.7.0_${level}.faa`;
       await expect(row.getByRole("cell").first()).toHaveText(records.toLocaleString("en-US"));
       await expect(row).toContainText(fmtBytes(bytes));
-      await expect(row.getByRole("link", { name: `Download ${level} FASTA` })).toHaveAttribute("href", `${repo}/releases/download/${asset}`);
-      await expect(row.getByRole("link", { name: `Mirror for ${level} FASTA` })).toHaveAttribute("href", `https://microrhododb.org/downloads/${asset}`);
+      await expect(row.getByRole("link", { name: `Download ${label} FASTA`, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${asset}`);
+      await expect(row.getByRole("link", { name: `Mirror for ${label} FASTA`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${asset}`);
     }
     await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${raw}/refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile`);
     await expect(checksums.getByRole("link", { name: "SHA256SUMS", exact: true })).toHaveAttribute("href", `${raw}/releases/v1.7.0/SHA256SUMS`);

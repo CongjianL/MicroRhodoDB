@@ -131,7 +131,7 @@ The v1.3.0 and v1.0 databases are needed only by the historical v1.4.0 test suit
 ## Identification reference sets
 
 Export the v1.7.0 sets with `mrdb-identify reference-sets --release v1.7.0 --export work/reference_sets`.
-The command also writes a SHA-256 sidecar for each FASTA. Each entry represents one MRDB accession.
+The command also writes a SHA-256 sidecar for each FASTA. Each FASTA record is one MRDB accession.
 
 | FASTA | Records | Bytes | SHA-256 |
 |---|---:|---:|---|
@@ -140,3 +140,13 @@ The command also writes a SHA-256 sidecar for each FASTA. Each entry represents 
 | `mrdb-reference-set_v1.7.0_E3.faa` | 1306 | 373065 | `b9f00afbddfd520e10868114aa41cade5384a8c4259830bd8190b48cb83b7c93` |
 | `mrdb-reference-set_v1.7.0_E4.faa` | 2308 | 694262 | `72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7` |
 | `mrdb-reference-set_v1.7.0_E5.faa` | 5191 | 1745761 | `7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8` |
+
+Attach the five FASTAs and their sidecars to the v1.7.0 GitHub Release and copy them to the download mirror before
+deploying a website that links to them:
+
+```bash
+(cd work/reference_sets && shasum -a 256 -c mrdb-reference-set_v1.7.0_E*.faa.sha256)
+gh release upload v1.7.0 work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa.sha256
+rsync -a work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa* vps:mrdb/downloads/v1.7.0/
+ssh vps 'cd ~/mrdb/downloads/v1.7.0 && chmod 644 mrdb-reference-set_* && sha256sum -c mrdb-reference-set_v1.7.0_E*.faa.sha256'
+```

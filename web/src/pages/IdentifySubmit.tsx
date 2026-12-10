@@ -223,13 +223,18 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
             </option>)}
           </select>
         </label>
-        <details>
+        {/* The browser cannot point at an invalid field inside a closed <details>, so open it first. */}
+        <details onInvalidCapture={e => { e.currentTarget.open = true; }}>
           <summary className="cursor-pointer font-medium">Advanced</summary>
           <div className="mt-2 flex flex-wrap gap-3">
             <label>Max nearest records<input className="field block" type="number" min="1" max="50" step="1" required
               value={maximum} onChange={e => setMaximum(e.target.value)} /></label>
-            <label>E-value<input className="field block" type="number" min={Number.MIN_VALUE} max="10" step="any" required
-              value={evalue} onChange={e => setEvalue(e.target.value)} /></label>
+            <label>E-value<input className="field block" type="number" min="0" max="10" step="any" required
+              value={evalue} onChange={e => {
+                const v = e.target.value;
+                e.target.setCustomValidity(v !== "" && Number(v) <= 0 ? "E-value must be greater than 0." : "");
+                setEvalue(v);
+              }} /></label>
             <label>Minimum identity (%)<input className="field block" type="number" min="0" max="100" step="any" placeholder="Any"
               value={identity} onChange={e => setIdentity(e.target.value)} /></label>
           </div>

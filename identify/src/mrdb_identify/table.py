@@ -75,7 +75,7 @@ def verdict_document(verdicts, db, bundle=None, nearest_search=None):
     for v in verdicts:
         row = {k: getattr(v, k) for k in SCALAR_FIELDS}
         row["identical_records"] = [asdict(r) for r in v.identical_records]
-        row["nearest_records"] = [asdict(r) for r in v.nearest_records]
+        row["nearest_records"] = [{**asdict(r), "source_accs": list(r.source_accs)} for r in v.nearest_records]
         rows.append(row)
     return {"format": "microrhododb-identify-verdicts", "schema_version": SCHEMA_VERSION, "dataset_release": release,
             "database_sha256": bundle.source_db_sha256 if bundle else sha256_file(db),

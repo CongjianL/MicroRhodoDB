@@ -447,3 +447,22 @@ test("the online submission form fits a phone viewport and has no serious access
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test("an invalid Advanced value opens Advanced on Submit and is not sent", async ({ page }) => {
+  await health(page);
+  let submissions = 0;
+  await page.route(`${API}/jobs`, (route) => { submissions++; return route.abort(); });
+  await page.goto("#/identify");
+  const advanced = page.locator("details").filter({ hasText: "Advanced" });
+  await page.getByText("Advanced", { exact: true }).click();
+  await page.getByLabel("Max nearest records").fill("99");
+  await page.getByLabel("E-value").fill("0");
+  await expect(page.getByLabel("E-value")).toHaveJSProperty("validationMessage", "E-value must be greater than 0.");
+  await page.getByText("Advanced", { exact: true }).click();
+  await expect(advanced).not.toHaveAttribute("open");
+  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(advanced).toHaveAttribute("open");
+  await expect(page.getByLabel("Max nearest records")).toBeFocused();
+  expect(submissions).toBe(0);
+});

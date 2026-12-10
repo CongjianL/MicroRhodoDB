@@ -130,9 +130,12 @@ class RateLimiter:
             return len(self._hits)
 
 
-def job_urls(job_id):
+def job_urls(job_id, nearest=True):
     base = f"/api/jobs/{job_id}"
-    return {"nearest_tsv": f"{base}/nearest.tsv", "status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
+    urls = {"status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
+    if nearest:   # jobs finished before nearest records existed have no nearest.tsv
+        urls["nearest_tsv"] = f"{base}/nearest.tsv"
+    return dict(sorted(urls.items()))
 
 
 def create_app(settings=None, runner=None, clock=utcnow):
@@ -252,7 +255,8 @@ def create_app(settings=None, runner=None, clock=utcnow):
             if not isinstance(doc, dict) or not isinstance(doc.get("fasta"), str):
                 return error(400, "bad_request", "expected a fasta string")
             text = doc["fasta"]
-        values = {k: doc[k] for k in asdict(NearestSearch()) if k in doc}
+        # A blank optional form field means "use the default" (an HTML form or curl -F sends '').
+        values = {k: doc[k] for k in asdict(NearestSearch()) if k in doc and doc[k] != ""}
         try:
             for k, cast in (("max_nearest", int), ("evalue", float), ("min_identity", float)):
                 if isinstance(values.get(k), str):
@@ -294,7 +298,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "started": job.started,
                 "finished": job.finished, "expires": job.expires, "queries": job.queries, "release": job.release,
                 "position": service.position(job.id) if job.status == QUEUED else None, "error": job.error,
-                "urls": job_urls(job.id)}
+                "urls": job_urls(job.id, job.status != DONE or (service.store.path(job.id) / "nearest.tsv").is_file())}
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     def result(job_id, name, media_type, download):
