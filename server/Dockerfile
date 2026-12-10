@@ -18,15 +18,17 @@ RUN micromamba install --yes --name base --file /tmp/identify.yml \
  && rm /tmp/identify.yml
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
 
-# The microrhododb package (its Python dependencies come from the environment above), then the server.
+# Install the identification package, query API and server in that order.
 ARG MRDB_TEST_DEPS=0
 COPY --chown=$MAMBA_USER:$MAMBA_USER pyproject.toml README.md LICENSE /tmp/mrdb/
+COPY --chown=$MAMBA_USER:$MAMBA_USER identify/ /tmp/mrdb/identify/
 COPY --chown=$MAMBA_USER:$MAMBA_USER src/ /tmp/mrdb/src/
 # server/ file by file: the bundle archives in server/bundles/ never enter a layer (they are bind-mounted below)
 COPY --chown=$MAMBA_USER:$MAMBA_USER server/pyproject.toml server/README.md server/constraints.txt \
      server/docker-entrypoint.sh /tmp/mrdb/server/
 COPY --chown=$MAMBA_USER:$MAMBA_USER server/src/ /tmp/mrdb/server/src/
 RUN cd /tmp/mrdb \
+ && python -m pip install --no-cache-dir --no-deps ./identify \
  && python -m pip install --no-cache-dir --no-deps . \
  && extra="" && if [ "$MRDB_TEST_DEPS" = 1 ]; then extra="[test]"; fi \
  && python -m pip install --no-cache-dir -c server/constraints.txt "./server$extra" \
@@ -44,8 +46,9 @@ RUN --mount=type=bind,source=server/bundles,target=/tmp/bundles \
       archive="/tmp/bundles/mrdb-identify-bundle_${tag}.tar.gz"; \
       if [ -f "$archive" ]; then mrdb-identify fetch "$tag" --from "$archive"; else mrdb-identify fetch "$tag"; fi \
       || exit 1; \
+      MRDB_REFSET_CACHE="$MRDB_CACHE/reference_sets" mrdb-identify reference-sets --release "$tag" --build || exit 1; \
     done \
- && chmod -R a+rX,go-w /opt/mrdb/cache \
+ && chmod -R a+rX,a-w /opt/mrdb/cache \
  && mrdb-identify fetch --list \
  && rm -rf /tmp/mrdb
 

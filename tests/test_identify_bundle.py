@@ -1,4 +1,4 @@
-"""Identification bundles (src/microrhododb/identify/bundle.py, docs/adr/0002): built from a release, checked on
+"""Identification bundles (identify/src/mrdb_identify/bundle.py, docs/adr/0002): built from a release, checked on
 fetch and on open, and identifying exactly as the repository checkout does.
 
 Environment:
@@ -17,8 +17,8 @@ import tarfile
 import pytest
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path.insert(0, os.path.join(REPO, "src"))
-from microrhododb.identify import bundle as B  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "identify", "src"))
+from mrdb_identify import bundle as B  # noqa: E402
 
 DB = os.environ.get("MRDB_DB", os.path.join(REPO, "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
 RELEASE = os.path.join(REPO, "releases", "v1.7.0")
@@ -126,7 +126,7 @@ def test_fetch_installs_from_the_first_mirror_that_has_the_pinned_archive(archiv
 
 @needs_db
 def test_fetch_cli_installs_the_pinned_archive_from_a_directory(archive, cache, monkeypatch):
-    from microrhododb.identify.cli import main
+    from mrdb_identify.cli import main
     pin_to(monkeypatch, archive)
     assert main(["fetch", "v1.7.0", "--from", str(archive.parent)]) == 0
     assert B.installed("v1.7.0").scorer_root == cache / "bundles" / "v1.7.0"
@@ -208,7 +208,7 @@ def test_fetch_verifies_the_project_download_and_github_fallback(archive, cache,
 
 @needs_db
 def test_a_release_tag_means_the_installed_bundle_outside_a_checkout(archive, cache, monkeypatch):
-    from microrhododb.identify import run
+    from mrdb_identify import run
     monkeypatch.setattr(run, "CHECKOUT", None)
     with pytest.raises(FileNotFoundError, match="mrdb-identify fetch v1.7.0"):
         run.resolve("v1.7.0")
@@ -224,13 +224,13 @@ def test_a_release_tag_means_the_installed_bundle_outside_a_checkout(archive, ca
 @needs_db
 @needs_tools
 def test_a_bundle_identifies_exactly_as_the_checkout(archive, tmp_path):
-    from microrhododb.identify import run_identification
-    from microrhododb.identify.table import verdict_document
+    from mrdb_identify import run_identification
+    from mrdb_identify.table import verdict_document
     root = unpack(archive, tmp_path)
     a = run_identification(QUERIES, db_path=DB, release_dir=RELEASE, workdir=str(tmp_path / "a"))
     b = run_identification(QUERIES, release_dir=str(root), workdir=str(tmp_path / "b"))
     assert b.verdicts == a.verdicts
-    da, db = verdict_document(a.verdicts, a.db, a.bundle), verdict_document(b.verdicts, b.db, b.bundle)
+    da, db = verdict_document(a.verdicts, a.db, a.bundle, a.nearest_search), verdict_document(b.verdicts, b.db, b.bundle, b.nearest_search)
     assert da["bundle"] is None
     assert db["bundle"] == {"format_version": "1.0.0",
                             "manifest_sha256": sha(root / "MANIFEST.json")}

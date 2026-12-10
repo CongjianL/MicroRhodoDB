@@ -1,13 +1,13 @@
-"""The frozen scorer modules identification runs (src/microrhododb/identify/frozen/) are byte-identical copies of the
+"""The frozen scorer modules identification runs (identify/src/mrdb_identify/frozen/) are byte-identical copies of the
 originals the release builds use, so an installed package scores exactly as the repository does. Change an original
-and this test fails until the copy is updated (cp <original> src/microrhododb/identify/frozen/)."""
+and this test fails until the copy is updated (cp <original> identify/src/mrdb_identify/frozen/)."""
 import ast
 import os
 import sys
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path.insert(0, os.path.join(REPO, "src"))
-FROZEN = os.path.join(REPO, "src", "microrhododb", "identify", "frozen")
+sys.path.insert(0, os.path.join(REPO, "identify", "src"))
+FROZEN = os.path.join(REPO, "identify", "src", "mrdb_identify", "frozen")
 ORIGINALS = {
     "score_v150.py": "pipeline/v150/score_v150.py",
     "placement_assign.py": "pipeline/v150/placement_assign.py",
@@ -49,7 +49,7 @@ def test_every_local_import_of_a_frozen_module_is_itself_frozen():
 
 
 def test_the_bundle_lists_the_family_hmms_family_flag_reads():
-    from microrhododb.identify.bundle import FAMILIES
+    from mrdb_identify.bundle import FAMILIES
     tree = ast.parse(read(os.path.join(FROZEN, "family_flag.py")))
     (value,) = [n.value for n in tree.body if isinstance(n, ast.Assign) and
                 any(getattr(t, "id", None) == "FAMILIES" for t in n.targets)]

@@ -47,7 +47,7 @@ sha256sum -c MicroRhodoDB_v1.6.0_only.tar.gz.sha256
 
 ## Identification bundles
 
-`mrdb-identify fetch` checks the archive size and SHA-256 against `src/microrhododb/identify/bundles.json`, then
+`mrdb-identify fetch` checks the archive size and SHA-256 against `identify/src/mrdb_identify/bundles.json`, then
 checks the size and SHA-256 of every file against the bundled manifest. The GitHub Release asset paths are
 `<release-tag>/<asset>`. The project mirror uses the same paths below `https://microrhododb.org/downloads/`.
 
@@ -127,3 +127,16 @@ EOF
 ```
 
 The v1.3.0 and v1.0 databases are needed only by the historical v1.4.0 test suite. v1.1 and v1.2.0 are not needed.
+
+## Identification reference sets
+
+Export the v1.7.0 sets with `mrdb-identify reference-sets --release v1.7.0 --export work/reference_sets`.
+The command also writes a SHA-256 sidecar for each FASTA. Each entry represents one MRDB accession.
+
+| FASTA | Records | Bytes | SHA-256 |
+|---|---:|---:|---|
+| `mrdb-reference-set_v1.7.0_E1.faa` | 76 | 24444 | `32529e4ac5b8b937877ed570919dc374b75c33df5b908c121a47fcfa0c798f07` |
+| `mrdb-reference-set_v1.7.0_E2.faa` | 174 | 51996 | `5ddd7c76a44e4f08cca76b6ecdeca225939e8a456ec68daf25a19e9bdeaeed90` |
+| `mrdb-reference-set_v1.7.0_E3.faa` | 1306 | 373065 | `b9f00afbddfd520e10868114aa41cade5384a8c4259830bd8190b48cb83b7c93` |
+| `mrdb-reference-set_v1.7.0_E4.faa` | 2308 | 694262 | `72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7` |
+| `mrdb-reference-set_v1.7.0_E5.faa` | 5191 | 1745761 | `7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8` |

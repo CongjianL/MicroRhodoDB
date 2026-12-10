@@ -2,6 +2,14 @@ name: publish-pypi
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: Distribution to publish
+        required: true
+        type: choice
+        options:
+          - microrhododb
+          - mrdb-identify
 
 permissions: {}
 
@@ -16,6 +24,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      PACKAGE_DIR: ${{ inputs.package == 'mrdb-identify' && 'identify' || '.' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -32,7 +42,7 @@ jobs:
             src="$RUNNER_TEMP/source-$attempt"
             mkdir "$src"
             git archive HEAD | tar -x -C "$src"
-            python -m build --no-isolation --outdir "$RUNNER_TEMP/dist-$attempt" "$src"
+            python -m build --no-isolation --outdir "$RUNNER_TEMP/dist-$attempt" "$src/$PACKAGE_DIR"
           done
           python -m twine check --strict "$RUNNER_TEMP/dist-1/"*
       - name: Check versions, contents and reproducibility
@@ -45,8 +55,8 @@ jobs:
           from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
 
-          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
-          name, version = project["name"], project["version"]
+          project = tomllib.loads((Path(os.environ["PACKAGE_DIR"]) / "pyproject.toml").read_text())["project"]
+          name, version = project["name"].replace("-", "_"), project["version"]
           temp = Path(os.environ["RUNNER_TEMP"])
           wheel = f"{name}-{version}-py3-none-any.whl"
           sdist = f"{name}-{version}.tar.gz"
@@ -56,7 +66,12 @@ jobs:
 
           def check_metadata(data):
               metadata = BytesParser().parsebytes(data)
-              assert (metadata["Name"], metadata["Version"]) == (name, version)
+              assert (metadata["Name"], metadata["Version"]) == (project["name"], version)
+              deps = metadata.get_all("Requires-Dist", [])
+              if name == "mrdb_identify":
+                  assert not any(dep.startswith("microrhododb") for dep in deps)
+              else:
+                  assert f'mrdb-identify=={version}; extra == "identify"' in deps
 
           def unpack_sdist(path):
               # Tar/gzip timestamps may differ. Compare filenames, modes and all file contents.
@@ -71,11 +86,14 @@ jobs:
           with ZipFile(first / wheel) as archive:
               check_metadata(archive.read(f"{dist_info}/METADATA"))
               files = set(archive.namelist())
-              assert {
-                  f"{dist_info}/entry_points.txt",
-                  "microrhododb/identify/bundles.json",
-                  "microrhododb/identify/frozen/score_v150.py",
-              } <= files
+              if name == "mrdb_identify":
+                  assert {f"{dist_info}/entry_points.txt", "mrdb_identify/bundles.json",
+                          "mrdb_identify/frozen/score_v150.py"} <= files
+              else:
+                  assert "microrhododb/identify/__init__.py" in files
+                  assert f"{dist_info}/entry_points.txt" not in files
+                  assert not any(f.startswith("microrhododb/identify/") and
+                                 f != "microrhododb/identify/__init__.py" for f in files)
               for file in files:
                   path = PurePosixPath(file)
                   assert path.parts[0] in (name, dist_info), file
@@ -90,8 +108,13 @@ jobs:
         run: |
           python -m venv check-wheel
           check-wheel/bin/python -m pip install dist-1/*.whl
-          check-wheel/bin/mrdb-identify --help
-          check-wheel/bin/mrdb-identify fetch --help
+          if [ "$PACKAGE_DIR" = identify ]; then
+            check-wheel/bin/mrdb-identify --help
+            check-wheel/bin/mrdb-identify fetch --help
+            check-wheel/bin/mrdb-identify reference-sets --help
+          else
+            check-wheel/bin/python -c 'from microrhododb import MicroRhodoDB'
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pypi-dists
@@ -103,8 +126,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: pypi
-      url: https://pypi.org/project/microrhododb/
+      name: ${{ inputs.package == 'microrhododb' && 'pypi' || 'pypi-mrdb-identify' }}
+      url: https://pypi.org/project/${{ inputs.package }}/
     permissions:
       id-token: write
     steps:

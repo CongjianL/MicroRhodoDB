@@ -11,14 +11,17 @@ import threading
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from urllib.parse import parse_qsl
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException, MultiPartParser
 
-from microrhododb.api import __version__ as PACKAGE_VERSION
+from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION
+from mrdb_identify.reference_sets import LEVELS
 
 from . import __version__
 from .fasta import FastaError, Limits, check
@@ -28,7 +31,7 @@ from .settings import Settings
 
 log = logging.getLogger("mrdb_server")
 
-MEDIA_TYPES = {"text/plain", "text/x-fasta", "application/json"}
+MEDIA_TYPES = {"text/plain", "text/x-fasta", "application/json", "application/x-www-form-urlencoded", "multipart/form-data"}
 BUSY_RETRY = 300          # seconds, Retry-After when the queue is full
 UNAVAILABLE_RETRY = 3600  # seconds, Retry-After when no bundle is installed
 NOT_FOUND = {"error": "not_found", "detail": "no such identification job (unknown, or deleted 7 days after submission)"}
@@ -129,7 +132,7 @@ class RateLimiter:
 
 def job_urls(job_id):
     base = f"/api/jobs/{job_id}"
-    return {"status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
+    return {"nearest_tsv": f"{base}/nearest.tsv", "status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
 
 
 def create_app(settings=None, runner=None, clock=utcnow):
@@ -186,6 +189,10 @@ def create_app(settings=None, runner=None, clock=utcnow):
                 "dataset_release": info and info["dataset_release"], "release_tag": info and info["release_tag"],
                 "bundle_manifest_sha256": info and info["manifest_sha256"], "package_version": PACKAGE_VERSION,
                 "server_version": __version__, "queue_length": service.waiting(), "running": service.running(),
+                "reference_sets": info["reference_sets"] if info else {},
+                "nearest_defaults": asdict(NearestSearch()),
+                "nearest_ranges": {"reference_set": LEVELS, "max_nearest": {"min": 1, "max": 50},
+                                   "evalue": {"exclusive_min": 0, "max": 10}, "min_identity": {"min": 0, "max": 100}},
                 "queue_limit": settings.queue_limit, "fasta_limits": asdict(limits)}
         return JSONResponse(body, status_code=200 if info else 503, headers={"Cache-Control": "no-store"})
 
@@ -209,8 +216,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
                          retry_after=BUSY_RETRY)
         media = request.headers.get("content-type", "").split(";")[0].strip().lower()
         if media not in MEDIA_TYPES:
-            return error(415, "unsupported_media_type", "send the FASTA as text/plain or text/x-fasta, or as JSON "
-                                                        "{\"fasta\": \"...\"} with application/json")
+            return error(415, "unsupported_media_type", "send plain-text FASTA, JSON, or a form with a fasta field")
         try:
             declared = int(request.headers.get("content-length", "0"))
         except ValueError:
@@ -228,14 +234,35 @@ def create_app(settings=None, runner=None, clock=utcnow):
             text = body.decode("utf-8")
         except UnicodeDecodeError:
             return error(400, "invalid_fasta", "the FASTA is not UTF-8 text")
-        if media == "application/json":
+        doc = {}
+        if media in ("application/json", "application/x-www-form-urlencoded", "multipart/form-data"):
             try:
-                doc = json.loads(text)
-            except (ValueError, RecursionError):   # RecursionError: deeply nested JSON
-                doc = None
+                if media == "application/json":
+                    doc = json.loads(text)
+                elif media == "multipart/form-data":
+                    async def buffered_body():
+                        yield bytes(body)
+                    form = await MultiPartParser(request.headers, buffered_body(), max_files=0, max_fields=5,
+                                                 max_part_size=max_body).parse()
+                    doc = dict(form)
+                else:
+                    doc = dict(parse_qsl(text, keep_blank_values=True, max_num_fields=5, errors="strict"))
+            except (ValueError, RecursionError, MultiPartException):
+                return error(400, "bad_request", "invalid identification form")
             if not isinstance(doc, dict) or not isinstance(doc.get("fasta"), str):
-                return error(400, "bad_request", "expected a JSON object {\"fasta\": \"...\"}")
+                return error(400, "bad_request", "expected a fasta string")
             text = doc["fasta"]
+        values = {k: doc[k] for k in asdict(NearestSearch()) if k in doc}
+        try:
+            for k, cast in (("max_nearest", int), ("evalue", float), ("min_identity", float)):
+                if isinstance(values.get(k), str):
+                    try:
+                        values[k] = cast(values[k])
+                    except ValueError:
+                        raise ValueError(f"{k} must be numeric") from None
+            search = NearestSearch(**values)
+        except ValueError as exc:
+            return error(400, "invalid_nearest_search", str(exc))
         try:
             fasta, n = check(text, limits)
         except FastaError as e:
@@ -245,7 +272,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if wait:
             return rate_limited(wait)
         try:
-            job, position = service.submit(fasta, n, info["release_tag"], info["manifest_sha256"])
+            job, position = service.submit(fasta, n, info["release_tag"], info["manifest_sha256"], search)
         except Busy:
             limiter.release(ip, stamp)   # a refused submission uses no quota
             return error(503, "busy", "the server is busy; try again later or use the local option",
@@ -292,6 +319,10 @@ def create_app(settings=None, runner=None, clock=utcnow):
     @app.get("/api/jobs/{job_id}/verdicts.tsv")
     def verdicts_tsv(job_id: str):
         return result(job_id, "verdicts.tsv", "text/tab-separated-values; charset=utf-8", "verdicts.tsv")
+
+    @app.get("/api/jobs/{job_id}/nearest.tsv")
+    def nearest_tsv(job_id: str):
+        return result(job_id, "nearest.tsv", "text/tab-separated-values; charset=utf-8", "nearest.tsv")
 
     return app
 

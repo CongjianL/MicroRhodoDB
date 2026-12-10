@@ -36,7 +36,11 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 ```console
 $ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
- "bundle_manifest_sha256": "…", "package_version": "1.7.2", "server_version": "1.7.2",
+ "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
+  "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
+  "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
+  "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
+                     "evalue": {"exclusive_min":0,"max":10}, "min_identity": {"min":0,"max":100}},
   "queue_length": 0, "running": 0, "queue_limit": 20,
   "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000}}
 ```
@@ -47,14 +51,17 @@ when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
 ### `POST /api/jobs`
 
 Send the FASTA as the request body (`Content-Type: text/plain` or `text/x-fasta`), or as JSON `{"fasta": "..."}`
-(`application/json`).
+(`application/json`). JSON, URL-encoded and multipart forms accept a `fasta` string and optional search parameters.
+Choose `reference_set` E1 through E5 (E3 includes E1–E3), `max_nearest` 1–50, `evalue` greater than zero and at
+most 10, and an optional `min_identity` of 0–100 percent. Invalid values return `400 invalid_nearest_search`.
+The defaults and sizes for the installed release are available from health. Jobs retain their settings across restarts.
 
 ```console
 $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.org/api/jobs
 {"id": "Xb3…", "status": "queued", "submitted": "2026-12-07T10:00:00Z", "expires": "2026-12-14T10:00:00Z",
  "queries": 5, "release": "v1.7.0", "position": 1,
  "urls": {"status": "/api/jobs/Xb3…", "verdicts_json": "/api/jobs/Xb3…/verdicts.json",
-          "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv"}}
+          "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv", "nearest_tsv": "/api/jobs/Xb3…/nearest.tsv"}}
 ```
 
 `202 Accepted`, with `Location` set to the status URL. The FASTA is checked before the job is queued.
@@ -70,9 +77,9 @@ $ curl https://microrhododb.org/api/jobs/Xb3…
 `status` is `queued`, `running`, `done` or `failed`. `position` is the place in the queue while queued (1 runs
 next). `error` says why a job failed. Poll every few seconds.
 
-### `GET /api/jobs/{id}/verdicts.json` and `GET /api/jobs/{id}/verdicts.tsv`
+### `GET /api/jobs/{id}/verdicts.json` and TSV downloads
 
-The verdict file (schema `identify-verdict` 1.1.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
+The verdict file (schema `identify-verdict` 1.2.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
 them. The job page displays the verdicts. Users can also
 [run `mrdb-identify` locally](https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences) to produce TSV
 for reading and JSON for programs.
@@ -80,6 +87,7 @@ for reading and JSON for programs.
 ```console
 $ curl -o verdicts.json https://microrhododb.org/api/jobs/Xb3…/verdicts.json
 $ curl -o verdicts.tsv  https://microrhododb.org/api/jobs/Xb3…/verdicts.tsv
+$ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 ```
 
 `409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
@@ -106,11 +114,11 @@ ID, never its sequence. Only accepted jobs count towards the rate limit. For lar
 
 ```console
 $ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-    ghcr.io/congjianl/mrdb-identify:1.7.2 my.faa -o v.tsv --json v.json
+    ghcr.io/congjianl/mrdb-identify:1.7.3 my.faa -o v.tsv --json v.json
 ```
 
 The image holds the v1.7.0 bundle and the pinned tools. `--user` lets the container write into your directory on
-Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.2 fetch --list` to list
+Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.3 fetch --list` to list
 installed bundles. The dataset tag `ghcr.io/congjianl/mrdb-identify:v1.7.0` tracks the latest published package
 image for that dataset. Pin the package tag for reproducible identification.
 
@@ -120,7 +128,7 @@ The image runs the server with `mrdb-server`:
 
 ```console
 $ docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data \
-    ghcr.io/congjianl/mrdb-identify:1.7.2 mrdb-server
+    ghcr.io/congjianl/mrdb-identify:1.7.3 mrdb-server
 $ curl http://127.0.0.1:8000/api/health
 ```
 
@@ -149,8 +157,8 @@ with the local CLI to inspect tool output.
 for the public service. To try the image locally, run from `server/`:
 
 ```console
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose pull
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose up -d --no-build
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose pull
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-build
 ```
 
 - `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
@@ -173,13 +181,14 @@ From the repository root:
 $ docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
 ```
 
-`workflow/envs/identify.yml` is installed unchanged, then the `microrhododb` package and this server (Python
+`workflow/envs/identify.yml` is installed unchanged, then `mrdb-identify`, `microrhododb` and this server (Python
 packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v1.7.0`)
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
-does). The image runs as an unprivileged user.
+does). The image prebuilds all five reference databases for each installed release under /opt/mrdb/cache/reference_sets.
+The server runs as an unprivileged user with read-only access to them.
 
-The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.2` and its dataset tag,
+The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.3` and its dataset tag,
 `ghcr.io/congjianl/mrdb-identify:v1.7.0`, when manually run on main. Upload the pinned identification bundle
 before dispatching the workflow.
 

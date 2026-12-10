@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mrdb-identify"
+version = "1.7.3"
+description = "Identify protein queries against a frozen MicroRhodoDB release"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "MIT"}
+dependencies = [
+    "numpy", "scipy", "biopython", "ete3", "pyhmmer==0.12.3", "pandas",
+    "six>=1.16",  # ete3 imports six without declaring it.
+]
+
+[project.scripts]
+mrdb-identify = "mrdb_identify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mrdb_identify = ["frozen/*.py", "bundles.json"]

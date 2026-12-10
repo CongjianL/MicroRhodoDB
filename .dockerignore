@@ -5,6 +5,7 @@
 !README.md
 !LICENSE
 !src/
+!identify/
 !server/
 !workflow/envs/identify.yml
 server/bundles/*

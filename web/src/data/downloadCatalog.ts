@@ -62,12 +62,22 @@ export const reference: Archive = {
   bytes: 584156, sha256: "6504e4d2a8dac2fa8fc0c362fca07a1d61d8ef3ced0b7083f792d3b3adb5cff8",
 };
 
-export const IDENTIFY_VERSION = "1.7.2";
+export const referenceSets = [
+  { level: "E1", records: 76, bytes: 24444, sha256: "32529e4ac5b8b937877ed570919dc374b75c33df5b908c121a47fcfa0c798f07" },
+  { level: "E2", records: 174, bytes: 51996, sha256: "5ddd7c76a44e4f08cca76b6ecdeca225939e8a456ec68daf25a19e9bdeaeed90" },
+  { level: "E3", records: 1306, bytes: 373065, sha256: "b9f00afbddfd520e10868114aa41cade5384a8c4259830bd8190b48cb83b7c93" },
+  { level: "E4", records: 2308, bytes: 694262, sha256: "72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7" },
+  { level: "E5", records: 5191, bytes: 1745761, sha256: "7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8" },
+] as const;
+export const referenceSetAsset = (level: string) => `mrdb-reference-set_${RELEASE_LABEL}_${level}.faa`;
+export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1–${level}`;
+
+export const IDENTIFY_VERSION = "1.7.3";
 export const installCommands = [
   { label: "Linux environment and Python package", command: `curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install 'microrhododb[identify]==${IDENTIFY_VERSION}'` },
+pip install mrdb-identify==${IDENTIFY_VERSION}` },
   { label: "Fetch the identification bundle for the Python installation", command: `mrdb-identify fetch ${RELEASE_LABEL}` },
   { label: "Docker (includes the tools and bundle)", command: `docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \\
   ghcr.io/congjianl/mrdb-identify:${IDENTIFY_VERSION} my_proteins.faa -o verdicts.tsv --json verdicts.json` },

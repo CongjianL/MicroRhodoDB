@@ -3,6 +3,7 @@ import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
 import { LocalIdentification } from "../components/LocalIdentification";
 import { Callout } from "../components/common";
+import { referenceSetLabel } from "../data/downloadCatalog";
 import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
 import { checkFasta, decodeFasta, fastaTooLarge, type FastaLimits } from "../lib/identifyFasta";
@@ -17,7 +18,7 @@ MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
-type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null } | { state: "unavailable"; reason: string };
+type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null; sets?: Record<string, number> } | { state: "unavailable"; reason: string };
 
 export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
   const [health, setHealth] = useState<Health>({ state: "checking" });
@@ -45,7 +46,7 @@ export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
         });
         return;
       }
-      setHealth(response.accepting_jobs ? { state: "ready", limits: response.fasta_limits }
+      setHealth(response.accepting_jobs ? { state: "ready", limits: response.fasta_limits, sets: response.reference_sets }
         : { state: "unavailable", reason: "The identification server is currently not accepting jobs." });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setHealth({
@@ -63,7 +64,7 @@ export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} limits={health.limits} initialFasta={initialFasta} />;
+  return <SubmissionForm api={identifyApi} limits={health.limits} sets={health.sets} initialFasta={initialFasta} />;
 }
 
 function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
@@ -79,11 +80,16 @@ function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
   );
 }
 
-function SubmissionForm({ api, limits, initialFasta }: {
+function SubmissionForm({ api, limits, sets, initialFasta }: {
+  sets?: Record<string, number>;
   api: NonNullable<typeof identifyApi>;
   limits: FastaLimits | null;
   initialFasta: string;
 }) {
+  const [level, setLevel] = useState("E5");
+  const [maximum, setMaximum] = useState("10");
+  const [evalue, setEvalue] = useState("1e-5");
+  const [identity, setIdentity] = useState("");
   const [fasta, setFasta] = useState(initialFasta);
   const [attempted, setAttempted] = useState(false);
   const [fileError, setFileError] = useState("");
@@ -134,7 +140,10 @@ function SubmissionForm({ api, limits, initialFasta }: {
     setSending(true);
     setSubmitError("");
     try {
-      const { id } = await api.submit(fasta, controller.signal);
+      const { id } = await api.submit(fasta, controller.signal, sets ? {
+        reference_set: level, max_nearest: Number(maximum), evalue: Number(evalue),
+        min_identity: identity === "" ? null : Number(identity),
+      } : undefined);
       if (!controller.signal.aborted) pushHash(href.identifyJob(id));
     } catch (error) {
       if (!controller.signal.aborted) setSubmitError(errorMessage(error));
@@ -206,6 +215,26 @@ function SubmissionForm({ api, limits, initialFasta }: {
           <button type="button" className="btn btn-secondary" onClick={() => updateFasta(EXAMPLE)}>Load example</button>
         </div>
       </fieldset>
+      {sets ? <fieldset disabled={disabled} className="space-y-3">
+        <label className="block">Reference set
+          <select className="field mt-1 block" value={level} onChange={e => setLevel(e.target.value)}>
+            {Object.keys(sets).sort().map(k => <option value={k} key={k}>
+              {referenceSetLabel(k)} ({sets[k].toLocaleString("en-US")} records)
+            </option>)}
+          </select>
+        </label>
+        <details>
+          <summary className="cursor-pointer font-medium">Advanced</summary>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <label>Max nearest records<input className="field block" type="number" min="1" max="50" step="1" required
+              value={maximum} onChange={e => setMaximum(e.target.value)} /></label>
+            <label>E-value<input className="field block" type="number" min={Number.MIN_VALUE} max="10" step="any" required
+              value={evalue} onChange={e => setEvalue(e.target.value)} /></label>
+            <label>Minimum identity (%)<input className="field block" type="number" min="0" max="100" step="any" placeholder="Any"
+              value={identity} onChange={e => setIdentity(e.target.value)} /></label>
+          </div>
+        </details>
+      </fieldset> : null}
       <Callout tone="info" title="Before you submit">
         <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.{" "}
           <LocalIdentification /></p>

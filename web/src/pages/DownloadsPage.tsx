@@ -4,7 +4,7 @@ import { PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import {
   bundle, databaseFiles, detection, installCommands, mirrorAsset, rawFile, reference,
-  releaseAsset, RELEASE_DIR, sqlite, treeFiles, TREE_DIR,
+  referenceSets, referenceSetAsset, referenceSetLabel, releaseAsset, RELEASE_DIR, sqlite, treeFiles, TREE_DIR,
 } from "../data/downloadCatalog";
 import { loadDownloads, useResource } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
@@ -73,7 +73,7 @@ function Command({ label, command }: typeof installCommands[number]) {
 
 function Body({ data }: { data: Downloads }) {
   const sizes = new Map(data.release_files.map((file) => [file.path, file.bytes]));
-  const assets = [sqlite.asset, bundle.name, detection.name, reference.name];
+  const assets = [sqlite.asset, bundle.name, detection.name, reference.name, ...referenceSets.map(s => referenceSetAsset(s.level))];
   return (
     <>
       <Section id="dl-database" title="Database">
@@ -87,6 +87,19 @@ function Body({ data }: { data: Downloads }) {
         <p><a href={href.section("identify")}>Identify sequences online</a>, or run <code>mrdb-identify</code> locally with HMMER, DIAMOND, MAFFT and EPA-ng.</p>
         {installCommands.map((block) => <Command key={block.label} {...block} />)}
         <ul><ArchiveRow archive={bundle} /><ArchiveRow archive={detection} /></ul>
+        <h3 id="dl-reference-sets" className="font-medium">Reference sets</h3>
+        <table className="data-table" aria-labelledby="dl-reference-sets">
+          <thead><tr><th scope="col">Evidence level</th><th scope="col">Records</th><th scope="col">FASTA</th></tr></thead>
+          <tbody>{referenceSets.map(({ level, records, bytes }) => {
+            const name = referenceSetAsset(level);
+            return <tr key={level}>
+              <th scope="row">{referenceSetLabel(level)}</th><td>{records.toLocaleString("en-US")}</td>
+              <td><a href={releaseAsset(name)} aria-label={`Download ${level} FASTA`}>Download</a>{" · "}
+                <a href={mirrorAsset(name)} aria-label={`Mirror for ${level} FASTA`}>mirror</a>{" "}
+                <span className="text-ink-2">({fmtBytes(bytes)})</span></td>
+            </tr>;
+          })}</tbody>
+        </table>
       </Section>
       <Section id="dl-tree" title="Phylogenetic tree">
         <p>Explore the reference tree on the <a href={href.phylogeny()}>Phylogeny</a> page.</p>

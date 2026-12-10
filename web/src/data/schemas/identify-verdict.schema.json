@@ -1,20 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.1.0.json",
-  "title": "MicroRhodoDB identification verdict file, schema 1.1.0",
-  "description": "Written by mrdb-identify --json (microrhododb.identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level. 1.1.0 adds the optional `bundle` field (the identification bundle the verdicts were made from; null for a repository checkout); every 1.0.0 file is also a valid 1.1.0 file. database_sha256 always names the full release database.",
+  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.2.0.json",
+  "title": "MicroRhodoDB identification verdict file, schema 1.2.0",
+  "description": "Written by mrdb-identify --json (mrdb_identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level. 1.1.0 adds the optional `bundle` field (the identification bundle the verdicts were made from; null for a repository checkout); every 1.0.0 file is also a valid 1.1.0 file. 1.2.0 adds separate nearest records and their search settings. database_sha256 always names the full release database.",
   "$ref": "#/$defs/VerdictFile",
   "$defs": {
     "VerdictFile": {
       "type": "object",
       "additionalProperties": false,
+      "if": { "properties": { "schema_version": { "const": "1.2.0" } } },
+      "then": {
+        "required": ["nearest_search"],
+        "properties": {
+          "tool": { "required": ["package"] },
+          "verdicts": { "type": "array", "items": { "required": ["nearest_records"] } }
+        }
+      },
       "required": ["format", "schema_version", "dataset_release", "database_sha256", "tool", "verdicts"],
       "properties": {
         "format": { "const": "microrhododb-identify-verdicts" },
-        "schema_version": { "enum": ["1.0.0", "1.1.0"] },
+        "schema_version": { "enum": ["1.0.0", "1.1.0", "1.2.0"] },
         "dataset_release": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
         "database_sha256": { "$ref": "#/$defs/Sha256" },
         "bundle": { "anyOf": [{ "$ref": "#/$defs/Bundle" }, { "type": "null" }] },
+        "nearest_search": { "anyOf": [{ "$ref": "#/$defs/NearestSearch" }, { "type": "null" }] },
         "tool": { "$ref": "#/$defs/Tool" },
         "verdicts": { "type": "array", "items": { "$ref": "#/$defs/Verdict" } }
       }
@@ -34,6 +43,7 @@
       "additionalProperties": false,
       "required": ["package_version", "git_commit", "git_dirty"],
       "properties": {
+        "package": { "const": "mrdb-identify" },
         "package_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
         "git_commit": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{40}$" }, { "type": "null" }] },
         "git_dirty": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] }
@@ -63,6 +73,38 @@
         "is_reference_tip": { "type": "boolean" }
       }
     },
+    "NearestSearch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference_set", "reference_set_size", "max_nearest", "evalue", "min_identity", "diamond_version"],
+      "properties": {
+        "reference_set": { "enum": ["E1", "E2", "E3", "E4", "E5"] },
+        "reference_set_size": { "type": "integer", "minimum": 0 },
+        "max_nearest": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "evalue": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "min_identity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "type": "null" }] },
+        "diamond_version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "NearestRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mrdb_acc", "source_accs", "evidence_level", "membership_status", "func_class", "clade_id",
+                   "subclade_id", "identity", "bits", "evalue", "query_coverage"],
+      "properties": {
+        "mrdb_acc": { "$ref": "#/$defs/MrdbAcc" },
+        "source_accs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "evidence_level": { "enum": ["E1", "E2", "E3", "E4", "E5"] },
+        "membership_status": { "type": "string", "minLength": 1 },
+        "func_class": { "$ref": "#/$defs/NullableString" },
+        "clade_id": { "$ref": "#/$defs/CladeId" },
+        "subclade_id": { "$ref": "#/$defs/SubcladeId" },
+        "identity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bits": { "type": "number" },
+        "evalue": { "type": "number", "minimum": 0 },
+        "query_coverage": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
     "Verdict": {
       "type": "object",
       "additionalProperties": false,
@@ -85,6 +127,7 @@
         "hint_reference": { "anyOf": [{ "$ref": "#/$defs/MrdbAcc" }, { "type": "null" }] },
         "hint_identity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
         "hint_note": { "$ref": "#/$defs/HintNote" },
+        "nearest_records": { "type": "array", "items": { "$ref": "#/$defs/NearestRecord" } },
         "identical_records": { "type": "array", "items": { "$ref": "#/$defs/IdenticalRecord" } }
       }
     }

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the identification bundle of a release (src/microrhododb/identify/bundle.py, docs/adr/0002).
+"""Build the identification bundle of a release (identify/src/mrdb_identify/bundle.py, docs/adr/0002).
 
     python tools/build_identify_bundle.py releases/v1.7.0 [--db PATH] [-o work/identify_bundles] [--pin]
 
 Writes mrdb-identify-bundle_<tag>.tar.gz and prints its size and SHA-256. --pin records them in
-src/microrhododb/identify/bundles.json, the checksums `mrdb-identify fetch` accepts. The release database is read,
+identify/src/mrdb_identify/bundles.json, the checksums `mrdb-identify fetch` accepts. The release database is read,
 never written.
 """
 import argparse
@@ -14,12 +14,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "identify" / "src"))
 
-from microrhododb.identify.bundle import build, sha256_file  # noqa: E402
-from microrhododb.identify.run import release_db  # noqa: E402
+from mrdb_identify.bundle import build, sha256_file  # noqa: E402
+from mrdb_identify.run import release_db  # noqa: E402
 
-PINS = ROOT / "src" / "microrhododb" / "identify" / "bundles.json"
+PINS = ROOT / "identify" / "src" / "mrdb_identify" / "bundles.json"
 
 
 def main():

@@ -1,6 +1,8 @@
 /** Provenance and verdict table for a completed identification job. */
+import { Fragment, useState } from "react";
+import { referenceSetLabel } from "../data/downloadCatalog";
 import { href } from "../app/routes";
-import type { HintNote, PlacementFlag, Verdict, VerdictFile } from "../data/identifyTypes";
+import type { HintNote, NearestRecord, PlacementFlag, Verdict, VerdictFile } from "../data/identifyTypes";
 import { Callout } from "./common";
 import { TableRegion } from "./Paged";
 
@@ -28,7 +30,7 @@ export function IdentifyVerdicts({ file }: { file: VerdictFile }) {
     <>
       <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="identify-provenance">
         <dt>Release</dt><dd>v{file.dataset_release} (database SHA-256 <code>{file.database_sha256.slice(0, 12)}…</code>)</dd>
-        <dt>Made with</dt><dd>MicroRhodoDB package {t.package_version}{t.git_commit ? <> at commit <code>{t.git_commit.slice(0, 10)}</code>{t.git_dirty ? " (with uncommitted changes)" : ""}</> : ""}</dd>
+        <dt>Made with</dt><dd>{t.package ?? "MicroRhodoDB package"} {t.package_version}{t.git_commit ? <> at commit <code>{t.git_commit.slice(0, 10)}</code>{t.git_dirty ? " (with uncommitted changes)" : ""}</> : ""}</dd>
         <dt>Queries</dt><dd>{file.verdicts.length}</dd>
       </dl>
       <div className="mb-4">
@@ -38,6 +40,12 @@ export function IdentifyVerdicts({ file }: { file: VerdictFile }) {
           Detection uses the gated 0.70 score threshold; release membership needs 0.86. See <a href={href.section("help")}>Help</a>.
         </Callout>
       </div>
+      {file.nearest_search ? <p className="mb-3 text-sm">
+        Nearest records in {referenceSetLabel(file.nearest_search.reference_set)} ({file.nearest_search.reference_set_size.toLocaleString("en-US")} records),
+        up to {file.nearest_search.max_nearest} per query at E-value ≤ {file.nearest_search.evalue}
+        {file.nearest_search.min_identity !== null ? `, identity ≥ ${file.nearest_search.min_identity}%` : ", any identity"}.
+        Nearest records never change the identification.
+      </p> : null}
       <TableRegion label="Verdicts" testId="identify-table">
         <table className="data-table">
           <thead>
@@ -49,7 +57,12 @@ export function IdentifyVerdicts({ file }: { file: VerdictFile }) {
               <th scope="col">Identical release records</th>
             </tr>
           </thead>
-          <tbody>{file.verdicts.map((v) => <Row key={v.query} v={v} />)}</tbody>
+          <tbody>{file.verdicts.map((v) => <Fragment key={v.query}>
+            <Row v={v} />
+            {file.nearest_search && v.nearest_records ? <tr><td colSpan={5}>
+              <NearestList records={v.nearest_records} query={v.query} />
+            </td></tr> : null}
+          </Fragment>)}</tbody>
         </table>
       </TableRegion>
     </>
@@ -89,4 +102,24 @@ function Row({ v }: { v: Verdict }) {
       </td>
     </tr>
   );
+}
+
+function NearestList({ records, query }: { records: NearestRecord[]; query: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return <section aria-label={`Nearest records for ${query}`} className="space-y-1 py-1 text-sm">
+    <h3 className="font-medium">Nearest records</h3>
+    {records.length === 0 ? <p>No records met the search criteria.</p> : (
+      <ol className="list-decimal pl-6">
+        {(expanded ? records : records.slice(0, 5)).map(r => <li key={r.mrdb_acc}>
+          <a href={href.record(r.mrdb_acc)}>{r.mrdb_acc}</a>{" "}
+          <span className="rounded bg-subtle px-1 font-medium">{r.evidence_level}</span>
+          {" · "}{r.membership_status}{" · "}{r.func_class ?? "No function class"}
+          {r.clade_id ? <>{" · "}<a href={href.clade(r.clade_id)}>{r.clade_id}</a></> : null}
+          {" · "}{(r.identity * 100).toFixed(2)}% identity{" · "}{r.bits} bits
+        </li>)}
+      </ol>
+    )}
+    {records.length > 5 ? <button type="button" className="btn btn-secondary btn-sm" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer" : `Show all ${records.length}`}</button> : null}
+  </section>;
 }
