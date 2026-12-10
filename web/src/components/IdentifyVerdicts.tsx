@@ -1,10 +1,9 @@
-/** Provenance and verdict table for a completed identification job. */
-import { Fragment, useState } from "react";
+/** Provenance and per-query reports for a completed identification job. */
+import { useState, type ReactNode } from "react";
 import { referenceSetLabel } from "../data/downloadCatalog";
 import { href } from "../app/routes";
 import type { HintNote, NearestRecord, PlacementFlag, Verdict, VerdictFile } from "../data/identifyTypes";
 import { Callout } from "./common";
-import { TableRegion } from "./Paged";
 
 const DETECTION: Record<Verdict["detection"], string> = {
   type_I_rhodopsin: "Type-I rhodopsin",
@@ -46,68 +45,110 @@ export function IdentifyVerdicts({ file }: { file: VerdictFile }) {
         {file.nearest_search.min_identity !== null ? `, identity ≥ ${file.nearest_search.min_identity}%` : ", any identity"}.
         Nearest records never change the identification.
       </p> : null}
-      <TableRegion label="Verdicts" testId="identify-table">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Query</th>
-              <th scope="col">Detection</th>
-              <th scope="col">Clade</th>
-              <th scope="col">Function hint</th>
-              <th scope="col">Identical release records</th>
-            </tr>
-          </thead>
-          <tbody>{file.verdicts.map((v) => <Fragment key={v.query}>
-            <Row v={v} />
-            {file.nearest_search && v.nearest_records ? <tr><td colSpan={5}>
-              <NearestList records={v.nearest_records} query={v.query} />
-            </td></tr> : null}
-          </Fragment>)}</tbody>
-        </table>
-      </TableRegion>
+      <div className="space-y-4" data-testid="identify-table">
+        {file.verdicts.map(v => <QueryReport key={v.query} v={v} searched={Boolean(file.nearest_search)} />)}
+      </div>
     </>
   );
 }
 
-function Row({ v }: { v: Verdict }) {
+const STATE = {
+  passed: "Passed",
+  warning: "Warning",
+  failed: "Failed",
+  not_run: "Not run",
+  not_applicable: "Not applicable",
+  unavailable: "Not available",
+};
+
+function Step({ title, state, children }: { title: string; state: keyof typeof STATE; children?: ReactNode }) {
+  return <li className="border-t border-line py-2">
+    <h4 className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
+      {title} <span className="text-xs font-normal text-ink-2">{STATE[state]}</span>
+    </h4>
+    <div className="text-sm text-ink-2 empty:hidden">{children}</div>
+  </li>;
+}
+
+function QueryReport({ v, searched }: { v: Verdict; searched: boolean }) {
+  const domainState = v.domain_model === undefined ? "unavailable" : v.domain_model ? "passed" : "failed";
+  const tmState = v.tm_status === "predicted" ? (v.tm_helices === 7 ? "passed" : "warning") : v.tm_status ?? "unavailable";
+  const lysineState = v.retinal_lysine === undefined ? "unavailable"
+    : v.retinal_lysine === null ? "not_applicable" : v.retinal_lysine ? "passed" : "failed";
+  const motifState = v.detection === "not_a_rhodopsin" || v.detection === "heliorhodopsin" ? "not_applicable"
+    : v.helixC_motif && !v.helixC_motif.includes("-") ? "passed" : "warning";
+  const cladeState = v.classification === "assigned" ? "passed"
+    : v.classification === "not_classified" ? "not_applicable" : "warning";
+  const hintState = v.function_hint ? "passed" : v.clade_id ? "warning" : "not_applicable";
+  const nearestState = !searched ? (v.nearest_records ? "not_run" : "unavailable")
+    : v.nearest_records?.length ? "passed" : "warning";
+
   return (
-    <tr data-testid="identify-row">
-      <th scope="row" className="!static !bg-transparent font-mono text-xs">{v.query}</th>
-      <td>
-        {DETECTION[v.detection]}
-        <span className="block text-xs text-ink-2">score {v.membership_score.toFixed(4)}{v.meets_member_score ? " (≥ 0.86)" : ""}</span>
-        {v.novel_family_hit ? <span className="block text-xs text-ink-2">family HMM: {v.novel_family_hit}</span> : null}
-      </td>
-      <td>
-        {v.clade_id ? <a href={href.clade(v.clade_id)}>{v.clade_id}</a> : v.classification === "not_classified" ? "not classified" : "unassigned"}
-        {v.subclade_id ? <span className="block text-xs">{v.subclade_id}</span> : null}
-        {v.placement_flag ? <span className="block text-xs text-ink-2">{PLACEMENT_FLAG[v.placement_flag]}</span> : null}
-      </td>
-      <td>
-        {v.function_hint ?? "—"}
-        {v.hint_reference ? (
-          <span className="block text-xs">nearest E1 <a href={href.record(v.hint_reference)}>{v.hint_reference}</a>
-            {v.hint_identity !== null ? ` at ${(v.hint_identity * 100).toFixed(1)}% identity` : ""}</span>
-        ) : null}
-        {v.hint_note ? <span className="block text-xs text-ink-2">{HINT_NOTE[v.hint_note]}</span> : null}
-        {v.helixC_motif ? <span className="block text-xs text-ink-2">helix-C motif {v.helixC_motif}{v.motif_class ? ` (${v.motif_class})` : ""}</span> : null}
-      </td>
-      <td>
-        {v.identical_records.length === 0 ? "—" : v.identical_records.map((r) => (
-          <span key={r.source_acc} className="block text-xs">
-            <a href={href.record(r.mrdb_acc)}>{r.mrdb_acc}</a> {r.source_acc}: {r.membership_status}, {r.evidence_level}
-            {r.func_class ? ` ${r.func_class}` : ""}
-          </span>
-        ))}
-      </td>
-    </tr>
+    <article aria-label={`Identification report for ${v.query}`} data-testid="identify-row"
+      className="rounded-lg border border-line bg-surface px-4 py-3 [overflow-wrap:anywhere]">
+      <h3 className="font-mono text-base font-semibold">{v.query}</h3>
+      <p className="mt-1 text-sm">
+        <strong>{DETECTION[v.detection]}</strong>{" · "}
+        score {v.membership_score.toFixed(4)}{v.meets_member_score ? " (≥ 0.86)" : ""}
+      </p>
+      {v.novel_family_hit ? <p className="text-sm">Family HMM {v.novel_family_hit}</p> : null}
+      {v.identical_records.length > 0 ? <div className="mt-2 text-sm">
+        <h4 className="font-medium">Identical release records</h4>
+        <ul>{v.identical_records.map(r => <li key={r.source_acc}>
+          <a href={href.record(r.mrdb_acc)}>{r.mrdb_acc}</a> {r.source_acc} · {r.membership_status} · {r.evidence_level}
+          {r.func_class ? ` · ${r.func_class}` : ""}
+        </li>)}</ul>
+      </div> : null}
+      <ol aria-label="Identification steps" className="mt-3 list-decimal pl-5 text-sm">
+        <Step title="Rhodopsin domain" state={domainState}>
+          {v.domain_model === null ? "No rhodopsin domain detected." : null}
+          {v.domain_model ? <>
+            {v.domain_model}{v.domain_score != null ? ` · ${v.domain_score.toFixed(1)} bits` : ""}
+            {v.domain_coverage != null ? ` · ${(v.domain_coverage * 100).toFixed(1)}% HMM coverage` : ""}
+          </> : null}
+        </Step>
+        <Step title="TM helices" state={tmState}>
+          {v.tm_status === "predicted" && v.tm_helices != null ? <>
+            {v.tm_helices === 7 ? "7 predicted, consistent with a rhodopsin" : `${v.tm_helices} predicted; 7 expected`}
+            {v.tm_predictor ? ` · ${v.tm_predictor}` : ""}
+          </> : v.tm_note}
+        </Step>
+        <Step title="Retinal Schiff-base lysine" state={lysineState}>
+          {v.retinal_lysine === true ? (v.retinal_lysine_position != null
+            ? `Lysine at residue ${v.retinal_lysine_position}` : "Lysine at the aligned site") : null}
+          {v.retinal_lysine === false ? (v.retinal_lysine_position != null
+            ? `No lysine at residue ${v.retinal_lysine_position}` : "No lysine at the aligned site") : null}
+        </Step>
+        <Step title="Key motif 85/89/96" state={motifState}>
+          {v.helixC_motif ? <>{v.helixC_motif}{v.motif_class ? ` · ${v.motif_class}` : ""}</>
+            : motifState === "warning" ? "Motif unavailable" : null}
+        </Step>
+        <Step title="Clade" state={cladeState}>
+          {v.clade_id ? <a href={href.clade(v.clade_id)}>{v.clade_id}</a> : v.classification === "unassigned" ? "Unassigned" : null}
+          {v.subclade_id ? ` · ${v.subclade_id}` : ""}
+          {v.clade_lwr != null ? <> · LWR {v.clade_lwr.toFixed(3)}</> : v.clade_lwr === undefined
+            ? <span className="block">LWR not available</span> : null}
+          {v.placement_flag ? <span className="block">{PLACEMENT_FLAG[v.placement_flag]}</span> : null}
+        </Step>
+        <Step title="Function hint" state={hintState}>
+          {v.function_hint}
+          {v.hint_reference ? (
+            <span className="block">Nearest E1 <a href={href.record(v.hint_reference)}>{v.hint_reference}</a>
+              {v.hint_identity !== null ? ` at ${(v.hint_identity * 100).toFixed(1)}% identity` : ""}</span>
+          ) : null}
+          {v.hint_note ? <span className="block">{HINT_NOTE[v.hint_note]}</span> : null}
+        </Step>
+        <Step title="Nearest records" state={nearestState}>
+          {searched && v.nearest_records ? <NearestList records={v.nearest_records} query={v.query} /> : null}
+        </Step>
+      </ol>
+    </article>
   );
 }
 
 function NearestList({ records, query }: { records: NearestRecord[]; query: string }) {
   const [expanded, setExpanded] = useState(false);
   return <section aria-label={`Nearest records for ${query}`} className="space-y-1 py-1 text-sm">
-    <h3 className="font-medium">Nearest records</h3>
     {records.length === 0 ? <p>No records met the search criteria.</p> : (
       <ol className="list-decimal pl-6">
         {(expanded ? records : records.slice(0, 5)).map(r => <li key={r.mrdb_acc}>

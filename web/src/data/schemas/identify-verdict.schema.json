@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/identify-verdict-1.2.0.json",
   "title": "MicroRhodoDB identification verdict file, schema 1.2.0",
-  "description": "Written by mrdb-identify --json (mrdb_identify) and read by the website's #/identify page in the browser. One verdict per protein query against one frozen release; terms in GLOSSARY.md, rules in docs/adr/0001-identification-reads-a-frozen-release.md. A function hint is a hypothesis, never an evidence level. 1.1.0 adds the optional `bundle` field (the identification bundle the verdicts were made from; null for a repository checkout); every 1.0.0 file is also a valid 1.1.0 file. 1.2.0 adds separate nearest records and their search settings. database_sha256 always names the full release database.",
+  "description": "Written by mrdb-identify --json and read by the website's identification job page. One verdict per protein query against one frozen release. 1.1.0 adds optional bundle provenance; 1.2.0 adds nearest records, their search settings and the identification report. database_sha256 always names the full release database.",
   "$ref": "#/$defs/VerdictFile",
   "$defs": {
     "VerdictFile": {
@@ -13,7 +13,10 @@
         "required": ["nearest_search"],
         "properties": {
           "tool": { "required": ["package"] },
-          "verdicts": { "type": "array", "items": { "required": ["nearest_records"] } }
+          "verdicts": { "type": "array", "items": {
+            "required": ["nearest_records", "domain_model", "domain_score", "domain_coverage", "retinal_lysine",
+                         "retinal_lysine_position", "clade_lwr", "tm_helices", "tm_status", "tm_predictor", "tm_note"]
+          } }
         }
       },
       "required": ["format", "schema_version", "dataset_release", "database_sha256", "tool", "verdicts"],
@@ -127,6 +130,16 @@
         "hint_reference": { "anyOf": [{ "$ref": "#/$defs/MrdbAcc" }, { "type": "null" }] },
         "hint_identity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
         "hint_note": { "$ref": "#/$defs/HintNote" },
+        "domain_model": { "enum": ["PF01036", "PF18761", null] },
+        "domain_score": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+        "domain_coverage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
+        "retinal_lysine": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] },
+        "retinal_lysine_position": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
+        "clade_lwr": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
+        "tm_helices": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] },
+        "tm_status": { "enum": ["predicted", "not_run", "not_applicable"] },
+        "tm_predictor": { "$ref": "#/$defs/NullableString" },
+        "tm_note": { "$ref": "#/$defs/NullableString" },
         "nearest_records": { "type": "array", "items": { "$ref": "#/$defs/NearestRecord" } },
         "identical_records": { "type": "array", "items": { "$ref": "#/$defs/IdenticalRecord" } }
       }

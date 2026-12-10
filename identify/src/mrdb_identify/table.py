@@ -9,8 +9,10 @@ from .version import __version__
 VERDICT_COLUMNS = ["detection", "meets_member_score", "classification", "clade_id", "subclade_id", "placement_flag",
                    "function_hint", "hint_reference", "hint_identity", "hint_note", "identical_records"]
 VERDICT_FIELDS = ["query", "membership_score", "novel_family_hit", "helixC_motif", "motif_class"] + VERDICT_COLUMNS
-SCALAR_FIELDS = [c for c in VERDICT_FIELDS if c != "identical_records"]
-COLUMNS = VERDICT_FIELDS + ["nearest_record", "nearest_evidence_level", "nearest_identity"]
+REPORT_FIELDS = ["domain_model", "domain_score", "domain_coverage", "retinal_lysine", "retinal_lysine_position",
+                 "clade_lwr", "tm_helices", "tm_status", "tm_predictor", "tm_note"]
+SCALAR_FIELDS = [c for c in VERDICT_FIELDS if c != "identical_records"] + REPORT_FIELDS
+COLUMNS = VERDICT_FIELDS + ["nearest_record", "nearest_evidence_level", "nearest_identity"] + REPORT_FIELDS
 
 
 def verdict_row(v):
@@ -24,7 +26,10 @@ def verdict_row(v):
 
 def write_tsv(verdicts, path, columns=COLUMNS):
     import pandas as pd
-    pd.DataFrame([verdict_row(v) for v in verdicts], columns=COLUMNS)[columns].to_csv(path, sep="\t", index=False)
+    frame = pd.DataFrame([verdict_row(v) for v in verdicts], columns=COLUMNS)
+    for field in ("retinal_lysine_position", "tm_helices"):
+        frame[field] = frame[field].astype("Int64")
+    frame[columns].to_csv(path, sep="\t", index=False)
 
 
 def nearest_table_path(path):

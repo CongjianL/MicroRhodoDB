@@ -79,7 +79,16 @@ The website is static and can be served by any static host. The identification b
 ## Identification server
 
 The US VPS (`vps` SSH alias, `licj@66.42.108.93`) runs Ubuntu 26.10 and has 3 vCPUs, 7.2 GB of RAM and
-218 GB free at setup. The Compose identification service uses 2 CPUs and up to 3 GB of RAM.
+218 GB free at setup. The Compose identification service uses 2 CPUs and up to 6 GB of RAM.
+
+### One-time TMbed model setup
+
+From `~/mrdb` on the VPS, run the [TMbed model setup commands](server/README.md#prepare-the-tmbed-model-once)
+to download the ProtT5 encoder and copy the TMbed classifier weights into `~/mrdb/tmbed-model`. Compose mounts
+that directory read-only. Set `MRDB_TMBED_MODEL_DIR` in `~/mrdb/.env` if the weights are stored elsewhere.
+After starting the service, check `tm_predictor` in `/api/health` for the installed TMbed version. A null value
+means jobs are still accepted when the identification bundle is available, with TM prediction reported as `not_run`
+for eligible queries.
 
 ### One-time DNS and host setup
 

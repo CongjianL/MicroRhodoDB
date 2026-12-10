@@ -12,6 +12,7 @@ Local installation: https://github.com/CongjianL/MicroRhodoDB#identify-your-own-
 Needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs/identify.yml).
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ from pathlib import Path
 from contextlib import closing
 
 from . import reference_sets as refs
+from . import tm
 from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
 from .run import DEFAULT_TAG, resolve, run_identification
 from .table import nearest_table_path, write_json, write_nearest_tsv, write_tsv
@@ -44,6 +46,9 @@ def build_parser():
     ap.add_argument("--db", default=None, help="checkout release database (default: MRDB_DB, else the one in "
                                                "--release/db); not used with a bundle")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--tm", choices=tm.MODES, default=os.getenv("MRDB_TM") or "auto",
+                    help="TM-helix predictor (default: MRDB_TM, else auto)")
+    ap.add_argument("--tmhmm", metavar="PATH", help="TMHMM 2.0 executable (default: MRDB_TMHMM, else tmhmm on PATH)")
     ap.add_argument("--reference-set", choices=refs.LEVELS, default="E5", help="cumulative evidence level (E3 = E1-E3)")
     ap.add_argument("--max-nearest", type=int, default=10, help="nearest records per query (1-50, default 10)")
     ap.add_argument("--evalue", type=float, default=1e-5, help="maximum E-value (0 < E <= 10, default 1e-5)")
@@ -132,15 +137,20 @@ def main(argv=None):
         return fetch_main(argv[1:])
     if argv[:1] == ["reference-sets"]:
         return reference_sets_main(argv[1:])
-    a = build_parser().parse_args(argv)
+    parser = build_parser()
+    a = parser.parse_args(argv)
+    if a.tm not in tm.MODES:
+        parser.error(f"invalid MRDB_TM value {a.tm!r}; choose {', '.join(tm.MODES)}")
     for w in tool_warnings():
         print(f"warning: {w}", file=sys.stderr)
     try:
         params = refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
         res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
-                                 threads=a.threads, nearest=params)
+                                 threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm)
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
+    if any(v.tm_status == "not_run" and v.tm_note != tm.DISABLED for v in res.verdicts):
+        print(f"TM-helix prediction unavailable for one or more queries. {tm.INSTALL}", file=sys.stderr)
     write_tsv(res.verdicts, a.out)
     write_nearest_tsv(res.verdicts, nearest_table_path(a.out))
     print(f"{len(res.verdicts)} queries -> {a.out}")

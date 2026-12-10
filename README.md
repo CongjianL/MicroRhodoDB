@@ -142,6 +142,17 @@ The default search reports up to ten nearest records from E1–E5. Use `--refere
 `mrdb-identify reference-sets --export work/reference_sets` to export all five sets. Choosing a set only changes
 the nearest records. The JSON file includes search settings and the structured verdicts.
 
+The identification report includes the rhodopsin domain score and coverage, TM-helix count, retinal Schiff-base
+lysine, key motif and placement LWR. Seven TM helices are consistent with a rhodopsin. Other counts generate a
+warning alongside the identification.
+
+`--tm auto` (the default, overridable with `MRDB_TM`) tries TMbed first and then a local TMHMM 2.0 installation.
+Choose `--tm tmbed`, `--tm tmhmm` or `--tm none` explicitly. Install TMbed with
+`pip install "transformers<5" git+https://github.com/BernhoferM/TMbed`. Its first run downloads the ProtT5 model.
+For a model already on disk, set `MRDB_TMBED_MODEL` to its directory. Obtain TMHMM under your own licence
+and point `--tmhmm PATH` or `MRDB_TMHMM` to the executable, or put `tmhmm` on PATH.
+[DTU Health Tech TMHMM 2.0](https://services.healthtech.dtu.dk/services/TMHMM-2.0/)
+
 The Python API is available from `mrdb_identify`. Existing callers can install `microrhododb[identify]` and
 keep using `from microrhododb.identify import identify`.
 

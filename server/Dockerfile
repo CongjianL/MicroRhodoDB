@@ -35,6 +35,14 @@ RUN cd /tmp/mrdb \
  && install -m 0755 server/docker-entrypoint.sh /opt/conda/bin/mrdb-entrypoint \
  && mrdb-identify --help >/dev/null && mrdb-server --help >/dev/null
 
+# Keep the bundled CNN weights and the separately downloaded ProtT5 weights out of the image.
+# The model volume supplies both; see server/README.md.
+RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu" \
+ && python -m pip install --no-cache-dir "transformers==4.57.6" \
+      "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz" \
+ && cnn="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/tmbed/models/cnn")')" \
+ && rm -r "$cnn" && ln -s /opt/mrdb/tmbed-model/cnn "$cnn"
+
 # Identification bundles, installed read-only into the image's cache.
 ARG MRDB_BUNDLES="v1.7.0"
 ENV MRDB_CACHE=/opt/mrdb/cache
@@ -59,6 +67,8 @@ RUN useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin mrdb \
 USER mrdb
 ENV PATH=/opt/conda/bin:$PATH \
     MRDB_DATA=/data \
+    MRDB_TM=tmbed \
+    MRDB_TMBED_MODEL=/opt/mrdb/tmbed-model \
     MRDB_HOST=0.0.0.0 \
     MRDB_PORT=8000 \
     PYTHONDONTWRITEBYTECODE=1 \

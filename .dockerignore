@@ -16,3 +16,5 @@ server/bundles/*
 **/*.egg-info
 **/.DS_Store
 server/www/
+server/tmbed-model/
+server/.tmbed-venv/

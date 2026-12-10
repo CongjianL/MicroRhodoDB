@@ -104,9 +104,14 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   const rows = page.getByTestId("identify-row");
   const br = rows.filter({ hasText: "q_P02945" });
   await expect(br).toContainText("Type-I rhodopsin");
-  await expect(br.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
+  const cladeStep = br.getByRole("heading", { name: "Clade Passed" }).locator("..");
+  await expect(cladeStep.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
   await expect(br.getByRole("link", { name: "MRDB000001" }).first()).toHaveAttribute("href", "#/record/MRDB000001");
   await expect(br).toContainText("proton_pump");
+  await expect(br).toContainText("PF01036 · 250.1 bits · 98.2% HMM coverage");
+  await expect(br).toContainText("Lysine at residue 229");
+  await expect(br).toContainText("TM-helix prediction was disabled");
+  await expect(rows.filter({ hasText: "q_A0ABR6K4I3" })).toContainText("LWR 1.000");
   const nearest = page.getByRole("region", { name: "Nearest records for q_P02945" });
   await expect(nearest.getByRole("listitem")).toHaveCount(5);
   await nearest.getByRole("button", { name: "Show all 10" }).click();
@@ -165,6 +170,38 @@ test("says when a job has expired or is unknown", async ({ page }) => {
   await page.goto(JOB_HASH);
   await expect(page.getByRole("alert")).toHaveText("This identification job has expired or its link is unknown.");
   await expect(page.getByTestId("identify-table")).toHaveCount(0);
+});
+
+test("shows the identification steps at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const file = JSON.parse(VERDICTS);
+  Object.assign(file.verdicts[3], { tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  Object.assign(file.verdicts[0], { tm_status: "predicted", tm_helices: 6, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  await page.route(JOB, (route) => json(route, job("done")));
+  await page.route(`${JOB}/verdicts.json`, (route) => json(route, file));
+  await page.goto(JOB_HASH);
+  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
+  await expect(br.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
+  await expect(br.getByRole("heading", { name: "TM helices Passed" })).toBeVisible();
+  await expect(br.getByText("7 predicted, consistent with a rhodopsin · TMbed 1.0.2")).toBeVisible();
+  const warning = page.getByRole("article", { name: "Identification report for q_A0A0G4E9A8" });
+  await expect(warning.getByRole("heading", { name: "TM helices Warning" })).toBeVisible();
+  await expect(warning.getByText("6 predicted; 7 expected · TMbed 1.0.2")).toBeVisible();
+  const negative = page.getByRole("article", { name: "Identification report for q_ubiquitin" });
+  await expect(negative.getByRole("heading", { name: "Rhodopsin domain Failed" })).toBeVisible();
+  await expect(negative.getByRole("heading", { name: "TM helices Not applicable" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("renders missing report fields from an older verdict file as unavailable", async ({ page }) => {
+  const legacy = readFileSync(new URL("../fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json", import.meta.url), "utf8");
+  await page.route(JOB, (route) => json(route, job("done")));
+  await page.route(`${JOB}/verdicts.json`, (route) => json(route, JSON.parse(legacy)));
+  await page.goto(JOB_HASH);
+  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
+  await expect(br.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
+  await expect(br.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
+  await expect(br.getByText("LWR not available")).toBeVisible();
 });
 
 test("refuses an online verdict file made against another release", async ({ page }) => {

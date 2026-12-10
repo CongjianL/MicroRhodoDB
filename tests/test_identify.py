@@ -112,4 +112,5 @@ def test_disabling_nearest_preserves_every_verdict_field(tmp_path):
     assert doc["nearest_search"] is None
     assert all(v.pop("nearest_records") == [] for v in doc["verdicts"])
     fixture = repo / "web/tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"
-    assert doc["verdicts"] == json.loads(fixture.read_bytes())["verdicts"]
+    for verdict, old in zip(doc["verdicts"], json.loads(fixture.read_bytes())["verdicts"], strict=True):
+        assert {k: verdict[k] for k in old} == old

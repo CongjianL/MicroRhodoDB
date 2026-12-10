@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from contextlib import closing
 from collections import Counter
@@ -56,12 +57,14 @@ def kill_group(p):
 
 
 class SubprocessRunner:
-    def __init__(self, release, threads=4, timeout=15 * 60, python=sys.executable):
+    def __init__(self, release, threads=4, timeout=15 * 60, python=sys.executable, *, tm="tmbed",
+                 tmbed_model=Path("/opt/mrdb/tmbed-model")):
         self.release_arg, self.threads, self.timeout, self.python = release, threads, timeout, python
         self._info = None
         self._lock = threading.Lock()
         self._proc = None
         self._cancelled = False
+        self.tm, self.tmbed_model = tm, tmbed_model
 
     def release(self):
         """{"release_tag", "dataset_release", "manifest_sha256", "bundle_dir"}; Unavailable without a bundle.
@@ -80,7 +83,7 @@ class SubprocessRunner:
         return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
                 "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
                 "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
-                "--evalue", str(search.evalue), *identity]
+                "--evalue", str(search.evalue), *identity, "--tm", self.tm]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""
@@ -98,8 +101,11 @@ class SubprocessRunner:
             if self._cancelled:
                 raise Cancelled()
             # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
+            # Give the optional predictor an earlier deadline so the CLI can still write the verdict files.
+            env = {**os.environ, "MRDB_TMBED_MODEL": str(self.tmbed_model), "HF_HUB_OFFLINE": "1",
+                   "_MRDB_TM_DEADLINE": str(time.monotonic() + self.timeout - 5)}
             p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 start_new_session=True)
+                                 start_new_session=True, env=env)
             self._proc = p
         try:
             code = p.wait(timeout=self.timeout)

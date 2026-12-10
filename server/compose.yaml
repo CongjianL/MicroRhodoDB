@@ -20,15 +20,18 @@ services:
       MRDB_RELEASE: ${MRDB_RELEASE:-v1.7.0}
       # Match MRDB_CPUS and MRDB_THREADS if changing the service's allocation.
       MRDB_THREADS: "${MRDB_THREADS:-2}"
+      MRDB_TM: "${MRDB_TM:-tmbed}"
+      MRDB_TMBED_MODEL: /opt/mrdb/tmbed-model
       # X-Forwarded-For counts only from Caddy, on the fixed network below
       MRDB_TRUSTED_PROXIES: 172.30.0.0/24
       MRDB_CORS_ORIGINS: ${MRDB_CORS_ORIGIN:-https://congjianl.github.io}
     volumes:
       - jobs:/data
+      - "${MRDB_TMBED_MODEL_DIR:-./tmbed-model}:/opt/mrdb/tmbed-model:ro"
     expose:
       - "8000"
     cpus: ${MRDB_CPUS:-2}
-    mem_limit: 3g
+    mem_limit: 6g
     security_opt:
       - no-new-privileges:true
     cap_drop:

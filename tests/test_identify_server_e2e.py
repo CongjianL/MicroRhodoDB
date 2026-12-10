@@ -58,7 +58,9 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
     # the runner starts `python -m mrdb_identify`: from this checkout, as installed in the image
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(REPO / "identify" / "src"), str(REPO / "src"), os.environ.get("PYTHONPATH", "")]))
     monkeypatch.delenv("MRDB_DB", raising=False)
-    app = create_app(Settings(data=tmp_path / "data", release=str(bundle_dir), threads=2))
+    missing = tmp_path / "missing-tmbed-model"
+    monkeypatch.setenv("MRDB_TMBED_MODEL", str(missing))
+    app = create_app(Settings(data=tmp_path / "data", release=str(bundle_dir), threads=2, tmbed_model=missing))
     with TestClient(app) as c:
         health = c.get("/api/health").json()
         manifest = json.loads((Path(bundle_dir) / "MANIFEST.json").read_text())
@@ -66,6 +68,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
         assert health["bundle_manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
         assert manifest["release_tag"] == TAG
         assert health["reference_sets"]["E5"] == 5191
+        assert health["tm_predictor"] is None
+        assert health["accepting_jobs"] is True
         r = c.post("/api/jobs", data={"fasta": QUERIES.read_text(), "reference_set": "E3", "max_nearest": "3",
                                       "min_identity": "40", "evalue": "0.01"})
         assert r.status_code == 202, r.text
@@ -76,6 +80,13 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
             time.sleep(1)
         assert s["status"] == "done", s
         online_json = c.get(f"/api/jobs/{job['id']}/verdicts.json").json()
+        for verdict in online_json["verdicts"]:
+            if verdict["detection"] == "not_a_rhodopsin":
+                assert verdict["tm_status"] == "not_applicable"
+            else:
+                assert verdict["tm_status"] == "not_run"
+                assert verdict["tm_note"]
+            assert verdict["tm_helices"] is None
         online_nearest = c.get(job["urls"]["nearest_tsv"]).content
         online_tsv = c.get(f"/api/jobs/{job['id']}/verdicts.tsv").content
         assert not (tmp_path / "data" / "jobs" / job["id"] / "work").exists()
@@ -84,7 +95,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
     local.mkdir()
     subprocess.run([sys.executable, "-m", "mrdb_identify", str(QUERIES), "-o", str(local / "v.tsv"),
                     "--json", str(local / "v.json"), "--release", str(bundle_dir), "--threads", "2",
-                    "--reference-set", "E3", "--max-nearest", "3", "--min-identity", "40", "--evalue", "0.01"],
+                    "--reference-set", "E3", "--max-nearest", "3", "--min-identity", "40", "--evalue", "0.01",
+                    "--tm", "tmbed"],
                    check=True, capture_output=True)
     local_json = json.loads((local / "v.json").read_text())
     for k in ("verdicts", "nearest_search", "dataset_release", "database_sha256", "bundle"):

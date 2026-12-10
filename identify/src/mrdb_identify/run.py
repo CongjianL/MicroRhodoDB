@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from . import reference_sets
+from . import reference_sets, tm
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
 
@@ -209,7 +209,7 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
 
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None, nearest=NearestSearch()):
+                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None):
     import pandas as pd
     import family_flag
     import helixc_motif
@@ -257,9 +257,39 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         if nearest is not None:
             records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
             verdicts = [replace(v, nearest_records=records.get(v.query, ())) for v in verdicts]
+        # Add the report only after all identification and nearest-record decisions have been made.
+        report = []
+        for v in verdicts:
+            r = S.loc[v.query]
+            domain = bool(r.gate_has_domain)
+            lysine_applicable = domain and not bool(r.is_helio_primary)
+            p = placed.get(v.query)
+            report.append(replace(
+                v, domain_model=r.primary_model if domain else None,
+                domain_score=float(r.dom_score) if domain else None,
+                domain_coverage=float(r.hmm_cov) if domain else None,
+                retinal_lysine=bool(r.has_retinal_lysine) if lysine_applicable else None,
+                retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
+                # Summed EPA-ng weights may exceed 1 by floating-point rounding.
+                clade_lwr=min(p.clade_lwr, 1.0) if p else None,
+            ))
+        eligible = {v.query: seqs[v.query] for v in report if v.detection != "not_a_rhodopsin"}
+        verdicts = report
+        if eligible:
+            predictor, note = tm.select(tm_mode, tmhmm)
+            counts, note = tm.predict(predictor, eligible, threads, wd) if predictor else ({}, note)
+            verdicts = []
+            for v in report:
+                if predictor and v.query in counts:
+                    v = replace(v, tm_status="predicted", tm_helices=counts[v.query], tm_predictor=predictor.name)
+                elif v.query in eligible:
+                    v = replace(v, tm_status="not_run", tm_note=note)
+                verdicts.append(v)
         return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
-def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None, nearest=NearestSearch()):
+def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,
+             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
-    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest).verdicts
+    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest,
+                              tm_mode=tm_mode, tmhmm=tmhmm).verdicts

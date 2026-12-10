@@ -7,7 +7,8 @@ identifies them with `mrdb-identify` against the release's identification bundle
 
 The server does no identification of its own. Each job runs the same `mrdb-identify` command, with the same
 bundle, that a local user runs. An online and a local identification of the same queries against the same release
-give the same verdicts (`tests/test_identify_server_e2e.py` checks this).
+give the same detection, classification and function hint. The report names the optional TM-helix predictor,
+which can differ between online and local runs.
 
 One container image holds both: `mrdb-identify` for local use (its default command) and `mrdb-server`.
 
@@ -37,6 +38,7 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 $ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
  "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
+  "tm_predictor": "TMbed 1.0.2",
   "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
   "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
   "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
@@ -47,6 +49,8 @@ $ curl https://microrhododb.org/api/health
 
 `503` with `"status": "unavailable"` when the server has no identification bundle. The website enables the form
 when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
+`tm_predictor` is null when prediction is disabled or its software or weights are unavailable. Jobs
+still return verdicts and report eligible queries as `not_run` with a reason.
 
 ### `POST /api/jobs`
 
@@ -140,6 +144,8 @@ Settings (environment variables):
 | `MRDB_CACHE` | `/opt/mrdb/cache` in the image | bundle cache (`mrdb-identify fetch`) |
 | `MRDB_DATA` | `/data` | job data, one directory per job |
 | `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
+| `MRDB_TM` | `tmbed` | Use CPU TMbed for the identification report, or set to `none` to skip |
+| `MRDB_TMBED_MODEL` | `/opt/mrdb/tmbed-model` | Directory of the preinstalled ProtT5 encoder |
 | `MRDB_TRUSTED_PROXIES` | none | addresses or networks of the reverse proxy; `X-Forwarded-For` counts only from them |
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
@@ -161,7 +167,7 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose pull
 $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-build
 ```
 
-- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
+- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 6 GB of
   memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.2 GB of memory. Set `MRDB_CPUS`
   and `MRDB_THREADS` (both default 2) together when changing the service's allocation.
 - `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
@@ -172,6 +178,26 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-bui
   the server's JSON error `too_large`, with the CORS header for `MRDB_CORS_ORIGIN` (default the GitHub Pages
   mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
   status, rotated daily and deleted after 14 days. See `server/Caddyfile`.
+
+### Prepare the TMbed model once
+
+On the VPS, run from the Compose directory. This uses a separate Python environment and saves the
+ProtT5 encoder and five TMbed classifier files in the model directory mounted by the service.
+
+```sh
+python3 -m venv .tmbed-venv
+.tmbed-venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
+.tmbed-venv/bin/python -m pip install "transformers==4.57.6" \
+  "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz"
+model_dir="$(pwd)/tmbed-model"
+env -u HF_HOME .tmbed-venv/bin/tmbed download --no-use-gpu --model-dir "$model_dir"
+.tmbed-venv/bin/python -c 'import shutil, sys, tmbed; from pathlib import Path; shutil.copytree(Path(tmbed.__file__).parent / "models/cnn", Path(sys.argv[1]) / "cnn", dirs_exist_ok=True)' "$model_dir"
+chmod -R a+rX "$model_dir"
+```
+
+Set `MRDB_TMBED_MODEL_DIR` in the Compose environment if you choose a host path other than `./tmbed-model`.
+Compose mounts it read-only at `/opt/mrdb/tmbed-model`. Use the same mount for local runs with the image.
+Once the service starts, check that `/api/health` reports `"tm_predictor": "TMbed 1.0.2"`.
 
 ## Building the image
 
@@ -186,7 +212,8 @@ packages pinned in `server/constraints.txt`). The bundles named in `--build-arg 
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
 does). The image prebuilds the DIAMOND databases of all five reference sets for each installed release under /opt/mrdb/cache/reference_sets.
-The server runs as an unprivileged user with read-only access to them.
+The server runs as an unprivileged user with read-only access to them. The image installs TMbed and CPU-only
+PyTorch. The model volume supplies the weights at runtime.
 
 The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.3` and its dataset tag,
 `ghcr.io/congjianl/mrdb-identify:v1.7.0`, when manually run on main. Upload the pinned identification bundle

@@ -140,8 +140,16 @@ def submit(client, text=None, **kw):
 
 # ---------------------------------------------------------------------------------------------------------- health
 
-def test_health_reports_release_bundle_and_queue(make):
-    c = make()
+def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
+    from mrdb_identify import tm
+    model = tmp_path / "tmbed-model"
+    def select(mode, model):
+        assert mode == "tmbed"
+        assert model == tmp_path / "tmbed-model"
+        return tm.Predictor("tmbed", "TMbed 1.0.2", ()), None
+
+    monkeypatch.setattr(tm, "select", select)
+    c = make(tmbed_model=model)
     r = c.get("/api/health")
     assert r.status_code == 200
     h = r.json()
@@ -151,6 +159,7 @@ def test_health_reports_release_bundle_and_queue(make):
     assert h.pop("nearest_ranges")["max_nearest"] == {"min": 1, "max": 50}
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
+                 "tm_predictor": "TMbed 1.0.2",
                  "queue_length": 0, "running": 0, "queue_limit": 20,
                  "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1_000_000}}
 
@@ -878,7 +887,7 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
     assert (tmp_path / "args").read_text().split() == [
         "-m", "mrdb_identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
-        str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05"]
+        str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05", "--tm", "tmbed"]
     assert capfd.readouterr() == ("", "")
     assert not list(tmp_path.rglob("*.log"))
 

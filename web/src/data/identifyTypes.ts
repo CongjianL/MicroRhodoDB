@@ -68,8 +68,12 @@ export interface Tool {
 
 export interface Verdict {
   readonly clade_id: CladeId;
+  readonly clade_lwr?: number | null;
   readonly classification: Classification;
   readonly detection: Detection;
+  readonly domain_coverage?: number | null;
+  readonly domain_model?: "PF01036" | "PF18761" | null;
+  readonly domain_score?: number | null;
   readonly function_hint: NullableString;
   readonly helixC_motif: NullableString;
   readonly hint_identity: number | null;
@@ -83,7 +87,13 @@ export interface Verdict {
   readonly novel_family_hit: NullableString;
   readonly placement_flag: PlacementFlag;
   readonly query: string;
+  readonly retinal_lysine?: boolean | null;
+  readonly retinal_lysine_position?: number | null;
   readonly subclade_id: SubcladeId;
+  readonly tm_helices?: number | null;
+  readonly tm_note?: NullableString;
+  readonly tm_predictor?: NullableString;
+  readonly tm_status?: "predicted" | "not_run" | "not_applicable";
 }
 
 export interface VerdictFile {

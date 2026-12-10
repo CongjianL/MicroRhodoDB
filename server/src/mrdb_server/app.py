@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION
+from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION, tm
 from mrdb_identify.reference_sets import LEVELS
 
 from . import __version__
@@ -141,7 +141,8 @@ def job_urls(job_id, nearest=True):
 def create_app(settings=None, runner=None, clock=utcnow):
     """The ASGI app. `runner` defaults to mrdb-identify on the bundle of settings.release; tests pass a fake one."""
     settings = settings or Settings.from_env()
-    runner = runner or SubprocessRunner(settings.release, settings.threads, settings.job_timeout)
+    runner = runner or SubprocessRunner(settings.release, settings.threads, settings.job_timeout,
+                                        tm=settings.tm, tmbed_model=settings.tmbed_model)
     service = JobService(JobStore(settings.data), runner, settings, clock)
     limiter = RateLimiter(settings.rate_limit, clock)
     limits = Limits(settings.max_sequences, settings.min_length, settings.max_length, settings.max_fasta_bytes)
@@ -188,10 +189,12 @@ def create_app(settings=None, runner=None, clock=utcnow):
     @app.get("/api/health")
     def health():
         info = release_or_none()
+        predictor, _ = tm.select(settings.tm, model=settings.tmbed_model)
         body = {"status": "ok" if info else "unavailable", "accepting_jobs": bool(info) and not service.full(),
                 "dataset_release": info and info["dataset_release"], "release_tag": info and info["release_tag"],
                 "bundle_manifest_sha256": info and info["manifest_sha256"], "package_version": PACKAGE_VERSION,
                 "server_version": __version__, "queue_length": service.waiting(), "running": service.running(),
+                "tm_predictor": predictor.name if predictor else None,
                 "reference_sets": info["reference_sets"] if info else {},
                 "nearest_defaults": asdict(NearestSearch()),
                 "nearest_ranges": {"reference_set": LEVELS, "max_nearest": {"min": 1, "max": 50},

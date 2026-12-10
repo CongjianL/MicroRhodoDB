@@ -27,6 +27,8 @@ describe("parseVerdictFile", () => {
       ["q_ubiquitin", "not_a_rhodopsin"],
     ]);
     expect(r.file.verdicts[2].clade_id).toBe("MR_CLD3_009");
+    expect(r.file.verdicts[2]).toMatchObject({ domain_model: "PF01036", clade_lwr: 1, retinal_lysine: true });
+    expect(r.file.verdicts[4]).toMatchObject({ domain_model: null, tm_status: "not_applicable", tm_helices: null });
     expect(r.file.schema_version).toBe("1.2.0");
     expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -37,7 +39,10 @@ describe("parseVerdictFile", () => {
     if (!old.ok || !now.ok) return;
     expect(old.file.schema_version).toBe("1.0.0");
     expect(old.file.bundle).toBeUndefined();
-    expect(old.file.verdicts).toEqual(now.file.verdicts.map(({ nearest_records, ...v }) => v));
+    expect(old.file.verdicts).toEqual(now.file.verdicts.map(({ nearest_records, domain_model, domain_score,
+      domain_coverage, retinal_lysine, retinal_lysine_position, clade_lwr, tm_helices, tm_status, tm_predictor,
+      tm_note, ...v }) => v));
+    expect(old.file.verdicts[0].tm_status).toBeUndefined();
     const prior = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"), "utf8");
     expect(parseVerdictFile(prior, SERVED).ok).toBe(true);
   });
@@ -107,11 +112,18 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
     expect(parseVerdictFile(verdict0((v) => { delete v.function_hint; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0((v) => { v.evidence_level = "E2"; }), SERVED)).toMatchObject({ kind: "invalid" });
   });
-  it("requires search provenance and the nearest list for schema 1.2.0", () => {
+  it("requires search provenance and identification report fields for schema 1.2.0", () => {
     expect(parseVerdictFile(edit(d => { delete d.nearest_search; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0(v => { delete v.nearest_records; }), SERVED)).toMatchObject({ kind: "invalid" });
+    expect(parseVerdictFile(verdict0(v => { delete v.tm_status; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(edit(d => { (d.nearest_search as Record<string, unknown>).max_nearest = 2.5; }), SERVED))
       .toMatchObject({ kind: "invalid" });
+  });
+  it("rejects invalid report values", () => {
+    for (const field of [{ domain_coverage: 1.2 }, { retinal_lysine_position: 0 }, { tm_helices: 7.5 },
+      { tm_status: "skipped" }]) {
+      expect(parseVerdictFile(verdict0(v => { Object.assign(v, field); }), SERVED)).toMatchObject({ kind: "invalid" });
+    }
   });
   it("a score outside 0-1", () => {
     expect(parseVerdictFile(verdict0((v) => { v.membership_score = 1.5; }), SERVED)).toMatchObject({ kind: "invalid" });

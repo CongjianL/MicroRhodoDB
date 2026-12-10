@@ -95,6 +95,16 @@ class Verdict:
     hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
 
     nearest_records: Tuple[NearestRecord, ...] = ()
+    domain_model: Literal["PF01036", "PF18761"] | None = None
+    domain_score: float | None = None
+    domain_coverage: float | None = None
+    retinal_lysine: bool | None = None
+    retinal_lysine_position: int | None = None
+    clade_lwr: float | None = None
+    tm_helices: int | None = None
+    tm_status: Literal["predicted", "not_run", "not_applicable"] = "not_applicable"
+    tm_predictor: str | None = None
+    tm_note: str | None = None
 
 
 def detection(e):
