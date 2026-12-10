@@ -79,3 +79,11 @@ _Avoid_: results file, output, report
 **Function hint**:
 A likely molecular function proposed for a query. It is a hypothesis, never an evidence level.
 _Avoid_: function call, function transfer, predicted function
+
+**Identification report**:
+The steps behind one identification, shown with it: rhodopsin domain, TM helices, retinal Schiff-base lysine, key motif, clade, function hint and nearest records. The report explains an identification; only detection, classification and the function hint make it.
+_Avoid_: pipeline output, annotation
+
+**TM-helix count**:
+The number of transmembrane α-helices a predictor finds in a query, and which predictor found them. Seven is what a rhodopsin is expected to have; any other count is a warning, never a different identification.
+_Avoid_: topology (unless the predicted orientation is meant), TM check
