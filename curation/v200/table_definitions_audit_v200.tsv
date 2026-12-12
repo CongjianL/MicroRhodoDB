@@ -1,0 +1,6 @@
+table_name	group	description
+curation_decision	curation	Signed decisions from the five published curation sources keyed by release and decision identifier.
+entry_divergence	audit	Published source-entry values that differ from record-level projections and are unavailable in the compatibility views.
+v170_column	documentation	Published v1.7.0 column inventory and row-key positions for lossless reconstruction.
+v170_row_change	audit	Published rows absent from the v2 projection or projection rows absent from the publication.
+value_history	audit	Frozen historical and residual v1.7.0 cells keyed by table, row, field and release.

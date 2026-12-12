@@ -10,6 +10,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v160"))
 import data_dictionary_v160 as ddict  # noqa: E402
 
+DICTIONARY_DDL = """
+    object_name TEXT, object_type TEXT NOT NULL, object_group TEXT, object_description TEXT,
+    n_rows INTEGER NOT NULL, ordinal INTEGER NOT NULL, column_name TEXT, declared_type TEXT,
+    is_primary_key INTEGER NOT NULL CHECK (is_primary_key IN (0, 1)), definition TEXT NOT NULL,
+    units_or_values TEXT, definition_scope TEXT, release TEXT, PRIMARY KEY (object_name, column_name)
+"""
+
 
 def sha256(path):
     with path.open("rb") as stream:
@@ -18,6 +25,10 @@ def sha256(path):
 
 def readonly_uri(path):
     return path.resolve().as_uri() + "?mode=ro"
+
+
+def ident(name):
+    return '"' + name.replace('"', '""') + '"'
 
 
 def read_definitions(path, keys):
@@ -48,10 +59,12 @@ class Build:
         self.log(f"{name}: {result.rowcount:,} rows")
 
 
-def build_dictionary(con, tdefs, cdefs, release):
+def build_dictionary(con, tdefs, cdefs, release, *, extra_tables=None, extra_columns=None):
     """Use the v1.6 introspection and definition lookup with the v2 STRICT schema."""
-    tables = read_definitions(tdefs, ("table_name",))
-    columns = read_definitions(cdefs, ("table_name", "column_name"))
+    tables = read_definitions(tdefs, ("table_name",)) if tdefs else {}
+    columns = read_definitions(cdefs, ("table_name", "column_name")) if cdefs else {}
+    tables.update(extra_tables or {})
+    columns.update(extra_columns or {})
     objects = sorted([*ddict.objects(con), ("data_dictionary", "table")])
     dictionary_size = sum(len(ddict.columns(con, name)) for name, _ in objects)
     rows = []

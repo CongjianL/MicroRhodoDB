@@ -4,7 +4,7 @@
   1. Verify the v1.7.0 SHA-256 and attach the input read-only.
   2. Create STRICT tables and migrate records, source entries, calls and definitions.
   3. Migrate evidence, structures, phylogeny, the watchlist and genome context.
-  4. Create derived views, controlled vocabularies, provenance and the data dictionary.
+  4. Create derived and compatibility views, controlled vocabularies, provenance and the data dictionary.
   5. Check integrity and foreign keys, then VACUUM and publish the finished file.
 """
 
@@ -16,7 +16,8 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from v200_lib import Build, build_dictionary, export_dictionary, read_definitions, readonly_uri, sha256
+from compat_v200 import add_compatibility, compatibility_definitions
+from v200_lib import DICTIONARY_DDL, Build, build_dictionary, export_dictionary, read_definitions, readonly_uri, sha256
 
 RELEASE = "2.0.0"
 SCHEMA = "v200.1"
@@ -694,12 +695,8 @@ def add_metadata(b, tdefs, cdefs):
         table_name TEXT PRIMARY KEY, source_data TEXT NOT NULL, script TEXT NOT NULL, algorithm TEXT NOT NULL,
         params TEXT NOT NULL, release TEXT NOT NULL
     """, "core build", "Record one transformation per core table")
-    b.create("data_dictionary", """
-        object_name TEXT, object_type TEXT NOT NULL, object_group TEXT, object_description TEXT,
-        n_rows INTEGER NOT NULL, ordinal INTEGER NOT NULL, column_name TEXT, declared_type TEXT,
-        is_primary_key INTEGER NOT NULL CHECK (is_primary_key IN (0, 1)), definition TEXT NOT NULL,
-        units_or_values TEXT, definition_scope TEXT, release TEXT, PRIMARY KEY (object_name, column_name)
-    """, "table_definitions_v200.tsv, column_definitions_v200.tsv", "Introspect the schema and merge curated definitions")
+    b.create("data_dictionary", DICTIONARY_DDL, "table_definitions_v200.tsv, column_definitions_v200.tsv",
+             "Introspect the schema and merge curated definitions")
 
     terms = read_definitions(cdefs, ("table_name", "column_name"))
     vocabulary = dict(ENUM_DEFINITIONS)
@@ -732,7 +729,9 @@ def add_metadata(b, tdefs, cdefs):
         (table, sources, "pipeline/v200/build_core_v200.py", method, f"base_release_sha256={BASE_SHA256}", RELEASE)
         for table, (sources, method) in sorted(b.provenance.items())
     ])
-    rows, objects = build_dictionary(b.con, tdefs, cdefs, RELEASE)
+    compat_tables, compat_columns = compatibility_definitions(b.con)
+    rows, objects = build_dictionary(b.con, tdefs, cdefs, RELEASE,
+                                     extra_tables=compat_tables, extra_columns=compat_columns)
     b.log(f"data_dictionary: {rows:,} columns across {objects} objects")
 
 
@@ -760,6 +759,7 @@ def build(base, out, tdefs, cdefs, log):
             add_watchlist(b)
             add_genomes(b)
             add_views(b)
+            add_compatibility(b)
             add_metadata(b, tdefs, cdefs)
             violations = con.execute("PRAGMA main.foreign_key_check").fetchmany(10)
             if violations:

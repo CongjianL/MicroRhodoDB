@@ -1,0 +1,36 @@
+table_name	column_name	definition	units_or_values
+curation_decision	release	Release of the signed decision.	1.5.0 through 1.7.0
+curation_decision	decision_id	Identifier of the decision within its release.	text
+curation_decision	object	Target described by the decision.	text
+curation_decision	field	Field addressed by the decision, when specified.	text
+curation_decision	old_value	Value before the decision, when recorded.	text
+curation_decision	new_value	Value recorded in the decision, when specified.	text
+curation_decision	rule	Decision rule or action in the source record.	text
+curation_decision	rationale	Curator rationale or note.	text
+curation_decision	decided_by	Curator of record when recorded.	text
+curation_decision	decided_at	Signed decision date or time as published.	text
+curation_decision	source_acc	Source entry referenced by the decision, when specified.	UniProtKB accession
+curation_decision	mrdb_acc	Record referenced by the decision, when specified.	MRDB accession
+curation_decision	table_name	Original table targeted by the decision, when specified.	text
+curation_decision	approval	Published approval status, when recorded.	text
+curation_decision	assertion_id	Evidence assertion targeted by the spot-check decision, when specified.	integer
+curation_decision	publication_id	Publication targeted by the spot-check decision, when specified.	integer
+entry_divergence	source_acc	Published source accession whose value differs from the core projection.	UniProtKB accession
+entry_divergence	table_name	Published table with the divergent value.	text
+entry_divergence	field	Published column with the divergent value.	text
+entry_divergence	row_key	Published row key including any tree, model or site qualifier.	JSON array
+entry_divergence	value	Published cell in its original SQLite storage class.	SQLite ANY
+v170_column	object_name	Published v1.7.0 table or view name.	text
+v170_column	object_type	Kind of the published object.	table or view
+v170_column	column_name	Published spelling of the column name.	text
+v170_column	ordinal	One-based column position in the published object.	integer
+v170_column	key_ordinal	One-based position in the reconstruction key, when part of that key.	integer
+v170_column	archive_table	Audit table holding the published rows or their legacy partition.	text
+v170_row_change	table_name	Published table whose projection has different row coverage.	text
+v170_row_change	key	Key of the source row or projected row.	JSON array
+v170_row_change	present	Whether the row belongs to the published table.	0 or 1
+value_history	table_name	Published table to which the value belongs.	text
+value_history	key	Key of the published row.	JSON array
+value_history	field	Published column to which the value belongs.	text
+value_history	release	Release named by the field or release of the source snapshot.	text
+value_history	value	Published cell including explicit NULL where it overrides a projected value.	SQLite ANY

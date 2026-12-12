@@ -218,3 +218,38 @@ membership status or evidence level and never enter MicroRhodoDB counts. Attachi
   primary key also includes the published target `identifier`. Four Foldseek hits carry the no-hit label
   `none(E<=1e-3)`, preserved separately from the nearest-record foreign key. Occurrence partial codes are all
   `00` and become `is_partial=0`. The existing `contig_n_genes` stays on the occurrence.
+
+## B2 notes
+
+- **Reconstruction inventory.** The frozen file contains 90 SQLite tables including `sqlite_sequence` and 11 views.
+  The check compares the 89 published tables and all 11 views, with exact column order and row multiplicity.
+  `v170_column` preserves the published spellings and ordering. Archive columns use lower-case names.
+  `legacy_release_metadata` and `legacy_data_dictionary` preserve the historical objects that share names with
+  current audit metadata. The check restores v1 capitalization where needed.
+- **Compatibility.** The nine deprecated views read the core facts for each source entry. `compat_entry_v1`
+  holds three retired fields and sparse overrides for 46 source entries. A missing override takes the projected
+  value, while an explicit JSON null restores a published SQL NULL. Derived current views retain snake_case names.
+- **Typed history and entry differences.** The 37 release-suffixed columns are indexed in `value_history`, with
+  their original storage classes and NULLs. The superseded membership module is in
+  `legacy_membership_v14.module` in the input and is also indexed there. Values outside the current schema,
+  including old definition and clade counts, are retained against the original row key. `entry_divergence`
+  includes the tree and model in its placement row key. `v170_row_change` records the 120 placements available
+  only for a sibling entry, 30 extra rows produced by projecting a representative placement to a sibling and
+  one extra projected architecture flag. These row changes affect v1 reconstruction.
+- **Legacy keys.** Frozen archival tables keep their declared or observed natural keys when they are non-null
+  and unique. The external-validation and holdout operating-point tables have 24 and 72 NULL thresholds,
+  respectively. Those two tables use an integer key assigned in published logical key order. Numeric archival
+  fields documented as 0/1 flags use checked integers. Frozen text flags retain their original storage class.
+- **Curation and evidence.** One table holds 1,151 decisions across the five source tables. Spot-check row IDs
+  are namespaced under 1.5.0. The v1.6.0 group targets are stored as object labels with the original
+  `source_acc` cells in history. Crossref evidence and the v1.5 bibliography columns are in
+  `publication_check`. `tier_a_context` keeps the published evidence references, assay context and notes,
+  with remaining assertion fields recoverable via the core measurement or history.
+- **Cross-file references.** The archived `MR_CLD_*` and `MR_CLD2_*` values resolve in the legacy phylogeny
+  namespace. `outgroup_heliorhodopsin` and the empty clade label are published sentinels. The 160
+  out-of-corpus entries in `benchmark_v2` and `holdout_assignment` are from four legacy groups
+  (`N1_animal_typeII_opsin`, `N3_nonopsin_7TM_GPCR`, `N4_fragment_synthetic`, and
+  `N5_frameshift_synthetic`). The 105 non-corpus accessions in `legacy_external_validation_v14` are its
+  frozen independent validation set. The v1.6.0 group labels use semicolon-separated accessions, `*`,
+  `[129 MRDB accessions]`, or `[12 rows]`, `[16 rows]`, `[49 rows]`, `[51 rows]`, `[57 rows]` and
+  `[58 rows]`. The original publication replacement lists use semicolon-separated IDs and each ID resolves.

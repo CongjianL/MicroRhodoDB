@@ -707,7 +707,7 @@ rule refpkg_checksums:
         "cd {RP}refpkg/MR_RT_003 && find . -type f ! -name SHA256SUMS | sed 's|^\\./||' | "
         "sort | xargs sha256sum > SHA256SUMS"
 
-# ================================================================ v2.0.0 core (target all_v200)
+# ================================================================ v2.0.0 release (target all_v200)
 V200_OUT = config.get("v200_out", "work/v200_rebuild")
 V200_BASE = config.get("v170_db", f"{RP}releases/v1.7.0/db/microrhododb_v1.7.0.sqlite")
 V200_SRC = f"{RP}pipeline/v200"
@@ -715,11 +715,13 @@ V200_CUR = f"{RP}curation/v200"
 
 rule all_v200:
     input:
-        f"{V200_OUT}/.tests_v200_passed"
+        f"{V200_OUT}/.tests_v200_passed",
+        f"{V200_OUT}/lossless_v200.tsv"
 
 rule rebuild_core_v200:
     input:
         base=V200_BASE, script=f"{V200_SRC}/build_core_v200.py", lib=f"{V200_SRC}/v200_lib.py",
+        compat=f"{V200_SRC}/compat_v200.py",
         dictlib=f"{RP}pipeline/v160/data_dictionary_v160.py",
         tdefs=f"{V200_CUR}/table_definitions_v200.tsv", cdefs=f"{V200_CUR}/column_definitions_v200.tsv"
     output:
@@ -729,10 +731,33 @@ rule rebuild_core_v200:
         "python {input.script:q} --base {input.base:q} --tdefs {input.tdefs:q} --cdefs {input.cdefs:q} "
         "--out-db {output.db:q} --dict-tsv {output.dd:q} --log {output.log:q}"
 
+rule rebuild_audit_v200:
+    input:
+        base=V200_BASE, core=rules.rebuild_core_v200.output.db,
+        script=f"{V200_SRC}/build_audit_v200.py", projections=f"{V200_SRC}/v170_projections.py",
+        tdefs=f"{V200_CUR}/table_definitions_audit_v200.tsv", cdefs=f"{V200_CUR}/column_definitions_audit_v200.tsv"
+    output:
+        db=f"{V200_OUT}/db/microrhododb_v2.0.0_audit.sqlite",
+        dd=f"{V200_OUT}/data_dictionary_audit_v200.tsv", log=f"{V200_OUT}/build_audit_log_v200.txt"
+    shell:
+        "python {input.script:q} --base {input.base:q} --core {input.core:q} --out-db {output.db:q} "
+        "--dict-tsv {output.dd:q} --log {output.log:q}"
+
+rule lossless_v200:
+    input:
+        base=V200_BASE, core=rules.rebuild_core_v200.output.db, audit=rules.rebuild_audit_v200.output.db,
+        script=f"{V200_SRC}/reconstruct_v170.py"
+    output:
+        report=f"{V200_OUT}/lossless_v200.tsv"
+    shell:
+        "python {input.script:q} --base {input.base:q} --core {input.core:q} --audit {input.audit:q} --out {output.report:q}"
+
 rule test_v200:
     input:
-        core=rules.rebuild_core_v200.output.db, base=V200_BASE, tests=f"{RP}tests/test_v200_release.py"
+        core=rules.rebuild_core_v200.output.db, audit=rules.rebuild_audit_v200.output.db,
+        lossless=rules.lossless_v200.output.report, base=V200_BASE, tests=f"{RP}tests/test_v200_release.py"
     output:
         touch(f"{V200_OUT}/.tests_v200_passed")
     shell:
-        "MRDB_DB200={input.core:q} MRDB_DB170={input.base:q} python -m pytest -q {input.tests:q}"
+        "MRDB_DB200={input.core:q} MRDB_AUDIT200={input.audit:q} MRDB_DB170={input.base:q} "
+        "python -m pytest -q {input.tests:q}"

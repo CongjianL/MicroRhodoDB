@@ -1,4 +1,4 @@
-"""Release checks for the v2.0.0 core and its immutable v1.7.0 input."""
+"""Release checks for the v2.0.0 core, audit and immutable v1.7.0 input."""
 
 import hashlib
 import os
@@ -14,8 +14,13 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 BUILDER = REPO / "pipeline" / "v200" / "build_core_v200.py"
+AUDIT_BUILDER = BUILDER.with_name("build_audit_v200.py")
+CORE_SHA256 = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
 sys.path.insert(0, str(BUILDER.parent))
 from build_core_v200 import CONTROLLED  # noqa: E402
+from compat_v200 import VIEWS  # noqa: E402
+from reconstruct_v170 import compare_objects  # noqa: E402
+from v200_lib import ident, sha256  # noqa: E402
 
 
 def release_path(variable):
@@ -37,6 +42,19 @@ def core(base):
     path = release_path("MRDB_DB200")
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as con:
         con.execute("ATTACH DATABASE ? AS base", (base.as_uri() + "?mode=ro",))
+        yield con
+
+
+@pytest.fixture(scope="module")
+def audit_path():
+    return release_path("MRDB_AUDIT200")
+
+
+@pytest.fixture(scope="module")
+def release(audit_path):
+    path = release_path("MRDB_DB200")
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as con:
+        con.execute("ATTACH DATABASE ? AS audit", (audit_path.as_uri() + "?mode=ro",))
         yield con
 
 
@@ -210,21 +228,29 @@ def test_derived_views_equal_v170(core, view):
     assert_rows(core, f"SELECT * FROM main.{view}", f"SELECT * FROM base.{view}")
 
 
-def test_data_dictionary(core):
+def assert_dictionary(core, schema):
     expected = {}
-    for name, kind in core.execute("SELECT name, type FROM main.sqlite_schema WHERE type IN ('table', 'view')"):
-        n = core.execute(f"SELECT count(*) FROM main.{name}").fetchone()[0]
-        for cid, column, dtype, _, _, pk in core.execute(f"PRAGMA main.table_info({name})"):
+    for name, kind in core.execute(f"SELECT name, type FROM {schema}.sqlite_schema WHERE type IN ('table', 'view')"):
+        n = core.execute(f"SELECT count(*) FROM {schema}.{ident(name)}").fetchone()[0]
+        for cid, column, dtype, _, _, pk in core.execute(f"PRAGMA {schema}.table_info({ident(name)})"):
             expected[(name, column)] = (kind, n, cid + 1, dtype, int(pk > 0))
     actual = {}
-    for name, column, kind, n, ordinal, dtype, pk, description, definition, release in core.execute("""
+    for name, column, kind, n, ordinal, dtype, pk, description, definition, release in core.execute(f"""
         SELECT object_name, column_name, object_type, n_rows, ordinal, declared_type, is_primary_key,
-               object_description, definition, release FROM main.data_dictionary
+               object_description, definition, release FROM {schema}.data_dictionary
     """):
         assert description.strip() and definition.strip()
         assert release == "2.0.0"
         actual[(name, column)] = (kind, n, ordinal, dtype, pk)
     assert actual == expected
+
+
+def test_data_dictionary(core):
+    assert_dictionary(core, "main")
+
+
+def test_audit_dictionary(release):
+    assert_dictionary(release, "audit")
 
 
 def test_input_discrepancies_are_preserved(core):
@@ -255,16 +281,163 @@ def test_input_discrepancies_are_preserved(core):
     """)
 
 
-def test_deterministic_build(tmp_path, base, core):
+@pytest.mark.parametrize("view", VIEWS)
+def test_compatibility_views(core, view):
+    before = [row[1] for row in core.execute(f"PRAGMA base.table_info({ident(view)})")]
+    after = [row[1] for row in core.execute(f"PRAGMA main.table_info({ident(view)})")]
+    assert after == before
+    assert_rows(core, f"SELECT * FROM main.{ident(view)}", f"SELECT * FROM base.{ident(view)}")
+    assert core.execute("""
+        SELECT DISTINCT object_group FROM main.data_dictionary WHERE object_name IN ('compat_entry_v1', ?)
+    """, (view,)).fetchall() == [("deprecated",)]
+
+
+def test_compatibility_storage_is_sparse(core):
+    assert core.execute("""
+        SELECT count(*) FROM compat_entry_v1 WHERE overrides <> '{}'
+    """).fetchone() == (46,)
+    assert core.execute("""
+        SELECT count(*) FROM compat_entry_v1
+        WHERE overrides = '{}' AND func_class_v14 IS NULL AND e1_representative IS NULL AND exact_duplicate_of IS NULL
+    """).fetchone() == (0,)
+
+
+def test_lossless_reconstruction(base, release):
+    # The release connection has only core and audit. The old file is opened
+    # separately so none of the generated SQL can read it.
+    assert {row[1] for row in release.execute("PRAGMA database_list")} <= {"main", "audit", "temp"}
+    with closing(sqlite3.connect(base.as_uri() + "?mode=ro", uri=True)) as original:
+        report = list(compare_objects(original, release))
+    assert len(report) == 100
+    assert [row for row in report if row[-1] != "yes"] == []
+
+
+def test_audit_structure(release, base):
+    assert release.execute("PRAGMA audit.integrity_check").fetchall() == [("ok",)]
+    assert release.execute("PRAGMA audit.foreign_key_check").fetchall() == []
+    for _, name, kind, _, _, strict in release.execute("PRAGMA audit.table_list"):
+        if kind == "table" and not name.startswith("sqlite_"):
+            columns = release.execute(f"PRAGMA audit.table_info({ident(name)})").fetchall()
+            assert strict == 1 and any(column[-1] for column in columns), name
+            assert all(re.fullmatch(r"[a-z][a-z0-9_]*", column[1]) for column in columns), name
+    meta = dict(release.execute("SELECT key, value FROM audit.release_metadata"))
+    assert meta["core_sha256"] == CORE_SHA256
+    assert meta["base_release_sha256"] == sha256(base)
+    assert release.execute("SELECT count(*) FROM audit.curation_decision").fetchone() == (1151,)
+    assert release.execute("""
+        SELECT count(*) FROM (SELECT DISTINCT table_name, field FROM audit.value_history)
+        WHERE field GLOB '*_v14' OR field GLOB '*_v1[4567][0-9]' OR field GLOB 'v1[4567][0-9]_*'
+    """).fetchone() == (37,)
+    assert release.execute("""
+        SELECT count(*) FROM audit.value_history WHERE table_name = 'legacy_membership_v14' AND field = 'module'
+    """).fetchone() == (5466,)
+
+
+REFERENCES = {"mrdb_acc": "record", "source_acc": "source_entry", "clade_id": "clade", "publication_id": "publication"}
+
+
+def reference_type(column):
+    column = column.lower()
+    if column in {"subclade_id", "rc_clade", "clade_function_source"} or column.endswith("_subclade_id"):
+        return "clade_id"
+    if column in {"e2_ref", "wild_type_acc", "nearest_fulllength_homolog", "source_accession", "representative",
+                  "exact_duplicate_of", "e1_representative"}:
+        return "source_acc"
+    if column == "nearest_corpus_acc":
+        return "corpus_accession"
+    return next((key for key in REFERENCES if column == key or column.endswith("_" + key)), None)
+
+
+def test_audit_cross_file_keys(release):
+    targets = {
+        key: {value for (value,) in release.execute(f"SELECT {key} FROM main.{table}")}
+        for key, table in REFERENCES.items()
+    }
+    targets["corpus_accession"] = targets["mrdb_acc"] | targets["source_acc"]
+    benchmark_external = {value for (value,) in release.execute("""
+        SELECT source_acc FROM audit.benchmark_v2
+        WHERE provenance IN ('N1_animal_typeII_opsin', 'N3_nonopsin_7TM_GPCR', 'N4_fragment_synthetic', 'N5_frameshift_synthetic')
+    """)}
+    assert len(benchmark_external) == 160
+    external_legacy = {value for (value,) in release.execute("""
+        SELECT source_acc FROM audit.legacy_external_validation_v14
+        WHERE source_acc NOT IN (SELECT source_acc FROM main.source_entry)
+    """)}
+    assert len(external_legacy) == 105
+    curation_groups = {"*", "[129 MRDB accessions]", "[12 rows]", "[16 rows]", "[49 rows]",
+                       "[51 rows]", "[57 rows]", "[58 rows]"}
+    legacy_clade_tables = {
+        "legacy_placement_rt001", "legacy_placement_rt002", "legacy_reference_clade_cld2",
+        "legacy_reference_clade_member_cld2", "legacy_reference_clade_tip_cld2", "placement",
+    }
+
+    def validate(table, column, values):
+        kind = reference_type(column)
+        if kind is None:
+            return
+        for value in set(values) - targets[kind] - {None}:
+            if kind == "publication_id" and column == "replaces_publication_id":
+                assert all(int(number) in targets[kind] for number in value.split(";"))
+                continue
+            if kind == "clade_id":
+                if value in {"", "outgroup_heliorhodopsin"}:
+                    continue
+                if table in legacy_clade_tables and re.fullmatch(r"MR_CLD2?_\d+", value):
+                    continue
+            if kind == "source_acc":
+                if column == "source_acc" and table in {"benchmark_v2", "holdout_assignment"} and value in benchmark_external:
+                    continue
+                if column == "source_acc" and table == "legacy_external_validation_v14" and value in external_legacy:
+                    continue
+                if table == "curation_v160_decision" and column == "source_acc":
+                    if value in curation_groups or set(value.split(";")) <= targets[kind]:
+                        continue
+            assert False, (table, column, value, kind)
+
+    for (name,) in release.execute("SELECT name FROM audit.sqlite_schema WHERE type = 'table'"):
+        for _, column, *_ in release.execute(f"PRAGMA audit.table_info({ident(name)})"):
+            if reference_type(column):
+                values = release.execute(f"SELECT DISTINCT {ident(column)} FROM audit.{ident(name)}")
+                validate(name, column, (value for (value,) in values))
+    for table, field in release.execute("""
+        SELECT DISTINCT table_name, field FROM audit.value_history
+        UNION SELECT DISTINCT table_name, field FROM audit.entry_divergence
+    """):
+        values = release.execute("""
+            SELECT value FROM audit.value_history WHERE table_name = ? AND field = ?
+            UNION SELECT value FROM audit.entry_divergence WHERE table_name = ? AND field = ?
+        """, (table, field, table, field))
+        validate(table, field, (value for (value,) in values))
+    for table, column, ordinal in release.execute("""
+        SELECT object_name, column_name, key_ordinal FROM audit.v170_column WHERE key_ordinal IS NOT NULL
+    """):
+        if reference_type(column) is None:
+            continue
+        path = f"$[{ordinal - 1}]"
+        values = release.execute("""
+            SELECT json_extract(key, ?) FROM audit.value_history WHERE table_name = ?
+            UNION SELECT json_extract(row_key, ?) FROM audit.entry_divergence WHERE table_name = ?
+            UNION SELECT json_extract(key, ?) FROM audit.v170_row_change WHERE table_name = ?
+        """, (path, table, path, table, path, table))
+        validate(table, column, (value for (value,) in values))
+    for table, value in release.execute("SELECT table_name, object FROM audit.curation_decision WHERE release = '1.7.0'"):
+        if table == "clade":
+            assert value in targets["clade_id"]
+        elif table == "reference_tree":
+            assert release.execute("SELECT 1 FROM main.tree WHERE tree_id = ?", (value,)).fetchone()
+
+
+def test_deterministic_build(tmp_path, base, core, audit_path):
     digests = []
     for label in ("first build", "second build"):
         directory = tmp_path / label
         out = directory / "core.sqlite"
+        audit = directory / "audit.sqlite"
         subprocess.run([sys.executable, str(BUILDER), "--base", str(base), "--out-db", str(out),
                         "--log", str(directory / "build.log")], check=True)
-        with out.open("rb") as stream:
-            digests.append(hashlib.file_digest(stream, "sha256").hexdigest())
-    assert digests[0] == digests[1]
+        subprocess.run([sys.executable, str(AUDIT_BUILDER), "--base", str(base), "--core", str(out),
+                        "--out-db", str(audit), "--log", str(directory / "build_audit.log")], check=True)
+        digests.append((sha256(out), sha256(audit)))
     built_path = Path(core.execute("PRAGMA database_list").fetchone()[2])
-    with built_path.open("rb") as stream:
-        assert digests[0] == hashlib.file_digest(stream, "sha256").hexdigest()
+    assert digests[0] == digests[1] == (sha256(built_path), sha256(audit_path))
+    assert digests[0][0] == CORE_SHA256
