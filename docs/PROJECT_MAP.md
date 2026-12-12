@@ -17,7 +17,8 @@ MicroRhodoDB/
 ├── docs/                      # ALL documentation lives here
 │   ├── ARCHITECTURE.md        #   how the system works (9-layer scientific flow)
 │   ├── PROJECT_MAP.md         #   this file
-│   ├── DATA_MODEL.md          #   v1.3.0 tables grouped by responsibility + v1.4.0 delta
+│   ├── DATA_MODEL.md          #   v2 schema (record = unique sequence; core + audit files)
+│   ├── DATA_MODEL_v1.md       #   v1.x tables grouped by responsibility + v1.4.0/v1.6.0 deltas
 │   ├── BUILD_PIPELINE.md      #   known build stages + what is MISSING
 │   ├── RELEASE_HISTORY.md     #   v1.0→v1.3 evolution (facts vs inference)
 │   ├── SCIENTIFIC_SCOPE.md    #   what MicroRhodoDB is and is not
@@ -117,7 +118,7 @@ MicroRhodoDB/
 |---|---|
 | Use the database | `releases/v1.4.0/db/` via `src/microrhododb/` |
 | Understand the system | `docs/ARCHITECTURE.md` |
-| Understand the tables | `docs/DATA_MODEL.md` |
+| Understand the tables | `docs/DATA_MODEL.md` (v2), `docs/DATA_MODEL_v1.md` (v1.x releases) |
 | Rebuild the DB | `docs/BUILD_PIPELINE.md` first — currently not possible from repo alone |
 | Check a release's integrity | `releases/v1.4.0/SHA256SUMS` (and each release's own) |
 | See how v1.0 was actually built | `notebooks/legacy_execution_trace/rhodo.ipynb` (historical evidence) |
