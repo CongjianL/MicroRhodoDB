@@ -185,3 +185,36 @@ membership status or evidence level and never enter MicroRhodoDB counts. Attachi
 | Counted | 5,460 records | 5,293 records; 5,460 source entries |
 | Engineered | 6 records | 6 records; 6 source entries |
 | E1 | per UniProtKB entry | per record; 9 records gain E1 at record level, the entry-level view is unchanged |
+
+## B1 notes
+
+- **Evidence.** There are nine mixed E1/E2 records and nine E2 entries on those records. Seven of the published
+  representatives already carry E1. Only MRDB001659 and MRDB001838 change relative to their representatives.
+  The five evidence fields follow the E1 entry, using the representative if it is already E1. The remaining
+  function fields follow the representative. Two mixed records have two E1 entries with identical evidence fields.
+- **Taxonomy and accessions.** NCBI taxid 45668 has both a Bacillales and a Caryophanales lineage. The first accession
+  by sort order supplies the taxon baseline and `source_entry.lineage_override` retains the other lineage.
+  The accession registries contain only current accessions and no successor data. The six source accessions marked
+  `demoted_or_merged` by the UniProtKB harvest still appear as current in the release registry.
+- **Structures.** The frozen fusion annotations, coverage of 4,886 source entries and chosen representative PDB
+  have no source in the normalized PDB links. `source_entry_structure` retains those facts. The derived view
+  computes counts and resolution from the links and prefers the published representative at tied best resolution
+  (which preserves 8R98 for A0ABF7PQ05). `source_entry.pdb_crossrefs` preserves the raw cross-references, including
+  the unlinked 6NWF reference for A0A6I8WFQ3. The pocket view uses the historical score order and rounding.
+- **Phylogeny.** Node IDs and edge IDs repeat across trees, so each primary key includes `tree_id`. The 404 external
+  tip rows keep their original `tip_accession` and appear in `clade_tip`. Their node's source-entry foreign key is
+  NULL. Backbone, outgroup and empty-string labels are kept separately from clade foreign keys. Curated MR_RT_003
+  clade/subclade calls can differ from raw placement calls for the same entry, so `clade_assignment` keeps both.
+  Placement data follow the published representative where available, with no sibling placement promoted to fill a gap.
+  The crosswalk retains MR_CLD2 and MicRhoDE IDs as text and links targets in the core when present.
+- **Clade and definition counts.** `v_clade_counts.n_tips` reproduces all 145 published tip counts. Record and E1
+  counts use the current unique-sequence calls. The stored v1 status, function and clade counts describe earlier
+  populations or source-entry assignments. The frozen inputs to `clade_function_consensus` stay with that computation.
+- **Measurements.** All 262 publication links keep their assertion IDs, including 178 IDs absent from
+  `tier_a_assertion`. The linked text supplies those measurement assertions. Link-level evidence basis and four
+  differing assertion strings are retained on `measurement_publication`. Quantitative λmax observations keep their
+  conditions and source PMIDs. Seed class `insufficient_data` is a seed vocabulary value.
+- **Watchlist and genome context.** Ten watchlist keys repeat because one query can yield multiple targets. The
+  primary key also includes the published target `identifier`. Four Foldseek hits carry the no-hit label
+  `none(E<=1e-3)`, preserved separately from the nearest-record foreign key. Occurrence partial codes are all
+  `00` and become `is_partial=0`. The existing `contig_n_genes` stays on the occurrence.

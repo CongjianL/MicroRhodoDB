@@ -1,0 +1,418 @@
+table_name	column_name	definition	units_or_values
+accession_registry	accession	Accession issued for either a record or a source entry.	""
+accession_registry	release_added	First MicroRhodoDB release that includes the accession.	""
+accession_registry	kind	Entity identified by the accession.	record | source_entry
+accession_registry	status	Whether the accession is current or retired.	current | retired
+accession_registry	replaced_by	Successor accession if specified by the source registry.	""
+afdb_model	source_acc	UniProtKB accession of the source entry associated with the model.	""
+afdb_model	model_id	AlphaFold DB model identifier.	AF-<accession>-F1
+afdb_model	status	Whether an AlphaFold DB model was found.	no_model | ok
+afdb_model	version	AlphaFold DB model version.	6.0
+afdb_model	global_plddt	Global mean pLDDT of the model.	pLDDT 0-100
+afdb_model	seq_match	1 if the AFDB model sequence matches the record sequence; NULL if no model.	1 or NULL
+afdb_model	seq_start	First residue of the record covered by the model.	residue index
+afdb_model	seq_end	Last residue of the record covered by the model.	residue index
+afdb_model	model_url	Download URL of the model coordinate file.	URL
+afdb_model	model_created	Model creation date reported by AFDB.	ISO datetime
+afdb_residue_plddt	source_acc	UniProtKB source accession associated with the AlphaFold DB model.	""
+afdb_residue_plddt	ref_position	BR-numbered retinal-pocket position (19 within-4.5 A retinal contacts in PDB 1C3W + Asp85).	BR residue number
+afdb_residue_plddt	plddt	AlphaFold DB pLDDT at this residue; NULL when no model or gapped.	pLDDT 0-100
+build_provenance	table_name	Table (or table#step) built by this step.	table name
+build_provenance	source_data	Input data for the build step.	free text
+build_provenance	script	Script that performed the step.	file name
+build_provenance	algorithm	Algorithm/operation applied.	free text
+build_provenance	params	Frozen transformation parameters, including the SHA-256 of the immutable input.	""
+build_provenance	release	MicroRhodoDB release to which the row belongs or in which it was built.	1.2.0 | 1.3.0 | 1.4.0 | 1.5.0 | 1.6.0
+characterized_entry	source_acc	Corpus accession of an experimentally characterized protein (primary key).	UniProtKB accession
+characterized_entry	protein_label	Short protein label/common name used in the literature or curation sheet (e.g. HcKCR1, NpHR).	free text
+characterized_entry	exp_class	Experimentally demonstrated function class of the protein (curated E1 vocabulary).	anion_channel | anion_pump | cation_channel | enzyme | other | photoreceptor_no_transport | potassium_channel | proton_pump_inward | proton_pump_outward | sensory_transducer | sodium_pump
+characterized_entry	exp_class_basis	Basis for exp_class: source_record, a curator override (with reason) or a v1.6.0 curation group.	free text
+characterized_entry	mapping_identity	Identity/coverage between the literature-characterized sequence and this UniProt record.	text 'NN.N%id/NN%cov'
+characterized_entry	e1_eligible	1 if the record may be E1 (curator decision not downgrade/annotate-only, and >=1 active supporting link when links exist), else 0.	0/1
+characterized_entry	e1_exclusion_reason	Reason why the record is not E1-eligible; NULL when eligible.	free text
+characterized_entry	curation_note	Current curation note for the characterized source entry.	""
+clade	clade_id	Identifier of a clade or subclade on one of the core trees.	MR_CLD3 or MR_CLD4 ID
+clade	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004
+clade	scheme	Clade naming scheme used on the reference tree.	MR_CLD3 | MR_CLD4
+clade	level	Clade level: 1 = level-1 clade (5-100 tips, UFBoot>=95, SH-aLRT>=80), 2 = nested subclade (3-40 tips).	1 | 2
+clade	parent_clade_id	Identifier of the enclosing (parent) clade; NULL for top-level clades.	clade id
+clade	parent_label	Published label for a parent group outside the formal clade registry, such as backbone.	""
+clade	name	Literature-anchored clade name (level-1 and backbone groups only).	free text
+clade	naming_basis	Evidence used to name the clade (seeds, literature, legacy labels).	free text
+clade	name_basis_type	For level-1 clades: whether the name is anchored by a characterised (E1/seed) member or is provisional, from motif, taxonomy or legacy labels. Empty for subclades.	characterised_member | provisional_motif_taxonomy
+clade	ufboot	Ultrafast bootstrap (UFBoot) branch support of the node.	% (0-100)
+clade	sh_alrt	SH-aLRT branch support (1000 replicates) of the node.	% (0-100)
+clade	jaccard_run2	Best-match Jaccard similarity of the clade's tip set in replicate ML search run2 (level-1 only).	0-1
+clade	jaccard_run3	Best-match Jaccard similarity of the clade's tip set in replicate ML search run3 (level-1 only).	0-1
+clade	jaccard_midpoint_rooting	Best-match Jaccard similarity under midpoint rooting instead of outgroup rooting (level-1 only).	0-1
+clade	min_cross_replicate_jaccard	Minimum of the replicate/rooting Jaccard values (clade stability indicator; level-1 only).	0-1
+clade_assignment	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+clade_assignment	tree_id	Reference tree on which the assignment was made.	MR_RT_003 | MR_RT_004
+clade_assignment	model	Substitution model used for EPA-ng placement. The canonical model is Q_pfam_F_R9.	LG_G4 | LG_R4 | Q_pfam_F_R9
+clade_assignment	basis	Source of the clade call for the record representative.	reference_tip | placement | outgroup_tip
+clade_assignment	clade_id	Formal clade identifier from the current entry call on MR_RT_003 or from the tip or placement annotation.	""
+clade_assignment	subclade_id	Formal subclade identifier from the current entry call on MR_RT_003 or from the tip or placement annotation.	""
+clade_assignment	clade_lwr	Sum of placement likelihood weight ratios within the assigned clade.	fraction 0-1
+clade_assignment	subclade_lwr	Sum of placement likelihood weight ratios within the assigned subclade.	fraction 0-1
+clade_assignment	best_edge	Reference-tree edge with the highest placement likelihood weight ratio.	tree-local edge ID
+clade_assignment	best_lwr	Likelihood weight ratio (EPA-ng) of the best placement edge.	fraction 0-1
+clade_assignment	best_pendant	Pendant branch length of the best placement.	substitutions/site
+clade_assignment	n_credible95	Number of edges in the 95% credible placement set.	count
+clade_assignment	lwr_weighted_pendant	Likelihood-weighted mean pendant branch length used in placement QC.	substitutions/site
+clade_assignment	clade_call	Clade call before placement QC.	assigned | outgroup_heliorhodopsin | tentative | unassigned
+clade_assignment	subclade_call	Subclade call before placement QC.	assigned | outgroup_heliorhodopsin | tentative | unassigned
+clade_assignment	placement_qc	Pendant-length check on the frozen placement.	long_pendant | ok
+clade_assignment	clade_call_qc	Clade call after the pendant-length check. Distant calls failed the check.	assigned | distant_assigned | distant_tentative | outgroup_heliorhodopsin | tentative | unassigned
+clade_assignment	placement_qc_flag	QC flag (v1.6.2) for a Type-I member or candidate whose current MR_RT_003 placement (Q.pfam+F+R9) is the heliorhodopsin outgroup, which disagrees with its membership status. The placement and clade call are unchanged. Suffix: mr_rt_003_sampling_gap = all MR_RT_003 placement models give the outgroup and MR_RT_002 placed the record in a Type-I clade; model_sensitive = the LG+G4 or LG+R4 placement differs; consistent_outgroup_placement = outgroup in every model and on MR_RT_002. Empty otherwise.	typeI_status_in_heliorhodopsin_outgroup:{mr_rt_003_sampling_gap | model_sensitive | consistent_outgroup_placement}
+clade_assignment	is_current	Primary model of the canonical MR_RT_003 tree.	0 or 1
+clade_assignment	clade_label	Published non-clade label or empty string attached to the clade assignment.	""
+clade_assignment	subclade_label	Published empty-string subclade label where the source distinguishes it from NULL.	""
+clade_assignment	placement_clade_id	Formal clade identifier from the frozen raw placement, if available.	""
+clade_assignment	placement_clade_label	Frozen non-clade group label from the raw placement.	""
+clade_assignment	placement_subclade_id	Formal subclade identifier from the frozen raw placement, if available.	""
+clade_crosswalk	clade_id	MR_CLD3 clade or subclade being mapped.	MR_CLD3 id
+clade_crosswalk	scheme	Other clade/cluster scheme being linked.	MR_CLD2 | MicRhoDE_cluster
+clade_crosswalk	other_id	Identifier of the overlapping clade/cluster in the other scheme.	MR_CLD2_NNN or MicRhoDE cluster id
+clade_crosswalk	n_shared	Number of records shared between clade_id and other_id.	count
+clade_crosswalk	frac_of_mr_cld3	n_shared as a fraction of the MR_CLD3 clade's records.	fraction 0-1
+clade_crosswalk	frac_of_other	n_shared as a fraction of the other clade/cluster's records.	fraction 0-1
+clade_crosswalk	level	Whether clade_id is a level-1 clade or a level-2 subclade.	clade | subclade
+clade_crosswalk	parent_clade_id	Level-1 parent of clade_id (for subclades; equals clade_id for clades).	MR_CLD3 id
+clade_crosswalk	other_clade_id	Target identifier resolved as a foreign key when the target scheme is in the core.	""
+clade_function_consensus	level	Grouping level.	clade | subclade
+clade_function_consensus	group_id	MR_CLD3 clade or subclade identifier.	MR_CLD3 id
+clade_function_consensus	n_records	Number of records assigned to the group in record_clade.	count
+clade_function_consensus	n_e1	Number of non-engineered v1.6.0 E1 records in the group.	count
+clade_function_consensus	top_frac	Fraction of the group's E1 records in the most common class (v1.4 vocabulary).	fraction 0-1
+clade_function_consensus	consensus_status	consensus (>=2 E1, top_frac>=0.8), mixed (>=2 E1, top_frac<0.8), single_E1, or no_E1.	consensus | mixed | no_E1 | single_E1
+clade_function_consensus	clade_function	Consensus class when consensus_status=consensus; NULL otherwise.	anion_pump | enzyme_rhodopsin | light_gated_channel | proton_pump | sensory
+clade_function_consensus	e1_classes	E1 classes in the group with counts.	'class:N;...'
+clade_tip	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004
+clade_tip	source_acc	Published tip accession, which may identify a source entry or an external sequence.	""
+clade_tip	clade_id	Formal level-1 clade that contains the tip.	clade ID
+clade_tip	subclade_id	Formal subclade that contains the tip, if assigned.	subclade ID
+clade_tip	clade_label	Published clade-tip label outside the formal clade registry.	backbone_unassigned
+cluster_membership	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+cluster_membership	level	Identity level used to cluster sequences.	std_90 | intermediate | backbone
+cluster_membership	cluster_id	Published identifier of the representative entry of the assigned cluster.	""
+cluster_membership	is_representative	Whether the representative entry is also the representative of its cluster.	0 or 1
+data_dictionary	object_name	Name of the table or view.	""
+data_dictionary	object_type	Kind of SQLite schema object.	table | view
+data_dictionary	object_group	Functional group of the table or view.	""
+data_dictionary	object_description	One-sentence description of the table or view.	""
+data_dictionary	n_rows	Number of rows in the object in this release.	""
+data_dictionary	ordinal	One-based column position in the object.	""
+data_dictionary	column_name	Name of the column within the object.	""
+data_dictionary	declared_type	SQLite declared type, which may be empty for view expressions.	""
+data_dictionary	is_primary_key	Whether this column participates in the declared primary key.	0 or 1
+data_dictionary	definition	Curated explanation of the column.	""
+data_dictionary	units_or_values	Units, valid values or numerical range, where applicable.	""
+data_dictionary	definition_scope	Whether the definition applies to this object or is shared.	table | shared
+data_dictionary	release	Release whose schema the dictionary describes.	""
+evidence_level_definition	evidence_level	Code for one level of function evidence.	E1 | E2 | E3 | E4 | E5
+evidence_level_definition	definition	Criteria and interpretation for the evidence level.	""
+foldseek_hit	target_id	Foldseek target identifier (primary key; AF:<UniProt> for afdb50, MGnify ESM id for mgnify_esm30).	identifier
+foldseek_hit	source_db	Foldseek database of the hit.	afdb50 | mgnify_esm30
+foldseek_hit	length	Length of the protein sequence.	amino acids
+foldseek_hit	architecture	Architecture call from length/aligned region.	free text
+foldseek_hit	best_query	Query with the highest bit score for this target.	query id
+foldseek_hit	best_query_family	Family of best_query.	family label
+foldseek_hit	best_bits	Foldseek bit score of the best query.	bits
+foldseek_hit	best_evalue	Foldseek E-value of the best query.	E-value
+foldseek_hit	best_prob	Foldseek probability of homology for the best query.	fraction 0-1
+foldseek_hit	her_bits	Bit score against the heliorhodopsin (outgroup) query; 0 if not hit.	bits
+foldseek_hit	nearest_corpus_acc	MRDB accession of the highest-ranked corpus homolog that passed the search threshold.	""
+foldseek_hit	nearest_corpus_pid	Percent identity to nearest_corpus_acc.	percent
+foldseek_hit	nearest_corpus_qcov	Query coverage of the nearest-corpus alignment.	percent
+foldseek_hit	helixc_motif_pairwise_br	Helix-C motif (BR 85/89/96) from Biopython pairwise alignment to BR.	3-letter residue string
+foldseek_hit	retinal_k_pairwise_br_unverified	Residue at BR K216 from pairwise alignment (structural check not available).	K
+foldseek_hit	pf01036_hmmsearch_evalue	PF01036 hmmsearch E-value of the target sequence.	E-value
+foldseek_hit	taxonomy	Organism/taxonomy string from AFDB (empty for MGnify).	free text
+foldseek_hit	scorer_membership_score	Membership score from the release CLI (tools/mrdb_search.py).	0-1
+foldseek_hit	scorer_provisional_status	Provisional status from the release CLI.	below_threshold | boundary_or_unresolved_like | candidate_like | member_like | not_rhodopsin
+foldseek_hit	scorer_typei_detected_070	Whether the v1.7.0 scorer returned a Type-I detection at the 0.70 threshold.	0 or 1
+foldseek_hit	scorer_has_retinal_lysine	CLI retinal-lysine check.	0/1
+foldseek_hit	family_flag	Family-HMM flag (same rule as novel_family_flag); empty if none.	MerMAID | bestrhodopsin | schizorhodopsin | viral_rhodopsin | xenorhodopsin | empty
+foldseek_hit	family_flag_bits	Bit score of the flagged family HMM.	bits
+foldseek_hit	scorer_pf01036_bits	PF01036 bit score from the CLI.	bits
+foldseek_hit	scorer_nn_source_acc	Nearest corpus record (source accession) from the CLI.	UniProtKB accession
+foldseek_hit	scorer_nn_identity	Identity to scorer_nn_source_acc.	percent
+foldseek_hit	scorer_nn_clade_id	MR_CLD3 clade of scorer_nn_source_acc.	MR_CLD3 id or empty
+foldseek_hit	watchlist_tier	Watchlist tier: PF01036-detectable sampling gap, under-represented family (flagged), or structure-only (no PF01036/flag support).	pfam_detectable_sampling_gap | structure_only_no_PF01036 | underrepresented_family
+foldseek_hit	sequence	Target amino-acid sequence.	amino-acid string
+foldseek_hit	to_watchlist	1 if the hit is copied to novel_family_candidate.	0/1
+foldseek_hit	nearest_corpus_label	Frozen no-hit label when no corpus accession passed the search threshold.	none(E<=1e-3)
+foldseek_query	query_id	Query identifier (primary key).	query id
+foldseek_query	family	Family represented by the query.	family label
+foldseek_query	source_id	PDB id or AFDB model of the query structure.	PDB id / AF id
+foldseek_query	chain	Chain used.	chain id
+foldseek_query	residue_range	Residue range submitted (with CA count).	text
+foldseek_query	title	Display title of the structure used as the Foldseek query.	free text
+foldseek_query	retrieved_at_utc	Time the search results were retrieved.	ISO 8601 UTC
+func_class_definition	func_class	Function class code used in function_call.	""
+func_class_definition	definition	Definition of the function class.	free text
+function_call	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+function_call	func_class	Current function class from the frozen evidence ladder. See func_class_definition.	""
+function_call	evidence_level	Strength of evidence for the record function call. See evidence_level_definition.	E1 | E2 | E3 | E4 | E5
+function_call	basis	Basis of the call, e.g. experimental:this_protein, experimental_ortholog:<ref>@<id>:same_clade, motif+phylogeny:<clade>, curated_rule:..., legacy_v14_*:<motif>, conflict:..., audit_rule_*:<motif>, family_hmm_schizorhodopsin_conflicts_legacy_channel:<motif>, insufficient.	basis code string
+function_call	helixc_motif	Residues at BR positions 85/89/96 on helix C (TM3) read from the PF01036 alignment (e.g. DTD, NTQ, NDQ).	3-letter residue string
+function_call	motif_class	Function class implied by helixC_motif (e.g. DTD->proton_pump, NTQ->anion_pump, NDQ->sodium_pump); unassigned if non-diagnostic.	anion_pump | proton_pump | sensory_like | sodium_pump | unassigned
+function_call	exp_class	Experimental class of the assayed E1 source entry.	""
+function_call	e2_ref	For E2 records: E1 reference accession (best-bitscore MMseqs2 hit) from which function was transferred.	UniProtKB accession
+function_call	e2_identity	For E2 records: sequence identity to e2_ref.	fraction 0-1
+function_call	clade_function	E1-consensus function of the record's MR_CLD3 subclade/clade (>=2 non-engineered E1 records, >=80% agreement; subclade checked first); recomputed in v1.6.0 from the v1.6.0 E1 set (see clade_function_consensus).	anion_pump | enzyme_rhodopsin | light_gated_channel | proton_pump | sensory
+function_call	override_rule	Curated or audit rule that overrides the ladder/legacy call; NULL if none. audit_rule_* and schizorhodopsin_family_conflict were added in v1.6.0 after the blind audit (R2) and set the record to E5 unresolved.	DTK_Bacteroidota_SRI_like | DTK_EsR_group | audit_rule_ASR_vs_XeR_ambiguous | audit_rule_OpsA_like_nonpumping_lineage | carO_v160_signed | schizorhodopsin_family_conflict
+function_call	call_conflict	1 if the pre-downgrade ladder call is incompatible with motif_class (compatibility-aware: sensory_like motif conflicts only with pumps; pump motif with any other call).	0/1
+function_call	call_conflict_exact	1 if the pre-downgrade call differs from motif_class at all (strict rule; both assigned); reported for comparison.	0/1
+function_call	call_conflict_detail	For conflicts: call vs motif and action (downgraded_to_E5 for E3/E4, flag_only_<level> for E1/E2/curated rules).	'v14=<call>; motif=<class>; action=<action>'
+genome	genome_collection	Genome collection scanned.	GTDB R232
+genome	genome_accession	Genome accession of the GTDB species representative.	RS_GCF_ / GB_GCA_ accession
+genome	gtdb_taxonomy	GTDB R232 taxonomy string.	d__;p__;c__;o__;f__;g__;s__
+genome	gtdb_domain	GTDB domain.	""
+genome	gtdb_phylum	GTDB phylum.	""
+genome	gtdb_class	GTDB class.	""
+genome	gtdb_order	GTDB order.	""
+genome	gtdb_family	GTDB family.	""
+genome	gtdb_genus	GTDB genus.	""
+genome	gtdb_species	GTDB species.	""
+genome	genome_type	Genome type (GTDB metadata).	Isolate | MAG | SAG
+genome	checkm2_completeness	CheckM2 completeness (GTDB metadata).	%
+genome	checkm2_contamination	CheckM2 contamination (GTDB metadata).	%
+genome	is_high_quality	CheckM2 completeness >= 90 and contamination <= 5; absence of rhodopsins is interpreted only in these genomes.	1 | 0
+genome	habitat_keyword	Habitat from keyword rules on the GTDB isolation source (about 80% unknown).	marine | soil | animal_gut | human_gut | other_or_unclassified | unknown
+genome	n_typei	Type-I rhodopsin proteins in the genome: frozen scorer typeI_detected_070 = yes, or identical to a release Type-I member or candidate.	count
+genome	n_helio	Heliorhodopsin proteins in the genome: frozen scorer heliorhodopsin_like, or identical to a release heliorhodopsin.	count
+genome	n_other	Other rhodopsin-family prefilter hits (boundary, below threshold).	count
+measurement	measurement_id	Stable integer identifier for this release. An existing v1.7.0 assertion retains its assertion ID.	""
+measurement	source_acc	Source-entry accession of the assayed protein.	UniProtKB accession
+measurement	property	Assay assertion or property measured.	function_class | transported_ion | transport_direction | lambda_max | photocycle | structure_function_assay
+measurement	value_text	Textual assay assertion or measured property value, when reported as text.	""
+measurement	value_num	Numeric measured value in the reported unit, when available.	""
+measurement	unit	Unit of the numeric measurement.	nm for lambda_max
+measurement	conditions	Experimental conditions retained for the measurement where the input reports them.	""
+measurement	assay_type	Type of experimental assay supporting the functional assertion.	free text
+measurement	evidence_basis	Evidence source attached to this observation or shared by its publication links.	""
+measurement	snippet	Evidence excerpt attached to this observation or shared by its publication links.	""
+measurement	source_pmid	PMID(s) of lambda-max compilation papers (30349075, 33742139) from which lambda_max_nm was taken, when applicable.	PMID(s), ';'-separated
+measurement_publication	measurement_id	Identifier of the measurement supported or discussed by the publication.	""
+measurement_publication	publication_id	Identifier of a publication (joins publication.publication_id).	integer
+measurement_publication	link_role	Role of the link.	compilation | conflicting_evidence | context | dropped | replaced | support | unresolvable_not_counted
+measurement_publication	verdict	Verification verdict of the link (support links) or its role label (context/compilation).	compilation | context | curator_approved_not_verified_in_abstract | not_supported | unresolvable | verified | verified_with_correction
+measurement_publication	snippet	Excerpt (or title) from the retrieved text supporting the assertion.	free text
+measurement_publication	snippet_verified	1 if a class-specific keyword/snippet was found in the retrieved title/abstract/text.	0/1
+measurement_publication	is_active	1 if the link is active (inactive = dropped or replaced, retained for audit).	0/1
+measurement_publication	counts_as_support	1 if the link counts as experimental support for E1.	0/1
+measurement_publication	curator_decision	Curator decision on the link (v1.5.0 spot-check or v1.6.0 sign-off).	annotate_conflict | approve | approve_with_correction | approved_v160 | context_not_counted | curator_replacement_verified | deferred | downgrade_E1 | drop_link | keep_unresolvable | replace_link | spectral_source_only
+measurement_publication	curator_note	Free-text curator note on the decision.	free text
+measurement_publication	decided_by	Curator who made the recorded decision.	CongJian Li
+measurement_publication	decided_at	Date/time of the curator decision.	ISO date or datetime (UTC)
+measurement_publication	caveat	Caveat on how far the publication supports the assertion.	free text
+measurement_publication	evidence_basis	Type of source text on which the evidence was checked (abstract, full text, metadata, UniProt ECO:0000269, etc.).	abstract | abstract+full_text | abstract+full_text+uniprot_eco269 | abstract+uniprot_eco269 | curator_v160_literature | full_text | metadata_only | title_metadata | transferred_from_engineered_construct:A0A8X6EH36
+measurement_publication	assertion_override	Wording on the frozen publication link when it differs from the current measurement assertion.	""
+membership	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+membership	membership_status	Authoritative membership status (9-value vocabulary defined in status_definition). v1.6.0 adds typeI_member_curated for 4 E1 records promoted by signed curator override; all other statuses unchanged from v1.5.0.	boundary_family | decoy_or_rejected | heliorhodopsin | typeI_candidate | typeI_candidate_architecture_supported | typeI_candidate_unresolved | typeI_member_architecture_supported | typeI_member_core | typeI_member_curated
+membership	boundary_subtype	Subtype of a boundary_family record.	retinal_site_lacking_homolog
+membership	status_reason	Reason code explaining the status (v1.5 non-member reason codes, e.g. retinal_site_nonK:<residue>; for typeI_member_curated: 'curated_override: E1 primary evidence (<ref>); scored status <status>').	reason code
+membership	membership_score	Score from the frozen v1.2-era membership scorer (weighted evidence vector) for Type-I family membership.	0-1
+membership	architecture_class	Domain-architecture class of the protein relative to the canonical 7-TM rhodopsin core.	extended | fusion | single_domain_core | truncated_core
+membership	arch_route	Membership route: route1_canonical (canonical single-domain) or route2_architecture_supported (non-canonical architecture supported by rules); NULL/empty otherwise.	route1_canonical | route2_architecture_supported
+membership	retinal_site_residue	Residue at PF01036 match state 210 (BR K216 retinal Schiff-base site); '-' = gap; NULL when the site is not reached.	one-letter amino acid or '-'
+membership	covers_tm7	1 if the PF01036 alignment covers transmembrane helix 7 (retinal-site region), 0 otherwise; NULL when not evaluated.	0/1
+membership	nearest_fulllength_homolog	Accession of the nearest full-length homolog found by the DIAMOND/MMseqs2 search for typeI_candidate_unresolved records.	UniProtKB accession
+membership	homolog_identity	Sequence identity to nearest_fulllength_homolog.	fraction 0-1
+membership	provisional_inference	Provisional (non-binding) interpretation for typeI_candidate_unresolved records based on the homology search.	likely_member_if_completed | likely_retinal_site_lacking | no_close_fulllength_homolog
+novel_family_flag	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+novel_family_flag	novel_family_hit	Flagged family (best non-PF01036 family HMM passing the rule); NULL if not flagged.	MerMAID | bestrhodopsin | schizorhodopsin | xenorhodopsin | NULL
+novel_family_flag	family_evalue	E-value of the best family HMM hit (hmmsearch -Z 5466).	E-value
+novel_family_flag	family_bits	Bit score of the best family HMM hit.	bits
+novel_family_flag	pf01036_bits	PF01036 bit score of the record.	bits
+occurrence	genome_collection	Genome collection scanned.	GTDB R232
+occurrence	protein_id	Protein identifier in the collection (genome|contig_gene).	""
+occurrence	mrdb_acc	MicroRhodoDB accession whose sequence equals the genome protein.	MRDB######
+occurrence	genome_accession	Genome accession of the GTDB species representative.	RS_GCF_ / GB_GCA_ accession
+occurrence	contig	Contig accession.	""
+occurrence	gene_num	Gene number on the contig (Prodigal order).	""
+occurrence	start	Gene start on the contig.	nt, 1-based
+occurrence	end	Gene end on the contig.	nt, 1-based
+occurrence	strand	Strand.	1 | -1
+occurrence	is_partial	Whether the called coding sequence is partial at either end.	0 or 1
+occurrence	contig_n_genes	Number of genes on the contig.	count
+occurrence	edge_dist	Distance of the gene from the nearest contig end, in genes.	count
+occurrence	match_basis	How the genome protein was linked to the record.	exact_sequence_sha256
+pdb_structure	pdb_id	PDB entry identifier (primary key).	PDB ID
+pdb_structure	method	Experimental method of the PDB entry.	ELECTRON CRYSTALLOGRAPHY | ELECTRON MICROSCOPY | SOLUTION NMR | X-RAY DIFFRACTION
+pdb_structure	resolution	Reported resolution of the PDB entry (NULL for NMR).	Angstrom
+pdb_structure	title	PDB entry title.	free text
+pdb_structure	ligands	Ligand component IDs in the entry (RET = retinal).	';'-separated CCD codes
+pdb_structure	has_retinal	1 if the entry contains retinal.	0/1
+pdb_structure	year	Release/deposition year of the PDB entry.	YYYY
+predicted_structure	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+predicted_structure	method	Structure prediction method.	ESMCFold2 (full)
+predicted_structure	mean_plddt	Mean pLDDT of the predicted model.	pLDDT 0-100
+predicted_structure	pdb_file	Relative path of the model file in the release package.	file path
+predicted_structure	note	Reason the prediction was made.	free text
+predicted_structure	subfamily	Legacy (v1.1-v1.4) subfamily label.	subfamily label
+publication	publication_id	Publication identifier (primary key).	integer
+publication	doi	DOI of the publication.	DOI
+publication	pmid	PubMed identifier, when recorded.	integer PMID
+publication	title	Current curated or PubMed title in the base release, when recorded.	free text
+publication	journal	Current curated or PubMed journal in the base release, when recorded.	free text
+publication	year	Publication year.	YYYY
+record	mrdb_acc	Stable MicroRhodoDB accession (primary key), one per unique sequence SHA-256, ordered by first v1.4 protein rowid; never reused.	MRDB + 6 digits
+record	sequence_sha256	SHA-256 of the uppercase sequence with '*' stripped that defines this MRDB accession.	64-char hex
+record	sequence	Amino-acid sequence of the representative source entry.	""
+record	length	Number of residues in the amino-acid sequence.	amino acids
+record	representative_source_acc	Representative source (UniProt) accession for this MRDB accession.	UniProtKB accession
+record	first_release	Release in which the MRDB accession was first issued.	1.5.0
+record	is_engineered	1 if the record is an engineered construct (mutant/tagged variant); such records are excluded from counts, coverage, E2 references and benchmarks.	0/1
+record	wild_type_acc	Accession of the wild-type protein of an engineered construct; NULL for natural sequences.	UniProtKB accession
+record_architecture_flag	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+record_architecture_flag	flag	One architecture flag of the protein (normalized from qc_feature.arch_flags).	atypical_length | c_terminal_extension | fusion | n_terminal_extension | truncated_core
+record_qc	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+record_qc	hmm_cov	Fraction of the PF01036 HMM covered by the alignment of the sequence.	fraction 0-1
+record_qc	has_retinal_lysine	1 if the retinal Schiff-base lysine (BR K216) is present at the aligned position.	0/1
+record_qc	complete_core	1 if the 7-TM core is complete (HMM coverage >= 0.6).	0/1
+record_qc	arch_primary	Primary domain-architecture class from QC (relative to the canonical 7-TM core).	extended | fusion | single_domain_core | truncated_core
+release_metadata	key	Metadata key.	key name
+release_metadata	value	Metadata value.	free text / JSON
+residue_feature	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+residue_feature	ref_system	Reference numbering system used for the residue position.	BR, bacteriorhodopsin
+residue_feature	ref_position	BR-numbered retinal-pocket position (19 within-4.5 A retinal contacts in PDB 1C3W + Asp85).	BR residue number
+residue_feature	residue	Residue of the record at this pocket position ('-' = gap/not observed).	one-letter amino acid or '-'
+residue_feature	seq_position	Position of the residue in the record sequence; NULL when gapped.	1-based residue index
+residue_feature	pf01036_match_state	PF01036 HMM match state corresponding to br_position.	match-state index
+retinal_pocket_summary	source_acc	UniProtKB accession of the source entry.	UniProtKB accession
+retinal_pocket_summary	pocket_string_br	Concatenated residues at the 20 pocket positions in BR-number order.	20-char string ('-' = gap)
+retinal_pocket_summary	n_pocket_observed	Number of the 20 pocket positions observed (non-gap).	count 0-20
+retinal_pocket_summary	has_afdb_model	1 if an AlphaFold DB model is available.	0/1
+retinal_pocket_summary	pocket_mean_plddt	Mean AFDB pLDDT over observed pocket residues.	pLDDT 0-100
+retinal_pocket_summary	pocket_min_plddt	Minimum AFDB pLDDT over observed pocket residues.	pLDDT 0-100
+scan_parameter	genome_collection	Genome collection the parameter describes.	GTDB R232
+scan_parameter	key	Name of a frozen genome-scan setting.	""
+scan_parameter	value	Frozen value of the genome-scan setting.	""
+seed	source_acc	UniProtKB accession of the source entry.	UniProtKB accession
+seed	subfamily	Legacy (v1.1-v1.4) subfamily label.	subfamily label
+seed	func_class	Function class assigned to the seed (legacy vocabulary).	anion_pump | enzyme_rhodopsin | insufficient_data | light_gated_channel | proton_pump | sensory | sensory_like | sodium_pump | unassigned
+source_entry	source_acc	Accession issued by the source database for this entry.	""
+source_entry	mrdb_acc	Stable MicroRhodoDB accession assigned per unique sequence (SHA-256); never reused; identical sequences share one mrdb_acc.	MRDB + 6 digits (e.g. MRDB000001)
+source_entry	source_database	Source database of the sequence record.	UniProt
+source_entry	source_release	UniProtKB release from which the source entry was taken.	""
+source_entry	protein_name	Protein name as given in the UniProtKB record.	free text
+source_entry	organism	Source organism name as given by the source record (UniProt/NCBI).	free text (scientific name)
+source_entry	taxid	NCBI taxon identifier of the source organism.	""
+source_entry	reviewed	1 if the UniProtKB entry is reviewed (Swiss-Prot), 0 if unreviewed (TrEMBL).	0/1
+source_entry	is_seed	1 if the record belongs to the curated seed set used by the membership scorer.	0/1
+source_entry	pfam	Pfam domain accessions cross-referenced in the UniProt entry.	Pfam IDs, ';'-separated
+source_entry	kegg	KEGG gene cross-reference(s) from the UniProt entry.	KEGG id(s), ';'-separated
+source_entry	refseq	RefSeq protein cross-reference(s) from the UniProt entry.	RefSeq accession(s)
+source_entry	is_partial	Partial-gene flag for environmental sequences (empty for the UniProt corpus).	0/1 (NULL in v1.6.0)
+source_entry	provenance_note	Free-text provenance note (backfill history incl. the v1.6.0 source_release backfill).	free text
+source_entry	lineage_override	Frozen source-entry lineage where it differs from the taxon baseline.	""
+source_entry	pdb_crossrefs	Unparsed PDB cross-reference string from the source database.	""
+source_entry_pdb	source_acc	UniProtKB accession of the source entry.	UniProtKB accession
+source_entry_pdb	pdb_id	Protein Data Bank entry identifier.	4-character PDB ID
+source_entry_structure	source_acc	UniProtKB accession of the source entry.	UniProtKB accession
+source_entry_structure	fusion_type	Type of domain fusion (e.g. rhodopsin-cyclase) or none.	none | rhodopsin-cyclase (enzyme rhodopsin) | rhodopsin-histidine_kinase (sensor) | rhodopsin-other_fusion | rhodopsin-phosphodiesterase | rhodopsin-response_regulator (sensor)
+source_entry_structure	fusion_partner_domains	Pfam domains of fusion partners with descriptions ('?' = undescribed).	'PFxxxxx:desc;...'
+source_entry_structure	representative_pdb_id	Representative PDB entry for the protein.	PDB ID
+status_definition	status	Membership status code used in membership.	""
+status_definition	status_group	Tier to which the status belongs.	boundary | candidate | member | outgroup | rejected
+status_definition	is_member	1 if the status counts as a Type-I family member.	0/1
+status_definition	is_candidate	1 if the status counts as a Type-I candidate.	0/1
+status_definition	definition	Operational criteria defining the status.	free text
+structure	source_acc	UniProtKB accession of the source entry.	UniProtKB accession
+structure	arch_primary	Primary domain-architecture class from QC (relative to the canonical 7-TM core).	extended | fusion | single_domain_core | truncated_core
+structure	fusion_type	Type of domain fusion (e.g. rhodopsin-cyclase) or none.	none | rhodopsin-cyclase (enzyme rhodopsin) | rhodopsin-histidine_kinase (sensor) | rhodopsin-other_fusion | rhodopsin-phosphodiesterase | rhodopsin-response_regulator (sensor)
+structure	fusion_partner_domains	Pfam domains of fusion partners with descriptions ('?' = undescribed).	'PFxxxxx:desc;...'
+structure	has_experimental_structure	1 if at least one PDB structure exists for the protein.	0/1
+structure	n_pdb_structures	Number of linked PDB structures.	count
+structure	rep_pdb_id	Representative PDB entry for the protein.	PDB ID
+structure	rep_method	Experimental method of the representative PDB entry.	ELECTRON MICROSCOPY | SOLUTION NMR | X-RAY DIFFRACTION
+structure	rep_resolution_a	Resolution of the representative PDB entry.	Angstrom
+structure	rep_has_retinal	1 if the representative structure contains retinal.	0/1
+structure	n_structures_with_retinal	Number of linked PDB structures containing retinal.	count
+structure	highest_res_pdb_id	Linked PDB entry with the best (lowest) resolution.	PDB ID
+structure	highest_res_a	Resolution of highest_res_pdb_id.	Angstrom
+taxon	taxid	NCBI taxon identifier.	""
+taxon	tax_domain	Taxonomic domain of the source organism derived from the lineage.	Archaea | Bacteria | Eukaryota
+taxon	lineage	NCBI lineage of the first source entry by accession for this taxon.	""
+taxon_gtdb	taxid	NCBI taxon identifier for this GTDB mapping.	""
+taxon_gtdb	gtdb_release	GTDB release used.	v232
+taxon_gtdb	gtdb_d	GTDB domain.	Archaea | Bacteria
+taxon_gtdb	gtdb_p	GTDB phylum.	taxon name
+taxon_gtdb	gtdb_c	GTDB class.	taxon name
+taxon_gtdb	gtdb_o	GTDB order.	taxon name
+taxon_gtdb	gtdb_f	GTDB family.	taxon name
+taxon_gtdb	gtdb_g	GTDB genus.	taxon name
+taxon_gtdb	gtdb_s	GTDB species.	taxon name
+taxon_gtdb	gtdb_taxonomy	GTDB taxonomy string mapped from the NCBI taxid; NULL when unmapped.	d__;p__;c__;o__;f__;g__;s__ string
+taxon_gtdb	agreement	Fraction of GTDB genomes for the taxid that agree with the assigned GTDB taxonomy.	fraction 0-1
+taxon_gtdb	n_genomes	Number of GTDB genomes matched to the NCBI taxid.	count
+taxon_gtdb	match_level	How the NCBI taxid was matched to GTDB.	exact_taxid | species_taxid | unmapped
+tree	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004
+tree	method	Tree inference method and support settings.	free text
+tree	model	Substitution model of the maximum-likelihood tree.	Q.pfam+F+R9
+tree	log_likelihood	Log-likelihood of the ML tree.	log-likelihood
+tree	checksum	MD5 checksum of the Newick treefile.	32-char hex
+tree	role	Role of the tree in the release.	canonical_release | supplementary
+tree	unrooted	1 if the stored tree is unrooted.	0/1
+tree	note	Provenance note on the tree.	free text
+tree_edge	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004
+tree_edge	edge_id	Tree-local edge identifier used by EPA-ng placements.	E####
+tree_edge	parent_node	Parent node_id of the edge.	node id
+tree_edge	child_node	Child node_id of the edge.	node id
+tree_edge	length	Branch length of the edge.	substitutions/site
+tree_node	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004
+tree_node	node_id	Tree-local node identifier, prefixed N for internal nodes and T for tips.	N#### or T####
+tree_node	kind	Node type.	internal | tip
+tree_node	label	Frozen reference tree label for the node.	text
+tree_node	source_acc	Foreign key to the source entry named by a database tip. NULL for external or internal nodes.	""
+tree_node	tip_accession	Frozen accession labelling the tip, including external sequences outside the source-entry registry.	""
+tree_node	sh_alrt	SH-aLRT branch support (1000 replicates) of the node.	% (0-100)
+tree_node	ufboot	Ultrafast bootstrap (UFBoot) branch support of the node.	% (0-100)
+tree_node	branch_length	Length of the branch leading to this node (incoming edge).	substitutions/site
+v_clade_counts	clade_id	Identifier of the clade or subclade.	""
+v_clade_counts	n_tips	Number of reference-tree tips assigned to the clade or subclade, including external tips.	""
+v_clade_counts	n_records_assigned	Number of records assigned to the clade or subclade under the primary model of its tree.	""
+v_clade_counts	n_e1	Number of these assigned records with E1 function evidence.	""
+v_func_class_counts	func_class	Functional class of the record call.	""
+v_func_class_counts	n_records_incl_engineered	Total records called in the function class, including engineered records.	""
+v_func_class_counts	n_records	Counted records in the function class, excluding engineered records.	""
+v_prevalence_phylum	genome_collection	Genome collection.	GTDB R232
+v_prevalence_phylum	gtdb_domain	GTDB domain.	""
+v_prevalence_phylum	gtdb_phylum	GTDB phylum.	""
+v_prevalence_phylum	n_species	Species representatives in the phylum.	count
+v_prevalence_phylum	n_high_quality	High-quality species representatives.	count
+v_prevalence_phylum	n_hq_with_typei	High-quality species with at least one Type-I rhodopsin.	count
+v_prevalence_phylum	n_hq_with_helio	High-quality species with at least one heliorhodopsin.	count
+v_prevalence_phylum	frac_hq_with_typei	n_hq_with_typeI / n_high_quality.	0-1
+v_prevalence_phylum	frac_hq_with_helio	n_hq_with_helio / n_high_quality.	0-1
+v_prevalence_phylum	n_with_typei_any_quality	Species with at least one Type-I rhodopsin, any genome quality.	count
+v_prevalence_phylum	n_with_helio_any_quality	Species with at least one heliorhodopsin, any genome quality.	count
+v_record_counts	n_records	Number of unique-sequence records in the release.	""
+v_record_counts	n_counted_records	Number of records excluding engineered records.	""
+v_record_counts	n_engineered_records	Number of engineered records.	""
+v_record_counts	n_source_entries	Number of source entries for all records.	""
+v_record_counts	n_counted_source_entries	Number of source entries attached to counted records.	""
+v_record_counts	n_engineered_source_entries	Number of source entries attached to engineered records.	""
+v_status_counts	status	Membership status of the record.	""
+v_status_counts	n_records_incl_engineered	Total records assigned this membership status, including engineered records.	""
+v_status_counts	n_records	Counted records assigned this membership status, excluding engineered records.	""
+vocabulary	table_name	Table or view whose column uses the controlled value.	""
+vocabulary	column_name	Controlled column name within the table or view.	""
+vocabulary	value	Literal controlled value, represented as text.	""
+vocabulary	definition	Description of the controlled value.	""
+watchlist_candidate	family	Family of the watchlist candidate: novel_family_flag family hit, or structure_only when only the Foldseek structural search supports it.	MerMAID | bestrhodopsin | schizorhodopsin | structure_only | viral_rhodopsin
+watchlist_candidate	source_db	Database in which the candidate was found (foldseek_web:<db> for Foldseek watchlist rows).	foldseek_web:afdb50 | foldseek_web:mgnify_esm30
+watchlist_candidate	query_accession	Accession returned by the search.	accession
+watchlist_candidate	resolved_accession	Current accession after resolution.	accession
+watchlist_candidate	identifier	Source entry identifier.	text
+watchlist_candidate	description	Source entry description.	free text
+watchlist_candidate	species	Species of the candidate.	free text
+watchlist_candidate	taxonomy_id	NCBI taxid of the candidate.	NCBI taxid
+watchlist_candidate	architecture	Domain architecture of the candidate.	text
+watchlist_candidate	score	Search bit score.	bits
+watchlist_candidate	evalue	Search E-value.	E-value
+watchlist_candidate	seq_length	Candidate sequence length.	amino acids
+watchlist_candidate	has_retinal_k	Whether the retinal-binding lysine was observed in the candidate.	0 or 1
+watchlist_candidate	mapali_window	Aligned region / window of the candidate relative to the rhodopsin domain (free text from the watchlist builder).	text
