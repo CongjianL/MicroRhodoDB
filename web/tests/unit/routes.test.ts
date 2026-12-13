@@ -66,15 +66,28 @@ describe("parseHash", () => {
     expect(identify).toEqual({ name: "section", page: "identify", params: new URLSearchParams("tab=example") });
     const id = "aB_01-XYZ".padEnd(32, "x");
     const job = parseHash(href.identifyJob(id));
-    expect(job).toEqual({ name: "identify-job", id });
+    expect(job).toEqual({ name: "identify-job", id, tab: "overview", params: new URLSearchParams() });
     expect(routeTitle(job)).toBe("Identification results - MicroRhodoDB");
     for (const invalid of ["", id.slice(1), id + "x", id.slice(1) + "%", id.slice(1) + "/", id + "\n", id + "/extra"]) {
       expect(parseHash(href.identifyJob(invalid))).toEqual({ name: "not-found", path: "/identify/job" });
     }
     for (const malformed of [`#/identify/job//${id}`, `#/identify/job/${id}/`, `#/identify/job/%61${id.slice(1)}`,
-      `#/identify/job/${id}?tab=example`, `#/identify/job/${id}/extra`, `#/identify/job%2F${id}`,
+      `#/identify/job/${id}/extra`, `#/identify/job%2F${id}`,
       `#/identify%2Fjob/${id}`]) {
       expect(parseHash(malformed)).toEqual({ name: "not-found", path: "/identify/job" });
+    }
+  });
+  it("accepts canonical result subroutes and their supported query strings", () => {
+    const id = "aB_01-XYZ".padEnd(32, "x");
+    const base = href.identifyJob(id);
+    const params = new URLSearchParams("q=large+batch&page=2");
+    expect(parseHash(href.identifyJob(id, params))).toEqual({ name: "identify-job", id, tab: "overview", params });
+    expect(parseHash(href.identifyQuery(id, 500))).toEqual({ name: "identify-job", id, tab: "query", index: 500 });
+    expect(parseHash(href.identifyNearest(id, params))).toEqual({ name: "identify-job", id, tab: "nearest", params });
+    expect(parseHash(href.identifyParameters(id))).toEqual({ name: "identify-job", id, tab: "parameters" });
+    for (const suffix of ["/query", "/query/0", "/query/01", "/query/-1", "/query/9007199254740992", "/query/1e2",
+      "/query/%31", "/query/1?x=1", "/query/1/extra", "/query//1", "/%6earest", "/nearest/", "/parameters?x=1"]) {
+      expect(parseHash(base + suffix)).toEqual({ name: "not-found", path: "/identify/job" });
     }
   });
   it("requires the canonical Identify jobs path", () => {

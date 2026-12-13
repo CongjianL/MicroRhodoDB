@@ -85,7 +85,7 @@ function page(r: Route) {
     case "about": return <AboutPage />;
     case "phylogeny": return <PhylogenyPage params={r.params} />;
     case "clade": return <CladePage key={r.cladeId} cladeId={r.cladeId} />;
-    case "identify-job": return <IdentifyJobPage key={r.id} id={r.id} />;
+    case "identify-job": return <IdentifyJobPage key={r.id} route={r} />;
     case "identify-jobs": return <IdentifyJobsPage />;
     case "section": return sectionPage(r.page, r.params);
     case "not-found": return <NotFoundPage path={r.path} />;

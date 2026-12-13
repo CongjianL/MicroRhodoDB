@@ -47,6 +47,8 @@ export interface JobStatus {
   stage?: JobStage;
   options?: JobOptions;
   queries?: number;
+  release?: string;
+  hasNearestTsv?: boolean;
 }
 
 interface SubmittedJob {
@@ -206,7 +208,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       };
     },
     async status(id: string, signal?: AbortSignal): Promise<JobStatus> {
-      const { status, submitted, expires, position, error, stage, options, queries } = await request(jobPath(id), readJson, { signal });
+      const { status, submitted, expires, position, error, stage, options, queries, release, urls } = await request(jobPath(id), readJson, { signal });
       if ((status !== "queued" && status !== "running" && status !== "done" && status !== "failed")
         || !date(submitted) || !date(expires)) throw invalidIdentifyResponse();
       const { step, of, stage: key, label } = object(stage);
@@ -218,8 +220,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
           && typeof key === "string" && typeof label === "string" ? { stage: { step, of, stage: key, label } } : {}),
         ...(typeof tm === "boolean" && typeof nearest === "boolean" ? { options: { tm, nearest } } : {}),
         ...(positiveInteger(queries) ? { queries } : {}),
+        ...(typeof release === "string" && release ? { release } : {}),
+        ...(urls && typeof urls === "object" ? { hasNearestTsv: object(urls).nearest_tsv === `/api${jobPath(id)}/nearest.tsv` } : {}),
       };
     },
+    statusUrl(id: string): string { return `${origin}/api${jobPath(id)}`; },
+    queriesUrl(id: string): string { return `${origin}/api${jobPath(id)}/queries.faa`; },
     queries(id: string, signal?: AbortSignal): Promise<string> {
       return request(`${jobPath(id)}/queries.faa`, (response) => response.text(), { signal });
     },

@@ -28,6 +28,7 @@ export interface IdentifyJob {
   status: JobStatus["status"] | "expired";
   error?: string;
   summary?: JobSummary;
+  nameFromLink?: true;
 }
 
 export function defaultJobName(firstId: string, queries: number): string {
@@ -60,7 +61,7 @@ function readSearch(value: unknown): SearchParameters | null {
 }
 
 function readJob(value: unknown): IdentifyJob | null {
-  const { id, name, created, expires, queries, options, search, status, error, summary } = record(value);
+  const { id, name, created, expires, queries, options, search, status, error, summary, nameFromLink } = record(value);
   const { tm, nearest } = record(options);
   const settings = readSearch(search);
   if (typeof id !== "string" || !isIdentifyJobId(id) || typeof name !== "string" || !name.trim()
@@ -76,6 +77,7 @@ function readJob(value: unknown): IdentifyJob | null {
   return {
     id, name, created, expires, queries, options: { tm, nearest }, search: settings, status,
     ...(error === undefined ? {} : { error }),
+    ...(nameFromLink === true ? { nameFromLink } : {}),
     ...(summary === undefined ? {} : { summary: Object.fromEntries(DETECTIONS.map((key) => [key, counts[key]])) as JobSummary }),
   };
 }
@@ -164,23 +166,39 @@ export function createIdentifyJobs(getStorage: () => JobStorage) {
 
 export const identifyJobs = createIdentifyJobs(() => window.localStorage);
 
+export function expireIdentifyJob(id: string) {
+  identifyJobs.update(id, (job) => ({
+    ...job,
+    status: "expired",
+    expires: new Date(Math.max(Date.parse(job.created), Math.min(Date.now(), Date.parse(job.expires)))).toISOString(),
+  }));
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key === IDENTIFY_JOBS_KEY || event.key === null) identifyJobs.refresh();
   });
 }
 
-/** Part C calls this after loading a result link. Existing local names and settings are kept. */
+/** Imported jobs acquire a name when their verdict file becomes available. */
 export function rememberIdentifyResult(id: string, job: JobStatus, details: {
-  firstQueryId?: string; search?: SearchParameters; summary?: JobSummary;
+  firstQueryId?: string; queries?: number; search?: SearchParameters; summary?: JobSummary;
+  options?: Partial<JobOptions>;
 } = {}): void {
   if (!isIdentifyJobId(id)) return;
+  const queries = details.queries || job.queries;
   identifyJobs.add({
     id,
-    name: details.firstQueryId ? defaultJobName(details.firstQueryId, job.queries ?? 1) : "Identification job",
-    created: job.submitted, expires: job.expires, queries: job.queries ?? null,
-    options: job.options ?? DEFAULT_JOB_OPTIONS, search: details.search ?? null, status: job.status,
-    ...(job.error === null ? {} : { error: job.error }),
-    ...(details.summary ? { summary: details.summary } : {}),
+    name: "Identification job", nameFromLink: true,
+    created: job.submitted, expires: job.expires, queries: queries ?? null,
+    options: job.options ?? DEFAULT_JOB_OPTIONS, search: null, status: job.status,
   });
+  identifyJobs.update(id, (saved) => ({
+    ...saved,
+    name: saved.nameFromLink && details.firstQueryId ? defaultJobName(details.firstQueryId, queries ?? 1) : saved.name,
+    nameFromLink: saved.nameFromLink && !details.firstQueryId ? true : undefined,
+    created: job.submitted, expires: job.expires, queries: queries ?? saved.queries,
+    status: job.status, error: job.error ?? undefined, options: job.options ?? { ...saved.options, ...details.options },
+    search: details.search ?? saved.search, summary: details.summary ?? saved.summary,
+  }));
 }

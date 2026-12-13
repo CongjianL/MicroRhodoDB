@@ -5,12 +5,13 @@ import { IdentifyLayout, IDENTIFY_JOBS_TITLE, useIdentifyJobs } from "../compone
 import { loadManifest } from "../data/loaders";
 import { copyText } from "../features/entry/ui";
 import { parseVerdictFile } from "../lib/identify";
-import { storeIdentifyDraft } from "../lib/identifyDraft";
 import {
-  DETECTIONS, identifyJobs, isExpired, JOB_HISTORY_MS, summarizeVerdicts, type IdentifyJob, type JobSummary,
+  DETECTIONS, expireIdentifyJob, identifyJobs, isExpired, JOB_HISTORY_MS, summarizeVerdicts, type IdentifyJob, type JobSummary,
 } from "../lib/identifyJobs";
 import { IdentifyApiError, identifyApi } from "../lib/identifyServer";
 import { useJobStatus } from "../lib/useJobStatus";
+import { useIdentifyResubmit } from "../lib/useIdentifyResubmit";
+import { IdentifyJobStatus } from "../components/IdentifyJobStatus";
 
 const JOB_COLUMNS = "grid min-w-0 gap-x-4 gap-y-3 min-[760px]:grid-cols-[minmax(3.6rem,0.7fr)_minmax(0,1.4fr)_minmax(5.5rem,0.9fr)_minmax(0,2.2fr)_minmax(8.5rem,1.75fr)]";
 const SECONDARY = "btn btn-secondary btn-sm";
@@ -33,14 +34,6 @@ function resultUrl(id: string) {
 
 function dateLabel(value: string) {
   return new Date(value).toISOString().slice(0, 10);
-}
-
-function expireJob(id: string) {
-  identifyJobs.update(id, (job) => ({
-    ...job,
-    status: "expired",
-    expires: new Date(Math.max(Date.parse(job.created), Math.min(Date.now(), Date.parse(job.expires)))).toISOString(),
-  }));
 }
 
 export default function IdentifyJobsPage() {
@@ -159,14 +152,12 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [copyLink, setCopyLink] = useState("");
-  const resubmission = useRef<AbortController | null>(null);
+  const { resubmitting, resubmit } = useIdentifyResubmit();
   const { job: current, error: pollError } = useJobStatus(canPoll ? identifyApi : null, job.id, attempt, job.expires);
   const needsSummary = !expired && job.status === "done" && !job.summary;
 
-  useEffect(() => () => resubmission.current?.abort(), []);
-
   useEffect(() => {
-    if (pollError?.status === 404) expireJob(job.id);
+    if (pollError?.status === 404) expireIdentifyJob(job.id);
   }, [job.id, pollError]);
 
   useEffect(() => {
@@ -199,7 +190,7 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         } else setSummaryError(true);
       } catch (error) {
         if (controller.signal.aborted) return;
-        if (error instanceof IdentifyApiError && error.status === 404) expireJob(job.id);
+        if (error instanceof IdentifyApiError && error.status === 404) expireIdentifyJob(job.id);
         else setSummaryError(true);
       }
     }, 0);
@@ -217,39 +208,8 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
     }
   }
 
-  async function resubmit() {
-    if (busy || resubmission.current) return;
-    const controller = new AbortController();
-    resubmission.current = controller;
-    setBusy(true);
-    setMessage("");
-    let sequencesGone = isExpired(job);
-    try {
-      let fasta = "";
-      if (!sequencesGone) {
-        if (!identifyApi) throw new IdentifyApiError("Online identification is unavailable on this site.");
-        try {
-          fasta = await identifyApi.queries(job.id, controller.signal);
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          if (!(error instanceof IdentifyApiError) || error.status !== 404) throw error;
-          expireJob(job.id);
-          sequencesGone = true;
-        }
-      }
-      if (controller.signal.aborted) return;
-      storeIdentifyDraft({ fasta, name: job.name, options: job.options, search: job.search, sequencesGone });
-      pushHash(NEW_JOB);
-    } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Could not retrieve the sequences.");
-    } finally {
-      resubmission.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
-
   async function deleteJob() {
-    if (busy) return;
+    if (busy || resubmitting) return;
     if (isExpired(job)) {
       identifyJobs.remove(job.id);
       return;
@@ -270,7 +230,6 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
 
   const finished = !expired && job.status === "done";
   const stage = current?.status === "running" ? current.stage : undefined;
-  const status = expired ? "Expired" : job.status === "queued" ? "Queued" : job.status === "running" ? "Running" : finished ? "Finished" : "Failed";
   const position = job.status === "queued" && current?.status === "queued" ? current.position : null;
   const summary = job.summary;
   const summaries = summary ? DETECTIONS.filter((key) => summary[key] > 0)
@@ -294,19 +253,7 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         {dateLabel(job.created)} <span className="block text-xs text-ink-2">{TIME.format(new Date(job.created))} UTC</span>
       </time>
       <div className="min-w-0 space-y-1 wrap-anywhere">
-        <p className={`flex items-center gap-2 text-base font-semibold ${finished ? "text-teal" : status === "Running"
-          ? "text-accent" : status === "Failed" ? "text-danger" : "text-ink-2"}`}>
-          {status === "Running" ? <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
-          {status}{!expired && position !== null ? ` · position ${position}` : ""}
-        </p>
-        {status === "Running" ? <>
-          {stage ? <>
-            <p>Step {stage.step} of {stage.of} · {stage.label}</p>
-            <progress max={stage.of} value={stage.step} aria-label="Identification progress" className="identify-progress block h-1.5 w-full" />
-          </> : null}
-          <p className="text-xs text-ink-2">We will notify you here when your results are ready.</p>
-        </> : null}
-        {status === "Failed" ? <p>{job.error ?? "The server could not complete identification."}</p> : null}
+        <IdentifyJobStatus status={expired ? "expired" : job.status} position={position} stage={stage} error={job.error} />
         {finished && summaries.length ? <p>{summaries.join(" · ")}</p> : null}
         {expired ? <p>Queries and verdicts are gone. Resubmit to run the identification again.</p> : <p className="text-xs text-ink-2">{settings}</p>}
         {finished && summaryError && !summary ? <div className="text-xs text-ink-2">
@@ -325,8 +272,8 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         <div className="flex flex-wrap gap-1.5">
           {finished ? <a className="btn btn-primary btn-sm" href={href.identifyJob(job.id)}>View results</a> : null}
           {expired ? null : <button type="button" className={SECONDARY} onClick={() => void copyResultLink()}>Copy link</button>}
-          <button type="button" className={SECONDARY} disabled={busy} onClick={() => void resubmit()}>Resubmit</button>
-          <button type="button" className={SECONDARY} disabled={busy} onClick={() => void deleteJob()}
+          <button type="button" className={SECONDARY} disabled={busy || resubmitting} onClick={() => void resubmit(job, setMessage)}>Resubmit</button>
+          <button type="button" className={SECONDARY} disabled={busy || resubmitting} onClick={() => void deleteJob()}
             aria-label={`${expired ? "Remove" : "Delete"} job ${job.name}`}>{expired ? "Remove" : "Delete"}</button>
         </div>
         {copyLink && !expired ? <input aria-label="Result link" className="field" readOnly value={copyLink} onFocus={(event) => event.currentTarget.select()} /> : null}

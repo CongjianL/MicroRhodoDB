@@ -65,7 +65,7 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await page.clock.install();
   await health(page, true, 200, "1.7.0", LIMITS, {
     tools: { hmmer: "3.4", mafft: "7.526", epa_ng: "0.3.8", diamond: "2.1.10", tm_predictor: "TMbed 1.0.2" },
-    models: ["PF01036.25", "PF18761.8"], thresholds: { detection: 0.70, member: 0.86 },
+    models: ["PF01036.25", "PF18761.8", "MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin"], thresholds: { detection: 0.70, member: 0.86 },
     tm_max_queries: 50, tm_max_length: 1500,
   });
   let polls = 0;
@@ -106,7 +106,8 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
   await expect(page.getByText(/deleted 7 days after submission/)).toBeVisible();
   await expect(page.getByText("Always", { exact: true })).toHaveCount(4);
-  await expect(page.getByText("PF01036.25, PF18761.8, family HMMs")).toBeVisible();
+  await expect(page.getByText("PF01036.25, PF18761.8 + 5 family HMMs")).toBeVisible();
+  await expect(page.getByText("MerMAID, bestrhodopsin, schizorhodopsin, viral_rhodopsin, xenorhodopsin")).toBeVisible();
   await expect(page.getByText(/Detection at score ≥ 0.70/)).toBeVisible();
   await expect(page.getByText("MAFFT 7.526 + EPA-ng 0.3.8")).toBeVisible();
   await expect(page.getByText("TMbed 1.0.2")).toBeVisible();
@@ -142,32 +143,18 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   expect(summaryRequests).toBe(1);
   await card.getByRole("link", { name: "View results" }).click();
   await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
-  await expect(page.getByTestId("identify-row")).toHaveCount(5);
-  const rows = page.getByTestId("identify-row");
-  const br = rows.filter({ hasText: "q_P02945" });
-  await expect(br).toContainText("Type-I rhodopsin");
-  const cladeStep = br.getByRole("heading", { name: "Clade Passed" }).locator("..");
-  await expect(cladeStep.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
-  await expect(br.getByRole("link", { name: "MRDB000001" }).first()).toHaveAttribute("href", "#/record/MRDB000001");
-  await expect(br).toContainText("proton_pump");
-  await expect(br).toContainText("PF01036 · 250.1 bits · 98.2% HMM coverage");
-  await expect(br).toContainText("Lysine at residue 229");
-  await expect(br).toContainText("TM-helix prediction was disabled");
-  await expect(rows.filter({ hasText: "q_A0ABR6K4I3" })).toContainText("LWR 1.000");
-  const nearest = page.getByRole("region", { name: "Nearest records for q_P02945" });
-  await expect(nearest.getByRole("listitem")).toHaveCount(5);
-  await nearest.getByRole("button", { name: "Show all 10" }).click();
-  await expect(nearest.getByRole("listitem")).toHaveCount(10);
-  await expect(page.getByRole("link", { name: "Download nearest.tsv" })).toHaveAttribute("href", `${JOB}/nearest.tsv`);
-  await expect(rows.filter({ hasText: "q_ubiquitin" })).toContainText("Not a rhodopsin");
-  await expect(page.getByTestId("identify-provenance")).toContainText("1.7.3");
+  const table = page.getByRole("table", { name: "Identification overview" });
+  await expect(table.locator("tbody tr")).toHaveCount(5);
+  await expect(table.getByRole("row").filter({ hasText: "q_P02945" })).toContainText("Type-I rhodopsin");
+  await expect(table.getByRole("row").filter({ hasText: "q_ubiquitin" })).toContainText("Not a rhodopsin");
+  await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveAttribute("href", `${JOB}/nearest.tsv`);
   await expect(page.getByTestId("identify-hint-caveat")).toContainText("hypothesis");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Example analysis");
   await expect(page.locator("time").first()).toHaveAttribute("datetime", SUBMITTED);
   await expect(page.locator("time").last()).toHaveAttribute("datetime", EXPIRES);
-  await expect(page.getByText(/only way back to the verdicts/)).toBeVisible();
 
   for (const format of ["json", "tsv"]) {
-    const link = page.getByRole("link", { name: `Download verdicts.${format}` });
+    const link = page.getByRole("link", { name: `Download ${format.toUpperCase()}` });
     await expect(link).toHaveAttribute("href", `${JOB}/verdicts.${format}`);
     const download = page.waitForEvent("download");
     await link.click();
@@ -187,7 +174,7 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await page.goForward();
   await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
   await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: "Identification complete" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 });
 
 test("shows the failure reason and stops polling without requesting verdicts", async ({ page }) => {
@@ -200,7 +187,7 @@ test("shows the failure reason and stops polling without requesting verdicts", a
   });
   await page.route(`${JOB}/verdicts.json`, (route) => { verdictRequests++; return route.abort(); });
   await page.goto(JOB_HASH);
-  await expect(page.getByRole("status")).toHaveText("Identification failed");
+  await expect(page.getByRole("status")).toHaveText("Failed");
   await expect(page.getByRole("alert")).toHaveText("Identification timed out after 900 seconds.");
   await page.clock.fastForward(12_000);
   expect(polls).toBe(1);
@@ -211,39 +198,7 @@ test("says when a job has expired or is unknown", async ({ page }) => {
   await page.route(JOB, (route) => json(route, { error: "not_found", detail: "no such identification job" }, 404));
   await page.goto(JOB_HASH);
   await expect(page.getByRole("alert")).toHaveText("This identification job has expired or its link is unknown.");
-  await expect(page.getByTestId("identify-table")).toHaveCount(0);
-});
-
-test("shows the identification steps at 390 px", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const file = JSON.parse(VERDICTS);
-  Object.assign(file.verdicts[3], { tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null });
-  Object.assign(file.verdicts[0], { tm_status: "predicted", tm_helices: 6, tm_predictor: "TMbed 1.0.2", tm_note: null });
-  await page.route(JOB, (route) => json(route, job("done")));
-  await page.route(`${JOB}/verdicts.json`, (route) => json(route, file));
-  await page.goto(JOB_HASH);
-  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
-  await expect(br.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
-  await expect(br.getByRole("heading", { name: "TM helices Passed" })).toBeVisible();
-  await expect(br.getByText("7 predicted, consistent with a rhodopsin · TMbed 1.0.2")).toBeVisible();
-  const warning = page.getByRole("article", { name: "Identification report for q_A0A0G4E9A8" });
-  await expect(warning.getByRole("heading", { name: "TM helices Warning" })).toBeVisible();
-  await expect(warning.getByText("6 predicted; 7 expected · TMbed 1.0.2")).toBeVisible();
-  const negative = page.getByRole("article", { name: "Identification report for q_ubiquitin" });
-  await expect(negative.getByRole("heading", { name: "Rhodopsin domain Failed" })).toBeVisible();
-  await expect(negative.getByRole("heading", { name: "TM helices Not applicable" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-});
-
-test("renders missing report fields from an older verdict file as unavailable", async ({ page }) => {
-  const legacy = readFileSync(new URL("../fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json", import.meta.url), "utf8");
-  await page.route(JOB, (route) => json(route, job("done")));
-  await page.route(`${JOB}/verdicts.json`, (route) => json(route, JSON.parse(legacy)));
-  await page.goto(JOB_HASH);
-  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
-  await expect(br.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
-  await expect(br.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
-  await expect(br.getByText("LWR not available")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Identification overview" })).toHaveCount(0);
 });
 
 test("refuses an online verdict file made against another release", async ({ page }) => {
@@ -254,7 +209,7 @@ test("refuses an online verdict file made against another release", async ({ pag
   await page.goto(JOB_HASH);
   await expect(page.getByTestId("identify-refusal")).toContainText("was made against MicroRhodoDB v1.6.2");
   await expect(page.getByTestId("identify-refusal")).toContainText("this site serves v1.7.0");
-  await expect(page.getByTestId("identify-table")).toHaveCount(0);
+  await expect(page.getByRole("table", { name: "Identification overview" })).toHaveCount(0);
 });
 
 test("an invalid result link opens the not-found page without calling the API or echoing the path", async ({ page }) => {
@@ -473,7 +428,7 @@ test("pauses job polling while the page is hidden", async ({ page }) => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("status")).toHaveText("Queued · Position 2");
+  await expect(page.getByRole("status")).toHaveText("Queued · position 2");
   expect(polls).toBe(1);
 });
 
@@ -496,7 +451,7 @@ test("stops polling after repeated outages and lets the user resume when the ser
   await page.clock.fastForward(60_000);
   expect(polls).toBe(4);
   await retry.click();
-  await expect(page.getByRole("status")).toHaveText("Running");
+  await expect(page.getByRole("status")).toContainText("Running");
   expect(polls).toBe(5);
 });
 

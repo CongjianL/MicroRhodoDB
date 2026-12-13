@@ -20,6 +20,12 @@ export type SectionPage =
   | "citation"
   | "help";
 
+export type IdentifyJobRoute = { name: "identify-job"; id: string } & (
+  | { tab: "overview" | "nearest"; params: URLSearchParams }
+  | { tab: "query"; index: number }
+  | { tab: "parameters" }
+);
+
 export type Route =
   | { name: "home" }
   | { name: "browse"; params: URLSearchParams }
@@ -27,7 +33,7 @@ export type Route =
   | { name: "about" }
   | { name: "phylogeny"; params: URLSearchParams }
   | { name: "clade"; cladeId: string }
-  | { name: "identify-job"; id: string }
+  | IdentifyJobRoute
   | { name: "identify-jobs" }
   | { name: "section"; page: SectionPage; params: URLSearchParams }
   | { name: "not-found"; path: string };
@@ -63,10 +69,18 @@ export function parseHash(hash: string): Route {
     return h === "/identify/jobs" ? { name: "identify-jobs" } : { name: "not-found", path: "/identify/jobs" };
   }
   if (/^identify\/+job(?:\/|$)/.test(parts.join("/"))) {
+    const [id, tab, index] = rest;
+    const base = `/identify/job/${id}`;
+    if (id && isIdentifyJobId(id)) {
+      const job = { name: "identify-job" as const, id };
+      if (path === base) return { ...job, tab: "overview", params: new URLSearchParams(query) };
+      if (path === `${base}/nearest`) return { ...job, tab: "nearest", params: new URLSearchParams(query) };
+      if (h === `${base}/parameters`) return { ...job, tab: "parameters" };
+      if (tab === "query" && index && /^[1-9]\d*$/.test(index) && Number.isSafeInteger(Number(index))
+        && h === `${base}/query/${index}`) return { ...job, tab: "query", index: Number(index) };
+    }
     // Keep malformed result links out of the generic not-found page's echoed path.
-    return rest.length === 1 && isIdentifyJobId(rest[0]) && h === `/identify/job/${rest[0]}`
-      ? { name: "identify-job", id: rest[0] }
-      : { name: "not-found", path: "/identify/job" };
+    return { name: "not-found", path: "/identify/job" };
   }
   if (rest.length) return { name: "not-found", path };
   switch (head) {
@@ -117,10 +131,18 @@ export const href = {
   about: () => "#/about",
   phylogeny: (query = "") => (query ? `#/phylogeny?${query.replace(/^\?/, "")}` : "#/phylogeny"),
   clade: (id: string) => `#/clade/${encodeURIComponent(id)}`,
-  identifyJob: (id: string) => `#/identify/job/${encodeURIComponent(id)}`,
+  identifyJob: (id: string, params = new URLSearchParams()) => identifyJobHref(id, "", params),
+  identifyQuery: (id: string, index: number) => identifyJobHref(id, `/query/${index}`),
+  identifyNearest: (id: string, params = new URLSearchParams()) => identifyJobHref(id, "/nearest", params),
+  identifyParameters: (id: string) => identifyJobHref(id, "/parameters"),
   identifyJobs: () => "#/identify/jobs",
   section: (p: SectionPage, query = "") => `#/${p}${query ? `?${query.replace(/^\?/, "")}` : ""}`,
 };
+
+function identifyJobHref(id: string, path: string, params?: URLSearchParams) {
+  const query = params?.toString();
+  return `#/identify/job/${encodeURIComponent(id)}${path}${query ? `?${query}` : ""}`;
+}
 
 export function routeTitle(r: Route): string {
   switch (r.name) {

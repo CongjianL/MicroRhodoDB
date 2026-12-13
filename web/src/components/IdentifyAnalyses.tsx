@@ -12,6 +12,8 @@ export function IdentifyAnalyses({ health, options, fields, disabled, onOptions,
   onFields: (fields: SearchFields) => void;
 }) {
   const { tools, models, thresholds, tm_max_queries, tm_max_length, reference_sets } = health;
+  const pfam = models?.filter((model) => /^PF\d+\.\d+$/.test(model)) ?? [];
+  const families = models?.filter((model) => !pfam.includes(model)) ?? [];
   const sets = reference_sets ? Object.keys(reference_sets).sort().reverse() : ["E5", "E4", "E3", "E2", "E1"];
   const version = (name: string, value?: string) => value ? `${name} ${value}` : name;
   const evalue = useRef<HTMLInputElement>(null);
@@ -49,7 +51,10 @@ export function IdentifyAnalyses({ health, options, fields, disabled, onOptions,
         <tbody role="rowgroup" className="divide-y divide-line max-md:block">
           <Analysis name="Rhodopsin domain and membership score" tool={<>
             {version("HMMER", tools?.hmmer)} <span className="text-ink-2">hmmsearch</span>
-            {models?.length ? <div className="text-ink-2">{models.join(", ")}, family HMMs</div> : null}
+            {models?.length ? <div className="text-ink-2">
+              {[pfam.join(", "), families.length ? `${families.length} family HMM${families.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ")}
+              {families.length ? <div className="text-xs">{families.join(", ")}</div> : null}
+            </div> : null}
           </>}>
             {thresholds ? `Detection at score ≥ ${thresholds.detection.toFixed(2)} · release-member level at ≥ ${thresholds.member.toFixed(2)}` : "Rhodopsin domain and release score thresholds"}
           </Analysis>

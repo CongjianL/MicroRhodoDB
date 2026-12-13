@@ -1,0 +1,260 @@
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import type { VerdictFile } from "../../src/data/identifyTypes";
+import { IDENTIFY_E2E_URL, MOCK_IDENTIFY_ORIGIN } from "../identifyE2eConfig";
+
+const ID = "result-test".padEnd(32, "x");
+const JOB = `${MOCK_IDENTIFY_ORIGIN}/api/jobs/${ID}`;
+const BASE = `#/identify/job/${ID}`;
+const CORS = { "Access-Control-Allow-Origin": "*" };
+
+test.use({ baseURL: IDENTIFY_E2E_URL });
+
+function fixture(version = ""): VerdictFile {
+  return JSON.parse(readFileSync(new URL(`../fixtures/identify/verdicts_v1.7.0${version}.json`, import.meta.url), "utf8"));
+}
+
+function currentFile(): VerdictFile {
+  const file = fixture();
+  const cases = file.verdicts.map((v, i) => ({ ...v, sequence_length: [720, 263, 231, 262, 76][i] }));
+  Object.assign(cases[0], { tm_status: "predicted", tm_helices: 6, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  Object.assign(cases[3], {
+    domain_start: 20, domain_end: 243, motif_positions: [98, 102, 109],
+    tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null,
+    tm_segments: [[22, 44], [54, 75], [93, 112], [119, 140], [145, 166], [186, 207], [215, 237]],
+  });
+  return {
+    ...file, verdicts: cases, detection_threshold: 0.7, member_threshold: 0.86,
+    tools: { hmmer: "3.4", mafft: "7.526", epa_ng: "0.3.8", diamond: "2.1.10" },
+    tm_prediction: { mode: "tmbed", predictor: "TMbed 1.0.2", max_queries: 50, max_length: 1500 },
+  };
+}
+
+async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = true, hasTsv = nearest }: {
+  tm?: boolean; nearest?: boolean; hasTsv?: boolean;
+} = {}) {
+  let statusRequests = 0;
+  let verdictRequests = 0;
+  await page.route(JOB, (route) => {
+    statusRequests++;
+    return route.fulfill({ headers: CORS, json: {
+      status: "done", submitted: new Date().toISOString(), expires: new Date(Date.now() + 86_400_000).toISOString(),
+      queries: file.verdicts.length, release: "v1.7.0", options: { tm, nearest },
+      urls: hasTsv ? { nearest_tsv: `/api/jobs/${ID}/nearest.tsv` } : {},
+    } });
+  });
+  await page.route(`${JOB}/verdicts.json`, (route) => {
+    verdictRequests++;
+    return route.fulfill({ headers: CORS, json: file });
+  });
+  return () => ({ statusRequests, verdictRequests });
+}
+
+test("Overview pages 500 queries and preserves filters, sorting and paging in shareable URLs", async ({ page }) => {
+  const file = currentFile();
+  const verdicts = Array.from({ length: 500 }, (_, i) => ({
+    ...file.verdicts[i % 5], query: `batch-${String(i + 1).padStart(3, "0")}`,
+  }));
+  const requests = await mockJob(page, { ...file, verdicts });
+  await page.goto(BASE);
+
+  const table = page.getByRole("table", { name: "Identification overview" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByRole("status")).toHaveText(/Showing 1–50 of 500 queries/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("batch-001 +499 more");
+  await page.getByRole("navigation", { name: "Overview pages" }).getByRole("link", { name: "Next" }).click();
+  await expect(rows.first()).toContainText("batch-051");
+  await expect(page).toHaveURL(/page=2$/);
+  await page.goBack();
+  await expect(rows.first()).toContainText("batch-001");
+
+  await page.getByRole("button", { name: "Score", exact: true }).click();
+  await expect(table.getByRole("columnheader", { name: "Score" })).toHaveAttribute("aria-sort", "ascending");
+  await expect(rows.first()).toContainText("batch-005");
+  await page.getByRole("button", { name: "Score", exact: true }).click();
+  await expect(table.getByRole("columnheader", { name: "Score" })).toHaveAttribute("aria-sort", "descending");
+  await expect(rows.first()).toContainText("batch-004");
+  await expect(page).toHaveURL(/sort=score&dir=desc$/);
+  await page.getByRole("button", { name: /200\s*Type-I rhodopsin$/ }).click();
+  await expect(page.getByRole("status")).toHaveText(/of 200 queries/);
+  await page.getByRole("combobox", { name: "Clade", exact: true }).selectOption("MR_CLD3_B01");
+  await page.getByRole("combobox", { name: "Function hint", exact: true }).selectOption("with");
+  await page.getByLabel("Find a query").fill("MR_CLD3_B01");
+  await expect(page.getByRole("status")).toHaveText(/of 100 queries/);
+  await expect(rows).toHaveCount(50);
+  const filteredUrl = page.url();
+  expect(requests()).toEqual({ statusRequests: 1, verdictRequests: 1 });
+  await page.reload();
+  await expect(page).toHaveURL(filteredUrl);
+  await expect(page.getByLabel("Find a query")).toHaveValue("MR_CLD3_B01");
+  await expect(page.getByRole("combobox", { name: "Function hint", exact: true })).toHaveValue("with");
+  await page.getByLabel("Only queries with warnings").check();
+  await expect(page.getByText("No queries match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: /500\s*All queries/ }).click();
+  await page.getByLabel("Find a query").fill("batch-001");
+  await page.getByRole("combobox", { name: "Clade", exact: true }).selectOption("");
+  await page.getByRole("combobox", { name: "Function hint", exact: true }).selectOption("without");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("6 predicted · 7 expected");
+  await rows.first().getByRole("link", { name: "batch-001" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BASE}/query/1$`));
+  const list = page.getByRole("navigation", { name: "Queries" });
+  await expect(list.getByRole("link", { name: /batch-001/ })).toHaveAttribute("aria-current", "page");
+  await list.getByRole("link", { name: /batch-500/ }).click();
+  await expect(page.getByRole("heading", { name: "batch-500" })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByRole("searchbox", { name: "Find a query" })).toHaveValue("batch-001");
+});
+
+test("Query detail links, step details and map text alternative work at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockJob(page, currentFile());
+  await page.goto(BASE + "/query/4");
+
+  const tabs = page.getByRole("navigation", { name: "Result views" });
+  await expect(tabs.getByRole("link", { name: "Query detail" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("combobox", { name: "Query", exact: true })).toHaveValue("4");
+  const report = page.getByRole("article", { name: "Identification report for q_P02945" });
+  await expect(report.getByText("Clade of the identical reference-tree tip MRDB000001 (not placed)")).toBeVisible();
+  await expect(report.getByText("PF01036 · 250.1 bits · 98.2% HMM coverage · residues 20–243")).toBeVisible();
+  await expect(report.getByText(/Lysine at residue 229/)).toBeVisible();
+  await expect(report.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
+  const coordinates = report.getByRole("list", { name: "Sequence feature coordinates" });
+  await expect(coordinates.getByRole("listitem")).toHaveText([
+    "Sequence length 262 residues", "PF01036 from residue 20 to 243",
+    "TM helix A from residue 22 to 44", "TM helix B from residue 54 to 75", "TM helix C from residue 93 to 112",
+    "TM helix D from residue 119 to 140", "TM helix E from residue 145 to 166", "TM helix F from residue 186 to 207",
+    "TM helix G from residue 215 to 237", "Helix-C motif site 85, residue D98", "Helix-C motif site 89, residue T102",
+    "Helix-C motif site 96, residue D109", "Retinal Schiff-base lysine at residue 229",
+  ]);
+  const nearest = report.getByRole("table", { name: "Nearest records for q_P02945" });
+  await expect(nearest.locator("tbody tr")).toHaveCount(5);
+  await report.getByRole("button", { name: "Show all 10" }).click();
+  await expect(nearest.locator("tbody tr")).toHaveCount(10);
+  await report.getByRole("link", { name: "Previous" }).click();
+  await expect(page).toHaveURL(/\/query\/3$/);
+  await expect(page.getByText(/LWR 1.000/)).toBeVisible();
+  await page.getByRole("link", { name: "Next" }).click();
+  await expect(report.getByRole("heading", { name: "q_P02945" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("5");
+  await expect(page.getByRole("heading", { name: "Nearest records Not applicable" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rhodopsin domain Failed" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto(BASE + "/query/6");
+  await expect(page.getByText("Query 6 is unavailable. This job has 5 queries.")).toBeVisible();
+});
+
+test("Nearest records show ranked hits, filters and 50-row paging", async ({ page }) => {
+  const file = currentFile();
+  const verdicts = Array.from({ length: 20 }, (_, i) => ({ ...file.verdicts[3], query: `query-${i + 1}` }));
+  await mockJob(page, { ...file, verdicts });
+  await page.goto(BASE + "/nearest");
+  await expect(page.getByRole("link", { name: "Nearest records (200)" })).toHaveAttribute("aria-current", "page");
+  const table = page.getByRole("table", { name: "Nearest records across queries" });
+  await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveAttribute("href", `${JOB}/nearest.tsv`);
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(50);
+  await page.getByRole("navigation", { name: "Nearest record pages" }).getByRole("link", { name: "Next" }).click();
+  await expect(rows).toHaveCount(30);
+  await expect(page.getByRole("status")).toContainText("Showing 51–80 of 80 matching hits");
+  await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("17");
+  await expect(rows).toHaveCount(4);
+  await page.getByRole("combobox", { name: "Hits per query" }).selectOption("all");
+  await expect(rows).toHaveCount(10);
+  await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("E1");
+  await page.getByLabel("Min identity (%)").fill("99.5");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("MRDB000001");
+  await page.getByRole("combobox", { name: "Hits per query" }).selectOption("1");
+  await expect(rows).toHaveCount(1);
+  await expect(page).toHaveURL(/nearest\?query=17&hits=1&evidence=E1&identity=99.5$/);
+  await rows.first().getByRole("link", { name: "query-17" }).click();
+  await expect(page).toHaveURL(/\/query\/17$/);
+});
+
+test("Parameters show release provenance, counts, command and API URLs", async ({ page }) => {
+  const file = currentFile();
+  await mockJob(page, {
+    ...file, tm_prediction: { mode: "none", predictor: null, max_queries: 50, max_length: 1500 }, nearest_search: null,
+    verdicts: file.verdicts.map((v) => ({
+      ...v, nearest_records: null, tm_status: v.domain_model ? "not_run" : "not_applicable", tm_predictor: null,
+      tm_helices: null, tm_segments: null,
+    })),
+  }, { tm: false, nearest: false });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(BASE + "/parameters");
+  await expect(page.getByRole("link", { name: "Parameters" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("identify-provenance")).toContainText(file.database_sha256);
+  await expect(page.getByTestId("identify-provenance")).toContainText(file.bundle!.manifest_sha256);
+  await expect(page.getByRole("row").filter({ hasText: "Clade placement" })).toContainText("1 of 5 queries");
+  await expect(page.getByRole("row").filter({ hasText: "Rhodopsin domain and membership score" })).toContainText("HMMER 3.4");
+  await expect(page.getByRole("row").filter({ hasText: "Nearest records" })).toContainText("0 of 5 queries");
+  await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveCount(0);
+  const command = "mrdb-identify queries.faa --release v1.7.0 --tm none --tm-max 50 --tm-max-length 1500 --no-nearest -o verdicts.tsv --json verdicts.json";
+  await expect(page.locator("pre")).toHaveText(command);
+  await page.getByRole("button", { name: "Copy command" }).click();
+  await expect(page.getByText("Command copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+  await expect(page.getByRole("link", { name: JOB, exact: true })).toHaveAttribute("href", JOB);
+  await page.getByRole("link", { name: "Nearest records (0)" }).click();
+  await expect(page.getByText("Nearest records were not searched in this job.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Your jobs" }).click();
+  await expect(page.getByRole("article", { name: "Job q_A0A0G4E9A8 +4 more" })).toBeVisible();
+});
+
+test("copies a filtered result link and resubmits its original FASTA and settings", async ({ page }) => {
+  const file = currentFile();
+  const fasta = `>previous-job\n${"A".repeat(50)}\n`;
+  await mockJob(page, {
+    ...file, verdicts: [file.verdicts[3]],
+    nearest_search: { ...file.nearest_search!, reference_set: "E2", max_nearest: 17 },
+  }, { tm: false, hasTsv: false });
+  await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, contentType: "text/plain", body: fasta }));
+  await page.route(`${MOCK_IDENTIFY_ORIGIN}/api/health`, (route) => route.fulfill({ headers: CORS, json: {
+    accepting_jobs: true, dataset_release: "1.7.0", release_tag: "v1.7.0",
+  } }));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(BASE + "?hint=with");
+  await expect(page.getByRole("button", { name: /Heliorhodopsin/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Result link copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(IDENTIFY_E2E_URL + BASE + "?hint=with");
+  await page.getByRole("button", { name: "Resubmit" }).click();
+  await expect(page.getByLabel("Protein FASTA")).toHaveValue(fasta);
+  await expect(page.getByLabel("Job name")).toHaveValue("q_P02945");
+  await expect(page.getByRole("checkbox", { name: "TM helices" })).not.toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Reference set" })).toHaveValue("E2");
+  await expect(page.getByLabel("Max nearest records")).toHaveValue("17");
+});
+
+for (const version of ["1.0.0", "1.1.0"]) {
+  test(`Renders legacy schema ${version} without coordinates or tool versions`, async ({ page }) => {
+    await mockJob(page, fixture(`.schema-${version}`), { hasTsv: false });
+    await page.goto(BASE + "/query/4");
+    await expect(page.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
+    await expect(page.getByText(/LWR not available/)).toBeVisible();
+    await expect(page.getByText(/does not report sequence feature coordinates/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Sequence feature coordinates" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Parameters" }).click();
+    await expect(page.getByText(`Schema ${version}`)).toBeVisible();
+    await expect(page.getByText(/lacks the settings needed to reproduce this job/)).toBeVisible();
+  });
+}
+
+for (const [tab, suffix] of [["Overview", ""], ["Query detail", "/query/4"], ["Nearest records", "/nearest"], ["Parameters", "/parameters"]]) {
+  test(`${tab} fits at 390 px and passes axe`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockJob(page, currentFile());
+    await page.goto(BASE + suffix);
+    await expect(page.getByRole("navigation", { name: "Result views" }).getByRole("link", { name: new RegExp(`^${tab}`) })).toHaveAttribute("aria-current", "page");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
