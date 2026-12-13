@@ -39,6 +39,9 @@ $ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
  "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
   "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
+  "tools": {"hmmer": "3.4", "mafft": "7.526", "epa_ng": "0.3.8", "diamond": "2.1.10", "tm_predictor": "TMbed 1.0.2"},
+  "thresholds": {"detection": 0.70, "member": 0.86},
+  "models": ["PF01036.25", "PF18761.8", "MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin"],
   "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
   "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
   "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
@@ -51,6 +54,8 @@ $ curl https://microrhododb.org/api/health
 when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
 `tm_predictor` is null when prediction is disabled or its software or weights are unavailable. Jobs
 still return verdicts and report eligible queries as `not_run` with a reason.
+`tools` gives the installed versions used by the identification package. `models` lists the HMMs in the served
+bundle. `thresholds` gives the detection and membership-score cutoffs.
 
 ### `POST /api/jobs`
 
@@ -59,6 +64,10 @@ Send the FASTA as the request body (`Content-Type: text/plain` or `text/x-fasta`
 Choose `reference_set` E1 through E5 (E3 includes E1–E3), `max_nearest` 1–50, `evalue` greater than zero and at
 most 10, and an optional `min_identity` of 0–100 percent. Invalid values return `400 invalid_nearest_search`.
 The defaults and sizes for the installed release are available from health. Jobs retain their settings across restarts.
+JSON also accepts boolean `tm` and `nearest` options. Forms accept `true` or `on` to enable an option and `false`
+or an empty value to disable it. An omitted option defaults to `true`, including for plain-text submissions and
+jobs stored by older versions. Other values return `400 bad_request`. Setting `tm` to `false` skips TM-helix
+prediction. Setting `nearest` to `false` skips the reference-set search and omits `nearest_tsv` from `urls`.
 
 ```console
 $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.org/api/jobs
@@ -75,11 +84,26 @@ $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.
 ```console
 $ curl https://microrhododb.org/api/jobs/Xb3…
 {"id": "Xb3…", "status": "done", "submitted": "…", "started": "…", "finished": "…", "expires": "…",
- "queries": 5, "release": "v1.7.0", "position": null, "error": null, "urls": {…}}
+ "queries": 5, "release": "v1.7.0", "position": null, "error": null, "options": {"tm": true, "nearest": true}, "urls": {…}}
 ```
 
 `status` is `queued`, `running`, `done` or `failed`. `position` is the place in the queue while queued (1 runs
 next). `error` says why a job failed. Poll every few seconds.
+While the job is running, `stage` is the current progress object or `null` until it can be read. An example is
+`{"step":2,"of":5,"stage":"placement","label":"Placing on the reference tree"}`. The stages run in order as
+`scoring`, `placement`, `nearest`, `tm`, and `writing`. The total excludes the nearest-record search when disabled
+and TM-helix prediction when disabled, unavailable, or no queries are eligible.
+
+### `GET /api/jobs/{id}/queries.faa`
+
+Returns the stored query FASTA as `text/plain` with `Cache-Control: no-store`. It is available from submission
+until the job is deleted or expires. A missing query file or unknown job returns `404 not_found`.
+
+### `DELETE /api/jobs/{id}`
+
+Deletes the stored queries, verdicts, and job status. It removes a queued job from the queue and stops a running
+job and its tools before deleting the directory. The response is `204 No Content`, or `404 not_found` for an
+unknown or expired job. Configured CORS origins can use this endpoint.
 
 ### `GET /api/jobs/{id}/verdicts.json` and TSV downloads
 
@@ -94,7 +118,12 @@ $ curl -o verdicts.tsv  https://microrhododb.org/api/jobs/Xb3…/verdicts.tsv
 $ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 ```
 
-`409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
+`409` while the job is not done. `404` for an unknown or expired job, or for `nearest.tsv` when the search was
+disabled. In that case the verdict file has `nearest_search: null` and `nearest_records: null` for each query.
+The verdict file records tool versions, TM-helix prediction settings, thresholds, and 1-based query coordinates
+for the domain envelope, helix-C motif and predicted TM segments where applicable.
+Use `--tm none` and `--no-nearest` to skip the same stages locally. `--progress FILE` writes the same progress
+object atomically at each stage transition.
 
 ### Limits and error codes
 

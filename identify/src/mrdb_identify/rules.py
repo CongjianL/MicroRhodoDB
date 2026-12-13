@@ -94,7 +94,7 @@ class Verdict:
     hint_identity: Optional[float]
     hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
 
-    nearest_records: Tuple[NearestRecord, ...] = ()
+    nearest_records: Tuple[NearestRecord, ...] | None = ()
     domain_model: Literal["PF01036", "PF18761"] | None = None
     domain_score: float | None = None
     domain_coverage: float | None = None
@@ -105,6 +105,11 @@ class Verdict:
     tm_status: Literal["predicted", "not_run", "not_applicable"] = "not_applicable"
     tm_predictor: str | None = None
     tm_note: str | None = None
+    sequence_length: int | None = None
+    domain_start: int | None = None
+    domain_end: int | None = None
+    motif_positions: tuple[int | None, int | None, int | None] | None = None
+    tm_segments: tuple[tuple[int, int], ...] | None = None
 
 
 def detection(e):

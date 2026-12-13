@@ -84,24 +84,27 @@ def select(mode=None, tmhmm=None, model=None):
     return Predictor("tmhmm", f"TMHMM {_tmhmm_version(executable)}", (executable,)), None
 
 
-def _tmbed_counts(output, sequences):
+def _tmbed_segments(output, sequences):
     lines = [line.strip() for line in output.splitlines() if line.strip()]
-    counts = {}
+    segments = {}
     for header, sequence, labels in zip(lines[::3], lines[1::3], lines[2::3]):
         key = header[1:]
         if (header.startswith(">") and key in sequences and len(sequence) == len(labels) == len(sequences[key])
                 and re.fullmatch(r"[HhBbS.]+", labels)):
-            counts[key] = len(re.findall(r"[Hh]+", labels))
-    return counts
+            segments[key] = tuple((helix.start() + 1, helix.end()) for helix in re.finditer(r"[Hh]+", labels))
+    return segments
 
 
-def _tmhmm_counts(output):
-    counts = {}
+def _tmhmm_segments(output, sequences):
+    segments = {}
     for line in output.splitlines():
-        match = re.match(r"^(\S+)\s+.*?\bPredHel=(\d+)\b", line)
-        if match:
-            counts[match[1]] = int(match[2])
-    return counts
+        match = re.match(r"^(\S+)\s+.*?\bPredHel=(\d+)\s+Topology=([io](?:\d+-\d+[io])*)\s*$", line)
+        if match and match[1] in sequences:
+            helices = tuple((int(start), int(end)) for start, end in re.findall(r"(\d+)-(\d+)", match[3]))
+            if len(helices) == int(match[2]) and all(1 <= start <= end <= len(sequences[match[1]])
+                                                      for start, end in helices):
+                segments[match[1]] = helices
+    return segments
 
 
 def _kill_group(proc):
@@ -137,23 +140,28 @@ def predict(predictor, seqs, threads, workdir):
         else:
             args += ["-short", str(fasta)]
         stdout_path = output if predictor.kind == "tmhmm" else Path(os.devnull)
+        # Server TMbed uses threads. Keep it in the job's process group so deleting the job also kills TMbed.
+        own_group = predictor.kind != "tmbed" or not env.get("_MRDB_TM_IN_JOB_GROUP")
         try:
             with stdout_path.open("w") as stdout:
-                # Own process group, so a timeout also stops helpers the predictor started (TMHMM's decodeanhmm).
                 proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.DEVNULL,
-                                        env=env, cwd=tmp, start_new_session=True)
+                                        env=env, cwd=tmp, start_new_session=own_group)
                 try:
                     proc.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
-                    _kill_group(proc)
+                    if own_group:
+                        _kill_group(proc)
+                    else:
+                        proc.kill()
+                        proc.wait()
                     return {}, timeout_note
             raw = output.read_text(errors="replace") if output.is_file() else ""
         except OSError:
             return {}, f"{predictor.name} could not be run."
-        counts = _tmbed_counts(raw, sequences) if predictor.kind == "tmbed" else _tmhmm_counts(raw)
+        segments = _tmbed_segments(raw, sequences) if predictor.kind == "tmbed" else _tmhmm_segments(raw, sequences)
         note = (f"{predictor.name} exited with an error." if proc.returncode else
                 f"{predictor.name} returned no prediction for this query.")
-        return {q: counts[key] for key, q in keys.items() if key in counts}, note
+        return {q: segments[key] for key, q in keys.items() if key in segments}, note
 
 
 def capped_note(max_queries):
@@ -166,7 +174,8 @@ def too_long_note(max_length):
             "run mrdb-identify locally for longer ones.")
 
 
-def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None, max_length=None):
+def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None, max_length=None,
+             selection=None):
     """Add TM-helix fields to verdicts with a rhodopsin domain, in input order. Sequences longer than max_length are
     skipped (TMbed's memory grows with length); of the rest, the first max_queries are predicted.
     Only the tm_* fields change, so an identification never depends on the predictor."""
@@ -176,13 +185,15 @@ def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_que
     too_long = {q for q in eligible if max_length is not None and len(seqs[q]) > max_length}
     fitting = [q for q in eligible if q not in too_long]
     run = fitting if max_queries is None else fitting[:max_queries]
-    predictor, note = select(mode, tmhmm)
-    counts, note = (predict(predictor, {q: seqs[q] for q in run}, threads, workdir) if predictor and run
-                    else ({}, note))
+    predictor, note = selection if selection is not None else select(mode, tmhmm)
+    segments, note = (predict(predictor, {q: seqs[q] for q in run}, threads, workdir) if predictor and run
+                      else ({}, note))
     capped, out = set(fitting) - set(run), []
     for v in verdicts:
-        if predictor and v.query in counts:
-            v = replace(v, tm_status="predicted", tm_helices=counts[v.query], tm_predictor=predictor.name)
+        if v.query in segments:
+            helices = segments[v.query]
+            v = replace(v, tm_status="predicted", tm_helices=len(helices), tm_segments=helices,
+                        tm_predictor=predictor.name)
         elif predictor and v.query in too_long:
             v = replace(v, tm_status="not_run", tm_note=too_long_note(max_length))
         elif predictor and v.query in capped:

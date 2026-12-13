@@ -11,13 +11,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "identify" / "src")
 from mrdb_identify import tm  # noqa: E402
 
 
-def test_tmbed_counts_only_runs_of_alpha_helix_and_handles_missing_queries(tmp_path, monkeypatch):
+@pytest.mark.parametrize("server_job", [False, True])
+def test_tmbed_segments_follow_runs_of_alpha_helix_and_handle_missing_queries(tmp_path, monkeypatch, server_job):
     model = tmp_path / "mounted"
     monkeypatch.setenv("HF_HOME", "upstream-cache")
     monkeypatch.delenv("_MRDB_TM_DEADLINE", raising=False)
+    monkeypatch.setenv("_MRDB_TM_IN_JOB_GROUP", "1" if server_job else "")
 
     def run(args, *, env, cwd, start_new_session, **kwargs):
-        assert start_new_session and Path(cwd).is_dir()
+        assert start_new_session is not server_job and Path(cwd).is_dir()
         assert args[:4] == [sys.executable, "-m", "tmbed", "predict"]
         assert args[args.index("--threads") + 1] == "4"
         assert "--no-use-gpu" in args
@@ -31,9 +33,18 @@ def test_tmbed_counts_only_runs_of_alpha_helix_and_handles_missing_queries(tmp_p
 
     monkeypatch.setattr(tm.subprocess, "Popen", run)
     predictor = tm.Predictor("tmbed", "TMbed 1.0.2", (sys.executable, "-m", "tmbed"), model)
-    counts, note = tm.predict(predictor, {"a|example": "A" * 12, "b": "AA", "missing": "AA"}, 4, tmp_path)
-    assert counts == {"a|example": 2, "b": 0}
+    segments, note = tm.predict(predictor, {"a|example": "A" * 12, "b": "AA", "missing": "AA"}, 4, tmp_path)
+    assert segments == {"a|example": ((2, 4), (8, 9)), "b": ()}
     assert "no prediction" in note
+
+
+def test_tmhmm_segments_read_short_topology_and_check_the_helix_count():
+    output = ("a len=35 ExpAA=20.00 First60=20.00 PredHel=2 Topology=o2-12i20-35o\n"
+              "b len=4 ExpAA=0.00 First60=0.00 PredHel=0 Topology=i\n"
+              "bad len=4 PredHel=1 Topology=o\n"
+              "out_of_range len=4 PredHel=1 Topology=i2-5o\n")
+    sequences = {"a": "A" * 35, "b": "A" * 4, "bad": "A" * 4, "out_of_range": "A" * 4}
+    assert tm._tmhmm_segments(output, sequences) == {"a": ((2, 12), (20, 35)), "b": ()}
 
 
 def test_auto_selection_and_tmhmm_overrides(tmp_path, monkeypatch):
@@ -79,6 +90,7 @@ class _V:
     detection: str
     tm_status: str | None = None
     tm_helices: int | None = None
+    tm_segments: tuple | None = None
     tm_predictor: str | None = None
     tm_note: str | None = None
 
@@ -90,13 +102,15 @@ def test_annotate_predicts_the_first_max_queries_with_a_domain_in_input_order(tm
     asked = []
     predictor = tm.Predictor("tmbed", "TMbed 1.0.2", ("tmbed",))
     monkeypatch.setattr(tm, "select", lambda mode, tmhmm: (predictor, None))
-    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: 7 for q in batch}, ""))
+    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: ((1, 2),) for q in batch}, ""))
     out = tm.annotate(verdicts, seqs, 2, tmp_path, max_queries=2)
     assert asked == [["a", "b"]]
     assert [(v.query, v.tm_status, v.tm_helices) for v in out] == [
-        ("a", "predicted", 7), ("u", None, None), ("b", "predicted", 7), ("c", "not_run", None)]
+        ("a", "predicted", 1), ("u", None, None), ("b", "predicted", 1), ("c", "not_run", None)]
+    assert [v.tm_segments for v in out] == [((1, 2),), None, ((1, 2),), None]
     assert out[3].tm_note == tm.capped_note(2) and out[1] == verdicts[1]
-    assert [replace(v, tm_status=None, tm_helices=None, tm_predictor=None, tm_note=None) for v in out] == verdicts
+    assert [replace(v, tm_status=None, tm_helices=None, tm_segments=None, tm_predictor=None, tm_note=None)
+            for v in out] == verdicts
     assert [v.tm_status for v in tm.annotate(verdicts, seqs, 2, tmp_path)] == ["predicted", None, "predicted", "predicted"]
 
 
@@ -133,7 +147,7 @@ def test_annotate_skips_sequences_over_the_length_limit_before_the_cap(tmp_path,
     seqs = {"long": "M" * 11, "a": "M" * 10, "b": "M" * 5}
     asked = []
     monkeypatch.setattr(tm, "select", lambda mode, tmhmm: (tm.Predictor("tmbed", "TMbed 1.0.2", ("tmbed",)), None))
-    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: 7 for q in batch}, ""))
+    monkeypatch.setattr(tm, "predict", lambda p, batch, threads, wd: (asked.append(list(batch)) or {q: () for q in batch}, ""))
     out = tm.annotate(verdicts, seqs, 1, tmp_path, max_queries=1, max_length=10)
     assert asked == [["a"]]
     assert [(v.tm_status, v.tm_note) for v in out] == [

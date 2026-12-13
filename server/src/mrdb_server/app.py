@@ -11,6 +11,7 @@ import threading
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from functools import cache
 from urllib.parse import parse_qsl
 
 from fastapi import FastAPI, Request
@@ -21,12 +22,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION, tm
+from mrdb_identify.cli import check_tools
 from mrdb_identify.reference_sets import LEVELS
+from mrdb_identify.rules import DETECTION_THRESHOLD, MEMBER_SCORE
 
 from . import __version__
 from .fasta import FastaError, Limits, check
-from .jobs import DONE, QUEUED, Busy, JobService, JobStore, iso, utcnow
-from .runner import SubprocessRunner, Unavailable
+from .jobs import DONE, QUEUED, RUNNING, Busy, JobOptions, JobService, JobStore, iso, utcnow
+from .runner import PROGRESS_FILE, SubprocessRunner, Unavailable
 from .settings import Settings
 
 log = logging.getLogger("mrdb_server")
@@ -138,6 +141,31 @@ def job_urls(job_id, nearest=True):
     return dict(sorted(urls.items()))
 
 
+def job_options(doc, form):
+    values = {}
+    form_values = {"true": True, "on": True, "false": False, "": False}
+    for key in JobOptions.__dataclass_fields__:
+        if key in doc:
+            value = doc[key]
+            if form and isinstance(value, str):
+                value = form_values.get(value)
+            if type(value) is not bool:
+                raise ValueError(f"{key} must be a boolean")
+            values[key] = value
+    return JobOptions(**values)
+
+
+def read_stage(directory):
+    try:
+        stage = json.loads((directory / "work" / PROGRESS_FILE).read_text())
+        if (type(stage["step"]) is int and type(stage["of"]) is int and 1 <= stage["step"] <= stage["of"]
+                and isinstance(stage["stage"], str) and isinstance(stage["label"], str)):
+            return stage
+    except (KeyError, OSError, TypeError, ValueError):
+        pass
+    return None
+
+
 def create_app(settings=None, runner=None, clock=utcnow):
     """The ASGI app. `runner` defaults to mrdb-identify on the bundle of settings.release; tests pass a fake one."""
     settings = settings or Settings.from_env()
@@ -167,7 +195,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
     app = FastAPI(title="MicroRhodoDB identification", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service, app.state.limiter, app.state.settings = service, limiter, settings
-    app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST"],
+    app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_methods=["GET", "POST", "DELETE"],
                        allow_headers=["Content-Type"], expose_headers=["Retry-After", "Location"],
                        allow_credentials=False, max_age=600)
 
@@ -187,16 +215,24 @@ def create_app(settings=None, runner=None, clock=utcnow):
         except Unavailable:
             return None
 
+    @cache
+    def tool_versions():
+        return check_tools()[0]
+
     @app.get("/api/health")
     def health():
         info = release_or_none()
         predictor, _ = tm.select(settings.tm, model=settings.tmbed_model)
+        tm_predictor = predictor.name if predictor else None
         body = {"status": "ok" if info else "unavailable", "accepting_jobs": bool(info) and not service.full(),
                 "dataset_release": info and info["dataset_release"], "release_tag": info and info["release_tag"],
                 "bundle_manifest_sha256": info and info["manifest_sha256"], "package_version": PACKAGE_VERSION,
                 "server_version": __version__, "queue_length": service.waiting(), "running": service.running(),
-                "tm_predictor": predictor.name if predictor else None, "tm_max_queries": settings.tm_max,
+                "tm_predictor": tm_predictor, "tm_max_queries": settings.tm_max,
                 "tm_max_length": settings.tm_max_length,
+                "tools": {**tool_versions(), "tm_predictor": tm_predictor},
+                "thresholds": {"detection": DETECTION_THRESHOLD, "member": MEMBER_SCORE},
+                "models": info.get("models", []) if info else [],
                 "reference_sets": info["reference_sets"] if info else {},
                 "nearest_defaults": asdict(NearestSearch()),
                 "nearest_ranges": {"reference_set": LEVELS, "max_nearest": {"min": 1, "max": 50},
@@ -250,16 +286,20 @@ def create_app(settings=None, runner=None, clock=utcnow):
                 elif media == "multipart/form-data":
                     async def buffered_body():
                         yield bytes(body)
-                    form = await MultiPartParser(request.headers, buffered_body(), max_files=0, max_fields=5,
+                    form = await MultiPartParser(request.headers, buffered_body(), max_files=0, max_fields=7,
                                                  max_part_size=max_body).parse()
                     doc = dict(form)
                 else:
-                    doc = dict(parse_qsl(text, keep_blank_values=True, max_num_fields=5, errors="strict"))
+                    doc = dict(parse_qsl(text, keep_blank_values=True, max_num_fields=7, errors="strict"))
             except (ValueError, RecursionError, MultiPartException):
                 return error(400, "bad_request", "invalid identification form")
             if not isinstance(doc, dict) or not isinstance(doc.get("fasta"), str):
                 return error(400, "bad_request", "expected a fasta string")
             text = doc["fasta"]
+        try:
+            options = job_options(doc, form=media != "application/json")
+        except ValueError as exc:
+            return error(400, "bad_request", str(exc))
         # A blank optional form field means "use the default" (an HTML form or curl -F sends '').
         values = {k: doc[k] for k in asdict(NearestSearch()) if k in doc and doc[k] != ""}
         try:
@@ -281,7 +321,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if wait:
             return rate_limited(wait)
         try:
-            job, position = service.submit(fasta, n, info["release_tag"], info["manifest_sha256"], search)
+            job, position = service.submit(fasta, n, info["release_tag"], info["manifest_sha256"], search, options)
         except Busy:
             limiter.release(ip, stamp)   # a refused submission uses no quota
             return error(503, "busy", "the server is busy; try again later or use the local option",
@@ -290,7 +330,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
             limiter.release(ip, stamp)
             log.error("could not store identification job: %s", type(e).__name__)
             return error(500, "internal", "the server could not store the job; try again later")
-        urls = job_urls(job.id)
+        urls = job_urls(job.id, job.options.nearest)
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "expires": job.expires,
                 "queries": job.queries, "release": job.release, "position": position, "urls": urls}
         return JSONResponse(body, status_code=202, headers={"Location": urls["status"], "Cache-Control": "no-store"})
@@ -300,15 +340,41 @@ def create_app(settings=None, runner=None, clock=utcnow):
         job = service.get(job_id)
         if job is None:
             return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        directory = service.store.path(job.id)
+        nearest = job.options.nearest and (job.status != DONE or (directory / "nearest.tsv").is_file())
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "started": job.started,
                 "finished": job.finished, "expires": job.expires, "queries": job.queries, "release": job.release,
                 "position": service.position(job.id) if job.status == QUEUED else None, "error": job.error,
-                "urls": job_urls(job.id, job.status != DONE or (service.store.path(job.id) / "nearest.tsv").is_file())}
+                "options": asdict(job.options), "urls": job_urls(job.id, nearest)}
+        if job.status == RUNNING:
+            body["stage"] = read_stage(directory)
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+    @app.delete("/api/jobs/{job_id}", status_code=204)
+    def delete(job_id: str):
+        try:
+            deleted = service.delete(job_id)
+        except OSError as exc:
+            log.error("could not delete identification job: %s", type(exc).__name__)
+            return error(500, "internal", "the server could not delete the job; try again later")
+        if not deleted:
+            return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/jobs/{job_id}/queries.faa")
+    def queries_faa(job_id: str):
+        if service.get(job_id) is not None:
+            try:
+                content = (service.store.path(job_id) / "queries.faa").read_bytes()
+            except OSError:
+                pass
+            else:
+                return Response(content, media_type="text/plain", headers={"Cache-Control": "no-store"})
+        return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
 
     def result(job_id, name, media_type, download):
         job = service.get(job_id)
-        if job is None:
+        if job is None or (name == "nearest.tsv" and not job.options.nearest):
             return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
         if job.status != DONE:
             return error(409, "not_done", f"the job is {job.status}; verdicts are available when it is done")

@@ -1,9 +1,11 @@
 """Verdicts as flat TSV rows and JSON verdict documents (schema identify-verdict 1.2.0)."""
 import csv
+import os
 from dataclasses import asdict, fields
 from pathlib import Path
 
 from .reference_sets import NearestRecord
+from .rules import DETECTION_THRESHOLD, MEMBER_SCORE
 from .version import __version__
 
 VERDICT_COLUMNS = ["detection", "meets_member_score", "classification", "clade_id", "subclade_id", "placement_flag",
@@ -12,6 +14,7 @@ VERDICT_FIELDS = ["query", "membership_score", "novel_family_hit", "helixC_motif
 REPORT_FIELDS = ["domain_model", "domain_score", "domain_coverage", "retinal_lysine", "retinal_lysine_position",
                  "clade_lwr", "tm_helices", "tm_status", "tm_predictor", "tm_note"]
 SCALAR_FIELDS = [c for c in VERDICT_FIELDS if c != "identical_records"] + REPORT_FIELDS
+JSON_SCALAR_FIELDS = SCALAR_FIELDS + ["sequence_length", "domain_start", "domain_end"]
 COLUMNS = VERDICT_FIELDS + ["nearest_record", "nearest_evidence_level", "nearest_identity"] + REPORT_FIELDS
 
 
@@ -43,7 +46,7 @@ def write_nearest_tsv(verdicts, path):
                                 delimiter="\t", lineterminator="\n")
         writer.writeheader()
         for v in verdicts:
-            for rank, record in enumerate(v.nearest_records, start=1):
+            for rank, record in enumerate(v.nearest_records or (), start=1):
                 row = asdict(record)
                 row["source_accs"] = ";".join(record.source_accs)
                 writer.writerow(dict(query=v.query, rank=rank, **row))
@@ -68,30 +71,40 @@ def _git(repo):
         return None, None
 
 
-def verdict_document(verdicts, db, bundle=None, nearest_search=None):
+def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None):
     """The verdict file (schema identify-verdict 1.2.0) for verdicts made against the release database `db`, or
     against the identification bundle `bundle` (whose slim database is `db`). `database_sha256` always names the
     full release database, so a file made from a bundle and one made from a checkout of the same release agree."""
     from .bundle import dataset_release, sha256_file
+    from .cli import check_tools
     from .run import CHECKOUT
     release = dataset_release(db)
     commit, dirty = _git(CHECKOUT)
     rows = []
     for v in verdicts:
-        row = {k: getattr(v, k) for k in SCALAR_FIELDS}
+        row = {k: getattr(v, k) for k in JSON_SCALAR_FIELDS}
+        row["motif_positions"] = None if v.motif_positions is None else list(v.motif_positions)
+        row["tm_segments"] = None if v.tm_segments is None else [list(segment) for segment in v.tm_segments]
         row["identical_records"] = [asdict(r) for r in v.identical_records]
-        row["nearest_records"] = [{**asdict(r), "source_accs": list(r.source_accs)} for r in v.nearest_records]
+        row["nearest_records"] = (None if v.nearest_records is None else
+                                  [{**asdict(r), "source_accs": list(r.source_accs)} for r in v.nearest_records])
         rows.append(row)
+    if tm_prediction is None:
+        predictor = next((row["tm_predictor"] for row in rows if row["tm_predictor"]), None)
+        tm_prediction = dict(predictor=predictor, mode=os.getenv("MRDB_TM") or "auto", max_queries=None, max_length=None)
     return {"format": "microrhododb-identify-verdicts", "schema_version": SCHEMA_VERSION, "dataset_release": release,
             "database_sha256": bundle.source_db_sha256 if bundle else sha256_file(db),
             "bundle": bundle.provenance() if bundle else None,
             "nearest_search": nearest_search,
+            "tools": check_tools()[0] if tools is None else tools, "tm_prediction": tm_prediction,
+            "detection_threshold": DETECTION_THRESHOLD, "member_threshold": MEMBER_SCORE,
             "tool": {"package": "mrdb-identify", "package_version": __version__, "git_commit": commit, "git_dirty": dirty},
             "verdicts": rows}
 
 
-def write_json(verdicts, db, path, bundle=None, nearest_search=None):
+def write_json(verdicts, db, path, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None):
     import json
     with open(path, "w") as f:
-        json.dump(verdict_document(verdicts, db, bundle, nearest_search), f, indent=1, ensure_ascii=False)
+        json.dump(verdict_document(verdicts, db, bundle, nearest_search, tools=tools, tm_prediction=tm_prediction),
+                  f, indent=1, ensure_ascii=False)
         f.write("\n")

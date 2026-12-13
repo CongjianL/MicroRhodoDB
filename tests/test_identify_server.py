@@ -69,17 +69,20 @@ class FakeRunner:
         self.gate.set()
         self.workdirs = []
         self.searches = []
+        self.options = []
         self.manifest_sha256 = RELEASE["manifest_sha256"]
         self.output_manifest_sha256 = None
 
     def release(self):
         if not self.available:
             raise Unavailable("no bundle")
-        return dict(RELEASE, reference_sets={"E1": 76}, manifest_sha256=self.manifest_sha256)
+        return dict(RELEASE, reference_sets={"E1": 76}, models=["PF01036.25", "PF18761.8"],
+                    manifest_sha256=self.manifest_sha256)
 
-    def run(self, queries, out_tsv, out_json, workdir, search):
+    def run(self, queries, out_tsv, out_json, workdir, search, *, options, cancel):
         self.calls.append(Path(queries).read_text())
         self.searches.append(search)
+        self.options.append(options)
         Path(workdir).mkdir(parents=True, exist_ok=True)
         (Path(workdir) / "scratch").write_text("x")
         self.workdirs.append(Path(workdir))
@@ -88,7 +91,8 @@ class FakeRunner:
             raise RuntimeError(f"crash with {MARKER_ID}")
         if self.fail:
             raise J.RunFailed(self.fail)
-        Path(out_tsv).with_name("verdicts_nearest.tsv").write_text("query\trank\n")
+        if options.nearest:
+            Path(out_tsv).with_name("verdicts_nearest.tsv").write_text("query\trank\n")
         Path(out_tsv).write_text("query\tdetection\nq1\ttype_I_rhodopsin\n")
         digest = self.output_manifest_sha256 or self.manifest_sha256
         Path(out_json).write_text(json.dumps({"format": "microrhododb-identify-verdicts", "verdicts": [],
@@ -142,6 +146,7 @@ def submit(client, text=None, **kw):
 
 def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
     from mrdb_identify import tm
+    from mrdb_server import app
     model = tmp_path / "tmbed-model"
     def select(mode, model):
         assert mode == "tmbed"
@@ -149,6 +154,8 @@ def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
         return tm.Predictor("tmbed", "TMbed 1.0.2", ()), None
 
     monkeypatch.setattr(tm, "select", select)
+    versions = {"hmmer": "3.4", "mafft": "7.526", "epa_ng": "0.3.8", "diamond": "2.1.10"}
+    monkeypatch.setattr(app, "check_tools", lambda: (versions, []))
     c = make(tmbed_model=model)
     r = c.get("/api/health")
     assert r.status_code == 200
@@ -157,6 +164,9 @@ def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
     assert h.pop("reference_sets") == {"E1": 76}
     assert h.pop("nearest_defaults") == {"reference_set": "E5", "max_nearest": 10, "evalue": 1e-5, "min_identity": None}
     assert h.pop("nearest_ranges")["max_nearest"] == {"min": 1, "max": 50}
+    assert h.pop("tools") == {**versions, "tm_predictor": "TMbed 1.0.2"}
+    assert h.pop("thresholds") == {"detection": 0.70, "member": 0.86}
+    assert h.pop("models") == ["PF01036.25", "PF18761.8"]
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
                  "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
@@ -241,6 +251,45 @@ def test_blank_optional_form_fields_use_the_defaults(make, runner, encode):
     assert runner.searches == [NearestSearch("E3")]
 
 
+@pytest.mark.parametrize(("encoding", "tm_value", "nearest_value", "expected"), [
+    ("json", False, False, {"tm": False, "nearest": False}),
+    ("json", True, True, {"tm": True, "nearest": True}),
+    ("form", "true", "false", {"tm": True, "nearest": False}),
+    ("multipart", "", "on", {"tm": False, "nearest": True}),
+])
+def test_job_options_are_stored_and_passed_to_the_runner(make, runner, encoding, tm_value, nearest_value, expected):
+    c = make()
+    fields = {"fasta": fasta(("a", SEQ)), "tm": tm_value, "nearest": nearest_value,
+              "reference_set": "E2", "max_nearest": "2", "evalue": "0.001", "min_identity": "60"}
+    if encoding == "multipart":
+        r = c.post("/api/jobs", files={key: (None, value) for key, value in fields.items()})
+    elif encoding == "form":
+        r = c.post("/api/jobs", data=fields)
+    else:
+        r = c.post("/api/jobs", json=fields)
+    assert r.status_code == 202, r.text
+    job_id = r.json()["id"]
+    status = wait_for(c, job_id, "done")
+    directory = c.app.state.service.store.path(job_id)
+    assert ("nearest_tsv" in r.json()["urls"]) == expected["nearest"]
+    assert ("nearest_tsv" in status["urls"]) == expected["nearest"]
+    assert status["options"] == json.loads((directory / "status.json").read_text())["options"] == expected
+    assert runner.options == [J.JobOptions(**expected)]
+    assert (directory / "nearest.tsv").exists() == expected["nearest"]
+
+
+@pytest.mark.parametrize(("field", "value"), [("tm", "true"), ("tm", 1), ("nearest", None), ("nearest", [])])
+def test_json_job_options_reject_non_booleans(make, field, value):
+    r = make().post("/api/jobs", json={"fasta": fasta(("q", SEQ)), field: value})
+    assert r.status_code == 400 and r.json()["error"] == "bad_request" and field in r.json()["detail"]
+
+
+@pytest.mark.parametrize(("field", "value"), [("tm", "True"), ("nearest", "0"), ("nearest", "off")])
+def test_form_job_options_reject_unknown_values(make, field, value):
+    r = make().post("/api/jobs", data={"fasta": fasta(("q", SEQ)), field: value})
+    assert r.status_code == 400 and r.json()["error"] == "bad_request" and field in r.json()["detail"]
+
+
 def test_a_finished_job_without_nearest_tsv_does_not_advertise_it(make):
     c = make()
     j = submit(c).json()["id"]
@@ -248,6 +297,80 @@ def test_a_finished_job_without_nearest_tsv_does_not_advertise_it(make):
     (c.app.state.settings.data / "jobs" / j / "nearest.tsv").unlink()   # as for a job finished before PR 2
     urls = c.get(f"/api/jobs/{j}").json()["urls"]
     assert set(urls) == {"status", "verdicts_json", "verdicts_tsv"}
+
+
+def test_old_jobs_without_options_default_to_both_enabled(make):
+    c = make()
+    job_id = submit(c).json()["id"]
+    assert wait_for(c, job_id, "done")["options"] == {"tm": True, "nearest": True}
+    path = c.app.state.service.store.path(job_id) / "status.json"
+    data = json.loads(path.read_text())
+    del data["options"]
+    path.write_text(json.dumps(data))
+    assert c.get(f"/api/jobs/{job_id}").json()["options"] == {"tm": True, "nearest": True}
+
+
+def test_running_job_status_reads_progress_and_handles_bad_files(make, runner):
+    runner.gate.clear()
+    c = make()
+    job_id = submit(c).json()["id"]
+    url = f"/api/jobs/{job_id}"
+    try:
+        assert wait_for(c, job_id, "running")["stage"] is None
+        directory = c.app.state.service.store.path(job_id) / "work"
+        directory.mkdir(exist_ok=True)
+        progress = directory / "progress.json"
+        for invalid in ("{broken", "null", '{"step": "1", "of": 3}'):
+            progress.write_text(invalid)
+            assert c.get(url).json()["stage"] is None
+        stage = {"step": 2, "of": 5, "stage": "placement", "label": "Placing on the reference tree"}
+        progress.write_text(json.dumps(stage))
+        assert c.get(url).json()["stage"] == stage
+    finally:
+        runner.gate.set()
+    assert "stage" not in wait_for(c, job_id, "done")
+
+
+def test_queries_faa_returns_the_stored_fasta_until_deleted_or_expired(make, runner, clock):
+    runner.gate.clear()
+    c = make()
+    try:
+        wrapped = f">q1 desc\r\n{SEQ[:20]}\r\n{SEQ[20:]}\r\n"
+        job_id = submit(c, wrapped).json()["id"]
+        url = f"/api/jobs/{job_id}/queries.faa"
+        r = c.get(url)
+        assert r.status_code == 200 and r.text == f">q1 desc\n{SEQ}\n"
+        assert r.headers["Content-Type"] == "text/plain; charset=utf-8" and r.headers["Cache-Control"] == "no-store"
+    finally:
+        runner.gate.set()
+    wait_for(c, job_id, "done")
+    assert c.get(url).status_code == 200
+    assert c.delete(f"/api/jobs/{job_id}").status_code == 204
+    assert c.get(url).status_code == 404
+    expired = submit(c).json()["id"]
+    clock.advance(days=7)
+    assert c.get(f"/api/jobs/{expired}/queries.faa").status_code == 404
+
+
+def test_delete_removes_a_queued_job_and_rejects_unknown_ids(make, runner):
+    runner.gate.clear()
+    c = make()
+    try:
+        first = submit(c, fasta(("first", SEQ))).json()["id"]
+        wait_for(c, first, "running")
+        queued = submit(c, fasta(("second", SEQ))).json()["id"]
+        last = submit(c, fasta(("last", SEQ))).json()["id"]
+        url = f"/api/jobs/{queued}"
+        assert c.get(f"/api/jobs/{last}").json()["position"] == 2
+        r = c.delete(url)
+        assert r.status_code == 204 and r.content == b""
+        assert c.get(f"/api/jobs/{last}").json()["position"] == 1
+        assert not c.app.state.service.store.path(queued).exists()
+        assert c.delete(url).status_code == c.delete(f"/api/jobs/{J.new_id()}").status_code == 404
+    finally:
+        runner.gate.set()
+    wait_for(c, last, "done")
+    assert len(runner.calls) == 2
 
 
 def test_the_queries_are_written_one_line_per_sequence(make, runner):
@@ -757,12 +880,12 @@ def test_cors_allows_only_the_configured_origins(make):
     ok = c.options("/api/jobs", headers={"Origin": "https://congjianl.github.io", **pre})
     assert ok.status_code == 200
     assert ok.headers["access-control-allow-origin"] == "https://congjianl.github.io"
-    assert set(ok.headers["access-control-allow-methods"].replace(" ", "").split(",")) == {"GET", "POST"}
+    assert set(ok.headers["access-control-allow-methods"].replace(" ", "").split(",")) == {"GET", "POST", "DELETE"}
     bad = c.options("/api/jobs", headers={"Origin": "https://evil.example", **pre})
     assert bad.status_code == 400 and "access-control-allow-origin" not in bad.headers
     delete = c.options("/api/jobs", headers={"Origin": "https://congjianl.github.io",
                                              "Access-Control-Request-Method": "DELETE"})
-    assert delete.status_code == 400
+    assert delete.status_code == 200
     g = c.get("/api/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in g.headers
     g = c.get("/api/health", headers={"Origin": "https://congjianl.github.io"})
@@ -888,7 +1011,7 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
         "-m", "mrdb_identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
         str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05", "--tm", "tmbed", "--tm-max", "50",
-        "--tm-max-length", "1500"]
+        "--tm-max-length", "1500", "--progress", str(tmp_path / "w" / "progress.json")]
     assert capfd.readouterr() == ("", "")
     assert not list(tmp_path.rglob("*.log"))
 
@@ -957,6 +1080,38 @@ def test_cancel_kills_the_running_identification_and_refuses_new_ones(tmp_path):
     assert gone(int(pidfile.read_text()))
     with pytest.raises(J.Cancelled):
         r.run(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w")
+
+
+def test_delete_kills_the_running_job_process_group_and_the_next_job_finishes(make, tmp_path):
+    child_file = tmp_path / "child.pid"
+    leader_file = tmp_path / "leader.pid"
+    result = json.dumps({"bundle": {"manifest_sha256": RELEASE["manifest_sha256"]}, "verdicts": []})
+    runner = make_runner(tmp_path, f'''
+if [ ! -e "{child_file}" ]; then
+    echo "$$" > "{leader_file}"
+    sleep 60 &
+    echo "$!" > "{child_file}"
+    wait
+else
+    printf 'query\\n' > "$5"
+    printf 'query\\n' > "${{5%/*}}/verdicts_nearest.tsv"
+    printf '%s\\n' '{result}' > "$7"
+fi
+''')
+    c = make(runner=runner)
+    first = submit(c).json()["id"]
+    end = time.monotonic() + 5
+    while not child_file.exists() or not child_file.read_text().strip():
+        assert time.monotonic() < end
+        time.sleep(0.02)
+    second = submit(c).json()["id"]
+    assert c.delete(f"/api/jobs/{first}").status_code == 204
+    assert not c.app.state.service.store.path(first).exists()
+    assert c.get(f"/api/jobs/{first}/queries.faa").status_code == 404
+    assert wait_for(c, second, "done")["error"] is None
+    while not all(gone(int(path.read_text())) for path in (leader_file, child_file)):
+        assert time.monotonic() < end
+        time.sleep(0.02)
 
 
 def test_stopping_the_server_kills_the_running_job_which_runs_again_after_a_restart(tmp_path, clock, runner):

@@ -26,6 +26,8 @@ export interface IdenticalRecord {
   readonly subclade_id: SubcladeId;
 }
 
+export type MotifPositions = [NullableResidueNumber, NullableResidueNumber, NullableResidueNumber];
+
 export type MrdbAcc = string;
 
 export interface NearestRecord {
@@ -51,13 +53,26 @@ export interface NearestSearch {
   readonly reference_set_size: number;
 }
 
+export type NullableResidueNumber = ResidueNumber | null;
+
 export type NullableString = string | null;
 
 export type PlacementFlag = "heliorhodopsin_outgroup" | "long_pendant" | "not_placed" | null;
 
+export type ResidueNumber = number;
+
 export type Sha256 = string;
 
 export type SubcladeId = string | null;
+
+export interface TmPrediction {
+  readonly max_length: number | null;
+  readonly max_queries: number | null;
+  readonly mode: "auto" | "tmbed" | "tmhmm" | "none";
+  readonly predictor: NullableString;
+}
+
+export type TmSegment = [ResidueNumber, ResidueNumber];
 
 export interface Tool {
   readonly git_commit: string | null;
@@ -66,14 +81,23 @@ export interface Tool {
   readonly package_version: string;
 }
 
+export interface ToolVersions {
+  readonly diamond: NullableString;
+  readonly epa_ng: NullableString;
+  readonly hmmer: NullableString;
+  readonly mafft: NullableString;
+}
+
 export interface Verdict {
   readonly clade_id: CladeId;
   readonly clade_lwr?: number | null;
   readonly classification: Classification;
   readonly detection: Detection;
   readonly domain_coverage?: number | null;
+  readonly domain_end?: NullableResidueNumber;
   readonly domain_model?: "PF01036" | "PF18761" | null;
   readonly domain_score?: number | null;
+  readonly domain_start?: NullableResidueNumber;
   readonly function_hint: NullableString;
   readonly helixC_motif: NullableString;
   readonly hint_identity: number | null;
@@ -83,16 +107,19 @@ export interface Verdict {
   readonly meets_member_score: boolean;
   readonly membership_score: number;
   readonly motif_class: NullableString;
-  readonly nearest_records?: Array<NearestRecord>;
+  readonly motif_positions?: MotifPositions | null;
+  readonly nearest_records?: Array<NearestRecord> | null;
   readonly novel_family_hit: NullableString;
   readonly placement_flag: PlacementFlag;
   readonly query: string;
   readonly retinal_lysine?: boolean | null;
   readonly retinal_lysine_position?: number | null;
+  readonly sequence_length?: number;
   readonly subclade_id: SubcladeId;
   readonly tm_helices?: number | null;
   readonly tm_note?: NullableString;
   readonly tm_predictor?: NullableString;
+  readonly tm_segments?: Array<TmSegment> | null;
   readonly tm_status?: "predicted" | "not_run" | "not_applicable";
 }
 
@@ -100,9 +127,13 @@ export interface VerdictFile {
   readonly bundle?: Bundle | null;
   readonly database_sha256: Sha256;
   readonly dataset_release: string;
+  readonly detection_threshold?: number;
   readonly format: "microrhododb-identify-verdicts";
+  readonly member_threshold?: number;
   readonly nearest_search?: NearestSearch | null;
   readonly schema_version: "1.0.0" | "1.1.0" | "1.2.0";
+  readonly tm_prediction?: TmPrediction;
   readonly tool: Tool;
+  readonly tools?: ToolVersions;
   readonly verdicts: Array<Verdict>;
 }

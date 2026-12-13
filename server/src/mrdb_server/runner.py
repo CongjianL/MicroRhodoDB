@@ -17,7 +17,9 @@ from collections import Counter
 from mrdb_identify import NearestSearch, bundle as B
 from mrdb_identify.reference_sets import LEVELS, members
 
-from .jobs import Cancelled, RunFailed
+from .jobs import Cancelled, JobOptions, RunFailed
+
+PROGRESS_FILE = "progress.json"
 
 
 class Unavailable(Exception):
@@ -78,17 +80,20 @@ class SubprocessRunner:
             with closing(B.connect_ro(b.db)) as con:
                 counts = Counter(row[2] for row in members(con, "E5"))
             sizes = {level: sum(counts[k] for k in LEVELS if k <= level) for level in LEVELS}
+            models = [Path(name).stem for name in B.SCORER_FILES if name.endswith(".hmm")]
             self._info = {"reference_sets": sizes, "release_tag": m["release_tag"], "dataset_release": m["dataset_release"],
-                          "manifest_sha256": b.manifest_sha256, "bundle_dir": str(b.scorer_root)}
+                          "manifest_sha256": b.manifest_sha256, "bundle_dir": str(b.scorer_root), "models": models}
         return self._info
 
-    def command(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
+    def command(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions()):
         identity = [] if search.min_identity is None else ["--min-identity", str(search.min_identity)]
+        nearest = [] if options.nearest else ["--no-nearest"]
         return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
                 "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
                 "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
-                "--evalue", str(search.evalue), *identity, "--tm", self.tm, "--tm-max", str(self.tm_max),
-                "--tm-max-length", str(self.tm_max_length)]
+                "--evalue", str(search.evalue), *identity, "--tm", self.tm if options.tm else "none",
+                "--tm-max", str(self.tm_max), "--tm-max-length", str(self.tm_max_length),
+                "--progress", str(Path(workdir) / PROGRESS_FILE), *nearest]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""
@@ -98,17 +103,25 @@ class SubprocessRunner:
         if p is not None:
             kill_group(p)
 
-    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
+    def cancel_job(self, cancel):
+        """Stop the active job, including one that has yet to open its subprocess."""
+        with self._lock:
+            cancel.set()
+            if self._proc is not None:
+                kill_group(self._proc)
+
+    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
-        cmd = self.command(queries, out_tsv, out_json, workdir, search)
+        cmd = self.command(queries, out_tsv, out_json, workdir, search, options=options)
         with self._lock:
-            if self._cancelled:
+            if self._cancelled or (cancel is not None and cancel.is_set()):
                 raise Cancelled()
             # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
             # Give the optional predictor an earlier deadline so the CLI can still write the verdict files.
             env = {**os.environ, "MRDB_TMBED_MODEL": str(self.tmbed_model), "HF_HUB_OFFLINE": "1",
-                   "_MRDB_TM_DEADLINE": str(time.monotonic() + self.timeout - TM_MARGIN)}
+                   "_MRDB_TM_DEADLINE": str(time.monotonic() + self.timeout - TM_MARGIN),
+                   "_MRDB_TM_IN_JOB_GROUP": "1"}
             p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  start_new_session=True, env=env)
             self._proc = p
@@ -118,10 +131,11 @@ class SubprocessRunner:
             raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
                             f"submit fewer sequences or use the local option") from None
         finally:   # whatever happened, nothing it started outlives the run
-            kill_group(p)
             with self._lock:
+                if cancel is None or not cancel.is_set():
+                    kill_group(p)
                 self._proc = None
-        if self._cancelled:
+        if self._cancelled or (cancel is not None and cancel.is_set()):
             raise Cancelled()
         if code != 0:
             raise RunFailed(f"identification failed (exit status {code}); if this happens again, please report it "

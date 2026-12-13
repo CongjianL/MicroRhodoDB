@@ -57,8 +57,13 @@ class RunFailed(Exception):
 
 
 class Cancelled(Exception):
-    """Raised by a runner whose run was stopped because the server is shutting down. The job stays `running` on
-    disk, so the next start runs it again (once; see MAX_ATTEMPTS)."""
+    """Raised when a running job is stopped for deletion or server shutdown."""
+
+
+@dataclass(frozen=True)
+class JobOptions:
+    tm: bool = True
+    nearest: bool = True
 
 
 @dataclass
@@ -75,6 +80,7 @@ class Job:
     attempts: int = 0
     manifest_sha256: str = None
     nearest_search: NearestSearch = NearestSearch()
+    options: JobOptions = JobOptions()
 
 
 class JobStore:
@@ -87,12 +93,13 @@ class JobStore:
             raise KeyError(job_id)
         return self.root / job_id
 
-    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None, nearest_search=NearestSearch()):
+    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None, nearest_search=NearestSearch(),
+               options=JobOptions()):
         job_id = new_id()
         d = self.path(job_id)
         d.mkdir(mode=0o700)
         job = Job(id=job_id, status=QUEUED, submitted=iso(now), expires=iso(now + retention), queries=n_queries,
-                  release=release, manifest_sha256=manifest_sha256, nearest_search=nearest_search)
+                  release=release, manifest_sha256=manifest_sha256, nearest_search=nearest_search, options=options)
         try:
             (d / "queries.faa").write_text(fasta)
             self.save(job)
@@ -112,6 +119,7 @@ class JobStore:
         try:
             data = json.loads((self.path(job_id) / "status.json").read_text())
             data["nearest_search"] = NearestSearch(**data.get("nearest_search", {}))
+            data["options"] = JobOptions(**data.get("options", {}))
             return Job(**data)
         except (KeyError, OSError, ValueError, TypeError):
             return None
@@ -120,7 +128,12 @@ class JobStore:
         return [p.name for p in self.root.iterdir() if p.is_dir() and ID_RE.fullmatch(p.name)]
 
     def delete(self, job_id):
-        shutil.rmtree(self.path(job_id), ignore_errors=True)
+        directory = self.path(job_id)
+        try:
+            shutil.rmtree(directory)
+        except FileNotFoundError:
+            if directory.exists():
+                raise
 
 
 class Busy(Exception):
@@ -136,18 +149,20 @@ class JobService:
         self._cv = threading.Condition()
         self._waiting = deque()
         self._running = None
+        self._cancel_running = None
         self._stop = threading.Event()
         self._threads = []
 
     # ------------------------------------------------------------------------------------------------- submission
 
-    def submit(self, fasta, n_queries, release, manifest_sha256, nearest_search=NearestSearch()):
+    def submit(self, fasta, n_queries, release, manifest_sha256, nearest_search=NearestSearch(), options=JobOptions()):
         """(job, its queue position). The position is taken under the queue lock, before the worker can take the
         job, so a new job always reports a position."""
         with self._cv:
             if len(self._waiting) >= self.settings.queue_limit:
                 raise Busy()
-            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256, nearest_search)
+            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256,
+                                    nearest_search, options)
             self._waiting.append(job.id)
             position = len(self._waiting)
             self._cv.notify_all()
@@ -182,6 +197,21 @@ class JobService:
 
     def full(self):
         return self.waiting() >= self.settings.queue_limit
+
+    def delete(self, job_id):
+        """Remove a queued job, or stop a running job and wait for its worker before removing the directory."""
+        with self._cv:
+            if self.get(job_id) is None:
+                return False
+            if job_id == self._running:
+                self.runner.cancel_job(self._cancel_running)
+                self._cv.wait_for(lambda: job_id != self._running)
+                if self.store.load(job_id) is None:  # another deletion may have finished first
+                    return False
+            self.store.delete(job_id)
+            if job_id in self._waiting:
+                self._waiting.remove(job_id)
+            return True
 
     # -------------------------------------------------------------------------------------------- restart, cleanup
 
@@ -222,22 +252,22 @@ class JobService:
         """Delete every job submitted more than `retention_days` ago, with its queries and verdicts."""
         n = 0
         for job_id in self.store.ids():
-            if job_id == self._running:
-                continue
-            job = self.store.load(job_id)
-            if job is None:
-                d = self.store.path(job_id)
-                try:   # a directory without a readable status: deleted once it is as old as an expired job
-                    old = datetime.fromtimestamp(d.stat().st_mtime, timezone.utc) + self.retention <= self.clock()
-                except OSError:
-                    old = False
-                if not old:
-                    continue
-            elif not self.expired(job):
-                continue
-            self.store.delete(job_id)
-            n += 1
             with self._cv:
+                if job_id == self._running:
+                    continue
+                job = self.store.load(job_id)
+                if job is None:
+                    d = self.store.path(job_id)
+                    try:   # a directory without a readable status: deleted once it is as old as an expired job
+                        old = datetime.fromtimestamp(d.stat().st_mtime, timezone.utc) + self.retention <= self.clock()
+                    except OSError:
+                        old = False
+                    if not old:
+                        continue
+                elif not self.expired(job):
+                    continue
+                self.store.delete(job_id)
+                n += 1
                 if job_id in self._waiting:
                     self._waiting.remove(job_id)
         if n:
@@ -283,17 +313,20 @@ class JobService:
                     return
                 job_id = self._waiting.popleft()
                 self._running = job_id
+                self._cancel_running = threading.Event()
             try:
-                self._run(job_id)
+                self._run(job_id, self._cancel_running)
             except Exception as e:
                 log.error("job %s: %s", short(job_id), type(e).__name__)
             finally:
                 with self._cv:
                     self._running = None
+                    self._cancel_running = None
+                    self._cv.notify_all()
 
-    def _run(self, job_id):
+    def _run(self, job_id, cancel):
         job = self.get(job_id)
-        if job is None or job.status != QUEUED:
+        if job is None or job.status != QUEUED or cancel.is_set():
             return
         job.status, job.started, job.attempts = RUNNING, iso(self.clock()), job.attempts + 1
         self.store.save(job)
@@ -308,11 +341,13 @@ class JobService:
                 job.manifest_sha256 and info["manifest_sha256"] != job.manifest_sha256
             ):
                 raise RunFailed(RELEASE_ERROR)
-            self.runner.run(d / "queries.faa", parts[0], parts[1], work, job.nearest_search)
+            self.runner.run(d / "queries.faa", parts[0], parts[1], work, job.nearest_search, options=job.options,
+                            cancel=cancel)
             actual = json.loads(parts[1].read_text()).get("bundle")
             if job.manifest_sha256 and (not actual or actual["manifest_sha256"] != job.manifest_sha256):
                 raise RunFailed(RELEASE_ERROR)
-            os.replace(nearest_table_path(parts[0]), d / "nearest.tsv")
+            if job.options.nearest:
+                os.replace(nearest_table_path(parts[0]), d / "nearest.tsv")
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None
@@ -327,8 +362,8 @@ class JobService:
             shutil.rmtree(work, ignore_errors=True)
             for p in parts:
                 p.unlink(missing_ok=True)
-        if cancelled:   # left `running`: recover() runs it again after the restart
-            log.info("job %s stopped by shutdown", short(job_id))
+        if cancelled or cancel.is_set():
+            log.info("job %s stopped", short(job_id))
             return
         job.finished = iso(self.clock())
         self.store.save(job)
