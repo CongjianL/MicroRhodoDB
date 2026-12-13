@@ -7,8 +7,8 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
+# Only the dictionary builders import the v1.6 module and its pandas dependency.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v160"))
-import data_dictionary_v160 as ddict  # noqa: E402
 
 DICTIONARY_DDL = """
     object_name TEXT, object_type TEXT NOT NULL, object_group TEXT, object_description TEXT,
@@ -51,6 +51,8 @@ class Build:
         self.provenance[name] = (sources, method)
 
     def add(self, name, schema, query, sources, method="Copy the specified v1.7.0 fields"):
+        import data_dictionary_v160 as ddict
+
         self.create(name, schema, sources, method)
         columns = ddict.columns(self.con, name)
         key = sorted((pk, pos) for pos, (_, _, pk) in enumerate(columns, 1) if pk)
@@ -61,6 +63,8 @@ class Build:
 
 def build_dictionary(con, tdefs, cdefs, release, *, extra_tables=None, extra_columns=None):
     """Use the v1.6 introspection and definition lookup with the v2 STRICT schema."""
+    import data_dictionary_v160 as ddict
+
     tables = read_definitions(tdefs, ("table_name",)) if tdefs else {}
     columns = read_definitions(cdefs, ("table_name", "column_name")) if cdefs else {}
     tables.update(extra_tables or {})

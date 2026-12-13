@@ -1,6 +1,6 @@
 # MicroRhodoDB Data Model, v2 (schema `v200.1`)
 
-> **Status: design for v2.0.0, not yet built.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> **Status: implemented for v2.0.0.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
 ## 1. Principles
@@ -253,3 +253,42 @@ membership status or evidence level and never enter MicroRhodoDB counts. Attachi
   frozen independent validation set. The v1.6.0 group labels use semicolon-separated accessions, `*`,
   `[129 MRDB accessions]`, or `[12 rows]`, `[16 rows]`, `[49 rows]`, `[51 rows]`, `[57 rows]` and
   `[58 rows]`. The original publication replacement lists use semicolon-separated IDs and each ID resolves.
+
+## B3 notes
+
+- **Env build.** `rebuild_env_v030` opens the configured `env020_db` read-only after checking its pinned
+  SHA-256. It writes one STRICT SQLite file using schema revision `env030.1`. The migration preserves
+  the accessions, scan calls, placement evidence and genome cohorts. It records the base release and
+  checksum alongside the original scan provenance.
+- **Env records and occurrences.** `env_record` is keyed by `env_acc` and has a unique `seq_sha256`.
+  `occurrence` uses the core's `(genome_collection, protein_id)` key and joins `genome` on
+  `(genome_collection, genome_accession)`. The `env_acc` foreign key supplies sequence length, hash
+  and `release_mrdb_acc` for the old protein rows. All 1,504 non-null `release_mrdb_acc` values link
+  to identical sequences in core v2.0.0. That reference spans files and is checked during release
+  testing. Strand and Boolean flags use integers. The Prodigal `partial_code` preserves which
+  contig ends are truncated. The original MR_RT_003 placement weights retain their text format.
+- **Genome quality.** GTDB R232 uses the core names `checkm2_completeness` and `checkm2_contamination`.
+  MGnify uses `catalogue_completeness` and `catalogue_contamination` for values from its catalogue
+  metadata. `quality_tool` preserves the published source label for both. `scan_parameter` uses
+  `(genome_collection, key)` as in the core.
+- **History and compatibility.** `mrdb_annotation_history` keeps 1,504 sets of frozen MicroRhodoDB
+  status, clade, function and evidence annotations. `legacy_release_metadata` and
+  `legacy_data_dictionary` retain the exact v0.2.0 metadata. The three deprecated views preserve
+  their published column names and order. The lossless tests reconstruct all six published tables
+  and three views as SQL queries over the Env file and compare row multiplicities, with exact numeric
+  equality across SQLite INTEGER and REAL storage classes. The current dictionary covers every
+  table, view and column, including the history tables.
+- **Parquet.** `parquet_v200` exports one file per core table and verifies the schema, row count
+  and values against SQLite. It maps INTEGER to int64, REAL to float64, TEXT to UTF-8 strings and
+  BLOB to binary. It preserves declared nullability and primary-key order, writes fixed 65,536-row
+  batches with Zstandard level 3, and adds no timestamps. `MANIFEST.tsv` gives the file name, row
+  count and SHA-256 in file name order. A second export checks byte reproducibility by SHA-256.
+- **Workflow.** Run `snakemake -s workflow/Snakefile -c 4 --use-conda all_v200` from the repository
+  root. Supply `--config v170_db=… env020_db=…` when the frozen inputs are outside the checkout.
+  The Parquet rule uses its own conda-forge environment with Python 3.11 and PyArrow 19.0.1. The Env
+  and core SQLite builds and their tests use the workflow's main environment.
+- **Verified build.** Env v0.3.0 contains 23,834 records, 25,429 occurrences and 218,953 genomes.
+  All nine published v0.2.0 objects reproduced exactly. The Env file is 107,700,224 bytes and its
+  SHA-256 is `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3`.
+  The 45 Parquet files contain 511,019 rows and total 11,668,507 bytes. Including the manifest, the
+  export totals 11,672,672 bytes.
