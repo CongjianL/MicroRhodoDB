@@ -57,7 +57,7 @@ export function QueryDetail({ file, id, index, searched }: {
       </FilterField>
     </div>
     {v ? <QueryReport key={index} v={v} index={index} file={file} id={id} searched={searched} />
-      : <p className="card p-4">Query {fmtInt(index)} is unavailable. This job has {fmtInt(verdicts.length)} {verdicts.length === 1 ? "query" : "queries"}.</p>}
+      : <h2 tabIndex={-1} className="card p-4 text-lg">Query {fmtInt(index)} is unavailable. This job has {fmtInt(verdicts.length)} {verdicts.length === 1 ? "query" : "queries"}.</h2>}
   </div>;
 }
 
@@ -105,7 +105,7 @@ function QueryReport({ v, index, file, id, searched }: {
         {v.hint_identity != null ? ` at ${percent(v.hint_identity)} identity` : ""}{v.function_hint ? " · matching helix-C motif" : ""}</div> : null}
       {v.hint_note ? HINT[v.hint_note] : null}
     </>,
-    nearest: hits.length ? `${fmtInt(hits.length)} ${hits.length === 1 ? "record" : "records"}${file.nearest_search ? ` in ${file.nearest_search.reference_set}` : ""} · top hit ${percent(hits[0].record.identity)} identity`
+    nearest: hits.length ? `${fmtInt(hits.length)} ${hits.length === 1 ? "record" : "records"}${file.nearest_search ? ` in ${file.nearest_search.reference_set}` : ""} · nearest record ${percent(hits[0].record.identity)} identity`
       : states.nearest === "warning" ? "No records met the search criteria." : null,
   };
 
@@ -113,7 +113,7 @@ function QueryReport({ v, index, file, id, searched }: {
     <section aria-labelledby="query-summary" className="card space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="query-summary" className="font-mono text-xl">{v.query}</h2>
+          <h2 id="query-summary" tabIndex={-1} className="font-mono text-xl">{v.query}</h2>
           <p className="mt-1 text-sm text-ink-2">{v.sequence_length == null ? `Length ${UNAVAILABLE.toLowerCase()}` : `${fmtInt(v.sequence_length)} aa`} · query {index} of {fmtInt(file.verdicts.length)}</p>
         </div>
         <nav aria-label="Query navigation" className="flex gap-2">

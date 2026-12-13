@@ -33,7 +33,7 @@ type Step = keyof typeof STEP_LABELS;
 export type StepState = keyof typeof STATE_LABELS;
 
 export function referenceTip(v: Verdict) {
-  return v.clade_lwr === null && v.clade_id
+  return v.clade_lwr == null && v.clade_id
     ? v.identical_records.find((record) => record.is_reference_tip && record.clade_id === v.clade_id)
     : undefined;
 }
@@ -87,6 +87,7 @@ export function reproductionCommand(file: VerdictFile, options?: JobOptions): st
 }
 
 export const PAGE_SIZE = 50;
+export const SPECIAL_CLADES = ["unassigned", "not_classified"] as const;
 export const SORT_COLUMNS = ["query", "length", "verdict", "score", "domain", "tm", "lysine", "motif", "clade", "hint", "nearest"] as const;
 type Sort = typeof SORT_COLUMNS[number] | "input";
 const HINTS = ["any", "with", "without"] as const;
@@ -101,11 +102,11 @@ function positiveIndex(value: string | null, fallback: number) {
   return value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : fallback;
 }
 
-export function readOverviewState(params: URLSearchParams) {
+export function readOverviewState(params: URLSearchParams, clades: readonly string[] = []) {
   return {
     detection: choice(params.get("verdict"), ["all", ...DETECTIONS], "all"),
     find: params.get("q") ?? "",
-    clade: params.get("clade") ?? "",
+    clade: choice(params.get("clade"), [...clades, ...SPECIAL_CLADES], ""),
     hint: choice(params.get("hint"), HINTS, "any"),
     warnings: params.get("warnings") === "1",
     sort: choice(params.get("sort"), SORT_COLUMNS, "input" as Sort),
@@ -114,13 +115,14 @@ export function readOverviewState(params: URLSearchParams) {
   };
 }
 
-export function readNearestState(params: URLSearchParams) {
+export function readNearestState(params: URLSearchParams, queryCount = 0) {
   const identity = params.get("identity") ?? "";
+  const query = positiveIndex(params.get("query"), 0);
   return {
-    query: positiveIndex(params.get("query"), 0),
+    query: query <= queryCount ? query : 0,
     limit: choice(params.get("hits"), HIT_LIMITS, "4"),
     evidence: choice(params.get("evidence"), EVIDENCE, "any"),
-    identity: /^(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(identity) && Number(identity) <= 100 ? identity : "",
+    identity: /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(identity) && Number(identity) >= 0 && Number(identity) <= 100 ? identity : "",
     page: positiveIndex(params.get("page"), 1),
   };
 }

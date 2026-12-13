@@ -174,7 +174,7 @@ const PHASE_LABEL: Record<Phase, string> = {
   load: "Loading corpus sequences",
   prefilter: "3-mer prefilter",
   align: "Smith-Waterman scoring of prefiltered candidates",
-  traceback: "Computing alignments for the top hits",
+  traceback: "Computing alignments for the top-ranked sequences",
 };
 
 type SeqState =
@@ -293,7 +293,7 @@ function MethodCallout({ identifyLink }: { identifyLink: ReactNode }) {
       <ul className="list-disc space-y-1 pl-5">
         <li>Method: {METHOD.label}; {METHOD.legacy}. Results are ranked by alignment score, ties broken by reviewed status, MRDB representative and accession.</li>
         <li>It compares your sequence with the corpus sequences only. Only the {METHOD.prefilter} subjects sharing the most distinct 3-mers are aligned, so it is <strong>not exhaustive</strong>: a distant homolog can be missed, and absence from the top {METHOD.top} is not evidence that no related record exists.</li>
-        <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. Membership, evidence and function shown for hits belong to the corpus records, not to the query.</li>
+        <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. The membership, evidence and function shown are those of the corpus records.</li>
         <li data-testid="seq-cli">
           {identifyLink} online. <LocalIdentification />{" "}
           Identification reports detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint.
@@ -319,7 +319,7 @@ function SeqResults({ st, rows, identifyLink }: { st: Extract<SeqState, { s: "do
         Query{header ? <> <code>{header.slice(0, 60)}</code></> : null}: {fmtInt(result.queryLength)} residues. {fmtInt(result.prefiltered)} of {fmtInt(result.nSubjects)} corpus sequences passed the 3-mer prefilter and were aligned; top {fmtInt(result.hits.length)} shown ({(ms / 1000).toFixed(1)} s).
       </p>
       {result.hits.length === 0 ? <EmptyState title="No alignment">No prefiltered sequence produced a positive local alignment score. <Fallback identifyLink={identifyLink} /></EmptyState> : (
-        <TableRegion label="Sequence search hits" testId="seq-table">
+        <TableRegion label="Sequence search results" testId="seq-table">
           <table className="data-table">
             <thead>
               <tr>

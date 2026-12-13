@@ -13,7 +13,7 @@ import {
 const IDENTITY_FORMAT = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const COLUMNS = {
   query: "Query", length: "Length", verdict: "Verdict", score: "Score", domain: "Domain", tm: "TM",
-  lysine: "Lysine", motif: "Motif", clade: "Clade", hint: "Function hint", nearest: "Top hit",
+  lysine: "Lysine", motif: "Motif", clade: "Clade", hint: "Function hint", nearest: "Nearest record",
 };
 type State = ReturnType<typeof readOverviewState>;
 type Row = { v: Verdict; index: number; steps: ReturnType<typeof stepStates> };
@@ -47,10 +47,10 @@ function compare(a: Row, b: Row, { sort, direction }: State) {
 export function Overview({ file, id, params, searched }: {
   file: VerdictFile; id: string; params: URLSearchParams; searched: boolean | undefined;
 }) {
-  const state = readOverviewState(params);
   const { verdicts } = file;
   const counts = useMemo(() => summarizeVerdicts(verdicts), [verdicts]);
   const clades = useMemo(() => [...new Set(verdicts.flatMap(({ clade_id }) => clade_id ? [clade_id] : []))].sort(), [verdicts]);
+  const state = readOverviewState(params, clades);
   const queries = useMemo(() => verdicts.map((v, i) => ({ v, index: i + 1, steps: stepStates(v, searched) })), [verdicts, searched]);
   const search = state.find.trim().toLowerCase();
   const rows = queries.filter(({ v, steps }) =>
@@ -65,6 +65,7 @@ export function Overview({ file, id, params, searched }: {
   const update = (change: Partial<State>, replace = false) => (replace ? replaceHash : pushHash)(url({ ...state, ...change, page: 1 }));
 
   return <section aria-label="Overview" className="space-y-4">
+    <h2 tabIndex={-1} className="text-lg">Overview</h2>
     <div role="group" aria-label="Filter by verdict" className="grid grid-cols-2 gap-2 min-[760px]:grid-cols-5">
       {(["all", ...DETECTIONS] as const).map((detection) => {
         const count = detection === "all" ? verdicts.length : counts[detection];

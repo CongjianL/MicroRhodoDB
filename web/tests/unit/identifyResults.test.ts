@@ -34,7 +34,7 @@ describe("identification step states", () => {
     expect(referenceTip(identical)?.mrdb_acc).toBe("MRDB000001");
     expect(stepStates(identical, true).clade).toBe("passed");
     expect(referenceTip(placed)).toBeUndefined();
-    expect(referenceTip({ ...identical, clade_lwr: undefined })).toBeUndefined();
+    expect(referenceTip({ ...identical, clade_lwr: undefined })?.mrdb_acc).toBe("MRDB000001");
   });
 
   it("warns for predicted counts other than seven, partial motifs and absent results from attempted steps", () => {
@@ -89,7 +89,7 @@ describe("result view URL state", () => {
     const overview = "verdict=heliorhodopsin&q=a+b&clade=not_classified&hint=without&warnings=1&sort=score&dir=desc&page=10";
     const nearest = "query=500&hits=all&evidence=E2&identity=90.5&page=2";
     expect(overviewParams(readOverviewState(new URLSearchParams(overview))).toString()).toBe(overview);
-    expect(nearestParams(readNearestState(new URLSearchParams(nearest))).toString()).toBe(nearest);
+    expect(nearestParams(readNearestState(new URLSearchParams(nearest), 500)).toString()).toBe(nearest);
     expect(overviewParams(readOverviewState(new URLSearchParams("page=1&hint=any&verdict=all"))).toString()).toBe("");
     expect(nearestParams(readNearestState(new URLSearchParams("page=1&hits=4&evidence=any"))).toString()).toBe("");
   });
@@ -97,5 +97,12 @@ describe("result view URL state", () => {
   it("defaults invalid or oversized state", () => {
     expect(overviewParams(readOverviewState(new URLSearchParams("page=1.9&verdict=unknown&hint=null&warnings=true&sort=x&dir=x"))).toString()).toBe("");
     expect(nearestParams(readNearestState(new URLSearchParams("query=9007199254740992&page=-1&hits=8&evidence=E7&identity=101"))).toString()).toBe("");
+  });
+
+  it("drops unavailable clade and query options", () => {
+    const clades = ["MR_CLD3_009"];
+    expect(readOverviewState(new URLSearchParams("clade=MR_CLD3_009"), clades).clade).toBe(clades[0]);
+    expect(readOverviewState(new URLSearchParams("clade=MR_CLD3_999"), clades).clade).toBe("");
+    expect(readNearestState(new URLSearchParams("query=999"), 5).query).toBe(0);
   });
 });

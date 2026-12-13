@@ -51,10 +51,14 @@ def duration(seconds):
 
 def kill_group(p):
     """Kill the process group `p` leads (mrdb-identify and the tools it started) and reap `p`."""
+    if p.returncode is not None:
+        return
     try:
         os.killpg(p.pid, signal.SIGKILL)
     except ProcessLookupError:   # the whole group has already exited
         pass
+    except PermissionError:
+        return
     p.wait()
 
 
@@ -67,8 +71,9 @@ class SubprocessRunner:
                  tmbed_model=Path("/opt/mrdb/tmbed-model"), tm_max=50, tm_max_length=1500):
         self.release_arg, self.threads, self.timeout, self.python = release, threads, timeout, python
         self._info = None
-        self._lock = threading.Lock()
+        self._process = threading.Condition()
         self._proc = None
+        self._proc_cancel = None
         self._cancelled = False
         self.tm, self.tmbed_model, self.tm_max, self.tm_max_length = tm, tmbed_model, tm_max, tm_max_length
 
@@ -97,24 +102,25 @@ class SubprocessRunner:
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""
-        with self._lock:
+        with self._process:
             self._cancelled = True
-            p = self._proc
-        if p is not None:
-            kill_group(p)
-
-    def cancel_job(self, cancel):
-        """Stop the active job, including one that has yet to open its subprocess."""
-        with self._lock:
-            cancel.set()
             if self._proc is not None:
                 kill_group(self._proc)
+                self._process.notify_all()
+
+    def cancel_job(self, cancel):
+        """Stop the subprocess for a job whose cancel event the service has already set."""
+        with self._process:
+            if self._proc is not None and self._proc_cancel is cancel:
+                self._proc_cancel = None
+                kill_group(self._proc)
+                self._process.notify_all()
 
     def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
         cmd = self.command(queries, out_tsv, out_json, workdir, search, options=options)
-        with self._lock:
+        with self._process:
             if self._cancelled or (cancel is not None and cancel.is_set()):
                 raise Cancelled()
             # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
@@ -125,16 +131,20 @@ class SubprocessRunner:
             p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  start_new_session=True, env=env)
             self._proc = p
-        try:
-            code = p.wait(timeout=self.timeout)
-        except subprocess.TimeoutExpired:
-            raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
-                            f"submit fewer sequences or use the local option") from None
-        finally:   # whatever happened, nothing it started outlives the run
-            with self._lock:
-                if cancel is None or not cancel.is_set():
-                    kill_group(p)
+            self._proc_cancel = cancel
+            deadline = time.monotonic() + self.timeout
+            try:
+                # Reap under the same lock as killpg so a PID cannot be recycled between the check and signal.
+                while (code := p.poll()) is None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
+                                        f"submit fewer sequences or use the local option")
+                    self._process.wait(min(remaining, 0.05))
+            finally:
+                kill_group(p)
                 self._proc = None
+                self._proc_cancel = None
         if self._cancelled or (cancel is not None and cancel.is_set()):
             raise Cancelled()
         if code != 0:

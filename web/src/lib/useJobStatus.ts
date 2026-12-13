@@ -4,6 +4,7 @@ import { IdentifyApiError, invalidIdentifyResponse, type createIdentifyApi, type
 type Api = ReturnType<typeof createIdentifyApi>;
 const POLL_START_MS = 2000;
 const POLL_MAX_MS = 10_000;
+const POLL_HIDDEN_MS = 60_000;
 const MAX_POLL_FAILURES = 4;
 const MAX_TIMER_MS = 2_147_483_647;
 
@@ -22,15 +23,17 @@ export function useJobStatus(api: Api | null, id: string, attempt: number, expir
     let failures = 0;
     let delay = POLL_START_MS;
     let nextPoll = Date.now();
+    let nextHiddenPoll = nextPoll + POLL_HIDDEN_MS;
 
     function schedule() {
       clearTimeout(timer);
-      if (finished || inFlight || document.hidden || controller.signal.aborted) return;
-      timer = setTimeout(poll, Math.max(0, nextPoll - Date.now()));
+      if (finished || inFlight || controller.signal.aborted) return;
+      const due = document.hidden ? Math.max(nextPoll, nextHiddenPoll) : nextPoll;
+      timer = setTimeout(poll, Math.max(0, due - Date.now()));
     }
 
     async function poll() {
-      if (document.hidden || (deadline.current && Date.parse(deadline.current) <= Date.now())) return;
+      if (deadline.current && Date.parse(deadline.current) <= Date.now()) return;
       inFlight = true;
       let wait = delay;
       try {
@@ -50,7 +53,9 @@ export function useJobStatus(api: Api | null, id: string, attempt: number, expir
         setError({ message: failure.message, retrying: !finished, canRetry: finished && !permanent, status: failure.status });
       } finally {
         inFlight = false;
-        nextPoll = Date.now() + wait;
+        const now = Date.now();
+        nextPoll = now + wait;
+        nextHiddenPoll = now + POLL_HIDDEN_MS;
         delay = Math.min(delay + POLL_START_MS, POLL_MAX_MS);
         schedule();
       }

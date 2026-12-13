@@ -203,14 +203,23 @@ class JobService:
         with self._cv:
             if self.get(job_id) is None:
                 return False
-            if job_id == self._running:
-                self.runner.cancel_job(self._cancel_running)
-                self._cv.wait_for(lambda: job_id != self._running)
-                if self.store.load(job_id) is None:  # another deletion may have finished first
-                    return False
+            if job_id != self._running:
+                self.store.delete(job_id)
+                if job_id in self._waiting:
+                    self._waiting.remove(job_id)
+                return True
+            cancel = self._cancel_running
+            first = not cancel.is_set()
+            cancel.set()
+
+        if first:
+            self.runner.cancel_job(cancel)
+
+        with self._cv:
+            self._cv.wait_for(lambda: job_id != self._running)
+            if self.store.load(job_id) is None:  # another deletion may have finished first
+                return False
             self.store.delete(job_id)
-            if job_id in self._waiting:
-                self._waiting.remove(job_id)
             return True
 
     # -------------------------------------------------------------------------------------------- restart, cleanup

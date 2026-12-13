@@ -1,8 +1,28 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Verdict } from "../../data/identifyTypes";
 
 export function helixLetter(index: number): string {
   const letter = String.fromCharCode(65 + index % 26);
   return index < 26 ? letter : helixLetter(Math.floor(index / 26) - 1) + letter;
+}
+
+function HelixBar({ letter, style }: { letter: string; style: CSSProperties }) {
+  const bar = useRef<HTMLSpanElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const track = bar.current!;
+    const text = label.current!;
+    const measure = () => setFits(track.getBoundingClientRect().width >= text.getBoundingClientRect().width);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, []);
+  return <span ref={bar} className="absolute inset-y-0 grid min-w-[2px] place-items-center rounded bg-teal-strong text-[10px] font-semibold text-white sm:text-xs" style={style}>
+    <span ref={label} className={`w-max ${fits ? "" : "invisible"}`}>{letter}</span>
+  </span>;
 }
 
 export function SequenceFeatures({ v }: { v: Verdict }) {
@@ -38,9 +58,7 @@ export function SequenceFeatures({ v }: { v: Verdict }) {
         </div>
         <span>TM helices</span>
         <div className="relative h-6 rounded bg-subtle">
-          {segments.map(([start, end], i) => <span key={i}
-            className="absolute inset-y-0 grid min-w-[2px] place-items-center rounded bg-teal-strong text-[10px] font-semibold text-white sm:text-xs"
-            style={range(start, end)}>{helixLetter(i)}</span>)}
+          {segments.map(([start, end], i) => <HelixBar key={i} letter={helixLetter(i)} style={range(start, end)} />)}
         </div>
         <span>Key residues</span>
         <div className="relative h-6 rounded bg-subtle">

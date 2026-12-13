@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "../app/routes";
 import { pushHash, replaceHash } from "../app/navigation";
 import { FlagBadge } from "../components/Badges";
+import { PercentFilter } from "../components/PercentFilter";
 import { Breadcrumbs, PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadRecord, releaseFileUrl } from "../data/loaders";
@@ -341,14 +342,10 @@ function Toolbar({ tree, q, nav, canvas, onPick, collapseAll }: {
         <label className="inline-flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" checked={q.support} onChange={(e) => nav({ support: e.target.checked })} data-testid="support-toggle" /> Show
         </label>
-        <label className="text-sm">
-          <span className="sr-only">SH-aLRT threshold</span>SH-aLRT &ge;
-          <input type="number" min={0} max={100} step={1} className="field ml-1 inline-block w-20" value={q.sh} onChange={(e) => nav({ sh: Number(e.target.value) }, true)} data-testid="support-sh" />
-        </label>
-        <label className="text-sm">
-          <span className="sr-only">UFBoot threshold</span>UFBoot &ge;
-          <input type="number" min={0} max={100} step={1} className="field ml-1 inline-block w-20" value={q.uf} onChange={(e) => nav({ uf: Number(e.target.value) }, true)} data-testid="support-uf" />
-        </label>
+        <PercentFilter label="SH-aLRT threshold" visibleLabel="SH-aLRT ≥" testId="support-sh"
+          value={String(q.sh)} onChange={(value) => nav({ sh: Number(value) }, true)} />
+        <PercentFilter label="UFBoot threshold" visibleLabel="UFBoot ≥" testId="support-uf"
+          value={String(q.uf)} onChange={(value) => nav({ uf: Number(value) }, true)} />
       </fieldset>
       <div className="relative min-w-[14rem] flex-1">
         <label className="field-label" htmlFor="tree-search">Find tip</label>

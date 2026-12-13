@@ -37,7 +37,7 @@ export default function WatchlistPage() {
 }
 
 const FUNNEL_LABEL: Record<string, string> = {
-  ebi_n_total_hits: "EBI: total hits",
+  ebi_n_total_hits: "EBI: total results",
   ebi_n_included: "EBI: included",
   ebi_n_has_PF01036: "EBI: with PF01036",
   ebi_n_evalue_pass: "EBI: E-value pass",
@@ -45,7 +45,7 @@ const FUNNEL_LABEL: Record<string, string> = {
   ebi_n_length_pass: "EBI: length pass",
   ebi_n_retinalK_pass: "EBI: retinal-lysine pass",
   ebi_n_resolved_live: "EBI: resolved (live)",
-  sprot_n_raw_hits_Ele10: "Swiss-Prot: raw hits (E ≤ 10)",
+  sprot_n_raw_hits_Ele10: "Swiss-Prot: raw results (E ≤ 10)",
   sprot_n_excl_known: "Swiss-Prot: excluded as known",
   sprot_n_length_pass: "Swiss-Prot: length pass",
   sprot_n_retinalK_pass: "Swiss-Prot: retinal-lysine pass",
@@ -81,7 +81,7 @@ function Body({ summary, wl }: { summary: Summary; wl: Watchlist }) {
       </div>
 
       <Callout tone="warn" title="Not an exhaustive discovery census" testId="watchlist-caveat">
-        {wl.caveat}. Because the web-server hit lists were capped, families may have further members that were never returned; absence from this list says nothing about absence in nature.
+        {wl.caveat}. Because the web-server results were capped, families may have further members that were never returned; absence from this list says nothing about absence in nature.
       </Callout>
 
       <div className="my-6 grid gap-4 lg:grid-cols-2">
@@ -91,7 +91,7 @@ function Body({ summary, wl }: { summary: Summary; wl: Watchlist }) {
           <h2 className="text-base">How candidates were found</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Family representatives (query accessions such as {[...new Set(cands.map((c) => c.query_accession).filter(Boolean))].slice(0, 4).join(", ")}) were searched with the Foldseek web server against {dbs.map((d) => d.replace("foldseek_web:", "")).join(" and ")}.</li>
-            <li>{fmtInt(mv(summary, "foldseek_hits"))} hits survived the screening funnel (foldseek_hit); {fmtInt(cands.length)} rows were kept as watchlist candidates.</li>
+            <li>{fmtInt(mv(summary, "foldseek_hits"))} Foldseek results passed screening. The watchlist includes {fmtInt(cands.length)} candidates.</li>
             <li>“has_retinalK” records whether a retinal-binding lysine was found; “description” records why the row is on the list (as stored).</li>
           </ul>
         </div>

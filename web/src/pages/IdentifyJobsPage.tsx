@@ -277,7 +277,7 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
             aria-label={`${expired ? "Remove" : "Delete"} job ${job.name}`}>{expired ? "Remove" : "Delete"}</button>
         </div>
         {copyLink && !expired ? <input aria-label="Result link" className="field" readOnly value={copyLink} onFocus={(event) => event.currentTarget.select()} /> : null}
-        {message ? <p aria-live="polite" className="wrap-anywhere text-xs text-ink-2">{message}</p> : null}
+        <p aria-live="polite" className={message ? "wrap-anywhere text-xs text-ink-2" : "sr-only"}>{message}</p>
       </div>
     </article>
   );

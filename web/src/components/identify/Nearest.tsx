@@ -4,6 +4,7 @@ import { href } from "../../app/routes";
 import type { NearestRecord, Verdict, VerdictFile } from "../../data/identifyTypes";
 import { nearestParams, readNearestState, stepStates } from "../../lib/identifyResults";
 import { EvidenceBadge } from "../Badges";
+import { PercentFilter } from "../PercentFilter";
 import {
   CladeLink, FilterField, Pagination, RecordLink, ScrollTable, StepChip,
   functionLabel, nearestSettings, pageRange, percent, scientific,
@@ -50,9 +51,12 @@ export function NearestTable({ hits, id, showQuery, label }: { hits: Hit[]; id: 
 export function Nearest({ file, id, params, searched }: {
   file: VerdictFile; id: string; params: URLSearchParams; searched: boolean | undefined;
 }) {
-  const state = readNearestState(params);
-  if (!searched) return <p className="card p-4">{searched === false ? "Nearest records were not searched in this job."
-    : "Nearest record search details are not available in this verdict file."}</p>;
+  const state = readNearestState(params, file.verdicts.length);
+  if (!searched) return <section className="space-y-4">
+    <h2 tabIndex={-1} className="text-lg">Nearest records</h2>
+    <p className="card p-4">{searched === false ? "Nearest records were not searched in this job."
+      : "Nearest record search details are not available in this verdict file."}</p>
+  </section>;
   const allHits = file.verdicts.flatMap((v, i) => queryHits(v, i + 1));
   const hits = allHits.filter(({ record, rank, index }) =>
     (!state.query || index === state.query)
@@ -66,8 +70,9 @@ export function Nearest({ file, id, params, searched }: {
   const url = (next: State) => href.identifyNearest(id, nearestParams(next));
   const update = (change: Partial<State>, replace = false) => (replace ? replaceHash : pushHash)(url({ ...state, ...change, page: 1 }));
   return <section className="space-y-4" aria-label="Nearest records">
+    <h2 tabIndex={-1} className="text-lg">Nearest records</h2>
     <p className="text-sm text-ink-2">
-      {file.nearest_search ? `DIAMOND ${file.nearest_search.diamond_version} hits in ${nearestSettings(file.nearest_search)}. ` : null}
+      {file.nearest_search ? `DIAMOND ${file.nearest_search.diamond_version} · ${nearestSettings(file.nearest_search)}. ` : null}
       Nearest records are ranked by sequence similarity.
     </p>
     <div className="card grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -77,7 +82,7 @@ export function Nearest({ file, id, params, searched }: {
           {file.verdicts.map((v, i) => <option key={i} value={i + 1}>{v.query}</option>)}
         </select>
       </FilterField>
-      <FilterField label="Hits per query">
+      <FilterField label="Records per query">
         <select className="field" value={state.limit} onChange={(e) => update({ limit: readNearestState(new URLSearchParams({ hits: e.currentTarget.value })).limit })}>
           <option value="4">Top 4</option><option value="1">Top 1</option><option value="all">All</option>
         </select>
@@ -88,14 +93,11 @@ export function Nearest({ file, id, params, searched }: {
           {["E2", "E3", "E4", "E5"].map((level) => <option key={level} value={level}>E1–{level}</option>)}
         </select>
       </FilterField>
-      <FilterField label="Min identity (%)">
-        <input className="field" type="number" min="0" max="100" step="any" placeholder="Any" value={state.identity}
-          onChange={(e) => { if (e.currentTarget.validity.valid) update({ identity: e.currentTarget.value }, true); }} />
-      </FilterField>
+      <PercentFilter label="Min identity (%)" allowEmpty value={state.identity} onChange={(identity) => update({ identity }, true)} />
     </div>
     <p role="status" className="text-sm text-ink-2">
-      {hits.length ? `Showing ${fmtInt(range.start + 1)}–${fmtInt(range.end)} of ${fmtInt(hits.length)} matching hits · ${fmtInt(allHits.length)} total`
-        : "No nearest records match these filters."}
+      {hits.length ? `Showing ${fmtInt(range.start + 1)}–${fmtInt(range.end)} of ${fmtInt(hits.length)} filtered records · ${fmtInt(allHits.length)} total`
+        : "No nearest records meet these filters."}
     </p>
     {hits.length ? <>
       <NearestTable hits={hits.slice(range.start, range.end)} id={id} showQuery label="Nearest records across queries" />

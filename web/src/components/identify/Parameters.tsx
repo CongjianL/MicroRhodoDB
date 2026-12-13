@@ -42,7 +42,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched }: {
 
   return <div className="space-y-4">
     <section className="card space-y-3 p-4" aria-labelledby="results-provenance">
-      <h2 id="results-provenance" className="text-lg">Release and software</h2>
+      <h2 id="results-provenance" tabIndex={-1} className="text-lg">Release and software</h2>
       <dl data-testid="identify-provenance" className="grid gap-x-4 gap-y-2 text-sm wrap-anywhere sm:grid-cols-[max-content_minmax(0,1fr)]">
         <Info label="Database release">MicroRhodoDB {release}</Info>
         <Info label="Database SHA-256"><code>{file.database_sha256}</code></Info>

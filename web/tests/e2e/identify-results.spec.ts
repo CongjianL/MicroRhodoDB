@@ -66,7 +66,7 @@ test("the Overview table fits at 1280 px and exposes the states of compact value
     }));
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   }
-  await expect(table.getByRole("columnheader", { name: "Top hit" })).toBeInViewport();
+  await expect(table.getByRole("columnheader", { name: "Nearest record" })).toBeInViewport();
 
   const typeI = rows.filter({ has: page.getByRole("link", { name: "q_P02945", exact: true }) });
   await expect(typeI.getByRole("cell", { name: "Passed: PF01036 250.1 bits" })).toBeVisible();
@@ -75,8 +75,34 @@ test("the Overview table fits at 1280 px and exposes the states of compact value
   await expect(typeI.getByRole("link", { name: "Passed: MRDB000001" })).toHaveAttribute("href", "#/record/MRDB000001");
   await expect(typeI.getByText("100% · E1", { exact: true })).toBeVisible();
   const negative = rows.filter({ has: page.getByRole("link", { name: "q_ubiquitin", exact: true }) });
-  await expect(negative.getByRole("cell", { name: "Failed: None" })).toBeVisible();
+  await expect(negative.getByRole("cell", { name: "Failed: Absent" })).toBeVisible();
   await expect(negative.getByRole("cell", { name: "Not applicable", exact: true }).last().getByText("N/A", { exact: true })).toBeVisible();
+});
+
+test("Overview uses visible state symbols and distinct empty values in forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const file = currentFile();
+  const warning = { ...file.verdicts[3], helixC_motif: "D-D", nearest_records: [] };
+  await mockJob(page, { ...file, verdicts: [warning, file.verdicts[4]] });
+  await page.goto(BASE);
+  const table = page.getByRole("table", { name: "Identification overview" });
+  for (const [name, symbol] of [["Warning: D-D", "!"], ["Warning: None", "!"], ["Failed: Absent", "×"]]) {
+    await expect(table.getByRole("cell", { name, exact: true }).locator("[aria-hidden=true]").getByText(symbol)).toBeVisible();
+  }
+  const legend = page.getByRole("list", { name: "Step status legend" });
+  for (const [label, symbol] of [["Passed", "✓"], ["Warning", "!"], ["Failed", "×"], ["Not applicable", "–"], ["Not run", "–"], ["Not available", "–"]]) {
+    await expect(legend.getByRole("listitem").filter({ hasText: label }).locator("[aria-hidden=true]")).toHaveText(symbol);
+  }
+});
+
+test("unknown clade and query filters use the all-results option", async ({ page }) => {
+  await mockJob(page, currentFile());
+  await page.goto(BASE + "?clade=MR_CLD3_999");
+  await expect(page.getByRole("combobox", { name: "Clade", exact: true })).toHaveValue("");
+  await expect(page.getByRole("status")).toContainText("Showing 1–5 of 5 queries");
+  await page.goto(BASE + "/nearest?query=999");
+  await expect(page.getByRole("combobox", { name: "Query", exact: true })).toHaveValue("0");
+  await expect(page.getByRole("table", { name: "Nearest records across queries" })).toBeVisible();
 });
 
 test("Overview pages 500 queries and preserves filters, sorting and paging in shareable URLs", async ({ page }) => {
@@ -94,6 +120,8 @@ test("Overview pages 500 queries and preserves filters, sorting and paging in sh
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("batch-001 +499 more");
   await page.getByRole("navigation", { name: "Overview pages" }).getByRole("link", { name: "Next" }).click();
   await expect(rows.first()).toContainText("batch-051");
+  await expect(page.getByRole("region", { name: "Identification overview table scroll area" })).toBeFocused();
+  await expect(table.locator("thead")).toBeInViewport();
   await expect(page).toHaveURL(/page=2$/);
   await page.goBack();
   await expect(rows.first()).toContainText("batch-001");
@@ -128,10 +156,12 @@ test("Overview pages 500 queries and preserves filters, sorting and paging in sh
   await expect(rows.first().getByRole("cell", { name: "Warning: 6 7 expected" })).toBeVisible();
   await rows.first().getByRole("link", { name: "batch-001" }).click();
   await expect(page).toHaveURL(new RegExp(`${BASE}/query/1$`));
+  await expect(page.getByRole("heading", { name: "batch-001", exact: true })).toBeFocused();
   const list = page.getByRole("navigation", { name: "Queries" });
   await expect(list.getByRole("link", { name: /batch-001/ })).toHaveAttribute("aria-current", "page");
   await list.getByRole("link", { name: /batch-500/ }).click();
-  await expect(page.getByRole("heading", { name: "batch-500" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "batch-500" })).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "Result views" })).toBeInViewport();
   await page.goBack();
   await page.goBack();
   await expect(page.getByRole("searchbox", { name: "Find a query" })).toHaveValue("batch-001");
@@ -149,8 +179,10 @@ test("Query detail links, step details and map text alternative work at 390 px",
   await expect(report.getByText("Clade of the identical reference-tree tip MRDB000001 (not placed)")).toBeVisible();
   await expect(report.getByText("PF01036 · 250.1 bits · 98.2% HMM coverage · residues 20–243")).toBeVisible();
   await expect(report.getByText(/Lysine at residue 229/)).toBeVisible();
+  await expect(report.getByText(/nearest record 100\.0% identity/)).toBeVisible();
   await expect(report.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
   const coordinates = report.getByRole("list", { name: "Sequence feature coordinates" });
+  await expect(report.locator("figure").getByText("A", { exact: true })).toBeVisible();
   await expect(coordinates.getByRole("listitem")).toHaveText([
     "Sequence length 262 residues", "PF01036 from residue 20 to 243",
     "TM helix A from residue 22 to 44", "TM helix B from residue 54 to 75", "TM helix C from residue 93 to 112",
@@ -175,7 +207,22 @@ test("Query detail links, step details and map text alternative work at 390 px",
   await expect(page.getByText("Query 6 is unavailable. This job has 5 queries.")).toBeVisible();
 });
 
-test("Nearest records show ranked hits, filters and 50-row paging", async ({ page }) => {
+test("narrow helix bars hide letters while retaining the text alternative", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const file = currentFile();
+  const query = { ...file.verdicts[3], sequence_length: 1500 };
+  await mockJob(page, { ...file, verdicts: [query] });
+  await page.goto(BASE + "/query/1");
+  const map = page.locator("figure").filter({ has: page.getByRole("heading", { name: "Sequence features" }) });
+  const letter = map.getByText("A", { exact: true });
+  await expect(letter).toHaveCount(1);
+  await expect(letter).toBeHidden();
+  await expect(map.getByRole("listitem").filter({ hasText: "TM helix A from residue 22 to 44" })).toHaveCount(1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(letter).toBeVisible();
+});
+
+test("Nearest records show ranks, filters and 50-row paging", async ({ page }) => {
   const file = currentFile();
   const verdicts = Array.from({ length: 20 }, (_, i) => ({ ...file.verdicts[3], query: `query-${i + 1}` }));
   await mockJob(page, { ...file, verdicts });
@@ -194,19 +241,33 @@ test("Nearest records show ranked hits, filters and 50-row paging", async ({ pag
   await expect(repeatedQuery).toHaveAccessibleName("query-1");
   await page.getByRole("navigation", { name: "Nearest record pages" }).getByRole("link", { name: "Next" }).click();
   await expect(rows).toHaveCount(30);
+  await expect(page.getByRole("region", { name: "Nearest records across queries table scroll area" })).toBeFocused();
+  await expect(table.locator("thead")).toBeInViewport();
   await expect(rows.first().getByRole("link", { name: "query-13", exact: true })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Showing 51–80 of 80 matching hits");
+  await expect(page.getByRole("status")).toContainText("Showing 51–80 of 80 filtered records");
   await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("17");
   await expect(rows).toHaveCount(4);
-  await page.getByRole("combobox", { name: "Hits per query" }).selectOption("all");
+  await page.getByRole("combobox", { name: "Records per query" }).selectOption("all");
   await expect(rows).toHaveCount(10);
   await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("E1");
   await page.getByLabel("Min identity (%)").fill("99.5");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("MRDB000001");
-  await page.getByRole("combobox", { name: "Hits per query" }).selectOption("1");
+  const identity = page.getByLabel("Min identity (%)");
+  await identity.fill("120");
+  await expect(identity).toHaveValue("120");
+  await expect(identity).toHaveAccessibleDescription("Enter a number from 0 to 100.");
+  await expect(page).toHaveURL(/identity=99.5$/);
   await expect(rows).toHaveCount(1);
-  await expect(page).toHaveURL(/nearest\?query=17&hits=1&evidence=E1&identity=99.5$/);
+  await identity.fill("-1");
+  await expect(identity).toHaveAttribute("aria-invalid", "true");
+  await expect(page).toHaveURL(/identity=99.5$/);
+  await identity.fill("100");
+  await expect(identity).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page).toHaveURL(/identity=100$/);
+  await page.getByRole("combobox", { name: "Records per query" }).selectOption("1");
+  await expect(rows).toHaveCount(1);
+  await expect(page).toHaveURL(/nearest\?query=17&hits=1&evidence=E1&identity=100$/);
   await rows.first().getByRole("link", { name: "query-17" }).click();
   await expect(page).toHaveURL(/\/query\/17$/);
 });
@@ -237,6 +298,7 @@ test("Parameters show release provenance, counts, command and API URLs", async (
   await expect(page.getByRole("link", { name: JOB, exact: true })).toHaveAttribute("href", JOB);
   await page.getByRole("link", { name: "Nearest records (0)" }).click();
   await expect(page.getByText("Nearest records were not searched in this job.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nearest records", exact: true })).toBeFocused();
   await expect(page.getByRole("table")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Your jobs" }).click();
   await expect(page.getByRole("article", { name: "Job q_A0A0G4E9A8 +4 more" })).toBeVisible();
@@ -268,17 +330,31 @@ test("copies a filtered result link and resubmits its original FASTA and setting
   await expect(page.getByLabel("Max nearest records")).toHaveValue("17");
 });
 
+test("the job header updates its existing action feedback region", async ({ page }) => {
+  await mockJob(page, currentFile());
+  await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, status: 503, json: { error: "unavailable" } }));
+  await page.goto(BASE);
+  const region = page.locator("main header p[aria-live=polite]");
+  await expect(region).toBeEmpty();
+  const original = await region.elementHandle();
+  await page.getByRole("button", { name: "Resubmit" }).click();
+  await expect(region).not.toBeEmpty();
+  expect(await original!.evaluate((element) => element.isConnected && Boolean(element.textContent))).toBe(true);
+});
+
 for (const version of ["1.0.0", "1.1.0"]) {
   test(`Renders legacy schema ${version} without coordinates or tool versions`, async ({ page }) => {
     await mockJob(page, fixture(`.schema-${version}`), { hasTsv: false });
     await page.goto(BASE + "/query/4");
     await expect(page.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
-    await expect(page.getByText(/LWR not available/)).toBeVisible();
+    await expect(page.getByText("Clade of the identical reference-tree tip MRDB000001 (not placed)")).toBeVisible();
     await expect(page.getByText(/does not report sequence feature coordinates/)).toBeVisible();
     await expect(page.getByRole("list", { name: "Sequence feature coordinates" })).toHaveCount(0);
     await page.getByRole("link", { name: "Parameters" }).click();
+    await expect(page.getByRole("heading", { name: "Release and software" })).toBeFocused();
     await expect(page.getByText(`Schema ${version}`)).toBeVisible();
+    await expect(page.getByText(/identical reference-tree tips use their existing clade/)).toBeVisible();
     await expect(page.getByText(/lacks the settings needed to reproduce this job/)).toBeVisible();
   });
 }

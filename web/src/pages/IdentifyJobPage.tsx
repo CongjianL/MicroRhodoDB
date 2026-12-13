@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fmtInt } from "../lib/format";
 import { href, routeTitle, type IdentifyJobRoute } from "../app/routes";
 import { Breadcrumbs, Callout, PageTitle } from "../components/common";
@@ -73,6 +73,23 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
   const firstQuery = file?.verdicts[0]?.query;
   const searched = file && nearestWasSearched(file, job.options);
   const nearestTsv = job.hasNearestTsv ?? Boolean(file?.nearest_search);
+  const views = useRef<HTMLDivElement>(null);
+  const previousRoute = useRef(route);
+
+  useLayoutEffect(() => {
+    const content = views.current;
+    if (!content) return;
+    const previous = previousRoute.current;
+    previousRoute.current = route;
+    if (previous.tab !== route.tab || (previous.tab === "query" && route.tab === "query" && previous.index !== route.index)) {
+      content.querySelector("nav")?.scrollIntoView();
+      content.querySelector("h2")?.focus({ preventScroll: true });
+    } else if ("params" in previous && "params" in route && tablePageChanged(previous.params, route.params)) {
+      const table = content.querySelector<HTMLElement>('[role="region"]');
+      table?.scrollIntoView();
+      table?.focus({ preventScroll: true });
+    }
+  }, [route, file]);
 
   useEffect(() => {
     rememberIdentifyResult(id, job, file ? {
@@ -96,19 +113,30 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
     : <Callout tone="warn" title="Cannot show the verdict file" testId="identify-refusal">{result.reason}</Callout>;
   else {
     const props = { file: result.file, id, searched };
-    view = <>
+    view = <div ref={views} className="space-y-4">
       <ResultTabs route={route} file={result.file} />
       {route.tab === "overview" ? <Overview {...props} params={route.params} /> : null}
       {route.tab === "query" ? <QueryDetail {...props} index={route.index} /> : null}
       {route.tab === "nearest" ? <Nearest {...props} params={route.params} /> : null}
       {route.tab === "parameters" ? <Parameters {...props} api={api} options={job.options} nearestTsv={nearestTsv} /> : null}
-    </>;
+    </div>;
   }
 
   return <>
     <JobHeader api={api} route={route} job={job} saved={saved} file={file} raw={raw} nearestTsv={nearestTsv} expired={verdictExpired} />
     {view}
   </>;
+}
+
+function tablePageChanged(previous: URLSearchParams, current: URLSearchParams) {
+  if (previous.get("page") === current.get("page")) return false;
+  const filters = (params: URLSearchParams) => {
+    const copy = new URLSearchParams(params);
+    copy.delete("page");
+    copy.sort();
+    return copy.toString();
+  };
+  return filters(previous) === filters(current);
 }
 
 function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
@@ -164,7 +192,7 @@ function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
         {status !== "expired" ? <CopyAction label="Copy link" text={() => window.location.href} copied="Result link copied." fallbackLabel="Result link" /> : null}
         {saved ? <button type="button" className={BUTTON} disabled={resubmitting} onClick={() => void resubmit(saved, setMessage)}>Resubmit</button> : null}
       </div> : null}
-      {message ? <p role="status" className="mt-2 text-sm text-ink-2">{message}</p> : null}
+      <p aria-live="polite" className={message ? "mt-2 text-sm text-ink-2" : "sr-only"}>{message}</p>
     </header>
   </>;
 }

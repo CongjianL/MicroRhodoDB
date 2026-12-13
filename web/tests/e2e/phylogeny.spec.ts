@@ -77,6 +77,13 @@ test.describe("Phylogeny explorer", () => {
     // the ingroup root child carries no mark: the root split is shown once, on the outgroup branch
     await expect(page.locator('[data-testid=tree-support] > g[data-pre="30"]')).toHaveCount(0);
     await expect(page.locator('[data-testid=tree-support] > g[data-pre="1"]')).toHaveAttribute("data-support", "98.8/100");
+    for (const [testId, value] of [["support-sh", "120"], ["support-uf", "-1"]]) {
+      const input = page.getByTestId(testId);
+      await input.fill(value);
+      await expect(input).toHaveValue(value);
+      await expect(input).toHaveAccessibleDescription("Enter a number from 0 to 100.");
+      await expect(page).toHaveURL(/support=1$/);
+    }
     await page.getByTestId("support-sh").fill("50");
     await page.getByTestId("support-uf").fill("70");
     await expect(page.locator('[data-testid=tree-support] > g[data-pre="744"]')).toHaveAttribute("data-meets", "1");

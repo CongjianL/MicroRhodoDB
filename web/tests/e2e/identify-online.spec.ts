@@ -410,7 +410,7 @@ test("outside drops prevent file navigation only while Identify is mounted", asy
   expect(await canceled()).toEqual([[false, false], [false, false]]);
 });
 
-test("pauses job polling while the page is hidden", async ({ page }) => {
+test("slows hidden job polling and returns to the visible cadence", async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
@@ -424,12 +424,15 @@ test("pauses job polling while the page is hidden", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Checking identification status…");
   await page.clock.fastForward(12_000);
   expect(polls).toBe(0);
+  await page.clock.fastForward(49_000);
+  await expect(page.getByRole("status")).toHaveText("Queued · position 2");
+  expect(polls).toBe(1);
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("status")).toHaveText("Queued · position 2");
-  expect(polls).toBe(1);
+  await page.clock.fastForward(4_500);
+  await expect.poll(() => polls).toBe(2);
 });
 
 test("stops polling after repeated outages and lets the user resume when the server recovers", async ({ page }) => {
@@ -572,8 +575,12 @@ test("copies the absolute result link", async ({ page, context }) => {
   await seedJobs(page, [SAVED]);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(JOBS_HASH);
+  const region = page.getByRole("article", { name: "Job Saved analysis" }).locator("p[aria-live=polite]");
+  await expect(region).toBeEmpty();
+  const original = await region.elementHandle();
   await page.getByRole("button", { name: "Copy link" }).click();
-  await expect(page.getByText("Result link copied.")).toBeVisible();
+  await expect(region).toHaveText("Result link copied.");
+  expect(await original!.evaluate((element) => element.isConnected && element.textContent)).toBe("Result link copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(IDENTIFY_E2E_URL + JOB_HASH);
 });
 
@@ -642,7 +649,7 @@ test("stacks job cards at 390 px with accessible actions", async ({ page }) => {
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 });
 
-test("sends opted-in completion notifications and clears the title count on focus", async ({ page }) => {
+test("sends opted-in notifications and updates the title while hidden, then clears the count on focus", async ({ page }) => {
   await page.clock.install();
   await seedJobs(page, [{ ...SAVED, status: "queued" }]);
   await page.addInitScript(() => {
@@ -654,7 +661,6 @@ test("sends opted-in completion notifications and clears the title count on focu
     }
     Object.defineProperty(window, "Notification", { value: FakeNotification });
     Object.defineProperty(window, "testNotifications", { value: notifications });
-    Object.defineProperty(document, "hasFocus", { value: () => false });
   });
   let current: "running" | "done" = "running";
   await page.route(JOB, (route) => json(route, job(current)));
@@ -664,8 +670,14 @@ test("sends opted-in completion notifications and clears the title count on focu
   await expect(page.getByText("Running", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Notify me when jobs finish" }).click();
   await expect(page.getByText("Browser notifications on")).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   current = "done";
-  await page.clock.fastForward(2300);
+  await page.clock.fastForward(12_000);
+  await expect(page).toHaveTitle("Your jobs - MicroRhodoDB");
+  await page.clock.fastForward(49_000);
   await expect(page.getByRole("status")).toContainText("Saved analysis has finished.");
   await expect(page).toHaveTitle("(1) Your jobs - MicroRhodoDB");
   expect(await page.evaluate(() => Reflect.get(window, "testNotifications"))).toEqual(["Saved analysis has finished"]);

@@ -32,7 +32,7 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   {
     id: "sequence-search",
     q: "Can I use the sequence search to classify my protein?",
-    a: <>No. The browser sequence search finds similar corpus sequences (top 10 after a 3-mer prefilter); it is not exhaustive and does not compute the membership score. The annotations next to each hit describe the corpus record, not your query. For detection, clade and a function hint, submit your proteins online on <a href={href.section("identify")}>Identify</a>. <LocalIdentification /> See also <a href={href.section("search", "mode=sequence")}>Sequence search</a>.</>,
+    a: <>No. The browser sequence search finds similar corpus sequences (top 10 after a 3-mer prefilter); it is not exhaustive and does not compute the membership score. The annotations describe the corpus records. For detection, clade and a function hint, submit your proteins online on <a href={href.section("identify")}>Identify</a>. <LocalIdentification /> See also <a href={href.section("search", "mode=sequence")}>Sequence search</a>.</>,
   },
   {
     id: "watchlist",

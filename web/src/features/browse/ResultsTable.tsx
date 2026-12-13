@@ -60,7 +60,7 @@ export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
       <span className="block min-w-[12rem] max-w-[22rem]">
         {/* long names are clamped to two lines; the full value is in the tooltip, the record page and exports */}
         <span className="line-clamp-2" title={r.protein_name ?? undefined}>{r.protein_name ?? NR}</span>
-        {r.novel_family_flag ? <FlagBadge tone="info" title="Novel-family profile hit (flag only, not a reclassification)">{r.novel_family_flag}</FlagBadge> : null}
+        {r.novel_family_flag ? <FlagBadge tone="info" title="Novel-family profile flag">{r.novel_family_flag}</FlagBadge> : null}
       </span>
     )),
     col("organism", { label: "Organism", sortKey: "organism" }, (r) => (

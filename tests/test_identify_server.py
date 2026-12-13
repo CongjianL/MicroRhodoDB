@@ -16,8 +16,10 @@ import threading
 import time
 import tomllib
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -34,6 +36,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from mrdb_identify import NearestSearch
 from mrdb_server import __version__ as SERVER_VERSION  # noqa: E402
 from mrdb_server import jobs as J  # noqa: E402
+from mrdb_server import runner as runner_module  # noqa: E402
 from mrdb_server.app import RateLimiter, client_ip, create_app  # noqa: E402
 from mrdb_server.cli import uvicorn_config  # noqa: E402
 from mrdb_server.runner import SubprocessRunner, Unavailable  # noqa: E402
@@ -1112,6 +1115,78 @@ fi
     while not all(gone(int(path.read_text())) for path in (leader_file, child_file)):
         assert time.monotonic() < end
         time.sleep(0.02)
+
+
+@pytest.fixture
+def paused_delete(make, tmp_path, monkeypatch):
+    pidfile = tmp_path / "leader.pid"
+    runner = make_runner(tmp_path, f'echo "$$" > "{pidfile}"; exec sleep 60')
+    runner._info["reference_sets"] = {"E1": 76}
+    client = make(runner=runner)
+    job_id = submit(client).json()["id"]
+    end = time.monotonic() + 5
+    while not pidfile.exists() or not pidfile.read_text().strip():
+        assert time.monotonic() < end
+        time.sleep(0.02)
+    entered, release = threading.Event(), threading.Event()
+    signals = []
+    killpg = os.killpg
+
+    def slow_kill(pid, sig):
+        signals.append(pid)
+        entered.set()
+        release.wait(10)
+        killpg(pid, sig)
+
+    monkeypatch.setattr(runner_module.os, "killpg", slow_kill)
+    url = f"/api/jobs/{job_id}"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(client.delete, url)
+        try:
+            assert entered.wait(5)
+            yield client, job_id, url, pool, first, release, signals
+        finally:
+            release.set()
+
+
+def test_concurrent_deletes_signal_a_running_job_once(paused_delete, monkeypatch):
+    client, job_id, url, pool, first, release, signals = paused_delete
+    service = client.app.state.service
+    get = service.get
+    second_entered = threading.Event()
+
+    def observe_lookup(id):
+        if id == job_id:
+            second_entered.set()
+        return get(id)
+
+    monkeypatch.setattr(service, "get", observe_lookup)
+    second = pool.submit(client.delete, url)
+    assert second_entered.wait(5)
+    assert not second.done()
+    release.set()
+    assert sorted([first.result(5).status_code, second.result(5).status_code]) == [204, 404]
+    assert len(signals) == 1
+    assert not service.store.path(job_id).exists()
+
+
+def test_health_and_submission_continue_while_delete_waits(paused_delete):
+    client, _, _, pool, first, release, _ = paused_delete
+    assert pool.submit(client.get, "/api/health").result(5).status_code == 200
+    assert pool.submit(submit, client).result(5).status_code == 202
+    assert not first.done()
+    release.set()
+    assert first.result(5).status_code == 204
+
+
+def test_kill_group_ignores_reaped_processes_and_permission_errors(monkeypatch):
+    def denied(pid, sig):
+        assert pid == 2
+        raise PermissionError()
+
+    monkeypatch.setattr(runner_module.os, "killpg", denied)
+    runner_module.kill_group(SimpleNamespace(pid=1, returncode=0))
+    runner_module.kill_group(SimpleNamespace(pid=2, returncode=None))
 
 
 def test_stopping_the_server_kills_the_running_job_which_runs_again_after_a_restart(tmp_path, clock, runner):

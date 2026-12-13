@@ -22,6 +22,14 @@ const stateClasses: Record<StepState, string> = {
   unavailable: "badge-neutral text-ink-2",
 };
 
+const stateIcons: Record<StepState, string> = {
+  passed: "✓", warning: "!", failed: "×", not_applicable: "–", not_run: "–", unavailable: "–",
+};
+
+function StepIcon({ state }: { state: StepState }) {
+  return <span aria-hidden="true" className="font-bold">{stateIcons[state]}</span>;
+}
+
 const verdictClasses: Record<Detection, string> = {
   type_I_rhodopsin: stateClasses.passed,
   heliorhodopsin: "badge-info",
@@ -30,22 +38,22 @@ const verdictClasses: Record<Detection, string> = {
 };
 
 export function StepChip({ state }: { state: StepState }) {
-  return <span className={`badge ${stateClasses[state]}`}>{STATE_LABELS[state]}</span>;
+  return <span className={`badge ${stateClasses[state]}`}><StepIcon state={state} />{STATE_LABELS[state]}</span>;
 }
 
 const compactStates: Partial<Record<StepState, string>> = {
   not_applicable: "N/A",
   not_run: "Not run",
-  unavailable: "—",
+  unavailable: "",
 };
 
 export function StepValue({ state, value, link }: { state: StepState; value?: string | number | null; link?: string }) {
   const className = `badge ${stateClasses[state]}`;
   const compact = compactStates[state];
-  if (compact) return <span className={className}>
-    <span className="sr-only">{STATE_LABELS[state]}</span><span aria-hidden="true">{compact}</span>
+  if (compact !== undefined) return <span className={className}>
+    <StepIcon state={state} /><span className="sr-only">{STATE_LABELS[state]}</span><span aria-hidden="true">{compact}</span>
   </span>;
-  const text = <><span className="sr-only">{STATE_LABELS[state]}: </span>{value ?? "None"}</>;
+  const text = <><StepIcon state={state} /><span className="sr-only">{STATE_LABELS[state]}: </span>{value ?? (state === "failed" ? "Absent" : "None")}</>;
   return link ? <a href={link} className={`${className} font-mono underline`}>{text}</a>
     : <span className={`${className} whitespace-normal`}>{text}</span>;
 }
