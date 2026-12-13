@@ -49,16 +49,29 @@ def duration(seconds):
     return f"{seconds} second{'s' if seconds != 1 else ''}"
 
 
+def exited(p):
+    """Whether the process `p` has exited. Where the platform allows (Linux, the server), `p` is left unreaped, so its
+    PID, which is also its process group's ID, cannot be reused before kill_group signals the group."""
+    if p.returncode is not None:
+        return True
+    if hasattr(os, "waitid"):
+        try:
+            return os.waitid(os.P_PID, p.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+        except ChildProcessError:   # already reaped elsewhere
+            return True
+    return p.poll() is not None
+
+
 def kill_group(p):
-    """Kill the process group `p` leads (mrdb-identify and the tools it started) and reap `p`."""
+    """Kill the process group `p` leads and reap `p`. Tools it started (HMMER, DIAMOND, MAFFT, EPA-ng, TMbed) can
+    outlive it, so the group is signalled even after `p` has exited, but only while `p` is unreaped: after that its
+    PID may belong to another process."""
     if p.returncode is not None:
         return
     try:
         os.killpg(p.pid, signal.SIGKILL)
-    except ProcessLookupError:   # the whole group has already exited
+    except (ProcessLookupError, PermissionError):   # the whole group has already exited
         pass
-    except PermissionError:
-        return
     p.wait()
 
 
@@ -134,8 +147,8 @@ class SubprocessRunner:
             self._proc_cancel = cancel
             deadline = time.monotonic() + self.timeout
             try:
-                # Reap under the same lock as killpg so a PID cannot be recycled between the check and signal.
-                while (code := p.poll()) is None:
+                # Wait under the same lock as cancel_job, and leave the exited process for kill_group to reap.
+                while not exited(p):
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         raise RunFailed(f"identification took longer than {duration(self.timeout)} and was stopped; "
@@ -145,6 +158,7 @@ class SubprocessRunner:
                 kill_group(p)
                 self._proc = None
                 self._proc_cancel = None
+            code = p.returncode
         if self._cancelled or (cancel is not None and cancel.is_set()):
             raise Cancelled()
         if code != 0:

@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -1179,14 +1180,42 @@ def test_health_and_submission_continue_while_delete_waits(paused_delete):
     assert first.result(5).status_code == 204
 
 
-def test_kill_group_ignores_reaped_processes_and_permission_errors(monkeypatch):
-    def denied(pid, sig):
-        assert pid == 2
-        raise PermissionError()
+def test_kill_group_tolerates_finished_groups_and_permission_errors(monkeypatch):
+    signalled, waited = [], []
 
-    monkeypatch.setattr(runner_module.os, "killpg", denied)
-    runner_module.kill_group(SimpleNamespace(pid=1, returncode=0))
-    runner_module.kill_group(SimpleNamespace(pid=2, returncode=None))
+    def killpg(pid, sig):
+        signalled.append(pid)
+        raise PermissionError() if pid == 2 else ProcessLookupError()
+
+    monkeypatch.setattr(runner_module.os, "killpg", killpg)
+    runner_module.kill_group(SimpleNamespace(pid=1, returncode=0, wait=lambda: waited.append(1)))
+    runner_module.kill_group(SimpleNamespace(pid=2, returncode=None, wait=lambda: waited.append(2)))
+    runner_module.kill_group(SimpleNamespace(pid=3, returncode=None, wait=lambda: waited.append(3)))
+    assert signalled == [2, 3] and waited == [2, 3]
+
+
+@pytest.mark.skipif(not hasattr(os, "waitid"), reason="needs os.waitid (Linux) to wait without reaping")
+def test_tools_left_running_by_a_finished_identification_are_killed(tmp_path):
+    pidfile = tmp_path / "straggler.pid"
+    script = tmp_path / "fake.sh"
+    script.write_text(f'#!/bin/sh\nsleep 60 &\necho $! > "{pidfile}"\nexit 0\n')
+    script.chmod(0o755)
+    p = subprocess.Popen([str(script)], start_new_session=True)
+    end = time.time() + 10
+    while not runner_module.exited(p) and time.time() < end:
+        time.sleep(0.05)
+    runner_module.kill_group(p)
+    assert p.returncode == 0
+    straggler = int(pidfile.read_text())
+    end = time.time() + 5
+    while time.time() < end:
+        try:
+            os.kill(straggler, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("the background tool outlived the identification")
 
 
 def test_stopping_the_server_kills_the_running_job_which_runs_again_after_a_restart(tmp_path, clock, runner):
