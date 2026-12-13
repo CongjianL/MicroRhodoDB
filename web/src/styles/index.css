@@ -113,6 +113,14 @@
   .field::placeholder { color: #6b7a8c; }
   .help { @apply text-sm text-ink-2; }
 
+  .identify-progress {
+    @apply appearance-none overflow-hidden rounded-full bg-accent-soft;
+    accent-color: var(--color-accent);
+  }
+  .identify-progress::-webkit-progress-bar { background: var(--color-accent-soft); }
+  .identify-progress::-webkit-progress-value { background: var(--color-accent); }
+  .identify-progress::-moz-progress-bar { background: var(--color-accent); }
+
   .badge {
     @apply inline-flex items-center gap-1 rounded border px-1.5 font-medium whitespace-nowrap;
     font-size: 0.8125rem;

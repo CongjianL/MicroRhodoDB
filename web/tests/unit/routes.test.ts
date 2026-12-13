@@ -77,6 +77,13 @@ describe("parseHash", () => {
       expect(parseHash(malformed)).toEqual({ name: "not-found", path: "/identify/job" });
     }
   });
+  it("requires the canonical Identify jobs path", () => {
+    expect(parseHash(href.identifyJobs())).toEqual({ name: "identify-jobs" });
+    for (const malformed of ["#/identify/jobs/", "#/identify//jobs", "#/identify/jobs?tab=example",
+      "#/identify/jobs/extra", "#/identify/%6aobs", "#/identify%2fjobs"]) {
+      expect(parseHash(malformed)).toMatchObject({ name: "not-found" });
+    }
+  });
 });
 
 describe("record deep links (PR-3)", () => {

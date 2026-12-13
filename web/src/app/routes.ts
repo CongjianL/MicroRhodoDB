@@ -28,6 +28,7 @@ export type Route =
   | { name: "phylogeny"; params: URLSearchParams }
   | { name: "clade"; cladeId: string }
   | { name: "identify-job"; id: string }
+  | { name: "identify-jobs" }
   | { name: "section"; page: SectionPage; params: URLSearchParams }
   | { name: "not-found"; path: string };
 
@@ -58,6 +59,9 @@ export function parseHash(hash: string): Route {
   const parts = path.split("/").filter(Boolean).map(safeDecode);
   const [head, arg, ...rest] = parts;
   if (head === undefined) return { name: "home" };
+  if (head === "identify" && arg === "jobs") {
+    return h === "/identify/jobs" ? { name: "identify-jobs" } : { name: "not-found", path: "/identify/jobs" };
+  }
   if (/^identify\/+job(?:\/|$)/.test(parts.join("/"))) {
     // Keep malformed result links out of the generic not-found page's echoed path.
     return rest.length === 1 && isIdentifyJobId(rest[0]) && h === `/identify/job/${rest[0]}`
@@ -114,6 +118,7 @@ export const href = {
   phylogeny: (query = "") => (query ? `#/phylogeny?${query.replace(/^\?/, "")}` : "#/phylogeny"),
   clade: (id: string) => `#/clade/${encodeURIComponent(id)}`,
   identifyJob: (id: string) => `#/identify/job/${encodeURIComponent(id)}`,
+  identifyJobs: () => "#/identify/jobs",
   section: (p: SectionPage, query = "") => `#/${p}${query ? `?${query.replace(/^\?/, "")}` : ""}`,
 };
 
@@ -126,6 +131,7 @@ export function routeTitle(r: Route): string {
     case "phylogeny": return "Phylogeny - MicroRhodoDB";
     case "clade": return `${r.cladeId} - MicroRhodoDB`;
     case "identify-job": return "Identification results - MicroRhodoDB";
+    case "identify-jobs": return "Your jobs - MicroRhodoDB";
     case "section": return `${SECTION_PAGES[r.page].title} - MicroRhodoDB`;
     case "not-found": return "Page not found - MicroRhodoDB";
   }

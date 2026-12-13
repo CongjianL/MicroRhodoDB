@@ -8,10 +8,14 @@ const API = `${MOCK_IDENTIFY_ORIGIN}/api`;
 const ID = "aB_01-XYZ".padEnd(32, "x");
 const JOB = `${API}/jobs/${ID}`;
 const JOB_HASH = `#/identify/job/${ID}`;
-const SUBMITTED = "2026-12-07T10:00:00Z";
-const EXPIRES = "2026-12-14T10:00:00Z";
+const JOBS_HASH = "#/identify/jobs";
+const SUBMITTED = new Date().toISOString();
+const EXPIRES = new Date(Date.now() + 7 * 86_400_000).toISOString();
 const VERDICTS = readFileSync(new URL("../fixtures/identify/verdicts_v1.7.0.json", import.meta.url), "utf8");
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After" };
+const CORS = {
+  "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE", "Access-Control-Allow-Headers": "Content-Type",
+};
 const LIMITS = { max_sequences: 500, max_bytes: 1_000_000, min_length: 30, max_length: 5000 };
 
 test.use({ baseURL: IDENTIFY_E2E_URL });
@@ -20,12 +24,13 @@ function json(route: Route, body: unknown, status = 200, headers: Record<string,
   return route.fulfill({ status, json: body, headers: { ...CORS, ...headers } });
 }
 
-function health(page: Page, accepting = true, status = 200, datasetRelease = "1.7.0", limits = LIMITS) {
+function health(page: Page, accepting = true, status = 200, datasetRelease = "1.7.0", limits = LIMITS, metadata = {}) {
   return page.route(`${API}/health`, (route) => json(route, {
     status: status === 200 ? "ok" : "unavailable", accepting_jobs: accepting,
     dataset_release: status === 200 ? datasetRelease : null,
     release_tag: status === 200 ? `v${datasetRelease}` : null,
     fasta_limits: limits, reference_sets: { E1: 76, E2: 174, E3: 1306, E4: 2308, E5: 5191 },
+    ...metadata,
   }, status));
 }
 
@@ -46,7 +51,7 @@ test("hands a Search query to Identify once without putting it in the URL or sub
   await identify.click();
 
   await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}#/identify`);
-  await expect(page.getByRole("heading", { name: "Submit sequences" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sequences", exact: true })).toBeVisible();
   await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
   const fasta = page.getByLabel("Protein FASTA");
   await expect(fasta).toHaveValue(`>query\n${sequence}`);
@@ -58,18 +63,31 @@ test("hands a Search query to Identify once without putting it in the URL or sub
 
 test("submits the example and shows queued, running and downloadable verdicts", async ({ page }) => {
   await page.clock.install();
-  await health(page);
+  await health(page, true, 200, "1.7.0", LIMITS, {
+    tools: { hmmer: "3.4", mafft: "7.526", epa_ng: "0.3.8", diamond: "2.1.10", tm_predictor: "TMbed 1.0.2" },
+    models: ["PF01036.25", "PF18761.8"], thresholds: { detection: 0.70, member: 0.86 },
+    tm_max_queries: 50, tm_max_length: 1500,
+  });
   let polls = 0;
+  let summaryRequests = 0;
   const states = ["queued", "running", "done"] as const;
   await page.route(`${API}/jobs`, (route) => {
     expect(route.request().method()).toBe("POST");
-    expect(route.request().postDataJSON()).toMatchObject({ reference_set: "E3", max_nearest: 8, evalue: 1e-5, min_identity: null });
+    expect(route.request().postDataJSON()).toMatchObject({
+      reference_set: "E3", max_nearest: 8, evalue: 1e-5, min_identity: null, tm: false, nearest: true,
+    });
+    expect(route.request().postDataJSON()).not.toHaveProperty("name");
     expect(route.request().postDataJSON().fasta).toMatch(/^>P02945 [^\n]+\n[A-Z]+\n>ubiquitin\n[A-Z]+\n$/);
     return json(route, job("queued"), 202);
   });
-  await page.route(JOB, (route) => json(route, job(states[Math.min(polls++, states.length - 1)])));
-  await page.route(`${JOB}/verdicts.json`, (route) =>
-    route.fulfill({ headers: CORS, contentType: "application/json", body: VERDICTS }));
+  await page.route(JOB, (route) => json(route, {
+    ...job(states[Math.min(polls++, states.length - 1)]),
+    stage: { step: 3, of: 5, stage: "tm", label: "Predicting TM helices" },
+  }));
+  await page.route(`${JOB}/verdicts.json`, (route) => {
+    summaryRequests++;
+    return route.fulfill({ headers: CORS, contentType: "application/json", body: VERDICTS });
+  });
   await page.route(`${JOB}/verdicts.tsv`, (route) => route.fulfill({
     contentType: "text/tab-separated-values", body: "query\tdetection\n",
     headers: { ...CORS, "Content-Disposition": 'attachment; filename="verdicts.tsv"' },
@@ -87,19 +105,43 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", buildCsp(MOCK_IDENTIFY_ORIGIN));
   await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
   await expect(page.getByText(/deleted 7 days after submission/)).toBeVisible();
+  await expect(page.getByText("Always", { exact: true })).toHaveCount(4);
+  await expect(page.getByText("PF01036.25, PF18761.8, family HMMs")).toBeVisible();
+  await expect(page.getByText(/Detection at score ≥ 0.70/)).toBeVisible();
+  await expect(page.getByText("MAFFT 7.526 + EPA-ng 0.3.8")).toBeVisible();
+  await expect(page.getByText("TMbed 1.0.2")).toBeVisible();
+  await expect(page.getByText(/First 50 queries.*1,500 residues/)).toBeVisible();
   await expect(page.getByLabel("Reference set")).toHaveValue("E5");
   await page.getByLabel("Reference set").selectOption("E3");
-  await expect(page.getByLabel("Max nearest records")).toBeHidden();
-  await page.getByText("Advanced", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "TM helices" }).uncheck();
   await page.getByLabel("Max nearest records").fill("8");
   await page.getByRole("button", { name: "Load example" }).click();
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
-  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
-  await expect(page).toHaveTitle("Identification results - MicroRhodoDB");
-  await expect(page.getByRole("status")).toHaveText("Queued · Position 2");
+  await expect(page.getByText("2 sequences · 338 residues")).toBeVisible();
+  await page.getByLabel("Job name").fill("Example analysis");
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
+  await expect(page).toHaveTitle("Your jobs - MicroRhodoDB");
+  await expect(page.getByRole("link", { name: "Your jobs 1" })).toHaveAttribute("aria-current", "page");
+  const card = page.getByRole("article", { name: "Job Example analysis" });
+  await expect(card.getByText("Queued · position 2")).toBeVisible();
+  await expect(card.getByText("Reference set E3 · TMbed off · 2 sequences")).toBeVisible();
   await page.clock.fastForward(2200);
-  await expect(page.getByRole("status")).toHaveText("Running");
+  await expect(card.getByText("Running")).toBeVisible();
+  await expect(card.getByText("Step 3 of 5 · Predicting TM helices")).toBeVisible();
+  await expect(card.getByRole("progressbar")).toHaveAttribute("value", "3");
   await page.clock.fastForward(4200);
+  const toast = page.getByRole("status");
+  await expect(toast).toContainText("Example analysis has finished.");
+  await expect(toast.getByRole("link", { name: "View results" })).toHaveAttribute("href", JOB_HASH);
+  await expect(card.getByText(/Type-I rhodopsins/)).toBeVisible();
+  await page.clock.fastForward(12_000);
+  expect(polls).toBe(3);
+  expect(summaryRequests).toBe(1);
+  await page.reload();
+  await expect(card.getByText(/Type-I rhodopsins/)).toBeVisible();
+  expect(summaryRequests).toBe(1);
+  await card.getByRole("link", { name: "View results" }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
   await expect(page.getByTestId("identify-row")).toHaveCount(5);
   const rows = page.getByTestId("identify-row");
   const br = rows.filter({ hasText: "q_P02945" });
@@ -132,7 +174,7 @@ test("submits the example and shows queued, running and downloadable verdicts", 
     expect((await download).suggestedFilename()).toBe(`verdicts.${format}`);
   }
   await page.clock.fastForward(12_000);
-  expect(polls).toBe(3);
+  expect(polls).toBe(4);
   expect(pageErrors).toEqual([]);
   expect(consoleMessages.join("\n")).not.toMatch(new RegExp(`${ID}|MLELLPTAVEGVSQAQ`));
   for (const request of requests) {
@@ -141,7 +183,7 @@ test("submits the example and shows queued, running and downloadable verdicts", 
     if (request.url !== `${API}/jobs`) expect(request.body ?? "").not.toContain("MLELLPTAVEGVSQAQ");
   }
   await page.goBack();
-  await expect(page).toHaveURL(`${IDENTIFY_E2E_URL}#/identify`);
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
   await page.goForward();
   await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
   await page.reload();
@@ -234,7 +276,7 @@ for (const [name, mock, message] of [
     await mock(page);
     await page.goto("#/identify");
     await expect(page.getByRole("status")).toHaveText(message);
-    await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Run identification", exact: true })).toHaveCount(0);
     await expect(page.getByText("mrdb-identify my_proteins.faa --release v1.7.0 -o verdicts.tsv --json verdicts.json", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "mrdb-identify locally" })).toHaveAttribute(
       "href", "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences",
@@ -253,7 +295,7 @@ test("offers local identification when the server serves a different release", a
     "The identification server uses MicroRhodoDB v1.6.2. This website serves v1.7.0.",
   );
   await expect(page.getByLabel("Protein FASTA")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Run identification", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "mrdb-identify locally", exact: true })).toBeVisible();
 });
 
@@ -267,7 +309,7 @@ for (const [status, response, message] of [
     await page.route(`${API}/jobs`, (route) => json(route, response, status, status === 429 ? { "Retry-After": "90" } : {}));
     await page.goto("#/identify");
     await page.getByRole("button", { name: "Load example" }).click();
-    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await page.getByRole("button", { name: "Run identification", exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText(message);
     await expect(page.getByLabel("Protein FASTA")).toHaveValue(/^>P02945/);
     await expect(page).toHaveURL(/#\/identify$/);
@@ -287,17 +329,17 @@ test("refuses invalid FASTA inline, then accepts a FASTA file", async ({ page })
   await fasta.fill(">short\nMM");
   await expect(fasta).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#identify-fasta-error")).toHaveText(/at least 30 residues/);
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
   expect(submissions).toEqual([]);
 
   const uploaded = `>uploaded\r\n${"M".repeat(30)}\r\n`;
-  await page.getByLabel("Upload a FASTA file").setInputFiles({
+  await page.getByLabel("Choose FASTA file").setInputFiles({
     name: "queries.faa", mimeType: "text/plain", buffer: Buffer.from(uploaded),
   });
   await expect(fasta).toHaveValue(/^>uploaded\nM+/);
   await expect(fasta).toHaveAttribute("aria-invalid", "false");
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
-  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
   expect(submissions).toEqual([uploaded]);
 });
 
@@ -381,8 +423,8 @@ test("ignores a second file while submitting", async ({ page }) => {
   const original = ">private\n" + "M".repeat(30);
   const field = page.getByLabel("Protein FASTA");
   await field.fill(original);
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
-  await expect(page.getByLabel("Upload a FASTA file")).toBeDisabled();
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page.getByLabel("Choose FASTA file")).toBeDisabled();
   const transfer = await page.evaluateHandle(() => {
     const data = new DataTransfer();
     data.items.add(new File([">replacement"], "replacement.faa"));
@@ -467,39 +509,211 @@ test("accepts an uploaded FASTA at the server's configured minimum", async ({ pa
   });
   await page.route(JOB, (route) => json(route, job("queued")));
   await page.goto("#/identify");
-  await page.getByLabel("Upload a FASTA file").setInputFiles({
+  await page.getByLabel("Choose FASTA file").setInputFiles({
     name: "queries.faa", mimeType: "text/plain", buffer: Buffer.from(fasta),
   });
   await expect(page.getByLabel("Protein FASTA")).toHaveAttribute("aria-invalid", "false");
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
-  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
 });
 
 test("the online submission form fits a phone viewport and has no serious accessibility violations", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await health(page);
   await page.goto("#/identify");
   await expect(page.getByLabel("Protein FASTA")).toBeVisible();
+  await expect(page.getByText("MAFFT + EPA-ng", { exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "TM helices" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Nearest records" })).toBeChecked();
+  await expect(page.getByLabel("Reference set")).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
-test("an invalid Advanced value opens Advanced on Submit and is not sent", async ({ page }) => {
+test("validates nearest parameters while they are enabled", async ({ page }) => {
   await health(page);
   let submissions = 0;
-  await page.route(`${API}/jobs`, (route) => { submissions++; return route.abort(); });
+  await page.route(`${API}/jobs`, (route) => { submissions++; return json(route, job("queued"), 202); });
+  await page.route(JOB, (route) => json(route, job("queued")));
   await page.goto("#/identify");
-  const advanced = page.locator("details").filter({ hasText: "Advanced" });
-  await page.getByText("Advanced", { exact: true }).click();
-  await page.getByLabel("Max nearest records").fill("99");
+  const max = page.getByLabel("Max nearest records");
+  await max.fill("99");
   await page.getByLabel("E-value").fill("0");
   await expect(page.getByLabel("E-value")).toHaveJSProperty("validationMessage", "E-value must be greater than 0.");
-  await page.getByText("Advanced", { exact: true }).click();
-  await expect(advanced).not.toHaveAttribute("open");
   await page.getByRole("button", { name: "Load example" }).click();
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
-  await expect(advanced).toHaveAttribute("open");
-  await expect(page.getByLabel("Max nearest records")).toBeFocused();
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(max).toBeFocused();
   expect(submissions).toBe(0);
+  await page.getByRole("checkbox", { name: "Nearest records" }).uncheck();
+  await expect(max).toBeVisible();
+  await expect(max).toBeDisabled();
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
+  expect(submissions).toBe(1);
+});
+
+const REGISTRY_KEY = "mrdb.identify.jobs.v1";
+const FASTA = `>saved_query\n${"M".repeat(32)}\n`;
+const SAVED = {
+  id: ID, name: "Saved analysis", created: SUBMITTED, expires: EXPIRES, queries: 1,
+  options: { tm: false, nearest: false },
+  search: { reference_set: "E2", max_nearest: 12, evalue: 1e-8, min_identity: 60 },
+  status: "failed", error: "Identification timed out.",
+};
+
+function seedJobs(page: Page, jobs: (typeof SAVED)[]) {
+  return page.addInitScript(({ key, jobs }) => localStorage.setItem(key, JSON.stringify(jobs)), { key: REGISTRY_KEY, jobs });
+}
+
+test("resubmits the original FASTA, name, optional analyses and search settings", async ({ page }) => {
+  await seedJobs(page, [SAVED]);
+  await health(page);
+  await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, contentType: "text/plain", body: FASTA }));
+  await page.goto(JOBS_HASH);
+  const card = page.getByRole("article", { name: "Job Saved analysis" });
+  await expect(card.getByText(SAVED.error)).toBeVisible();
+  await card.getByRole("button", { name: "Resubmit" }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + "#/identify");
+  await expect(page.getByLabel("Protein FASTA")).toHaveValue(FASTA);
+  await expect(page.getByLabel("Job name")).toHaveValue(SAVED.name);
+  await expect(page.getByRole("checkbox", { name: "TM helices" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Nearest records" })).not.toBeChecked();
+  await expect(page.getByLabel("Reference set")).toHaveValue("E2");
+  await expect(page.getByLabel("Reference set")).toBeDisabled();
+  await expect(page.getByLabel("Max nearest records")).toHaveValue("12");
+  await expect(page.getByLabel("E-value")).toHaveValue("1e-8");
+  await expect(page.getByLabel("Minimum identity (%)")).toHaveValue("60");
+});
+
+for (const status of [204, 404]) {
+  test(`confirms deletion and removes the job after HTTP ${status}`, async ({ page }) => {
+    await seedJobs(page, [SAVED]);
+    let deletes = 0;
+    await page.route(JOB, (route) => {
+      expect(route.request().method()).toBe("DELETE");
+      deletes++;
+      return status === 404 ? json(route, { error: "not_found" }, 404) : route.fulfill({ status, headers: CORS });
+    });
+    await page.goto(JOBS_HASH);
+    const remove = page.getByRole("button", { name: "Delete job Saved analysis" });
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await remove.click();
+    await expect(remove).toBeVisible();
+    expect(deletes).toBe(0);
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toContain("Saved analysis");
+      await dialog.accept();
+    });
+    await remove.click();
+    await expect(page.getByText("No jobs from this browser yet")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Your jobs 0" })).toBeVisible();
+    expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), REGISTRY_KEY)).toEqual([]);
+    expect(deletes).toBe(1);
+  });
+}
+
+test("copies the absolute result link", async ({ page, context }) => {
+  await seedJobs(page, [SAVED]);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(JOBS_HASH);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Result link copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(IDENTIFY_E2E_URL + JOB_HASH);
+});
+
+test("treats a locally expired job as expired without a server request and restores its settings", async ({ page }) => {
+  const expired = {
+    ...SAVED, status: "queued", created: new Date(Date.now() - 8 * 86_400_000).toISOString(), expires: SUBMITTED,
+  };
+  await seedJobs(page, [expired]);
+  await health(page);
+  const requests: string[] = [];
+  page.on("request", (request) => { if (request.url().startsWith(JOB)) requests.push(request.url()); });
+  await page.goto(JOBS_HASH);
+  const card = page.getByRole("article", { name: "Job Saved analysis" });
+  await expect(card.getByText("Expired", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Resubmit" }).click();
+  await expect(page.getByRole("status")).toContainText("The sequences are gone.");
+  await expect(page.getByLabel("Protein FASTA")).toHaveValue("");
+  await expect(page.getByLabel("Job name")).toHaveValue(SAVED.name);
+  await expect(page.getByLabel("Reference set")).toHaveValue("E2");
+  await expect(page.getByRole("checkbox", { name: "TM helices" })).not.toBeChecked();
+  await page.getByRole("link", { name: "Your jobs 1" }).click();
+  await page.getByRole("button", { name: "Remove job Saved analysis" }).click();
+  await expect(page.getByText("No jobs from this browser yet")).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("records a 404 as expired and stops polling", async ({ page }) => {
+  await page.clock.install();
+  await seedJobs(page, [{ ...SAVED, status: "queued" }]);
+  let requests = 0;
+  await page.route(JOB, (route) => { requests++; return json(route, { error: "not_found" }, 404); });
+  await page.goto(JOBS_HASH);
+  await expect(page.getByText("Expired", { exact: true })).toBeVisible();
+  await page.clock.fastForward(30_000);
+  expect(requests).toBe(1);
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!)[0].status, REGISTRY_KEY)).toBe("expired");
+});
+
+test("submits and shows jobs with local storage blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Blocked", "SecurityError"); } });
+  });
+  await health(page);
+  await page.route(`${API}/jobs`, (route) => json(route, job("queued"), 202));
+  await page.route(JOB, (route) => json(route, job("queued")));
+  await page.goto("#/identify");
+  await expect(page.getByText(/Jobs will not be remembered in this browser/)).toBeVisible();
+  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Run identification", exact: true }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
+  await expect(page.getByText(/Jobs will not be remembered in this browser/)).toBeVisible();
+  await expect(page.getByRole("article", { name: "Job P02945 +1 more" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("No jobs from this browser yet")).toBeVisible();
+});
+
+test("stacks job cards at 390 px with accessible actions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedJobs(page, [{ ...SAVED, name: "A".repeat(80) }]);
+  await page.goto(JOBS_HASH);
+  const card = page.getByRole("article", { name: /^Job / });
+  await expect(card.getByRole("button", { name: "Resubmit" })).toBeVisible();
+  expect(await card.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" "))).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+});
+
+test("sends opted-in completion notifications and clears the title count on focus", async ({ page }) => {
+  await page.clock.install();
+  await seedJobs(page, [{ ...SAVED, status: "queued" }]);
+  await page.addInitScript(() => {
+    const notifications: string[] = [];
+    class FakeNotification {
+      static permission = "default";
+      static async requestPermission() { return this.permission = "granted"; }
+      constructor(title: string) { notifications.push(title); }
+    }
+    Object.defineProperty(window, "Notification", { value: FakeNotification });
+    Object.defineProperty(window, "testNotifications", { value: notifications });
+    Object.defineProperty(document, "hasFocus", { value: () => false });
+  });
+  let current: "running" | "done" = "running";
+  await page.route(JOB, (route) => json(route, job(current)));
+  await page.route(`${JOB}/verdicts.json`, (route) =>
+    route.fulfill({ headers: CORS, contentType: "application/json", body: VERDICTS }));
+  await page.goto(JOBS_HASH);
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Notify me when jobs finish" }).click();
+  await expect(page.getByText("Browser notifications on")).toBeVisible();
+  current = "done";
+  await page.clock.fastForward(2300);
+  await expect(page.getByRole("status")).toContainText("Saved analysis has finished.");
+  await expect(page).toHaveTitle("(1) Your jobs - MicroRhodoDB");
+  expect(await page.evaluate(() => Reflect.get(window, "testNotifications"))).toEqual(["Saved analysis has finished"]);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page).toHaveTitle("Your jobs - MicroRhodoDB");
 });

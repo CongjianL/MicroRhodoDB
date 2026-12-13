@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Callout, PageTitle } from "../components/common";
 import { LocalIdentification } from "../components/LocalIdentification";
 import { IdentifyVerdicts } from "../components/IdentifyVerdicts";
@@ -6,13 +6,10 @@ import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadManifest, useResource } from "../data/loaders";
 import { saveText } from "../lib/exporters";
 import { parseVerdictFile } from "../lib/identify";
-import { IdentifyApiError, identifyApi, invalidIdentifyResponse, type JobStatus } from "../lib/identifyServer";
+import { IdentifyApiError, identifyApi, invalidIdentifyResponse } from "../lib/identifyServer";
+import { useJobStatus } from "../lib/useJobStatus";
 
 const TITLE = "Identification results";
-const POLL_START_MS = 2000;
-const POLL_MAX_MS = 10_000;
-const MAX_POLL_FAILURES = 4;
-const MAX_TIMER_MS = 2_147_483_647;
 const DATE_FORMAT = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 type Api = NonNullable<typeof identifyApi>;
 
@@ -25,63 +22,6 @@ export default function IdentifyJobPage({ id }: { id: string }) {
       )}
     </div>
   );
-}
-
-function useJobStatus(api: Api, id: string, attempt: number) {
-  const [job, setJob] = useState<JobStatus | null>(null);
-  const [error, setError] = useState<{ message: string; retrying: boolean; canRetry: boolean } | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let inFlight = false;
-    let finished = false;
-    let failures = 0;
-    let delay = POLL_START_MS;
-    let nextPoll = Date.now();
-
-    function schedule() {
-      clearTimeout(timer);
-      if (finished || inFlight || document.hidden || controller.signal.aborted) return;
-      timer = setTimeout(poll, Math.max(0, nextPoll - Date.now()));
-    }
-
-    async function poll() {
-      if (document.hidden) return;
-      inFlight = true;
-      let wait = delay;
-      try {
-        const current = await api.status(id, controller.signal);
-        if (controller.signal.aborted) return;
-        failures = 0;
-        setError(null);
-        setJob(current);
-        finished = current.status === "done" || current.status === "failed";
-      } catch (cause) {
-        if (controller.signal.aborted) return;
-        const failure = cause instanceof IdentifyApiError ? cause : invalidIdentifyResponse();
-        const permanent = failure.status !== null && failure.status < 500 && failure.status !== 429;
-        wait = Math.max(wait, (failure.retryAfter ?? 0) * 1000);
-        finished = permanent || ++failures >= MAX_POLL_FAILURES || wait > MAX_TIMER_MS;
-        if (permanent) setJob(null);
-        setError({ message: failure.message, retrying: !finished, canRetry: finished && !permanent });
-      } finally {
-        inFlight = false;
-        nextPoll = Date.now() + wait;
-        delay = Math.min(delay + POLL_START_MS, POLL_MAX_MS);
-        schedule();
-      }
-    }
-
-    // Wait for each response before scheduling the next poll, including any server retry delay.
-    document.addEventListener("visibilitychange", schedule);
-    schedule();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", schedule);
-    };
-  }, [api, id, attempt]);
-  return { job, error };
 }
 
 function Job({ api, id }: { api: Api; id: string }) {
