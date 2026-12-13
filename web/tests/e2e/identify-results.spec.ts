@@ -51,6 +51,34 @@ async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = tru
   return () => ({ statusRequests, verdictRequests });
 }
 
+test("the Overview table fits at 1280 px and exposes the states of compact values", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mockJob(page, currentFile());
+  await page.goto(BASE);
+
+  const region = page.getByRole("region", { name: "Identification overview table scroll area" });
+  const table = region.getByRole("table", { name: "Identification overview" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(5);
+  for (const element of [region, table]) {
+    const { scrollWidth, clientWidth } = await element.evaluate((el) => ({
+      scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  }
+  await expect(table.getByRole("columnheader", { name: "Top hit" })).toBeInViewport();
+
+  const typeI = rows.filter({ has: page.getByRole("link", { name: "q_P02945", exact: true }) });
+  await expect(typeI.getByRole("cell", { name: "Passed: PF01036 250.1 bits" })).toBeVisible();
+  await expect(typeI.getByRole("cell", { name: "Passed: K229" })).toBeVisible();
+  await expect(typeI.getByRole("link", { name: "Passed: MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
+  await expect(typeI.getByRole("link", { name: "Passed: MRDB000001" })).toHaveAttribute("href", "#/record/MRDB000001");
+  await expect(typeI.getByText("100% · E1", { exact: true })).toBeVisible();
+  const negative = rows.filter({ has: page.getByRole("link", { name: "q_ubiquitin", exact: true }) });
+  await expect(negative.getByRole("cell", { name: "Failed: None" })).toBeVisible();
+  await expect(negative.getByRole("cell", { name: "Not applicable", exact: true }).last().getByText("N/A", { exact: true })).toBeVisible();
+});
+
 test("Overview pages 500 queries and preserves filters, sorting and paging in shareable URLs", async ({ page }) => {
   const file = currentFile();
   const verdicts = Array.from({ length: 500 }, (_, i) => ({
@@ -97,7 +125,7 @@ test("Overview pages 500 queries and preserves filters, sorting and paging in sh
   await page.getByRole("combobox", { name: "Clade", exact: true }).selectOption("");
   await page.getByRole("combobox", { name: "Function hint", exact: true }).selectOption("without");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("6 predicted · 7 expected");
+  await expect(rows.first().getByRole("cell", { name: "Warning: 6 7 expected" })).toBeVisible();
   await rows.first().getByRole("link", { name: "batch-001" }).click();
   await expect(page).toHaveURL(new RegExp(`${BASE}/query/1$`));
   const list = page.getByRole("navigation", { name: "Queries" });
@@ -157,8 +185,16 @@ test("Nearest records show ranked hits, filters and 50-row paging", async ({ pag
   await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveAttribute("href", `${JOB}/nearest.tsv`);
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(50);
+  const firstQuery = rows.nth(0).getByRole("rowheader", { name: "query-1", exact: true });
+  await expect(firstQuery.getByRole("link", { name: "query-1" })).toBeVisible();
+  await expect(firstQuery).toHaveCSS("vertical-align", "top");
+  await expect(firstQuery).toHaveCSS("padding-top", await rows.nth(0).getByRole("cell").first().evaluate((el) => getComputedStyle(el).paddingTop));
+  const repeatedQuery = rows.nth(1).getByRole("rowheader", { name: "query-1", exact: true });
+  await expect(repeatedQuery.getByRole("link")).toHaveCount(0);
+  await expect(repeatedQuery).toHaveAccessibleName("query-1");
   await page.getByRole("navigation", { name: "Nearest record pages" }).getByRole("link", { name: "Next" }).click();
   await expect(rows).toHaveCount(30);
+  await expect(rows.first().getByRole("link", { name: "query-13", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Showing 51–80 of 80 matching hits");
   await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("17");
   await expect(rows).toHaveCount(4);

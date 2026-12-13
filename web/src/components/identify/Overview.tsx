@@ -6,10 +6,11 @@ import type { Verdict, VerdictFile } from "../../data/identifyTypes";
 import { DETECTIONS, summarizeVerdicts } from "../../lib/identifyJobs";
 import { DETECTION_LABELS, overviewParams, readOverviewState, referenceTip, stepStates, type StepState } from "../../lib/identifyResults";
 import {
-  CladeLink, FilterField, HintCaveat, Pagination, RecordLink, ScrollTable, StepChip, UNAVAILABLE, VerdictChip,
-  functionLabel, pageRange, percent,
+  FilterField, HintCaveat, Pagination, RecordLink, ScrollTable, StepChip, StepValue, UNAVAILABLE,
+  functionLabel, pageRange,
 } from "./ResultUi";
 
+const IDENTITY_FORMAT = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const COLUMNS = {
   query: "Query", length: "Length", verdict: "Verdict", score: "Score", domain: "Domain", tm: "TM",
   lysine: "Lysine", motif: "Motif", clade: "Clade", hint: "Function hint", nearest: "Top hit",
@@ -103,7 +104,7 @@ export function Overview({ file, id, params, searched }: {
       {rows.length ? ` · sorted by ${state.sort === "input" ? "input order" : COLUMNS[state.sort].toLowerCase()}` : null}
     </p>
     {rows.length ? <>
-      <ScrollTable label="Identification overview">
+      <ScrollTable label="Identification overview" className="[&_td]:px-2.5 [&_th]:px-2.5">
         <thead><tr>{(Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]).map((column) =>
           <th key={column} scope="col" aria-sort={state.sort === column ? (state.direction === "asc" ? "ascending" : "descending") : undefined}>
             <button type="button" className="inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-left hover:underline"
@@ -125,40 +126,48 @@ export function Overview({ file, id, params, searched }: {
   </section>;
 }
 
-function StepCell({ state, children }: { state: StepState; children?: ReactNode }) {
-  return <td><StepChip state={state} />{children != null ? <div className="mt-1 text-xs text-ink-2">{children}</div> : null}</td>;
+function StepCell({ state, value, link, children }: {
+  state: StepState; value?: string | number | null; link?: string; children?: ReactNode;
+}) {
+  return <td><StepValue state={state} value={value} link={link} />
+    {children != null ? <div className="mt-1 text-xs wrap-anywhere text-ink-2">{children}</div> : null}
+  </td>;
 }
 
 function OverviewRow({ v, index, steps, id }: Row & { id: string }) {
-  const hit = v.nearest_records?.[0];
+  const hit = steps.nearest === "passed" ? v.nearest_records?.[0] : undefined;
   const tip = referenceTip(v);
   return <tr>
-    <th scope="row" className="min-w-36 align-top">
+    <th scope="row" className="min-w-32">
       <a href={href.identifyQuery(id, index)} className="font-mono wrap-anywhere underline">{v.query}</a>
       {v.identical_records[0] ? <div className="mt-1 text-xs text-ink-2">Identical to <RecordLink accession={v.identical_records[0].mrdb_acc} />
         {v.identical_records.length > 1 ? ` +${v.identical_records.length - 1}` : ""}</div> : null}
     </th>
     <td className="num">{v.sequence_length ?? UNAVAILABLE}</td>
-    <td><VerdictChip detection={v.detection} />
+    <td className="wrap-anywhere">{DETECTION_LABELS[v.detection]}
       {v.meets_member_score ? <div className="mt-1 text-xs text-ink-2">Release-member score</div> : null}
       {v.novel_family_hit ? <div className="mt-1 text-xs text-ink-2">Family HMM {v.novel_family_hit}</div> : null}
     </td>
     <td className="num">{v.membership_score.toFixed(4)}</td>
-    <StepCell state={steps.domain}>{v.domain_model ? <>{v.domain_model}{v.domain_score != null ? ` · ${v.domain_score.toFixed(1)} bits` : ""}</> : null}</StepCell>
-    <StepCell state={steps.tm}>{v.tm_helices == null ? null : `${v.tm_helices} predicted${steps.tm === "warning" ? " · 7 expected" : ""}`}</StepCell>
-    <StepCell state={steps.lysine}>{v.retinal_lysine && v.retinal_lysine_position != null ? `K${v.retinal_lysine_position}` : null}</StepCell>
-    <StepCell state={steps.motif}>{v.helixC_motif}</StepCell>
-    <StepCell state={steps.clade}>{v.clade_id ? <>
-      <CladeLink clade={v.clade_id} subclade={v.subclade_id} />
-      <div>{tip ? <>Clade of the identical reference-tree tip <RecordLink accession={tip.mrdb_acc} /> (not placed)</>
-        : v.clade_lwr == null ? `LWR ${UNAVAILABLE.toLowerCase()}` : `LWR ${v.clade_lwr.toFixed(3)}`}</div>
-    </> : v.classification === "unassigned" ? "Unassigned" : null}</StepCell>
-    <StepCell state={steps.hint}>{v.function_hint ? <>
-      {functionLabel(v.function_hint)}
-      {v.hint_reference ? <div><RecordLink accession={v.hint_reference} />{v.hint_identity != null ? ` · ${percent(v.hint_identity)}` : ""}</div> : null}
-    </> : null}</StepCell>
-    <StepCell state={steps.nearest}>{hit ? <>
-      <RecordLink accession={hit.mrdb_acc} /><div>{percent(hit.identity)} · {hit.evidence_level}</div>
-    </> : null}</StepCell>
+    <StepCell state={steps.domain} value={v.domain_model}>
+      {v.domain_model && v.domain_score != null ? `${v.domain_score.toFixed(1)} bits` : null}
+    </StepCell>
+    <StepCell state={steps.tm} value={v.tm_helices}>
+      {steps.tm === "warning" ? <span className="whitespace-nowrap">7 expected</span> : null}
+    </StepCell>
+    <StepCell state={steps.lysine}
+      value={v.retinal_lysine ? (v.retinal_lysine_position != null ? `K${v.retinal_lysine_position}` : "Present") : "Absent"} />
+    <StepCell state={steps.motif} value={v.helixC_motif} />
+    <StepCell state={steps.clade} value={v.subclade_id ?? v.clade_id ?? "Unassigned"} link={v.clade_id ? href.clade(v.clade_id) : undefined}>
+      {tip ? <>Clade of the identical reference-tree tip <RecordLink accession={tip.mrdb_acc} /> (not placed)</>
+        : v.clade_id ? (v.clade_lwr == null ? `LWR ${UNAVAILABLE.toLowerCase()}` : `LWR ${v.clade_lwr.toFixed(3)}`) : null}
+    </StepCell>
+    <StepCell state={steps.hint} value={v.function_hint ? functionLabel(v.function_hint) : null}>
+      {v.function_hint && v.hint_reference ? <><RecordLink accession={v.hint_reference} />
+        {v.hint_identity != null ? ` · ${IDENTITY_FORMAT.format(v.hint_identity)}` : ""}</> : null}
+    </StepCell>
+    <StepCell state={steps.nearest} value={hit?.mrdb_acc} link={hit ? href.record(hit.mrdb_acc) : undefined}>
+      {hit ? `${IDENTITY_FORMAT.format(hit.identity)} · ${hit.evidence_level}` : null}
+    </StepCell>
   </tr>;
 }

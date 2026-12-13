@@ -33,6 +33,23 @@ export function StepChip({ state }: { state: StepState }) {
   return <span className={`badge ${stateClasses[state]}`}>{STATE_LABELS[state]}</span>;
 }
 
+const compactStates: Partial<Record<StepState, string>> = {
+  not_applicable: "N/A",
+  not_run: "Not run",
+  unavailable: "—",
+};
+
+export function StepValue({ state, value, link }: { state: StepState; value?: string | number | null; link?: string }) {
+  const className = `badge ${stateClasses[state]}`;
+  const compact = compactStates[state];
+  if (compact) return <span className={className}>
+    <span className="sr-only">{STATE_LABELS[state]}</span><span aria-hidden="true">{compact}</span>
+  </span>;
+  const text = <><span className="sr-only">{STATE_LABELS[state]}: </span>{value ?? "None"}</>;
+  return link ? <a href={link} className={`${className} font-mono underline`}>{text}</a>
+    : <span className={`${className} whitespace-normal`}>{text}</span>;
+}
+
 export function VerdictChip({ detection }: { detection: Detection }) {
   return <span className={`badge whitespace-normal ${verdictClasses[detection]}`}>{DETECTION_LABELS[detection]}</span>;
 }
@@ -45,10 +62,10 @@ export function RecordLink({ accession }: { accession: string }) {
   return <a href={href.record(accession)} className="font-mono underline">{accession}</a>;
 }
 
-export function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="min-w-0 overflow-x-auto rounded-lg border border-line bg-surface" tabIndex={0}
+export function ScrollTable({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return <div className="relative min-w-0 overflow-x-auto rounded-lg border border-line bg-surface" tabIndex={0}
     role="region" aria-label={`${label} table scroll area`}>
-    <table aria-label={label} className="data-table [&_tbody_th]:static [&_tbody_th]:bg-surface [&_tbody_th]:font-medium [&_tbody_th]:whitespace-normal">{children}</table>
+    <table aria-label={label} className={`data-table [&_tbody_th]:static [&_tbody_th]:bg-surface [&_tbody_th]:align-top [&_tbody_th]:font-medium [&_tbody_th]:whitespace-normal ${className}`}>{children}</table>
   </div>;
 }
 

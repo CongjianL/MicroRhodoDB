@@ -23,9 +23,12 @@ export function NearestTable({ hits, id, showQuery, label }: { hits: Hit[]; id: 
         "Record", "Evidence", "Status", "Function class", "Clade", "Identity", "Coverage", "Bits", "E-value",
       ).map((column) => <th scope="col" className="whitespace-nowrap" key={column}>{column}</th>)}
     </tr></thead>
-    <tbody>{hits.map(({ record, rank, query, index }) => <tr key={`${index}/${rank}`}>
+    <tbody>{hits.map(({ record, rank, query, index }, i) => <tr key={`${index}/${rank}`}>
       {showQuery ? <>
-        <th scope="row" className="min-w-32"><a href={href.identifyQuery(id, index)} className="font-mono wrap-anywhere underline">{query}</a></th>
+        <th scope="row" className="min-w-32">
+          {hits[i - 1]?.index === index ? <span className="sr-only">{query}</span>
+            : <a href={href.identifyQuery(id, index)} className="font-mono wrap-anywhere underline">{query}</a>}
+        </th>
         <td className="num">{rank}</td>
         <td><RecordLink accession={record.mrdb_acc} /></td>
       </> : <>
