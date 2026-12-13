@@ -611,6 +611,25 @@ export function branchSegment(tree: XTree, L: Layout, pre: number): [number, num
   return [pr * Math.cos(a), pr * Math.sin(a), L.x[pre], L.y[pre]];
 }
 
+export interface QueryTreeMarker {
+  pre: number;
+  edge: string;
+  label: string;
+  lwr?: number;
+  best: boolean;
+}
+
+/** Use the center of the displayed edge. Rooting can reverse the jplace edge's distal direction. */
+export function queryMarkerPosition(tree: XTree, layout: Layout, pre: number) {
+  const segment = branchSegment(tree, layout, pre);
+  if (!segment) return null;
+  const [x1, y1, x2, y2] = segment;
+  return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+}
+
+export const QUERY_MARKER_COLOR = "#b42318";
+export const NEAREST_TIP_COLOR = "#0f4f91";
+
 /** Visible node that represents `pre` (itself, or its collapsed ancestor), or null if outside the subtree. */
 export function visibleRepresentative(tree: XTree, L: Layout, pre: number): number | null {
   if (!isDescendant(tree, pre, L.opts.rootPre)) return null;

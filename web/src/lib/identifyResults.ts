@@ -29,8 +29,13 @@ export const STATE_LABELS = {
   unavailable: "Not available",
 };
 
-type Step = keyof typeof STEP_LABELS;
+export type Step = keyof typeof STEP_LABELS;
+export const IDENTIFICATION_STEPS = Object.keys(STEP_LABELS) as Step[];
 export type StepState = keyof typeof STATE_LABELS;
+
+export function defaultStep(states: Record<Step, StepState>): Step {
+  return IDENTIFICATION_STEPS.find((step) => states[step] !== "passed") ?? "clade";
+}
 
 export function referenceTip(v: Verdict) {
   return v.clade_lwr == null && v.clade_id

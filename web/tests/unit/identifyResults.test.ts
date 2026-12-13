@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Verdict, VerdictFile } from "../../src/data/identifyTypes";
 import {
-  nearestParams, nearestWasSearched, overviewParams, readNearestState, readOverviewState, referenceTip,
+  defaultStep, nearestParams, nearestWasSearched, overviewParams, readNearestState, readOverviewState, referenceTip,
   reproductionCommand, stepStates,
 } from "../../src/lib/identifyResults";
 import sample from "../fixtures/identify/verdicts_v1.7.0.json";
@@ -10,6 +10,13 @@ const file = sample as VerdictFile;
 const [like, helio, placed, identical, negative] = file.verdicts;
 
 describe("identification step states", () => {
+  it("selects the first step that did not pass or Clade when all steps passed", () => {
+    const passed = stepStates({ ...identical, tm_status: "predicted", tm_helices: 7 }, true);
+    expect(defaultStep(passed)).toBe("clade");
+    expect(defaultStep({ ...passed, tm: "warning", nearest: "not_run" })).toBe("tm");
+    expect(defaultStep({ ...passed, nearest: "not_run" })).toBe("nearest");
+    expect(defaultStep(stepStates(negative, true))).toBe("domain");
+  });
   it("uses all four detections, with Type-I-only classification and PF01036-only motif and lysine", () => {
     expect(stepStates(identical, true)).toEqual({
       domain: "passed", tm: "not_run", lysine: "passed", motif: "passed", clade: "passed",

@@ -19,6 +19,11 @@ function currentFile(): VerdictFile {
   const file = fixture();
   const cases = file.verdicts.map((v, i) => ({ ...v, sequence_length: [720, 263, 231, 262, 76][i] }));
   Object.assign(cases[0], { tm_status: "predicted", tm_helices: 6, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  Object.assign(cases[2], {
+    domain_start: 1, domain_end: 225, motif_positions: [73, 77, 84],
+    tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null,
+    tm_segments: [[2, 23], [32, 54], [68, 86], [101, 122], [127, 149], [168, 188], [198, 219]],
+  });
   Object.assign(cases[3], {
     domain_start: 20, domain_end: 243, motif_positions: [98, 102, 109],
     tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null,
@@ -31,8 +36,8 @@ function currentFile(): VerdictFile {
   };
 }
 
-async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = true, hasTsv = nearest }: {
-  tm?: boolean; nearest?: boolean; hasTsv?: boolean;
+async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = true, hasTsv = nearest, alignment = false }: {
+  tm?: boolean; nearest?: boolean; hasTsv?: boolean; alignment?: boolean;
 } = {}) {
   let statusRequests = 0;
   let verdictRequests = 0;
@@ -41,7 +46,8 @@ async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = tru
     return route.fulfill({ headers: CORS, json: {
       status: "done", submitted: new Date().toISOString(), expires: new Date(Date.now() + 86_400_000).toISOString(),
       queries: file.verdicts.length, release: "v1.7.0", options: { tm, nearest },
-      urls: hasTsv ? { nearest_tsv: `/api/jobs/${ID}/nearest.tsv` } : {},
+      urls: { ...(hasTsv ? { nearest_tsv: `/api/jobs/${ID}/nearest.tsv` } : {}),
+        ...(alignment ? { alignment_faa: `/api/jobs/${ID}/alignment.faa` } : {}) },
     } });
   });
   await page.route(`${JOB}/verdicts.json`, (route) => {
@@ -176,11 +182,27 @@ test("Query detail links, step details and map text alternative work at 390 px",
   await expect(tabs.getByRole("link", { name: "Query detail" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("combobox", { name: "Query", exact: true })).toHaveValue("4");
   const report = page.getByRole("article", { name: "Identification report for q_P02945" });
+  const flow = report.getByRole("group", { name: "Identification steps" });
+  const step = (name: RegExp) => flow.getByRole("button", { name });
+  await expect(flow.getByRole("button")).toHaveCount(7);
+  await expect(step(/^Clade/)).toHaveAttribute("aria-pressed", "true");
   await expect(report.getByText("Clade of the identical reference-tree tip MRDB000001 (not placed)")).toBeVisible();
+  await step(/^Domain/).focus();
+  await page.keyboard.press("Enter");
+  await expect(step(/^Domain/)).toHaveAttribute("aria-pressed", "true");
   await expect(report.getByText("PF01036 · 250.1 bits · 98.2% HMM coverage · residues 20–243")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(step(/^TM helices/)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(step(/^Lysine/)).toHaveAttribute("aria-pressed", "true");
   await expect(report.getByText(/Lysine at residue 229/)).toBeVisible();
+  await step(/^Nearest records/).click();
   await expect(report.getByText(/nearest record 100\.0% identity/)).toBeVisible();
-  await expect(report.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
+  const boxes = await flow.getByRole("button").evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().y));
+  expect(boxes[0]).toBe(boxes[1]);
+  expect(boxes[2]).toBeGreaterThan(boxes[1]);
+  await expect(flow.getByText("›").first()).toBeHidden();
   const coordinates = report.getByRole("list", { name: "Sequence feature coordinates" });
   await expect(report.locator("figure").getByText("A", { exact: true })).toBeVisible();
   await expect(coordinates.getByRole("listitem")).toHaveText([
@@ -196,11 +218,11 @@ test("Query detail links, step details and map text alternative work at 390 px",
   await expect(nearest.locator("tbody tr")).toHaveCount(10);
   await report.getByRole("link", { name: "Previous" }).click();
   await expect(page).toHaveURL(/\/query\/3$/);
-  await expect(page.getByText(/LWR 1.000/)).toBeVisible();
+  await expect(page.locator("#identify-step-details")).toContainText("LWR 1.000");
   await page.getByRole("link", { name: "Next" }).click();
   await expect(report.getByRole("heading", { name: "q_P02945" })).toBeVisible();
   await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("5");
-  await expect(page.getByRole("heading", { name: "Nearest records Not applicable" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Nearest records · Not applicable/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rhodopsin domain Failed" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.goto(BASE + "/query/6");
@@ -334,6 +356,7 @@ test("the job header updates its existing action feedback region", async ({ page
   await mockJob(page, currentFile());
   await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, status: 503, json: { error: "unavailable" } }));
   await page.goto(BASE);
+  await expect(page.getByRole("table", { name: "Identification overview" })).toBeVisible();
   const region = page.locator("main header p[aria-live=polite]");
   await expect(region).toBeEmpty();
   const original = await region.elementHandle();
@@ -346,9 +369,11 @@ for (const version of ["1.0.0", "1.1.0"]) {
   test(`Renders legacy schema ${version} without coordinates or tool versions`, async ({ page }) => {
     await mockJob(page, fixture(`.schema-${version}`), { hasTsv: false });
     await page.goto(BASE + "/query/4");
-    await expect(page.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^TM helices · Not available/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Lysine · Not available/ })).toBeVisible();
+    await page.getByRole("button", { name: /^Clade ·/ }).click();
     await expect(page.getByText("Clade of the identical reference-tree tip MRDB000001 (not placed)")).toBeVisible();
+    await expect(page.getByText("This job predates query alignment reporting.")).toBeVisible();
     await expect(page.getByText(/does not report sequence feature coordinates/)).toBeVisible();
     await expect(page.getByRole("list", { name: "Sequence feature coordinates" })).toHaveCount(0);
     await page.getByRole("link", { name: "Parameters" }).click();
@@ -358,6 +383,88 @@ for (const version of ["1.0.0", "1.1.0"]) {
     await expect(page.getByText(/lacks the settings needed to reproduce this job/)).toBeVisible();
   });
 }
+
+function placementFile(): VerdictFile {
+  const file = currentFile();
+  return { ...file, verdicts: file.verdicts.map((v, i) => i === 2 ? {
+    ...v, placement_branches: [{ edge: "E0517", lwr: 1, pendant_length: 0.0572446857, distal_length: 0.0581149522 }],
+  } : { ...v, placement_branches: null }) };
+}
+
+test("placement shows the release branch, opens it in Phylogeny and exports SVG", async ({ page }) => {
+  await mockJob(page, placementFile());
+  await page.goto(BASE + "/query/3");
+  const tree = page.getByRole("region", { name: "Placement on the reference tree" });
+  await expect(tree.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "50");
+  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0517");
+  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-best", "true");
+  await expect(tree.getByTestId("tree-tip-label").filter({ hasText: "A0A411LJN5" })).toHaveAttribute("data-nearest-tip", "true");
+  await expect(tree.locator("#query-tree-caption")).toContainText(/MR_CLD3_009\.02.*1\.000.*A0A411LJN5.*MRDB001838.*0\.057/);
+  await expect(tree.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0517");
+  const [download] = await Promise.all([page.waitForEvent("download"), tree.getByRole("button", { name: "Download SVG" }).click()]);
+  expect(readFileSync((await download.path())!, "utf8")).toContain("E0517");
+  await tree.getByRole("link", { name: "Open in Phylogeny" }).click();
+  await expect(page).toHaveURL(/edge=E0517&label=q_A0ABR6K4I3/);
+  await expect(page.getByTestId("tree-canvas").getByTestId("tree-query-marker")).toContainText("q_A0ABR6K4I3");
+});
+
+test("reference tips and ineligible or older placements have individual explanations", async ({ page }) => {
+  await mockJob(page, currentFile());
+  await page.goto(BASE + "/query/4");
+  const tree = page.getByRole("region", { name: "Placement on the reference tree" });
+  await expect(tree.getByTestId("tree-highlight-tip")).toBeVisible();
+  await expect(tree.locator("#query-tree-caption")).toContainText(/P02945.*MRDB000001/);
+  for (const [i, message] of [
+    [1, "Rhodopsin-like queries are outside Type-I placement."],
+    [2, "Heliorhodopsin queries are outside Type-I placement."],
+    [3, "This verdict file predates placement branch reporting."],
+    [5, "The query has no rhodopsin domain for placement."],
+  ] as const) {
+    await page.goto(BASE + `/query/${i}`);
+    await expect(tree.getByText(message)).toBeVisible();
+    await expect(tree.getByTestId("query-tree")).toHaveCount(0);
+  }
+});
+
+test("query alignment loads on demand, switches regions and downloads the active view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fasta = readFileSync(new URL("../fixtures/identify/q_A0ABR6K4I3_alignment.faa", import.meta.url), "utf8");
+  await mockJob(page, placementFile(), { alignment: true });
+  let requests = 0;
+  await page.route(`${JOB}/alignment.faa`, (route) => {
+    requests++;
+    return route.fulfill({ headers: CORS, contentType: "text/plain", body: `>unrelated|query start=1\nSEQUENCE\n${fasta}` });
+  });
+  await page.goto(BASE);
+  await expect(page.getByRole("table", { name: "Identification overview" })).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByRole("link", { name: "q_A0ABR6K4I3" }).click();
+  const section = page.getByRole("region", { name: "Query alignment", exact: true });
+  await section.scrollIntoViewIfNeeded();
+  const motif = section.getByRole("button", { name: "Helix C · motif" });
+  const lysine = section.getByRole("button", { name: "Helix G · lysine" });
+  await expect(motif).toHaveAttribute("aria-pressed", "true");
+  expect(requests).toBe(1);
+  const summary = section.locator("#query-alignment-summary");
+  await expect(summary).toContainText("BR D85 → query D73 · BR T89 → query T77 · BR D96 → query S84");
+  await lysine.click();
+  await expect(lysine).toHaveAttribute("aria-pressed", "true");
+  await expect(summary).toContainText("BR K216 → query K211");
+  const [svg] = await Promise.all([page.waitForEvent("download"), section.getByRole("button", { name: "Download SVG" }).click()]);
+  const xml = readFileSync((await svg.path())!, "utf8");
+  expect(xml).toContain("Helix G · lysine");
+  expect(xml).toContain("MRDB001838");
+  const domain = section.getByRole("button", { name: /Whole domain \(\d+ columns\)/ });
+  await domain.click();
+  await expect(domain).toHaveAttribute("aria-pressed", "true");
+  const area = section.getByRole("region", { name: "Query alignment scroll area" });
+  expect(await area.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  const [faa] = await Promise.all([page.waitForEvent("download"), section.getByRole("button", { name: "Aligned FASTA" }).click()]);
+  expect(readFileSync((await faa.path())!, "utf8")).toBe(fasta);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
 
 for (const [tab, suffix] of [["Overview", ""], ["Query detail", "/query/4"], ["Nearest records", "/nearest"], ["Parameters", "/parameters"]]) {
   test(`${tab} fits at 390 px and passes axe`, async ({ page }) => {

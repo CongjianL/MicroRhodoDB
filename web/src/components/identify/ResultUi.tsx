@@ -13,7 +13,7 @@ export const percent = (fraction: number) => `${(fraction * 100).toFixed(1)}%`;
 export const scientific = (value: number) => value !== 0 && value < 0.001 ? value.toExponential() : String(value);
 export const functionLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 
-const stateClasses: Record<StepState, string> = {
+export const stateClasses: Record<StepState, string> = {
   passed: "border-teal/40 bg-teal-soft text-teal-strong",
   warning: "badge-warn",
   failed: "badge-rejected",
@@ -26,7 +26,7 @@ const stateIcons: Record<StepState, string> = {
   passed: "✓", warning: "!", failed: "×", not_applicable: "–", not_run: "–", unavailable: "–",
 };
 
-function StepIcon({ state }: { state: StepState }) {
+export function StepIcon({ state }: { state: StepState }) {
   return <span aria-hidden="true" className="font-bold">{stateIcons[state]}</span>;
 }
 

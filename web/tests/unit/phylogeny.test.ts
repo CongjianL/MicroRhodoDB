@@ -295,6 +295,8 @@ describe("routes and query", () => {
     expect(phyloQueryString({})).toBe("");
     const bad = parsePhyloQuery(new URLSearchParams("layout=x&color=nope&node=-1&sh=200&clade=foo&placement=P02945"), 943);
     expect(bad).toMatchObject({ layout: "rect", color: "clade", node: 0, sh: 80, clade: null, placement: null });
+    const edge = parsePhyloQuery(new URLSearchParams(phyloQueryString({ edge: "E0517", label: "q|one", placement: "MRDB000101" })));
+    expect(edge).toMatchObject({ edge: "E0517", label: "q|one", placement: "MRDB000101" });
   });
 });
 

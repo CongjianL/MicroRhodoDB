@@ -5,8 +5,8 @@
  */
 import {
   MIXED_COLOR, branchPath, branchSegment, collapsedPath, computeLayout, connectorPath, leafRuns,
-  meetsThresholds, nodeColor, supportOf, tipInfo, visibleRepresentative,
-  type ColorScheme, type LayoutOpts, type XTree,
+  meetsThresholds, nodeColor, queryMarkerPosition, supportOf, tipInfo, visibleRepresentative,
+  NEAREST_TIP_COLOR, QUERY_MARKER_COLOR, type ColorScheme, type LayoutOpts, type QueryTreeMarker, type XTree,
 } from "./explorerModel";
 
 export interface ExportOpts {
@@ -17,6 +17,8 @@ export interface ExportOpts {
   support: { show: boolean; sh: number; uf: number };
   tip: number | null;
   placement: number[];
+  queryMarkers?: readonly QueryTreeMarker[];
+  nearestTips?: ReadonlySet<number>;
   title: string;
   provenance: string[];
 }
@@ -45,7 +47,7 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
   const oy = rect ? top : top + labelW + size.h / 2;
   const drawW = rect ? pad + size.w + 16 + labelW : 2 * (pad + labelW) + size.w;
   const drawH = rect ? top + size.h + 20 : top + 2 * labelW + size.h;
-  const legendRows = o.scheme.entries.length + 6;
+  const legendRows = o.scheme.entries.length + 6 + Number(Boolean(o.queryMarkers?.length)) + Number(Boolean(o.nearestTips?.size));
   const width = Math.ceil(drawW + legendW);
   const footer = 18 * (o.provenance.length + 1);
   const height = Math.ceil(Math.max(drawH, top + legendRows * 16) + footer + 10);
@@ -103,7 +105,8 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
       const grp = t.level1 ?? t.backbone_group ?? (t.tip_role === "outgroup_heliorhodopsin" ? "outgroup" : "");
       text = `${tree.nodes[q].name}${t.organism ? " " + t.organism.slice(0, 40) : ""}${grp ? " [" + grp + "]" : ""}`;
     }
-    if (rect) out.push(`<text x="${r1(ext + 20)}" y="${r1(L.y[q])}" dominant-baseline="central"${collapsed ? ' font-style="italic"' : ""}>${esc(text)}</text>`);
+    const emphasis = o.nearestTips?.has(q) ? ` fill="${NEAREST_TIP_COLOR}" font-weight="700"` : "";
+    if (rect) out.push(`<text x="${r1(ext + 20)}" y="${r1(L.y[q])}" dominant-baseline="central"${collapsed ? ' font-style="italic"' : ""}${emphasis}>${esc(text)}</text>`);
     else {
       const a = L.slot[q];
       const rr = ext + 20;
@@ -133,6 +136,15 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
     const rep = visibleRepresentative(tree, L, q);
     const sg = rep === null ? null : branchSegment(tree, L, rep);
     if (sg) out.push(`<line x1="${r1(sg[0])}" y1="${r1(sg[1])}" x2="${r1(sg[2])}" y2="${r1(sg[3])}" stroke="#b45309" stroke-width="3" stroke-dasharray="6 4"/>`);
+  }
+  for (const marker of o.queryMarkers ?? []) {
+    const at = queryMarkerPosition(tree, L, marker.pre);
+    if (!at) continue;
+    const sg = branchSegment(tree, L, marker.pre);
+    const label = marker.lwr == null ? marker.label : `LWR ${marker.lwr.toFixed(3)}`;
+    out.push(`<g><title>${esc(`${marker.label} · ${marker.edge} · ${label}`)}</title>`);
+    if (marker.best && sg) out.push(`<line x1="${r1(sg[0])}" y1="${r1(sg[1])}" x2="${r1(sg[2])}" y2="${r1(sg[3])}" stroke="${QUERY_MARKER_COLOR}" stroke-width="2.5"/>`);
+    out.push(`<circle cx="${r1(at.x)}" cy="${r1(at.y)}" r="${marker.best ? 5 : 3.5}" fill="${marker.best ? QUERY_MARKER_COLOR : "#ffffff"}" stroke="${QUERY_MARKER_COLOR}"/><text x="${r1(at.x)}" y="${r1(at.y - 6)}" text-anchor="middle" font-size="9" font-weight="700" paint-order="stroke" stroke="#ffffff" stroke-width="2" fill="${QUERY_MARKER_COLOR}">${esc(label)}</text></g>`);
   }
   if (o.tip !== null) {
     const rep = visibleRepresentative(tree, L, o.tip);
@@ -167,6 +179,13 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
   if (o.placement.length) {
     out.push(`<line x1="${lx}" x2="${lx + 12}" y1="${ly - 3}" y2="${ly - 3}" stroke="#b45309" stroke-width="3" stroke-dasharray="4 2"/><text x="${lx + 16}" y="${ly}">Placement best branch (position not stored)</text>`);
     ly += 16;
+  }
+  if (o.queryMarkers?.length) {
+    out.push(`<circle cx="${lx + 5}" cy="${ly - 3}" r="4" fill="${QUERY_MARKER_COLOR}"/><text x="${lx + 16}" y="${ly}">Query placement</text>`);
+    ly += 16;
+  }
+  if (o.nearestTips?.size) {
+    out.push(`<text x="${lx}" y="${ly}" fill="${NEAREST_TIP_COLOR}" font-weight="700">Nearest records on the tree</text>`);
   }
   out.push(`</g>`);
   // scale bar + footer

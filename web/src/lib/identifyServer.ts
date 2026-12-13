@@ -49,6 +49,7 @@ export interface JobStatus {
   queries?: number;
   release?: string;
   hasNearestTsv?: boolean;
+  hasAlignmentFaa?: boolean;
 }
 
 interface SubmittedJob {
@@ -221,7 +222,10 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
         ...(typeof tm === "boolean" && typeof nearest === "boolean" ? { options: { tm, nearest } } : {}),
         ...(positiveInteger(queries) ? { queries } : {}),
         ...(typeof release === "string" && release ? { release } : {}),
-        ...(urls && typeof urls === "object" ? { hasNearestTsv: object(urls).nearest_tsv === `/api${jobPath(id)}/nearest.tsv` } : {}),
+        ...(urls && typeof urls === "object" ? {
+          hasNearestTsv: object(urls).nearest_tsv === `/api${jobPath(id)}/nearest.tsv`,
+          hasAlignmentFaa: object(urls).alignment_faa === `/api${jobPath(id)}/alignment.faa`,
+        } : {}),
       };
     },
     statusUrl(id: string): string { return `${origin}/api${jobPath(id)}`; },
@@ -233,6 +237,9 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       return request(jobPath(id), async () => {}, { method: "DELETE", signal });
     },
     nearestUrl(id: string): string { return `${origin}/api${jobPath(id)}/nearest.tsv`; },
+    alignment(id: string, signal?: AbortSignal): Promise<string> {
+      return request(`${jobPath(id)}/alignment.faa`, (response) => response.text(), { signal });
+    },
     verdictsUrl(id: string, format: "json" | "tsv"): string {
       return `${origin}/api${verdictsPath(id, format)}`;
     },

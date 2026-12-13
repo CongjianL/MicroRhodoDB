@@ -116,7 +116,8 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
     view = <div ref={views} className="space-y-4">
       <ResultTabs route={route} file={result.file} />
       {route.tab === "overview" ? <Overview {...props} params={route.params} /> : null}
-      {route.tab === "query" ? <QueryDetail {...props} index={route.index} /> : null}
+      {route.tab === "query" ? <QueryDetail {...props} index={route.index} api={api}
+        hasAlignment={job.hasAlignmentFaa || Boolean(result.file.alignment_faa)} /> : null}
       {route.tab === "nearest" ? <Nearest {...props} params={route.params} /> : null}
       {route.tab === "parameters" ? <Parameters {...props} api={api} options={job.options} nearestTsv={nearestTsv} /> : null}
     </div>;

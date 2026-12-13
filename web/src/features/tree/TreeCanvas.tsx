@@ -9,8 +9,8 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   COLLAPSED_SLOTS, MIXED_COLOR, OUTGROUP_KEY, ancestors, branchPath, branchSegment, collapsedPath, computeLayout, connectorPath,
-  leafRuns, meetsThresholds, nodeColor, shortGroup, spanPath, supportOf, tipInfo, visibleRepresentative,
-  type ColorScheme, type Layout, type LayoutOpts, type XTree,
+  leafRuns, meetsThresholds, nodeColor, queryMarkerPosition, shortGroup, spanPath, supportOf, tipInfo, visibleRepresentative,
+  NEAREST_TIP_COLOR, QUERY_MARKER_COLOR, type ColorScheme, type Layout, type LayoutOpts, type QueryTreeMarker, type XTree,
 } from "./explorerModel";
 
 export interface SupportOpts { show: boolean; sh: number; uf: number }
@@ -26,10 +26,13 @@ export interface TreeCanvasProps {
   selected: number | null;
   tip: number | null;
   placement: number[];
+  queryMarkers?: readonly QueryTreeMarker[];
+  nearestTips?: ReadonlySet<number>;
   cladeSpan: number | null;
   /** Changing this value re-centres the view on the given node. */
   focus: { pre: number; nonce: number } | null;
   height: number;
+  allowVerticalScroll?: boolean;
   onSelect: (pre: number | null) => void;
   onHover: (pre: number | null) => void;
   label: string;
@@ -261,7 +264,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   const labels: { pre: number; x: number; y: number; a: number; text: string; collapsed: boolean }[] = [];
   for (const q of L.leaves) {
     const collapsed = L.collapseExtent.has(q);
-    if (!showLabels && !(collapsed && leafPx * COLLAPSED_SLOTS >= LABEL_MIN_PX)) continue;
+    if (!showLabels && !p.nearestTips?.has(q) && !(collapsed && leafPx * COLLAPSED_SLOTS >= LABEL_MIN_PX)) continue;
     let text: string;
     if (collapsed) {
       const e = tree.info.get(q)!;
@@ -326,7 +329,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         aria-describedby={p.describedBy}
         aria-roledescription="phylogenetic tree"
         tabIndex={0}
-        className="block cursor-grab touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={`block cursor-grab select-none outline-none focus-visible:ring-2 focus-visible:ring-accent ${p.allowVerticalScroll ? "touch-pan-y" : "touch-none"}`}
         data-testid={p.testId ?? "tree-canvas"}
         data-layout={opts.layout}
         data-branch={opts.branch}
@@ -413,7 +416,9 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
                   textAnchor={flip ? "end" : "start"}
                   transform={rect ? undefined : `rotate(${flip ? deg + 180 : deg} ${l.x} ${l.y})`}
                   fontStyle={l.collapsed ? "italic" : undefined}
-                  fontWeight={l.pre === tipRep || l.pre === p.selected ? 700 : 400}
+                  fontWeight={l.pre === tipRep || l.pre === p.selected || p.nearestTips?.has(l.pre) ? 700 : 400}
+                  fill={p.nearestTips?.has(l.pre) ? NEAREST_TIP_COLOR : undefined}
+                  data-nearest-tip={p.nearestTips?.has(l.pre) || undefined}
                   className="cursor-pointer"
                 >
                   {l.text}
@@ -433,6 +438,21 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
               <line {...s} stroke="#b45309" strokeWidth="3" strokeDasharray="6 4" strokeLinecap="round" />
             </g>
           );
+        })}
+        {p.queryMarkers?.map((marker) => {
+          const position = queryMarkerPosition(tree, L, marker.pre);
+          if (!position) return null;
+          const { x, y } = position;
+          const s = seg(marker.pre);
+          const text = marker.lwr == null ? marker.label : `LWR ${marker.lwr.toFixed(3)}`;
+          return <g key={`${marker.edge}/${marker.pre}`} aria-hidden="true" pointerEvents="none"
+            data-testid="tree-query-marker" data-edge={marker.edge} data-best={marker.best}>
+            {marker.best && s ? <line {...s} stroke={QUERY_MARKER_COLOR} strokeWidth="2.5" /> : null}
+            <circle cx={sx(x)} cy={sy(y)} r={marker.best ? 5 : 3.5}
+              fill={marker.best ? QUERY_MARKER_COLOR : "#ffffff"} stroke={QUERY_MARKER_COLOR} strokeWidth="1.5" />
+            <text x={sx(x)} y={sy(y) - 7} textAnchor="middle" fontSize="11" fontWeight={marker.best ? 700 : 500}
+              paintOrder="stroke" stroke="#ffffff" strokeWidth="3" fill={QUERY_MARKER_COLOR}>{text}</text>
+          </g>;
         })}
 
         {/* selected lineage */}

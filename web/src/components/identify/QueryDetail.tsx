@@ -4,11 +4,15 @@ import { pushHash } from "../../app/navigation";
 import { href } from "../../app/routes";
 import type { Verdict, VerdictFile } from "../../data/identifyTypes";
 import { DETECTION_LABELS, STEP_LABELS, referenceTip, stepStates } from "../../lib/identifyResults";
+import type { createIdentifyApi } from "../../lib/identifyServer";
 import { NearestTable, queryHits } from "./Nearest";
 import {
-  BUTTON, CladeLink, FilterField, RecordLink, StepChip, UNAVAILABLE, VerdictChip, functionLabel, percent,
+  BUTTON, CladeLink, FilterField, RecordLink, UNAVAILABLE, VerdictChip, functionLabel, percent, scientific,
 } from "./ResultUi";
 import { SequenceFeatures, helixLetter } from "./SequenceFeatures";
+import { StepFlow } from "./StepFlow";
+import { QueryPlacement } from "./QueryPlacement";
+import { QueryAlignment } from "./QueryAlignment";
 
 const PLACEMENT = {
   heliorhodopsin_outgroup: "Placed in the heliorhodopsin outgroup",
@@ -23,8 +27,11 @@ const HINT = {
   motif_differs: "The helix-C motif differs from the nearest E1 record.",
 };
 
-export function QueryDetail({ file, id, index, searched }: {
+type Api = Pick<ReturnType<typeof createIdentifyApi>, "alignment">;
+
+export function QueryDetail({ file, id, index, searched, api, hasAlignment }: {
   file: VerdictFile; id: string; index: number; searched: boolean | undefined;
+  api: Api; hasAlignment: boolean;
 }) {
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -39,8 +46,8 @@ export function QueryDetail({ file, id, index, searched }: {
 
   const { verdicts } = file;
   const v = verdicts[index - 1];
-  return <div className="grid min-w-0 gap-4 min-[760px]:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)]">
-    <nav ref={list} aria-label="Queries" className="card relative hidden max-h-[70vh] self-start overflow-auto p-1.5 min-[760px]:block">
+  return <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)]">
+    <nav ref={list} aria-label="Queries" className="card relative hidden max-h-[70vh] self-start overflow-auto p-1.5 lg:block">
       {verdicts.map((item, i) => <a key={i} href={href.identifyQuery(id, i + 1)}
         aria-current={i + 1 === index ? "page" : undefined}
         className="block rounded border-l-3 border-transparent px-2 py-2 text-sm wrap-anywhere aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft">
@@ -48,7 +55,7 @@ export function QueryDetail({ file, id, index, searched }: {
         <span className="block text-xs text-ink-2">{DETECTION_LABELS[item.detection]}{item.clade_id ? ` · ${item.clade_id}` : ""}</span>
       </a>)}
     </nav>
-    <div className="min-w-0 min-[760px]:hidden">
+    <div className="min-w-0 lg:hidden">
       <FilterField label="Query">
         <select className="field" value={v ? index : ""} onChange={(e) => pushHash(href.identifyQuery(id, Number(e.currentTarget.value)))}>
           {v ? null : <option value="" disabled>Choose a query</option>}
@@ -56,13 +63,14 @@ export function QueryDetail({ file, id, index, searched }: {
         </select>
       </FilterField>
     </div>
-    {v ? <QueryReport key={index} v={v} index={index} file={file} id={id} searched={searched} />
+    {v ? <QueryReport key={index} v={v} index={index} file={file} id={id} searched={searched} api={api} hasAlignment={hasAlignment} />
       : <h2 tabIndex={-1} className="card p-4 text-lg">Query {fmtInt(index)} is unavailable. This job has {fmtInt(verdicts.length)} {verdicts.length === 1 ? "query" : "queries"}.</h2>}
   </div>;
 }
 
-function QueryReport({ v, index, file, id, searched }: {
+function QueryReport({ v, index, file, id, searched, api, hasAlignment }: {
   v: Verdict; index: number; file: VerdictFile; id: string; searched: boolean | undefined;
+  api: Api; hasAlignment: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const states = stepStates(v, searched);
@@ -73,6 +81,9 @@ function QueryReport({ v, index, file, id, searched }: {
   const segments = v.tm_segments?.map(([start, end], i) => `${helixLetter(i)} ${start}–${end}`).join(", ");
   const positions = v.motif_positions?.map((pos, i) => pos == null ? `site ${[85, 89, 96][i]} ${UNAVAILABLE.toLowerCase()}`
     : `${v.helixC_motif?.[i] ?? ""}${pos}`).join(", ");
+  const search = file.nearest_search;
+  const bestHit = hits[0]?.record;
+  const bestBranch = v.placement_branches?.[0];
   const details: Record<keyof typeof STEP_LABELS, ReactNode> = {
     domain: v.domain_model ? <>
       {v.domain_model}{v.domain_score != null ? ` · ${v.domain_score.toFixed(1)} bits` : ""}
@@ -98,14 +109,19 @@ function QueryReport({ v, index, file, id, searched }: {
         : v.clade_lwr != null ? ` · LWR ${v.clade_lwr.toFixed(3)}`
           : v.clade_id ? ` · LWR ${UNAVAILABLE.toLowerCase()}` : null}
       {v.placement_flag ? <div>{PLACEMENT[v.placement_flag]}</div> : null}
+      {bestBranch ? <div>EPA-ng branch {bestBranch.edge} · LWR {bestBranch.lwr.toFixed(3)} · pendant length {bestBranch.pendant_length.toFixed(3)}</div> : null}
     </>,
     hint: <>
       {v.function_hint ? functionLabel(v.function_hint) : null}
       {v.hint_reference ? <div>Nearest E1 record <RecordLink accession={v.hint_reference} />
-        {v.hint_identity != null ? ` at ${percent(v.hint_identity)} identity` : ""}{v.function_hint ? " · matching helix-C motif" : ""}</div> : null}
+        {v.hint_identity != null ? ` at ${percent(v.hint_identity)} identity` : ""}
+        {v.function_hint ? ` · matching helix-C motif${v.helixC_motif ? ` (${v.helixC_motif})` : ""}` : ""}</div> : null}
+      {v.function_hint ? <div>This function hint is a hypothesis.</div> : null}
       {v.hint_note ? HINT[v.hint_note] : null}
     </>,
-    nearest: hits.length ? `${fmtInt(hits.length)} ${hits.length === 1 ? "record" : "records"}${file.nearest_search ? ` in ${file.nearest_search.reference_set}` : ""} · nearest record ${percent(hits[0].record.identity)} identity`
+    nearest: bestHit ? <>{fmtInt(hits.length)} {hits.length === 1 ? "record" : "records"}
+      {search ? ` in ${search.reference_set} · E-value ≤ ${scientific(search.evalue)}` : ""}
+      {" · nearest record "}{percent(bestHit.identity)} identity · <RecordLink accession={bestHit.mrdb_acc} /> ({bestHit.evidence_level})</>
       : states.nearest === "warning" ? "No records met the search criteria." : null,
   };
 
@@ -125,7 +141,8 @@ function QueryReport({ v, index, file, id, searched }: {
         <div><dt className="text-ink-2">Verdict</dt><dd><VerdictChip detection={v.detection} /></dd></div>
         <div><dt className="text-ink-2">Membership score</dt><dd>{v.membership_score.toFixed(4)}
           {v.meets_member_score ? <span className="block text-xs text-ink-2">Release-member level</span> : null}</dd></div>
-        <div><dt className="text-ink-2">Clade</dt><dd>{clade}</dd></div>
+        <div><dt className="text-ink-2">Clade</dt><dd>{clade}
+          {v.clade_lwr != null ? <span className="block text-xs text-ink-2">LWR {v.clade_lwr.toFixed(3)}</span> : null}</dd></div>
         <div><dt className="text-ink-2">Function hint</dt><dd>{v.function_hint ? functionLabel(v.function_hint) : "No hint"}</dd></div>
       </dl>
       {v.novel_family_hit ? <p className="text-sm">Family HMM {v.novel_family_hit}</p> : null}
@@ -138,16 +155,21 @@ function QueryReport({ v, index, file, id, searched }: {
         </li>)}</ul>
       </div> : null}
     </section>
+    <StepFlow states={states} details={details} values={{
+      domain: [v.domain_model, v.domain_score == null ? null : `${v.domain_score.toFixed(1)} bits`],
+      tm: [v.tm_helices?.toString(), v.tm_predictor],
+      lysine: [v.retinal_lysine ? `K${v.retinal_lysine_position ?? ""}` : null,
+        v.retinal_lysine == null ? null : "BR K216"],
+      motif: [v.helixC_motif, v.helixC_motif ? "BR 85/89/96" : null],
+      clade: [v.clade_id ?? (v.classification === "unassigned" ? "Unassigned" : null),
+        [v.subclade_id?.replace(v.clade_id ?? "", ""), v.clade_lwr == null ? (tip ? "Reference tip" : null) : `LWR ${v.clade_lwr.toFixed(3)}`].filter(Boolean).join(" · ")],
+      hint: [v.function_hint ? functionLabel(v.function_hint) : null, v.hint_reference ? `via ${v.hint_reference}` : null],
+      nearest: [bestHit ? `${hits.length} ${hits.length === 1 ? "record" : "records"}` : null,
+        bestHit ? `best ${percent(bestHit.identity)}` : null],
+    }} />
     <SequenceFeatures v={v} />
-    <section aria-labelledby="identify-steps" className="card p-4">
-      <h3 className="text-lg" id="identify-steps">Identification steps</h3>
-      <ol aria-label="Identification steps" className="mt-2 list-decimal divide-y divide-line pl-5">
-        {(Object.keys(STEP_LABELS) as (keyof typeof STEP_LABELS)[]).map((key) => <li key={key} className="py-2.5 pl-1 text-sm">
-          <h4 className="flex flex-wrap items-center gap-2 text-sm">{STEP_LABELS[key]} <StepChip state={states[key]} /></h4>
-          <div className="mt-1 text-ink-2 empty:hidden">{details[key]}</div>
-        </li>)}
-      </ol>
-    </section>
+    <QueryPlacement verdict={v} />
+    <QueryAlignment api={api} id={id} verdict={v} hasAlignment={hasAlignment} searched={searched} />
     {hits.length ? <section aria-labelledby="query-nearest" className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id="query-nearest" className="text-lg">Nearest records</h3>
