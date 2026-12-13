@@ -111,7 +111,8 @@ class SubprocessRunner:
                 "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
                 "--evalue", str(search.evalue), *identity, "--tm", self.tm if options.tm else "none",
                 "--tm-max", str(self.tm_max), "--tm-max-length", str(self.tm_max_length),
-                "--progress", str(Path(workdir) / PROGRESS_FILE), *nearest]
+                "--progress", str(Path(workdir) / PROGRESS_FILE),
+                "--alignment-out", str(Path(workdir) / "alignment.faa"), *nearest]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""

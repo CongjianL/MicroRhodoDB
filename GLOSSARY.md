@@ -55,6 +55,9 @@ the identification. Records sharing one MRDB accession count as one nearest reco
 never replaces or changes the identification.
 _Avoid_: hit, match, neighbour (for what users see)
 
+**Query alignment**:
+A protein alignment of a query's rhodopsin domain with bacteriorhodopsin (for PF01036) and its top nearest records.
+
 **Identification bundle**:
 The versioned set of files from one release that identification needs, the same for online and local
 identification.

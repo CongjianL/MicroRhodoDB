@@ -13,7 +13,7 @@ QUERIES = REPO / "tests/data/identify/queries.faa"
 DB = Path(os.getenv("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
 sys.path.insert(0, str(REPO / "identify" / "src"))
 from mrdb_identify import cli, tm  # noqa: E402
-from mrdb_identify.run import motif_report, read_queries, reported_clade_lwr  # noqa: E402
+from mrdb_identify.run import motif_report, placement_branches, read_queries, reported_clade_lwr  # noqa: E402
 
 requires_identification = pytest.mark.skipif(
     not DB.is_file() or any(shutil.which(tool) is None for tool in ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")),
@@ -42,6 +42,81 @@ def test_motif_positions_count_insertions_and_report_query_gaps(monkeypatch, tmp
     motif, positions = motif_report({"q|one": row.replace("-", "")}, "pfam.hmm", DB, tmp_path)
     assert motif.iloc[0].helixC_motif == "-TD"
     assert positions == {"q|one": (None, 103, 110)}
+
+
+def test_placement_credible_set_orders_caps_and_preserves_weights():
+    branches = placement_branches({
+        "fields": ["edge_num", "distal_length", "like_weight_ratio", "pendant_length"],
+        "placements": [
+            {"nm": [["q", 1], ["q_alias", 2]], "p": [[5, 0.1, 0.05, 0.2], [8, 0.2, 0.15, 0.3], [6, 0.1, 0.8, 0.3]]},
+            {"n": ["diffuse"], "p": [[i, 0.1, 0.125, 0.3] for i in reversed(range(8))]},
+        ],
+    })
+    assert branches["q"] == branches["q_alias"]
+    assert [(b.edge, b.lwr) for b in branches["q"]] == [("E0006", 0.8), ("E0008", 0.15)]
+    assert (branches["q"][1].distal_length, branches["q"][1].pendant_length) == (0.2, 0.3)
+    assert [b.edge for b in branches["diffuse"]] == [f"E{i:04d}" for i in range(5)]
+
+
+@requires_identification
+def test_cli_places_and_aligns_the_queries_in_one_batch_per_model(tmp_path, monkeypatch):
+    import re
+    import features_v140 as fx
+
+    calls = []
+    original = fx.run_hmmalign
+
+    def record(*args):
+        if Path(args[3]).name == "alignment":
+            calls.append(Path(args[1]).name)
+        return original(*args)
+
+    monkeypatch.setattr(fx, "run_hmmalign", record)
+    out = tmp_path / "verdicts.json"
+    assert cli.main([str(QUERIES), "--db", str(DB), "-o", str(out.with_suffix(".tsv")),
+                     "--json", str(out), "--tm", "none"]) == 0
+    doc = json.loads(out.read_text())
+    verdicts = {v["query"]: v for v in doc["verdicts"]}
+    target = "q_A0ABR6K4I3"
+    branch, = verdicts[target]["placement_branches"]
+    assert (branch["edge"], branch["lwr"]) == ("E0517", 1.0)
+    assert branch["pendant_length"] == pytest.approx(0.0572, abs=0.0001)
+    explorer = json.loads((REPO / "web/public/data/v1.7.0/phylogeny/explorer.json").read_text())
+    tip = explorer["tips"]["A0A411LJN5"]
+    assert explorer["edge_map"]["E0517"] == [tip["pre"]] and tip["mrdb_acc"] == "MRDB001838"
+    assert all(v["placement_branches"] is None for key, v in verdicts.items() if key != target)
+    assert sorted(calls) == ["PF01036.25.hmm", "PF18761.8.hmm"]
+
+    assert doc["alignment_faa"] == "verdicts_alignment.faa"
+    lines = (tmp_path / doc["alignment_faa"]).read_text().splitlines()
+    blocks = {}
+    order = []
+    for header, row in zip(lines[::2], lines[1::2], strict=True):
+        query, label, start = re.fullmatch(r">(.+)\|(query|bacteriorhodopsin|MRDB\d{6}) start=([1-9]\d*)", header).groups()
+        if label == "query":
+            order.append(query)
+        assert order[-1] == query
+        blocks.setdefault(query, {})[label] = (int(start), row)
+    assert order == list(verdicts)[:-1]  # ubiquitin has no domain
+    for query, rows in blocks.items():
+        v = verdicts[query]
+        labels = ["query"] + (["bacteriorhodopsin"] if v["domain_model"] == "PF01036" else [])
+        assert list(rows) == labels + [r["mrdb_acc"] for r in v["nearest_records"][:5]]
+        assert len({len(row) for _, row in rows.values()}) == 1
+
+    def columns(row):
+        start, seq = row
+        return {n: (column, seq[column].upper()) for n, column in
+                enumerate((i for i, residue in enumerate(seq) if residue.isalpha()), start)}
+
+    rows = blocks[target]
+    start, seq = rows["query"]
+    assert start == 1 and "." in seq and any(c.islower() for c in seq)
+    query, br = columns(rows["query"]), columns(rows["bacteriorhodopsin"])
+    for query_pos, br_pos, query_aa, br_aa in ((73, 98, "D", "D"), (77, 102, "T", "T"),
+                                               (84, 109, "S", "D"), (211, 229, "K", "K")):
+        assert query[query_pos] == (br[br_pos][0], query_aa)
+        assert br[br_pos][1] == br_aa
 
 
 @requires_identification
@@ -112,3 +187,5 @@ def test_cli_positions_provenance_and_progress(tmp_path, monkeypatch, query, opt
     if "--no-nearest" in options:
         assert doc["nearest_search"] is verdict["nearest_records"] is None
         assert not (tmp_path / "verdicts_nearest.tsv").exists()
+        assert doc["alignment_faa"] is None
+        assert not (tmp_path / "verdicts_alignment.faa").exists()

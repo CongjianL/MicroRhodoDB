@@ -40,6 +40,11 @@ def nearest_table_path(path):
     return path.with_name(path.stem + "_nearest.tsv")
 
 
+def alignment_path(path):
+    path = Path(path)
+    return path.with_name(path.stem + "_alignment.faa")
+
+
 def write_nearest_tsv(verdicts, path):
     with open(path, "w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, ["query", "rank", *(f.name for f in fields(NearestRecord))],
@@ -71,7 +76,8 @@ def _git(repo):
         return None, None
 
 
-def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None):
+def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None,
+                     alignment_faa=None):
     """The verdict file (schema identify-verdict 1.2.0) for verdicts made against the release database `db`, or
     against the identification bundle `bundle` (whose slim database is `db`). `database_sha256` always names the
     full release database, so a file made from a bundle and one made from a checkout of the same release agree."""
@@ -85,6 +91,8 @@ def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=No
         row = {k: getattr(v, k) for k in JSON_SCALAR_FIELDS}
         row["motif_positions"] = None if v.motif_positions is None else list(v.motif_positions)
         row["tm_segments"] = None if v.tm_segments is None else [list(segment) for segment in v.tm_segments]
+        row["placement_branches"] = (None if v.placement_branches is None else
+                                     [asdict(branch) for branch in v.placement_branches])
         row["identical_records"] = [asdict(r) for r in v.identical_records]
         row["nearest_records"] = (None if v.nearest_records is None else
                                   [{**asdict(r), "source_accs": list(r.source_accs)} for r in v.nearest_records])
@@ -96,15 +104,18 @@ def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=No
             "database_sha256": bundle.source_db_sha256 if bundle else sha256_file(db),
             "bundle": bundle.provenance() if bundle else None,
             "nearest_search": nearest_search,
+            "alignment_faa": alignment_faa,
             "tools": check_tools()[0] if tools is None else tools, "tm_prediction": tm_prediction,
             "detection_threshold": DETECTION_THRESHOLD, "member_threshold": MEMBER_SCORE,
             "tool": {"package": "mrdb-identify", "package_version": __version__, "git_commit": commit, "git_dirty": dirty},
             "verdicts": rows}
 
 
-def write_json(verdicts, db, path, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None):
+def write_json(verdicts, db, path, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None,
+               alignment_faa=None):
     import json
     with open(path, "w") as f:
-        json.dump(verdict_document(verdicts, db, bundle, nearest_search, tools=tools, tm_prediction=tm_prediction),
+        json.dump(verdict_document(verdicts, db, bundle, nearest_search, tools=tools, tm_prediction=tm_prediction,
+                                   alignment_faa=alignment_faa),
                   f, indent=1, ensure_ascii=False)
         f.write("\n")

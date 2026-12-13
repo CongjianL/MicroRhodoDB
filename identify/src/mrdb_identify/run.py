@@ -7,6 +7,7 @@ needed. The release database is opened read-only and never written (docs/adr/000
 """
 import contextlib
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -18,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from . import reference_sets, tm
+from . import alignment, reference_sets, tm
 from .reference_sets import NearestSearch
-from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
+from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
 
 FROZEN = Path(__file__).resolve().parent / "frozen"
 if str(FROZEN) not in sys.path:
@@ -120,6 +121,27 @@ def e1_neighbours(con, query_fa, workdir, threads):
     return out
 
 
+def placement_branches(jplace):
+    """Read up to five branches per query, in decreasing LWR through the 95% credible set."""
+    fields = jplace["fields"]
+    result = {}
+    for placement in jplace["placements"]:
+        branches = [
+            PlacementBranch(f"E{row['edge_num']:04d}", row["like_weight_ratio"],
+                            row["pendant_length"], row["distal_length"])
+            for row in (dict(zip(fields, values)) for values in placement["p"])
+        ]
+        selected, weight = [], 0
+        for branch in sorted(branches, key=lambda branch: (-branch.lwr, branch.edge))[:5]:
+            selected.append(branch)
+            weight += branch.lwr
+            if weight >= 0.95:
+                break
+        for name in placement.get("n", placement.get("nm", [])):
+            result[name if isinstance(name, str) else name[0]] = tuple(selected)
+    return result
+
+
 def place(seqs, refpkg, workdir, threads):
     """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
     placement_assign.py. Queries get internal IDs so a user ID can never clash with a reference tip name."""
@@ -157,9 +179,10 @@ def place(seqs, refpkg, workdir, threads):
     a1 = assign(P, es, L1, og).set_index("q")
     a2 = assign(P, es, L2, og).set_index("q")
     weighted_pendant = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
+    branches = placement_branches(json.loads(Path(w("epa_result.jplace")).read_text()))
     return {internal[k]: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
                                    subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
-                                   lwr_weighted_pendant=weighted_pendant[k])
+                                   lwr_weighted_pendant=weighted_pendant[k], branches=branches[k])
             for k in a1.index}
 
 
@@ -175,6 +198,7 @@ class Identification:
     motif: Any        # frozen helix-C motif columns
     nearest_search: dict | None
     tm_prediction: dict
+    alignment_fasta: str | None = None
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
@@ -266,7 +290,7 @@ def motif_report(seqs, hmm, db, workdir):
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
                        bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None,
-                       tm_max_length=None, progress=None):
+                       tm_max_length=None, progress=None, include_alignment=False):
     import pandas as pd
     import family_flag
     import score_v150 as sc
@@ -350,7 +374,12 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                 retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
                 motif_positions=motif_positions[v.query] if v.helixC_motif is not None else None,
                 clade_lwr=reported_clade_lwr(v, p),
+                placement_branches=p.branches if p else None,
             ))
+        aligned = None
+        if include_alignment and nearest is not None:
+            aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
+                                              dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
         if run_tm:
             start("tm")
         verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
@@ -358,7 +387,7 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     start("writing")
     prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
                       max_length=tm_max_length)
-    return Identification(db, verdicts, b, scores, family, motif, search, prediction)
+    return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,

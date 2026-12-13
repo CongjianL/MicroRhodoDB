@@ -8,6 +8,8 @@ detail.
 ## Unreleased
 
 - Redesigned the Identify submission form, the Your jobs dashboard and the results tabs for identification jobs.
+- Query detail shows the identification steps, placement branches and protein alignment. The CLI writes an aligned
+  FASTA alongside the verdicts when nearest records are searched, and online jobs serve it at `alignment.faa`.
 - Standalone `mrdb-identify` 1.7.3 ships the identification CLI and Python API. The query package retains its
   `microrhododb[identify]` install alias and Python import.
 - Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.

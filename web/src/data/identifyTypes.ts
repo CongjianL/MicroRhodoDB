@@ -57,6 +57,13 @@ export type NullableResidueNumber = ResidueNumber | null;
 
 export type NullableString = string | null;
 
+export interface PlacementBranch {
+  readonly distal_length: number;
+  readonly edge: string;
+  readonly lwr: number;
+  readonly pendant_length: number;
+}
+
 export type PlacementFlag = "heliorhodopsin_outgroup" | "long_pendant" | "not_placed" | null;
 
 export type ResidueNumber = number;
@@ -110,6 +117,7 @@ export interface Verdict {
   readonly motif_positions?: MotifPositions | null;
   readonly nearest_records?: Array<NearestRecord> | null;
   readonly novel_family_hit: NullableString;
+  readonly placement_branches?: Array<PlacementBranch> | null;
   readonly placement_flag: PlacementFlag;
   readonly query: string;
   readonly retinal_lysine?: boolean | null;
@@ -124,6 +132,7 @@ export interface Verdict {
 }
 
 export interface VerdictFile {
+  readonly alignment_faa?: string | null;
   readonly bundle?: Bundle | null;
   readonly database_sha256: Sha256;
   readonly dataset_release: string;

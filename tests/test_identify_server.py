@@ -97,6 +97,7 @@ class FakeRunner:
             raise J.RunFailed(self.fail)
         if options.nearest:
             Path(out_tsv).with_name("verdicts_nearest.tsv").write_text("query\trank\n")
+            Path(workdir, "alignment.faa").write_text(">q1|query start=1\nABC\n")
         Path(out_tsv).write_text("query\tdetection\nq1\ttype_I_rhodopsin\n")
         digest = self.output_manifest_sha256 or self.manifest_sha256
         Path(out_json).write_text(json.dumps({"format": "microrhododb-identify-verdicts", "verdicts": [],
@@ -277,9 +278,14 @@ def test_job_options_are_stored_and_passed_to_the_runner(make, runner, encoding,
     directory = c.app.state.service.store.path(job_id)
     assert ("nearest_tsv" in r.json()["urls"]) == expected["nearest"]
     assert ("nearest_tsv" in status["urls"]) == expected["nearest"]
+    assert "alignment_faa" not in r.json()["urls"]
+    assert ("alignment_faa" in status["urls"]) == expected["nearest"]
     assert status["options"] == json.loads((directory / "status.json").read_text())["options"] == expected
     assert runner.options == [J.JobOptions(**expected)]
     assert (directory / "nearest.tsv").exists() == expected["nearest"]
+    assert (directory / "alignment.faa").exists() == expected["nearest"]
+    if not expected["nearest"]:
+        assert c.get(f"/api/jobs/{job_id}/alignment.faa").status_code == 404
 
 
 @pytest.mark.parametrize(("field", "value"), [("tm", "true"), ("tm", 1), ("nearest", None), ("nearest", [])])
@@ -299,8 +305,27 @@ def test_a_finished_job_without_nearest_tsv_does_not_advertise_it(make):
     j = submit(c).json()["id"]
     assert "nearest_tsv" in wait_for(c, j, "done")["urls"]
     (c.app.state.settings.data / "jobs" / j / "nearest.tsv").unlink()   # as for a job finished before PR 2
+    (c.app.state.settings.data / "jobs" / j / "alignment.faa").unlink()
     urls = c.get(f"/api/jobs/{j}").json()["urls"]
     assert set(urls) == {"status", "verdicts_json", "verdicts_tsv"}
+
+
+def test_alignment_is_served_for_completed_jobs_and_deleted_with_the_job(make, runner):
+    runner.gate.clear()
+    c = make()
+    job = submit(c).json()
+    path = f"/api/jobs/{job['id']}/alignment.faa"
+    assert c.get(path).status_code == 404
+    runner.gate.set()
+    status = wait_for(c, job["id"], "done")
+    assert status["urls"]["alignment_faa"] == path
+    response = c.get(path)
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/plain")
+    assert response.headers["cache-control"] == "no-store"
+    assert response.text == ">q1|query start=1\nABC\n"
+    assert c.delete(job["urls"]["status"]).status_code == 204
+    assert c.get(path).status_code == 404
+    assert not (c.app.state.settings.data / "jobs" / job["id"] / "alignment.faa").exists()
 
 
 def test_old_jobs_without_options_default_to_both_enabled(make):
@@ -1015,7 +1040,8 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
         "-m", "mrdb_identify", str(tmp_path / "q.faa"), "-o", str(tmp_path / "v.tsv"), "--json",
         str(tmp_path / "v.json"), "--release", str(tmp_path / "bundle"), "--threads", "2", "--workdir",
         str(tmp_path / "w"), "--reference-set", "E5", "--max-nearest", "10", "--evalue", "1e-05", "--tm", "tmbed", "--tm-max", "50",
-        "--tm-max-length", "1500", "--progress", str(tmp_path / "w" / "progress.json")]
+        "--tm-max-length", "1500", "--progress", str(tmp_path / "w" / "progress.json"),
+        "--alignment-out", str(tmp_path / "w" / "alignment.faa")]
     assert capfd.readouterr() == ("", "")
     assert not list(tmp_path.rglob("*.log"))
 

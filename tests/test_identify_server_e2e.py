@@ -85,7 +85,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
                                       "min_identity": "40", "evalue": "0.01"})
         assert r.status_code == 202, r.text
         job = r.json()
-        assert completed_job(c, job)["options"] == {"tm": True, "nearest": True}
+        status = completed_job(c, job)
+        assert status["options"] == {"tm": True, "nearest": True}
         online_json = c.get(f"/api/jobs/{job['id']}/verdicts.json").json()
         assert health["tools"] == {**online_json["tools"], "tm_predictor": None}
         for verdict in online_json["verdicts"]:
@@ -96,6 +97,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
                 assert verdict["tm_note"]
             assert verdict["tm_helices"] is None
         online_nearest = c.get(job["urls"]["nearest_tsv"]).content
+        alignment = c.get(status["urls"]["alignment_faa"])
+        assert alignment.status_code == 200 and online_json["alignment_faa"] == "alignment.faa"
         online_tsv = c.get(f"/api/jobs/{job['id']}/verdicts.tsv").content
         assert not (tmp_path / "data" / "jobs" / job["id"] / "work").exists()
 
@@ -113,6 +116,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
     assert online_json["bundle"]["manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
     assert len(online_json["verdicts"]) == job["queries"] == 5
     assert online_nearest == (local / "v_nearest.tsv").read_bytes()
+    assert local_json["alignment_faa"] == "v_alignment.faa"
+    assert alignment.content == (local / "v_alignment.faa").read_bytes()
     assert online_tsv == (local / "v.tsv").read_bytes()
 
 
@@ -134,7 +139,7 @@ def test_optional_stages_leave_the_identification_and_enabled_nearest_records_id
         assert baseline_tsv.status_code == tm_off_tsv.status_code == 200
         assert baseline_tsv.content == tm_off_tsv.content
         assert both_off_tsv.status_code == 404 and "nearest_tsv" not in status["urls"]
-        assert both_off["nearest_search"] is None
+        assert both_off["nearest_search"] is both_off["alignment_faa"] is None
         assert both_off["tm_prediction"] == {"mode": "none", "predictor": None, "max_queries": 50, "max_length": 1500}
         assert all(verdict["nearest_records"] is None for verdict in both_off["verdicts"])
 
@@ -144,5 +149,5 @@ def test_optional_stages_leave_the_identification_and_enabled_nearest_records_id
                                         for row in document["verdicts"]]}).encode()
 
     assert bytewise_fields(tm_off, {"tm_prediction"}, {"tm_note"}) == bytewise_fields(baseline, {"tm_prediction"}, {"tm_note"})
-    assert bytewise_fields(both_off, {"nearest_search"}, {"nearest_records"}) == bytewise_fields(
-        tm_off, {"nearest_search"}, {"nearest_records"})
+    assert bytewise_fields(both_off, {"nearest_search", "alignment_faa"}, {"nearest_records"}) == bytewise_fields(
+        tm_off, {"nearest_search", "alignment_faa"}, {"nearest_records"})

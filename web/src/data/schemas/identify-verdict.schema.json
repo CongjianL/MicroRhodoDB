@@ -27,6 +27,10 @@
         "database_sha256": { "$ref": "#/$defs/Sha256" },
         "bundle": { "anyOf": [{ "$ref": "#/$defs/Bundle" }, { "type": "null" }] },
         "nearest_search": { "anyOf": [{ "$ref": "#/$defs/NearestSearch" }, { "type": "null" }] },
+        "alignment_faa": {
+          "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }],
+          "description": "Filename of the companion aligned FASTA."
+        },
         "tools": { "$ref": "#/$defs/ToolVersions" },
         "tm_prediction": { "$ref": "#/$defs/TmPrediction" },
         "detection_threshold": { "type": "number", "minimum": 0, "maximum": 1 },
@@ -145,6 +149,17 @@
         "query_coverage": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
+    "PlacementBranch": {
+      "type": "object",
+      "required": ["edge", "lwr", "pendant_length", "distal_length"],
+      "properties": {
+        "edge": { "type": "string", "pattern": "^E[0-9]{4,}$" },
+        "lwr": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pendant_length": { "type": "number" },
+        "distal_length": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
     "Verdict": {
       "type": "object",
       "additionalProperties": false,
@@ -177,6 +192,11 @@
         "retinal_lysine_position": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
         "motif_positions": { "anyOf": [{ "$ref": "#/$defs/MotifPositions" }, { "type": "null" }] },
         "clade_lwr": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }] },
+        "placement_branches": {
+          "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/PlacementBranch" }, "minItems": 1, "maxItems": 5 },
+                    { "type": "null" }],
+          "description": "Branches in descending EPA-ng LWR up to cumulative 0.95 or five branches."
+        },
         "tm_helices": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] },
         "tm_segments": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/TmSegment" } }, { "type": "null" }] },
         "tm_status": { "enum": ["predicted", "not_run", "not_applicable"] },

@@ -28,7 +28,7 @@ from . import reference_sets as refs
 from . import tm
 from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
 from .run import DEFAULT_TAG, resolve, run_identification
-from .table import nearest_table_path, write_json, write_nearest_tsv, write_tsv
+from .table import alignment_path, nearest_table_path, write_json, write_nearest_tsv, write_tsv
 
 # The tool versions identification is validated with (workflow/envs/identify.yml). Another version may give other
 # verdicts, so it is reported, not refused.
@@ -68,6 +68,8 @@ def build_parser():
     ap.add_argument("--evalue", type=float, default=1e-5, help="maximum E-value (0 < E <= 10, default 1e-5)")
     ap.add_argument("--min-identity", type=float, help="minimum identity in percent (0-100)")
     ap.add_argument("--no-nearest", action="store_true", help="skip searching a reference set for nearest records")
+    ap.add_argument("--alignment-out", type=Path, metavar="FILE",
+                    help="query alignment FASTA path (default: <out>_alignment.faa when searching nearest records)")
     ap.add_argument("--progress", type=Path, metavar="FILE", help="write the current stage to FILE as JSON")
     ap.add_argument("--workdir", default=None)
     return ap
@@ -183,7 +185,7 @@ def main(argv=None):
         progress = None if a.progress is None else lambda *args: write_progress(a.progress, *args)
         res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
                                  threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max,
-                                 tm_max_length=a.tm_max_length, progress=progress)
+                                 tm_max_length=a.tm_max_length, progress=progress, include_alignment=True)
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
@@ -191,12 +193,15 @@ def main(argv=None):
            for v in res.verdicts):
         print(f"TM-helix prediction unavailable for one or more queries. {tm.INSTALL}", file=sys.stderr)
     write_tsv(res.verdicts, a.out)
+    aligned = None
     if not a.no_nearest:
         write_nearest_tsv(res.verdicts, nearest_table_path(a.out))
+        aligned = a.alignment_out or alignment_path(a.out)
+        aligned.write_text(res.alignment_fasta, encoding="utf-8")
     print(f"{len(res.verdicts)} queries -> {a.out}")
     if a.json:
         write_json(res.verdicts, res.db, a.json, res.bundle, res.nearest_search, tools=tools,
-                   tm_prediction=res.tm_prediction)
+                   tm_prediction=res.tm_prediction, alignment_faa=aligned.name if aligned else None)
         print(f"verdict file -> {a.json}")
     for k, n in sorted(Counter(v.detection for v in res.verdicts).items()):
         print(f"  {k}: {n}")

@@ -357,6 +357,8 @@ class JobService:
                 raise RunFailed(RELEASE_ERROR)
             if job.options.nearest:
                 os.replace(nearest_table_path(parts[0]), d / "nearest.tsv")
+                if (work / "alignment.faa").is_file():
+                    os.replace(work / "alignment.faa", d / "alignment.faa")
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None

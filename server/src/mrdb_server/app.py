@@ -133,11 +133,13 @@ class RateLimiter:
             return len(self._hits)
 
 
-def job_urls(job_id, nearest=True):
+def job_urls(job_id, nearest=True, alignment=False):
     base = f"/api/jobs/{job_id}"
     urls = {"status": base, "verdicts_json": f"{base}/verdicts.json", "verdicts_tsv": f"{base}/verdicts.tsv"}
     if nearest:   # jobs finished before nearest records existed have no nearest.tsv
         urls["nearest_tsv"] = f"{base}/nearest.tsv"
+    if alignment:
+        urls["alignment_faa"] = f"{base}/alignment.faa"
     return dict(sorted(urls.items()))
 
 
@@ -342,10 +344,11 @@ def create_app(settings=None, runner=None, clock=utcnow):
             return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
         directory = service.store.path(job.id)
         nearest = job.options.nearest and (job.status != DONE or (directory / "nearest.tsv").is_file())
+        alignment = job.status == DONE and (directory / "alignment.faa").is_file()
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "started": job.started,
                 "finished": job.finished, "expires": job.expires, "queries": job.queries, "release": job.release,
                 "position": service.position(job.id) if job.status == QUEUED else None, "error": job.error,
-                "options": asdict(job.options), "urls": job_urls(job.id, nearest)}
+                "options": asdict(job.options), "urls": job_urls(job.id, nearest, alignment)}
         if job.status == RUNNING:
             body["stage"] = read_stage(directory)
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
@@ -374,7 +377,9 @@ def create_app(settings=None, runner=None, clock=utcnow):
 
     def result(job_id, name, media_type, download):
         job = service.get(job_id)
-        if job is None or (name == "nearest.tsv" and not job.options.nearest):
+        if job is None or (name == "nearest.tsv" and not job.options.nearest) or (
+            name == "alignment.faa" and job.status != DONE
+        ):
             return JSONResponse(NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
         if job.status != DONE:
             return error(409, "not_done", f"the job is {job.status}; verdicts are available when it is done")
@@ -398,6 +403,10 @@ def create_app(settings=None, runner=None, clock=utcnow):
     @app.get("/api/jobs/{job_id}/nearest.tsv")
     def nearest_tsv(job_id: str):
         return result(job_id, "nearest.tsv", "text/tab-separated-values; charset=utf-8", "nearest.tsv")
+
+    @app.get("/api/jobs/{job_id}/alignment.faa")
+    def alignment_faa(job_id: str):
+        return result(job_id, "alignment.faa", "text/plain", None)
 
     return app
 

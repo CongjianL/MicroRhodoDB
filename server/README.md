@@ -120,6 +120,13 @@ $ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 
 `409` while the job is not done. `404` for an unknown or expired job, or for `nearest.tsv` when the search was
 disabled. In that case the verdict file has `nearest_search: null` and `nearest_records: null` for each query.
+
+### `GET /api/jobs/{id}/alignment.faa`
+
+Returns the protein alignments for queries with a rhodopsin domain as `text/plain` with `Cache-Control: no-store`.
+The completed job's `urls.alignment_faa` is present when the file exists. The endpoint returns `404` when the file
+is absent, including unfinished jobs, older jobs, jobs run with nearest records disabled and deleted or expired jobs.
+
 The verdict file records tool versions, TM-helix prediction settings, thresholds, and 1-based query coordinates
 for the domain envelope, helix-C motif and predicted TM segments where applicable.
 Use `--tm none` and `--no-nearest` to skip the same stages locally. `--progress FILE` writes the same progress
