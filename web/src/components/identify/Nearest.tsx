@@ -40,9 +40,9 @@ export function NearestTable({ hits, id, showQuery, label }: { hits: Hit[]; id: 
       <td className="whitespace-nowrap">{record.membership_status}</td>
       <td>{record.func_class ? functionLabel(record.func_class) : "Unresolved"}</td>
       <td className="whitespace-nowrap">{record.clade_id ? <CladeLink clade={record.clade_id} subclade={record.subclade_id} /> : "Unassigned"}</td>
-      <td className="num">{percent(record.identity)}</td>
-      <td className="num">{percent(record.query_coverage)}</td>
-      <td className="num">{record.bits}</td>
+      <td className="num whitespace-nowrap">{percent(record.identity)}</td>
+      <td className="num whitespace-nowrap">{percent(record.query_coverage)}</td>
+      <td className="num whitespace-nowrap">{record.bits}</td>
       <td className="num whitespace-nowrap">{scientific(record.evalue)}</td>
     </tr>)}</tbody>
   </ScrollTable>;
