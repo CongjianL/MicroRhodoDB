@@ -4,12 +4,13 @@ import { stateClasses, StepChip, StepIcon } from "./ResultUi";
 
 const BOX_LABELS = { ...STEP_LABELS, domain: "Domain", lysine: "Lysine", motif: "Motif" };
 
-export function StepFlow({ states, details, values }: {
+export function StepFlow({ states, tmDisabled, details, values }: {
   states: Record<Step, StepState>;
+  tmDisabled: boolean;
   details: Record<Step, ReactNode>;
   values: Record<Step, [string | null | undefined, string | null | undefined]>;
 }) {
-  const [selected, select] = useState(() => defaultStep(states));
+  const [selected, select] = useState(() => defaultStep(states, tmDisabled));
   return <section aria-labelledby="identify-steps" className="card space-y-3 p-4">
     <div className="flex flex-wrap items-baseline gap-x-3">
       <h3 className="text-lg" id="identify-steps">Identification steps</h3>

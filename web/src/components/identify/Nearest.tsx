@@ -18,7 +18,7 @@ export function queryHits(v: Verdict, index: number): Hit[] {
 }
 
 export function NearestTable({ hits, id, showQuery, label }: { hits: Hit[]; id: string; showQuery?: boolean; label: string }) {
-  return <ScrollTable label={label}>
+  return <ScrollTable label={label} className="[&_tbody_th.record-id]:whitespace-nowrap">
     <thead><tr>
       {(showQuery ? ["Query", "#"] : ["#"]).concat(
         "Record", "Evidence", "Status", "Function class", "Clade", "Identity", "Coverage", "Bits", "E-value",
@@ -31,15 +31,15 @@ export function NearestTable({ hits, id, showQuery, label }: { hits: Hit[]; id: 
             : <a href={href.identifyQuery(id, index)} className="font-mono wrap-anywhere underline">{query}</a>}
         </th>
         <td className="num">{rank}</td>
-        <td><RecordLink accession={record.mrdb_acc} /></td>
+        <td className="whitespace-nowrap"><RecordLink accession={record.mrdb_acc} /></td>
       </> : <>
         <td className="num">{rank}</td>
-        <th scope="row"><RecordLink accession={record.mrdb_acc} /></th>
+        <th scope="row" className="record-id"><RecordLink accession={record.mrdb_acc} /></th>
       </>}
       <td><EvidenceBadge level={record.evidence_level} /></td>
-      <td className="min-w-36 wrap-anywhere">{record.membership_status}</td>
+      <td className="whitespace-nowrap">{record.membership_status}</td>
       <td>{record.func_class ? functionLabel(record.func_class) : "Unresolved"}</td>
-      <td>{record.clade_id ? <CladeLink clade={record.clade_id} subclade={record.subclade_id} /> : "Unassigned"}</td>
+      <td className="whitespace-nowrap">{record.clade_id ? <CladeLink clade={record.clade_id} subclade={record.subclade_id} /> : "Unassigned"}</td>
       <td className="num">{percent(record.identity)}</td>
       <td className="num">{percent(record.query_coverage)}</td>
       <td className="num">{record.bits}</td>

@@ -23,6 +23,17 @@ clade placement likelihood weight ratio (LWR) and the TM-helix count. The count 
 predictor are reported for queries with a rhodopsin domain. Seven helices are consistent
 with a rhodopsin. A different count is a warning alongside the identification.
 
+When nearest records are searched, the CLI writes `<out>_alignment.faa` alongside the TSV
+(`verdicts_alignment.faa` in the example). Each block aligns a query's rhodopsin domain with up to five
+nearest records and includes bacteriorhodopsin for PF01036. Use `--alignment-out FILE` to set the path.
+This flag requires the nearest-record search. An existing alignment is replaced only when all requested
+verdict outputs are also being replaced. The JSON records the path in `alignment_faa`, relative to the
+verdict file when possible. If alignment fails, the CLI still writes the verdicts and records the reason in
+`alignment_note` and on stderr.
+
+The JSON records up to five EPA-ng branches from the 95% credible set of each placed query in
+`placement_branches`, ordered by decreasing LWR, with edge ID, LWR, pendant length and distal length.
+
 ## Optional TM-helix predictors
 
 `MRDB_TM` or `--tm auto|tmbed|tmhmm|none` selects the predictor. The CLI option takes precedence.

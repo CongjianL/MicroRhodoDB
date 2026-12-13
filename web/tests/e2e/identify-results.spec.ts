@@ -392,20 +392,100 @@ function placementFile(): VerdictFile {
 }
 
 test("placement shows the release branch, opens it in Phylogeny and exports SVG", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await mockJob(page, placementFile());
   await page.goto(BASE + "/query/3");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
   await expect(tree.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "50");
   await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0517");
   await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-best", "true");
+  await expect(tree.getByText("LWR 1.000", { exact: true })).toHaveAttribute("paint-order", "stroke");
   await expect(tree.getByTestId("tree-tip-label").filter({ hasText: "A0A411LJN5" })).toHaveAttribute("data-nearest-tip", "true");
   await expect(tree.locator("#query-tree-caption")).toContainText(/MR_CLD3_009\.02.*1\.000.*A0A411LJN5.*MRDB001838.*0\.057/);
   await expect(tree.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0517");
+  const legend = tree.getByRole("list", { name: "Subclade colours" });
+  const strip = tree.locator('[data-group="MR_CLD3_009.02"] path');
+  const swatch = legend.getByRole("listitem").filter({ hasText: "MR_CLD3_009.02" }).locator("span");
+  const barColour = await strip.first().evaluate((el) => getComputedStyle(el).fill);
+  await expect(swatch).toHaveCSS("background-color", barColour);
+  const labels = tree.getByTestId("tree-tip-label");
+  const longest = await labels.evaluateAll((elements) => elements
+    .map((element) => ({ text: element.textContent!, box: (element as SVGTextElement).getBBox(),
+      limit: (element as SVGTextElement).ownerSVGElement!.viewBox.baseVal.width }))
+    .sort((a, b) => b.box.width - a.box.width).map(({ text, box, limit }) => ({ text, fits: box.x + box.width <= limit }))[0]);
+  expect(longest.fits).toBe(true);
+  expect(longest.text).not.toContain("…");
   const [download] = await Promise.all([page.waitForEvent("download"), tree.getByRole("button", { name: "Download SVG" }).click()]);
-  expect(readFileSync((await download.path())!, "utf8")).toContain("E0517");
+  const exported = readFileSync((await download.path())!, "utf8");
+  expect(exported).toContain("E0517");
+  expect(exported).toContain(longest.text);
   await tree.getByRole("link", { name: "Open in Phylogeny" }).click();
   await expect(page).toHaveURL(/edge=E0517&label=q_A0ABR6K4I3/);
   await expect(page.getByTestId("tree-canvas").getByTestId("tree-query-marker")).toContainText("q_A0ABR6K4I3");
+});
+
+test("the root-split placement draws one best marker in the report and in Phylogeny", async ({ page }) => {
+  const file = placementFile();
+  Object.assign(file.verdicts[2].placement_branches![0], { edge: "E0397" });
+  await mockJob(page, file);
+  await page.goto(BASE + "/query/3");
+  const tree = page.getByRole("region", { name: "Placement on the reference tree" });
+  await expect(tree.getByTestId("tree-query-marker")).toHaveCount(1);
+  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0397");
+  await expect(tree.getByRole("list", { name: "Placement branches" }).getByRole("listitem")).toHaveCount(1);
+  await tree.getByRole("link", { name: "Open in Phylogeny" }).click();
+  await expect(page.getByTestId("tree-canvas").getByTestId("tree-query-marker")).toHaveCount(1);
+});
+
+test("an identical reference tip without a clade has a scrollable 15-tip neighbourhood at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const file = placementFile();
+  const v = file.verdicts[3];
+  const tip = { ...v.identical_records.find((record) => record.is_reference_tip)!, source_acc: "B1YFV8",
+    mrdb_acc: "MRDB001607", clade_id: null, subclade_id: null };
+  Object.assign(v, { query: "q_B1YFV8", classification: "unassigned", clade_id: null, subclade_id: null,
+    function_hint: null, hint_reference: null, identical_records: [tip] });
+  await mockJob(page, file);
+  await page.goto(BASE + "/query/4");
+  const placement = page.getByRole("region", { name: "Placement on the reference tree" });
+  await expect(placement.locator("#query-tree-caption")).toContainText("Identical to reference-tree tip B1YFV8; not placed");
+  await expect(placement.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "15");
+  await expect(placement.getByTestId("tree-highlight-tip")).toBeVisible();
+  const area = placement.getByRole("region", { name: "Reference subtree scroll area" });
+  const tipLabel = placement.getByTestId("tree-tip-label").filter({ hasText: "B1YFV8" });
+  await expect(tipLabel).toHaveText("B1YFV8 Exiguobacterium sibiricum (strain DSM 17290 / CCUG 55495 / CIP 109462 / JCM 13490 / 255-15)");
+  await area.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  expect(await area.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  expect(await tipLabel.evaluate((el) => el.getBoundingClientRect().right
+    <= el.closest('[aria-label="Reference subtree scroll area"]')!.getBoundingClientRect().right)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("disabled TM and nearest stages are not chosen by default", async ({ page }) => {
+  const file = currentFile();
+  const verdicts = file.verdicts.map((v) => ({ ...v, tm_status: "not_run" as const, tm_helices: null, tm_predictor: null,
+    tm_segments: null, nearest_records: null }));
+  await mockJob(page, { ...file, tm_prediction: { ...file.tm_prediction!, mode: "none", predictor: null },
+    nearest_search: null, verdicts }, { tm: false, nearest: false });
+  await page.goto(BASE + "/query/4");
+  const flow = page.getByRole("group", { name: "Identification steps" });
+  await expect(flow.getByRole("button", { name: /^Clade/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(flow.getByRole("button", { name: /^TM helices.*Not run/ })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("query nearest table keeps record IDs, status and clade IDs on one line within its own scroll area", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mockJob(page, currentFile());
+  await page.goto(BASE + "/query/4");
+  const area = page.getByRole("region", { name: "Nearest records for q_P02945 table scroll area" });
+  const row = area.locator("tbody tr").first();
+  for (const column of [1, 3, 5]) {
+    await expect(row.locator("th,td").nth(column)).toHaveCSS("white-space", "nowrap");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("reference tips and ineligible or older placements have individual explanations", async ({ page }) => {
@@ -429,18 +509,30 @@ test("reference tips and ineligible or older placements have individual explanat
 test("query alignment loads on demand, switches regions and downloads the active view", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fasta = readFileSync(new URL("../fixtures/identify/q_A0ABR6K4I3_alignment.faa", import.meta.url), "utf8");
-  await mockJob(page, placementFile(), { alignment: true });
+  const file = placementFile();
+  const helio = file.verdicts[1];
+  Object.assign(helio, { tm_status: "predicted", tm_helices: 7, tm_segments: file.verdicts[2].tm_segments });
+  await mockJob(page, file, { alignment: true });
   let requests = 0;
-  await page.route(`${JOB}/alignment.faa`, (route) => {
+  let finishRequest!: () => void;
+  const pending = new Promise<void>((resolve) => { finishRequest = resolve; });
+  await page.route(`${JOB}/alignment.faa`, async (route) => {
     requests++;
-    return route.fulfill({ headers: CORS, contentType: "text/plain", body: `>unrelated|query start=1\nSEQUENCE\n${fasta}` });
+    await pending;
+    return route.fulfill({ headers: CORS, contentType: "text/plain",
+      body: `>${helio.query}|query start=1\n${"A".repeat(230)}\n${fasta}` });
   });
   await page.goto(BASE);
   await expect(page.getByRole("table", { name: "Identification overview" })).toBeVisible();
   expect(requests).toBe(0);
   await page.getByRole("link", { name: "q_A0ABR6K4I3" }).click();
   const section = page.getByRole("region", { name: "Query alignment", exact: true });
+  await expect(section.getByText("Scroll here to load the query alignment.")).toBeAttached();
+  await expect(section.getByRole("status")).toHaveCount(0);
+  expect(requests).toBe(0);
   await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole("status")).toHaveText("Loading query alignment…");
+  finishRequest();
   const motif = section.getByRole("button", { name: "Helix C · motif" });
   const lysine = section.getByRole("button", { name: "Helix G · lysine" });
   await expect(motif).toHaveAttribute("aria-pressed", "true");
@@ -461,9 +553,36 @@ test("query alignment loads on demand, switches regions and downloads the active
   expect(await area.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   const [faa] = await Promise.all([page.waitForEvent("download"), section.getByRole("button", { name: "Aligned FASTA" }).click()]);
   expect(readFileSync((await faa.path())!, "utf8")).toBe(fasta);
+  const alignmentTitle = section.locator("svg[role=img] > title");
+  await expect(alignmentTitle).toContainText("q_A0ABR6K4I3");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
+
+  await page.getByRole("combobox", { name: "Query", exact: true }).selectOption("2");
+  await expect(alignmentTitle.filter({ hasText: "q_A0ABR6K4I3" })).toHaveCount(0);
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole("button", { name: "Helix C", exact: true })).toBeEnabled();
+  await expect(section.getByRole("button", { name: "Helix G", exact: true })).toBeEnabled();
+  await expect(section.getByRole("button", { name: /· (motif|lysine)/ })).toHaveCount(0);
+  await expect(section.getByText("PF18761 domain · query")).toBeVisible();
+  await expect(alignmentTitle).toContainText(helio.query);
+  expect(requests).toBe(1);
+});
+
+test("the query alignment can retry a failed fetch", async ({ page }) => {
+  const fasta = readFileSync(new URL("../fixtures/identify/q_A0ABR6K4I3_alignment.faa", import.meta.url), "utf8");
+  await mockJob(page, placementFile(), { alignment: true });
+  let requests = 0;
+  await page.route(`${JOB}/alignment.faa`, (route) => ++requests === 1
+    ? route.fulfill({ headers: CORS, status: 503 })
+    : route.fulfill({ headers: CORS, contentType: "text/plain", body: fasta }));
+  await page.goto(BASE + "/query/3");
+  const section = page.getByRole("region", { name: "Query alignment", exact: true });
+  await section.scrollIntoViewIfNeeded();
+  await section.getByRole("button", { name: "Retry" }).click();
+  await expect(section.getByRole("button", { name: "Aligned FASTA" })).toBeVisible();
+  expect(requests).toBe(2);
 });
 
 for (const [tab, suffix] of [["Overview", ""], ["Query detail", "/query/4"], ["Nearest records", "/nearest"], ["Parameters", "/parameters"]]) {

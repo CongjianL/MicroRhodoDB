@@ -77,7 +77,7 @@ def _git(repo):
 
 
 def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None,
-                     alignment_faa=None):
+                     alignment_faa=None, alignment_note=None):
     """The verdict file (schema identify-verdict 1.2.0) for verdicts made against the release database `db`, or
     against the identification bundle `bundle` (whose slim database is `db`). `database_sha256` always names the
     full release database, so a file made from a bundle and one made from a checkout of the same release agree."""
@@ -105,6 +105,7 @@ def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=No
             "bundle": bundle.provenance() if bundle else None,
             "nearest_search": nearest_search,
             "alignment_faa": alignment_faa,
+            **({"alignment_note": alignment_note} if alignment_note else {}),
             "tools": check_tools()[0] if tools is None else tools, "tm_prediction": tm_prediction,
             "detection_threshold": DETECTION_THRESHOLD, "member_threshold": MEMBER_SCORE,
             "tool": {"package": "mrdb-identify", "package_version": __version__, "git_commit": commit, "git_dirty": dirty},
@@ -112,10 +113,10 @@ def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=No
 
 
 def write_json(verdicts, db, path, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None,
-               alignment_faa=None):
+               alignment_faa=None, alignment_note=None):
     import json
     with open(path, "w") as f:
         json.dump(verdict_document(verdicts, db, bundle, nearest_search, tools=tools, tm_prediction=tm_prediction,
-                                   alignment_faa=alignment_faa),
+                                   alignment_faa=alignment_faa, alignment_note=alignment_note),
                   f, indent=1, ensure_ascii=False)
         f.write("\n")

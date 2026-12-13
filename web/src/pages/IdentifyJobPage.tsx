@@ -10,6 +10,7 @@ import { Nearest } from "../components/identify/Nearest";
 import { Overview } from "../components/identify/Overview";
 import { Parameters } from "../components/identify/Parameters";
 import { QueryDetail } from "../components/identify/QueryDetail";
+import { createQueryAlignmentResource } from "../lib/queryAlignment";
 import { BUTTON, CopyAction, UNAVAILABLE } from "../components/identify/ResultUi";
 import type { VerdictFile } from "../data/identifyTypes";
 import { loadManifest, useResource } from "../data/loaders";
@@ -61,6 +62,7 @@ function Job({ api, route }: { api: Api; route: IdentifyJobRoute }) {
 
 function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJobRoute; job: JobStatus; saved?: IdentifyJob }) {
   const { id } = route;
+  const alignment = useMemo(() => createQueryAlignmentResource(() => api.alignment(id)), [api, id]);
   const manifest = useResource(loadManifest);
   const response = useResource(() => api.verdicts(id), [api, id]);
   const release = manifest.state === "ready" ? manifest.data.dataset_release : undefined;
@@ -116,7 +118,7 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
     view = <div ref={views} className="space-y-4">
       <ResultTabs route={route} file={result.file} />
       {route.tab === "overview" ? <Overview {...props} params={route.params} /> : null}
-      {route.tab === "query" ? <QueryDetail {...props} index={route.index} api={api}
+      {route.tab === "query" ? <QueryDetail {...props} index={route.index} alignment={alignment} tmDisabled={job.options?.tm === false}
         hasAlignment={job.hasAlignmentFaa || Boolean(result.file.alignment_faa)} /> : null}
       {route.tab === "nearest" ? <Nearest {...props} params={route.params} /> : null}
       {route.tab === "parameters" ? <Parameters {...props} api={api} options={job.options} nearestTsv={nearestTsv} /> : null}

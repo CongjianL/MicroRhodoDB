@@ -173,6 +173,8 @@ export interface LayoutOpts {
   branch: BranchMode;
   rootPre: number;
   collapsed: ReadonlySet<number>;
+  /** Inclusive leaf-order indices for a neighbourhood within the subtree. */
+  tipRange?: readonly [number, number];
 }
 
 export interface Layout {
@@ -220,8 +222,9 @@ export function computeLayout(tree: XTree, opts: LayoutOpts, size: { w: number; 
   const stack = [rootPre];
   while (stack.length) {
     const p = stack.pop()!;
-    visible.push(p);
     const n = nodes[p];
+    if (opts.tipRange && (n.last < opts.tipRange[0] || n.first > opts.tipRange[1])) continue;
+    visible.push(p);
     const collapsed = !n.isTip && p !== rootPre && opts.collapsed.has(p);
     if (n.isTip || collapsed) {
       leaves.push(p);
@@ -252,7 +255,7 @@ export function computeLayout(tree: XTree, opts: LayoutOpts, size: { w: number; 
   for (let k = visible.length - 1; k >= 0; k--) {
     const p = visible[k];
     if (!Number.isNaN(slot[p])) continue;
-    const ch = nodes[p].children;
+    const ch = opts.tipRange ? nodes[p].children.filter((c) => !Number.isNaN(slot[c])) : nodes[p].children;
     slot[p] = (slot[ch[0]] + slot[ch[ch.length - 1]]) / 2;
   }
 
@@ -308,9 +311,11 @@ export function branchPath(tree: XTree, L: Layout, pre: number): string {
 /** Connector spanning the children of a visible, expanded internal node. */
 export function connectorPath(tree: XTree, L: Layout, pre: number): string {
   const n = tree.nodes[pre];
-  if (n.isTip || L.collapseExtent.has(pre) || n.children.length < 2) return "";
-  const c0 = n.children[0];
-  const c1 = n.children[n.children.length - 1];
+  if (n.isTip || L.collapseExtent.has(pre)) return "";
+  const children = L.opts.tipRange ? n.children.filter((c) => !Number.isNaN(L.slot[c])) : n.children;
+  if (children.length < 2) return "";
+  const c0 = children[0];
+  const c1 = children[children.length - 1];
   const r = L.rad[pre];
   if (L.opts.layout === "rect") return `M${f2(r)} ${f2(L.y[c0])}V${f2(L.y[c1])}`;
   if (r < 0.01) return "";
@@ -445,11 +450,11 @@ function labelFor(mode: ColorMode, key: string): string {
  * as the Home preview (assignGroupColors), so both views colour each clade identically.
  */
 /** Legend entries restricted to the tips below `rootPre` (subtree views); colours are unchanged. */
-export function scopeScheme(tree: XTree, scheme: ColorScheme, rootPre: number): ColorScheme {
-  if (!rootPre) return scheme;
-  const a = tree.nodes[rootPre];
+export function scopeScheme(tree: XTree, scheme: ColorScheme, rootPre: number, tipRange?: LayoutOpts["tipRange"]): ColorScheme {
+  if (!rootPre && !tipRange) return scheme;
+  const { first, last } = tree.nodes[rootPre];
   const cnt = new Map<string, { i: number; o: number }>();
-  for (const p of tree.leafOrder.slice(a.first, a.last + 1)) {
+  for (const p of tree.leafOrder.slice(tipRange?.[0] ?? first, (tipRange?.[1] ?? last) + 1)) {
     const k = scheme.keyOfTip.get(p)!;
     const og = tipInfo(tree, p)!.tip_role === "outgroup_heliorhodopsin";
     const v = cnt.get(k) ?? { i: 0, o: 0 };

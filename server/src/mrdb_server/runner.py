@@ -105,14 +105,13 @@ class SubprocessRunner:
 
     def command(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions()):
         identity = [] if search.min_identity is None else ["--min-identity", str(search.min_identity)]
-        nearest = [] if options.nearest else ["--no-nearest"]
+        nearest = ["--alignment-out", str(Path(workdir) / "alignment.faa")] if options.nearest else ["--no-nearest"]
         return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
                 "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
                 "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
                 "--evalue", str(search.evalue), *identity, "--tm", self.tm if options.tm else "none",
                 "--tm-max", str(self.tm_max), "--tm-max-length", str(self.tm_max_length),
-                "--progress", str(Path(workdir) / PROGRESS_FILE),
-                "--alignment-out", str(Path(workdir) / "alignment.faa"), *nearest]
+                "--progress", str(Path(workdir) / PROGRESS_FILE), *nearest]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""

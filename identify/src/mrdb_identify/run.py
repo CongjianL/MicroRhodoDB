@@ -199,6 +199,7 @@ class Identification:
     nearest_search: dict | None
     tm_prediction: dict
     alignment_fasta: str | None = None
+    alignment_note: str | None = None
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
@@ -377,9 +378,13 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                 placement_branches=p.branches if p else None,
             ))
         aligned = None
+        alignment_note = None
         if include_alignment and nearest is not None:
-            aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
-                                              dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+            try:
+                aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
+                                                  dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+            except Exception as exc:
+                alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"
         if run_tm:
             start("tm")
         verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
@@ -387,7 +392,7 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     start("writing")
     prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
                       max_length=tm_max_length)
-    return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned)
+    return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned, alignment_note)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,

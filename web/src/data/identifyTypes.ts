@@ -133,6 +133,7 @@ export interface Verdict {
 
 export interface VerdictFile {
   readonly alignment_faa?: string | null;
+  readonly alignment_note?: string;
   readonly bundle?: Bundle | null;
   readonly database_sha256: Sha256;
   readonly dataset_release: string;

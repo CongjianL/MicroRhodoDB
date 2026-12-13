@@ -8,6 +8,7 @@ import {
   meetsThresholds, nodeColor, queryMarkerPosition, supportOf, tipInfo, visibleRepresentative,
   NEAREST_TIP_COLOR, QUERY_MARKER_COLOR, type ColorScheme, type LayoutOpts, type QueryTreeMarker, type XTree,
 } from "./explorerModel";
+import { fullTipLabel, TREE_FONT, widestLabel } from "./tipLabels";
 
 export interface ExportOpts {
   opts: LayoutOpts;
@@ -30,8 +31,7 @@ const ROW = 11;
 export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: number; height: number } {
   const rect = o.opts.layout === "rect";
   // size the drawing so that every leaf gets ROW px
-  let nSlots = computeLayout(tree, o.opts, { w: 100, h: 100 }).nSlots;
-  const labelW = 300;
+  const { nSlots } = computeLayout(tree, o.opts, { w: 100, h: 100 });
   const legendW = 260;
   let size: { w: number; h: number };
   if (rect) size = { w: 620, h: Math.max(300, nSlots * ROW) };
@@ -40,7 +40,17 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
     size = { w: 2 * R, h: 2 * R };
   }
   const L = computeLayout(tree, o.opts, size);
-  nSlots = L.nSlots;
+  const labels = L.leaves.map((pre) => {
+    if (L.collapseExtent.has(pre)) {
+      const e = tree.info.get(pre)!;
+      const group = e.clade_mrca[0] ?? e.subclade_mrca[0];
+      return `${group ? group + " " : ""}(${tree.nodes[pre].nTips} tips, collapsed)`;
+    }
+    const t = tipInfo(tree, pre)!;
+    const group = t.level1 ?? t.backbone_group ?? (t.tip_role === "outgroup_heliorhodopsin" ? "outgroup" : "");
+    return fullTipLabel(tree, pre) + (group ? ` [${group}]` : "");
+  });
+  const labelW = Math.max(300, widestLabel(labels, 9) + 24);
   const top = 56;
   const pad = 20;
   const ox = rect ? pad : pad + labelW + size.w / 2;
@@ -52,7 +62,7 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
   const footer = 18 * (o.provenance.length + 1);
   const height = Math.ceil(Math.max(drawH, top + legendRows * 16) + footer + 10);
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Liberation Sans, Arimo, Arial, sans-serif">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${TREE_FONT}">`);
   out.push(`<title>${esc(o.title)}</title>`);
   out.push(`<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff7ed"/><line x1="0" y1="0" x2="0" y2="5" stroke="#b45309" stroke-width="2.4"/></pattern></defs>`);
   out.push(`<rect width="${width}" height="${height}" fill="#ffffff"/>`);
@@ -93,18 +103,9 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
     }
   }
   out.push(`<g font-size="9" fill="#142238">`);
-  for (const q of L.leaves) {
+  for (const [i, q] of L.leaves.entries()) {
     const collapsed = L.collapseExtent.has(q);
-    let text: string;
-    if (collapsed) {
-      const e = tree.info.get(q)!;
-      const g = e.clade_mrca[0] ?? e.subclade_mrca[0];
-      text = `${g ? g + " " : ""}(${tree.nodes[q].nTips} tips, collapsed)`;
-    } else {
-      const t = tipInfo(tree, q)!;
-      const grp = t.level1 ?? t.backbone_group ?? (t.tip_role === "outgroup_heliorhodopsin" ? "outgroup" : "");
-      text = `${tree.nodes[q].name}${t.organism ? " " + t.organism.slice(0, 40) : ""}${grp ? " [" + grp + "]" : ""}`;
-    }
+    const text = labels[i];
     const emphasis = o.nearestTips?.has(q) ? ` fill="${NEAREST_TIP_COLOR}" font-weight="700"` : "";
     if (rect) out.push(`<text x="${r1(ext + 20)}" y="${r1(L.y[q])}" dominant-baseline="central"${collapsed ? ' font-style="italic"' : ""}${emphasis}>${esc(text)}</text>`);
     else {
@@ -144,7 +145,7 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
     const label = marker.lwr == null ? marker.label : `LWR ${marker.lwr.toFixed(3)}`;
     out.push(`<g><title>${esc(`${marker.label} · ${marker.edge} · ${label}`)}</title>`);
     if (marker.best && sg) out.push(`<line x1="${r1(sg[0])}" y1="${r1(sg[1])}" x2="${r1(sg[2])}" y2="${r1(sg[3])}" stroke="${QUERY_MARKER_COLOR}" stroke-width="2.5"/>`);
-    out.push(`<circle cx="${r1(at.x)}" cy="${r1(at.y)}" r="${marker.best ? 5 : 3.5}" fill="${marker.best ? QUERY_MARKER_COLOR : "#ffffff"}" stroke="${QUERY_MARKER_COLOR}"/><text x="${r1(at.x)}" y="${r1(at.y - 6)}" text-anchor="middle" font-size="9" font-weight="700" paint-order="stroke" stroke="#ffffff" stroke-width="2" fill="${QUERY_MARKER_COLOR}">${esc(label)}</text></g>`);
+    out.push(`<circle cx="${r1(at.x)}" cy="${r1(at.y)}" r="${marker.best ? 5 : 3.5}" fill="${marker.best ? QUERY_MARKER_COLOR : "#ffffff"}" stroke="${QUERY_MARKER_COLOR}"/><text x="${r1(at.x)}" y="${r1(at.y - 6)}" text-anchor="middle" font-size="9" font-weight="700" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" fill="${QUERY_MARKER_COLOR}">${esc(label)}</text></g>`);
   }
   if (o.tip !== null) {
     const rep = visibleRepresentative(tree, L, o.tip);

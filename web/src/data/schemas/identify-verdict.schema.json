@@ -29,7 +29,12 @@
         "nearest_search": { "anyOf": [{ "$ref": "#/$defs/NearestSearch" }, { "type": "null" }] },
         "alignment_faa": {
           "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }],
-          "description": "Filename of the companion aligned FASTA."
+          "description": "Path of the companion aligned FASTA relative to the verdict file, or an absolute path."
+        },
+        "alignment_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reason the companion alignment could not be produced."
         },
         "tools": { "$ref": "#/$defs/ToolVersions" },
         "tm_prediction": { "$ref": "#/$defs/TmPrediction" },

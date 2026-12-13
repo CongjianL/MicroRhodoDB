@@ -4,26 +4,49 @@ export interface AlignmentRow {
   sequence: string;
 }
 
-export function parseQueryAlignment(text: string, query: string): AlignmentRow[] {
-  const rows: AlignmentRow[] = [];
+export function parseQueryAlignments(text: string): ReadonlyMap<string, AlignmentRow[]> {
+  const blocks = new Map<string, AlignmentRow[]>();
+  let query: string | undefined;
+  let rows: AlignmentRow[] = [];
   let row: AlignmentRow | undefined;
+  function finishBlock() {
+    const length = rows[0]?.sequence.length;
+    if (query !== undefined && rows[0]?.name === "query" && length && new Set(rows.map((item) => item.name)).size === rows.length
+      && rows.every((item) => Number.isSafeInteger(item.start) && item.sequence.length === length && /^[A-Za-z.-]+$/.test(item.sequence))) {
+      if (!blocks.has(query)) blocks.set(query, rows);
+    }
+  }
   for (const line of text.split(/\r?\n/)) {
     if (line.startsWith(">")) {
       const match = /^>(\S+)\|(query|bacteriorhodopsin|MRDB\d{6}) start=([1-9]\d*)$/.exec(line.trimEnd());
-      if (match?.[1] !== query) {
-        if (rows.length) break;
-        continue;
+      if (match?.[1] !== query || !match) {
+        finishBlock();
+        query = match?.[1];
+        rows = [];
       }
-      row = { name: match[2], start: Number(match[3]), sequence: "" };
-      rows.push(row);
+      row = match ? { name: match[2], start: Number(match[3]), sequence: "" } : undefined;
+      if (row) rows.push(row);
     } else if (row) {
       row.sequence += line.trim();
     }
   }
-  const length = rows[0]?.sequence.length;
-  if (rows[0]?.name !== "query" || !length || new Set(rows.map((item) => item.name)).size !== rows.length
-    || rows.some((item) => !Number.isSafeInteger(item.start) || item.sequence.length !== length || !/^[A-Za-z.-]+$/.test(item.sequence))) return [];
-  return rows;
+  finishBlock();
+  return blocks;
+}
+
+/** Share the pending request and parsed blocks across all query views for a job. */
+export function createQueryAlignmentResource(fetchAlignment: () => Promise<string>) {
+  let pending: Promise<ReadonlyMap<string, AlignmentRow[]>> | undefined;
+  let blocks: ReadonlyMap<string, AlignmentRow[]> | undefined;
+  return {
+    get blocks() { return blocks; },
+    load() {
+      return pending ??= fetchAlignment().then((text) => blocks = parseQueryAlignments(text)).catch((error) => {
+        pending = undefined;
+        throw error;
+      });
+    },
+  };
 }
 
 export function residueNumbers(row: AlignmentRow): (number | null)[] {

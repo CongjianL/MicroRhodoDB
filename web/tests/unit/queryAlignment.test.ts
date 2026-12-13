@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { alignedFasta, parseQueryAlignment, regionWindow, residueNumbers } from "../../src/lib/queryAlignment";
+import { describe, expect, it, vi } from "vitest";
+import { alignedFasta, createQueryAlignmentResource, parseQueryAlignments, regionWindow, residueNumbers } from "../../src/lib/queryAlignment";
+
+const parseQueryAlignment = (text: string, query: string) => parseQueryAlignments(text).get(query) ?? [];
 
 describe("query alignment FASTA", () => {
   const query = "sample|a";
@@ -32,5 +34,23 @@ describe("query alignment FASTA", () => {
     expect(regionWindow(numbers, [5], undefined, 1)).toEqual({ start: 4, end: 6 });
     expect(regionWindow(numbers, [2], undefined, 1)).toEqual({ start: 1, end: 4 }); // key column with a query gap
     expect(regionWindow(numbers, [999], [81, 89])).toBeNull();
+  });
+
+  it("shares an in-flight request, retries a failure and caches the parsed blocks for all queries", async () => {
+    const fetch = vi.fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(`>other|query start=1\nAAAA\n${block}`);
+    const resource = createQueryAlignmentResource(fetch);
+    expect(resource.blocks).toBeUndefined();
+    const first = resource.load();
+    expect(resource.load()).toBe(first);
+    await expect(first).rejects.toThrow("network");
+    const retry = resource.load();
+    const blocks = await retry;
+    expect(blocks.get("other")?.[0].sequence).toBe("AAAA");
+    expect(alignedFasta(query, blocks.get(query)!)).toBe(block);
+    expect(resource.blocks).toBe(blocks);
+    expect(resource.load()).toBe(retry);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

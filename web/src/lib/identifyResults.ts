@@ -33,13 +33,14 @@ export type Step = keyof typeof STEP_LABELS;
 export const IDENTIFICATION_STEPS = Object.keys(STEP_LABELS) as Step[];
 export type StepState = keyof typeof STATE_LABELS;
 
-export function defaultStep(states: Record<Step, StepState>): Step {
-  return IDENTIFICATION_STEPS.find((step) => states[step] !== "passed") ?? "clade";
+export function defaultStep(states: Record<Step, StepState>, tmDisabled = false): Step {
+  return IDENTIFICATION_STEPS.find((step) => states[step] !== "passed"
+    && !(states[step] === "not_run" && (step === "nearest" || (step === "tm" && tmDisabled)))) ?? "clade";
 }
 
 export function referenceTip(v: Verdict) {
-  return v.clade_lwr == null && v.clade_id
-    ? v.identical_records.find((record) => record.is_reference_tip && record.clade_id === v.clade_id)
+  return v.detection === "type_I_rhodopsin" && v.clade_lwr == null
+    ? v.identical_records.find((record) => record.is_reference_tip)
     : undefined;
 }
 

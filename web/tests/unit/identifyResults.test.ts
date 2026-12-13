@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryPlacement } from "../../src/components/identify/QueryPlacement";
 import type { Verdict, VerdictFile } from "../../src/data/identifyTypes";
 import {
   defaultStep, nearestParams, nearestWasSearched, overviewParams, readNearestState, readOverviewState, referenceTip,
@@ -10,11 +13,13 @@ const file = sample as VerdictFile;
 const [like, helio, placed, identical, negative] = file.verdicts;
 
 describe("identification step states", () => {
-  it("selects the first step that did not pass or Clade when all steps passed", () => {
+  it("selects the first step that did not pass, skipping disabled stages", () => {
     const passed = stepStates({ ...identical, tm_status: "predicted", tm_helices: 7 }, true);
     expect(defaultStep(passed)).toBe("clade");
     expect(defaultStep({ ...passed, tm: "warning", nearest: "not_run" })).toBe("tm");
-    expect(defaultStep({ ...passed, nearest: "not_run" })).toBe("nearest");
+    expect(defaultStep({ ...passed, nearest: "not_run" })).toBe("clade");
+    expect(defaultStep({ ...passed, tm: "not_run", motif: "warning" }, true)).toBe("motif");
+    expect(defaultStep({ ...passed, tm: "not_run", motif: "warning" })).toBe("tm");
     expect(defaultStep(stepStates(negative, true))).toBe("domain");
   });
   it("uses all four detections, with Type-I-only classification and PF01036-only motif and lysine", () => {
@@ -42,6 +47,14 @@ describe("identification step states", () => {
     expect(stepStates(identical, true).clade).toBe("passed");
     expect(referenceTip(placed)).toBeUndefined();
     expect(referenceTip({ ...identical, clade_lwr: undefined })?.mrdb_acc).toBe("MRDB000001");
+    const unclustered = { ...referenceTip(identical)!, clade_id: null, subclade_id: null };
+    expect(referenceTip({ ...identical, clade_id: null, identical_records: [unclustered] })).toBe(unclustered);
+  });
+
+  it("explains why a verdict from another release has no reference tree", () => {
+    const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "1.6.2" }));
+    expect(markup).toContain("This verdict uses v1.6.2. The reference tree is for v1.7.0.");
+    expect(markup).not.toContain("Loading reference tree");
   });
 
   it("warns for predicted counts other than seven, partial motifs and absent results from attempted steps", () => {

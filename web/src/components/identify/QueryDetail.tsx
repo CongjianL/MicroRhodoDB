@@ -4,7 +4,6 @@ import { pushHash } from "../../app/navigation";
 import { href } from "../../app/routes";
 import type { Verdict, VerdictFile } from "../../data/identifyTypes";
 import { DETECTION_LABELS, STEP_LABELS, referenceTip, stepStates } from "../../lib/identifyResults";
-import type { createIdentifyApi } from "../../lib/identifyServer";
 import { NearestTable, queryHits } from "./Nearest";
 import {
   BUTTON, CladeLink, FilterField, RecordLink, UNAVAILABLE, VerdictChip, functionLabel, percent, scientific,
@@ -12,7 +11,7 @@ import {
 import { SequenceFeatures, helixLetter } from "./SequenceFeatures";
 import { StepFlow } from "./StepFlow";
 import { QueryPlacement } from "./QueryPlacement";
-import { QueryAlignment } from "./QueryAlignment";
+import { QueryAlignment, type AlignmentResource } from "./QueryAlignment";
 
 const PLACEMENT = {
   heliorhodopsin_outgroup: "Placed in the heliorhodopsin outgroup",
@@ -27,11 +26,9 @@ const HINT = {
   motif_differs: "The helix-C motif differs from the nearest E1 record.",
 };
 
-type Api = Pick<ReturnType<typeof createIdentifyApi>, "alignment">;
-
-export function QueryDetail({ file, id, index, searched, api, hasAlignment }: {
+export function QueryDetail({ file, id, index, searched, alignment, hasAlignment, tmDisabled }: {
   file: VerdictFile; id: string; index: number; searched: boolean | undefined;
-  api: Api; hasAlignment: boolean;
+  alignment: AlignmentResource; hasAlignment: boolean; tmDisabled: boolean;
 }) {
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -63,14 +60,15 @@ export function QueryDetail({ file, id, index, searched, api, hasAlignment }: {
         </select>
       </FilterField>
     </div>
-    {v ? <QueryReport key={index} v={v} index={index} file={file} id={id} searched={searched} api={api} hasAlignment={hasAlignment} />
+    {v ? <QueryReport key={`${id}/${index}`} v={v} index={index} file={file} id={id} searched={searched} alignment={alignment}
+      hasAlignment={hasAlignment} tmDisabled={tmDisabled || file.tm_prediction?.mode === "none" || v.tm_note === "TM-helix prediction was disabled."} />
       : <h2 tabIndex={-1} className="card p-4 text-lg">Query {fmtInt(index)} is unavailable. This job has {fmtInt(verdicts.length)} {verdicts.length === 1 ? "query" : "queries"}.</h2>}
   </div>;
 }
 
-function QueryReport({ v, index, file, id, searched, api, hasAlignment }: {
+function QueryReport({ v, index, file, id, searched, alignment, hasAlignment, tmDisabled }: {
   v: Verdict; index: number; file: VerdictFile; id: string; searched: boolean | undefined;
-  api: Api; hasAlignment: boolean;
+  alignment: AlignmentResource; hasAlignment: boolean; tmDisabled: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const states = stepStates(v, searched);
@@ -105,7 +103,8 @@ function QueryReport({ v, index, file, id, searched, api, hasAlignment }: {
     </> : states.motif === "warning" ? "Motif unavailable." : null,
     clade: <>
       {clade}
-      {tip ? <div>Clade of the identical reference-tree tip <RecordLink accession={tip.mrdb_acc} /> (not placed)</div>
+      {tip ? <div>{tip.clade_id ? "Clade of the identical reference-tree tip " : "Identical to reference-tree tip "}
+        <RecordLink accession={tip.mrdb_acc} /> (not placed)</div>
         : v.clade_lwr != null ? ` · LWR ${v.clade_lwr.toFixed(3)}`
           : v.clade_id ? ` · LWR ${UNAVAILABLE.toLowerCase()}` : null}
       {v.placement_flag ? <div>{PLACEMENT[v.placement_flag]}</div> : null}
@@ -155,7 +154,7 @@ function QueryReport({ v, index, file, id, searched, api, hasAlignment }: {
         </li>)}</ul>
       </div> : null}
     </section>
-    <StepFlow states={states} details={details} values={{
+    <StepFlow states={states} tmDisabled={tmDisabled} details={details} values={{
       domain: [v.domain_model, v.domain_score == null ? null : `${v.domain_score.toFixed(1)} bits`],
       tm: [v.tm_helices?.toString(), v.tm_predictor],
       lysine: [v.retinal_lysine ? `K${v.retinal_lysine_position ?? ""}` : null,
@@ -168,8 +167,8 @@ function QueryReport({ v, index, file, id, searched, api, hasAlignment }: {
         bestHit ? `best ${percent(bestHit.identity)}` : null],
     }} />
     <SequenceFeatures v={v} />
-    <QueryPlacement verdict={v} />
-    <QueryAlignment api={api} id={id} verdict={v} hasAlignment={hasAlignment} searched={searched} />
+    <QueryPlacement verdict={v} release={file.dataset_release} />
+    <QueryAlignment resource={alignment} verdict={v} hasAlignment={hasAlignment} alignmentNote={file.alignment_note} searched={searched} />
     {hits.length ? <section aria-labelledby="query-nearest" className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id="query-nearest" className="text-lg">Nearest records</h3>

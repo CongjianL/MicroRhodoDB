@@ -12,6 +12,7 @@ import {
   leafRuns, meetsThresholds, nodeColor, queryMarkerPosition, shortGroup, spanPath, supportOf, tipInfo, visibleRepresentative,
   NEAREST_TIP_COLOR, QUERY_MARKER_COLOR, type ColorScheme, type Layout, type LayoutOpts, type QueryTreeMarker, type XTree,
 } from "./explorerModel";
+import { fullTipLabel, TREE_FONT, widestLabel } from "./tipLabels";
 
 export interface SupportOpts { show: boolean; sh: number; uf: number }
 
@@ -33,6 +34,7 @@ export interface TreeCanvasProps {
   focus: { pre: number; nonce: number } | null;
   height: number;
   allowVerticalScroll?: boolean;
+  fullTipLabels?: boolean;
   onSelect: (pre: number | null) => void;
   onHover: (pre: number | null) => void;
   label: string;
@@ -68,10 +70,10 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return w;
 }
 
-export function geometry(width: number, height: number, layout: "rect" | "radial") {
+export function geometry(width: number, height: number, layout: "rect" | "radial", labelGutter?: number) {
   const narrow = width < 560;
   if (layout === "rect") {
-    const gutter = narrow ? 92 : 190;
+    const gutter = labelGutter ?? (narrow ? 92 : 190);
     return { size: { w: Math.max(60, width - 16 - gutter), h: Math.max(60, height - 28) }, origin: { x: 10, y: 14 }, gutter };
   }
   const gutter = narrow ? 34 : 64;
@@ -84,7 +86,15 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   const wrap = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const width = useWidth(wrap);
-  const geo = useMemo(() => geometry(width || 800, height, opts.layout), [width, height, opts.layout]);
+  const { first, last } = tree.nodes[opts.rootPre];
+  const labelGutter = useMemo(() => {
+    if (!p.fullTipLabels) return undefined;
+    const tips = tree.leafOrder.slice(opts.tipRange?.[0] ?? first, (opts.tipRange?.[1] ?? last) + 1);
+    return widestLabel(tips.map((pre) => fullTipLabel(tree, pre)), FONT) + 24;
+  }, [p.fullTipLabels, tree, opts.tipRange, first, last]);
+  const minWidth = labelGutter === undefined ? undefined : 280 + labelGutter;
+  const W = width || minWidth || 800;
+  const geo = useMemo(() => geometry(W, height, opts.layout, labelGutter), [W, height, opts.layout, labelGutter]);
   const L: Layout = useMemo(() => computeLayout(tree, opts, geo.size), [tree, opts, geo]);
   const home = useMemo<View>(() => ({ k: 1, tx: geo.origin.x, ty: geo.origin.y }), [geo]);
   const [view, setView] = useState<View>(home);
@@ -98,7 +108,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       return { k, tx: sx - (sx - v.tx) * (k / v.k), ty: sy - (sy - v.ty) * (k / v.k) };
     });
   }, []);
-  const W = width || 800;
   useImperativeHandle(ref, () => ({
     zoom: (f) => zoomAt(f, W / 2, height / 2),
     reset: () => setView(home),
@@ -272,7 +281,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       text = `${g ? g + " " : ""}(${tree.nodes[q].nTips} tips, collapsed)`;
     } else {
       const t = tipInfo(tree, q)!;
-      text = tree.nodes[q].name + (leafPx >= 13 && t.organism ? ` ${t.organism.length > 34 ? t.organism.slice(0, 33) + "\u2026" : t.organism}` : "");
+      text = p.fullTipLabels ? fullTipLabel(tree, q)
+        : tree.nodes[q].name + (leafPx >= 13 && t.organism ? ` ${t.organism.length > 34 ? t.organism.slice(0, 33) + "\u2026" : t.organism}` : "");
     }
     if (rect) {
       const y = sy(L.y[q]);
@@ -318,7 +328,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   };
 
   return (
-    <div ref={wrap} className="relative w-full overflow-hidden rounded-md border border-line bg-surface" style={{ height }}>
+    <div ref={wrap} className="relative w-full overflow-hidden rounded-md border border-line bg-surface" style={{ height, minWidth }}>
       <svg
         ref={svgRef}
         width={W}
@@ -329,7 +339,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         aria-describedby={p.describedBy}
         aria-roledescription="phylogenetic tree"
         tabIndex={0}
-        className={`block cursor-grab select-none outline-none focus-visible:ring-2 focus-visible:ring-accent ${p.allowVerticalScroll ? "touch-pan-y" : "touch-none"}`}
+        className={`block cursor-grab select-none outline-none focus-visible:ring-2 focus-visible:ring-accent ${p.fullTipLabels ? "touch-auto" : p.allowVerticalScroll ? "touch-pan-y" : "touch-none"}`}
         data-testid={p.testId ?? "tree-canvas"}
         data-layout={opts.layout}
         data-branch={opts.branch}
@@ -349,7 +359,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         }}
         onMouseLeave={() => p.onHover(null)}
         xmlns="http://www.w3.org/2000/svg"
-        fontFamily="Liberation Sans, Arimo, Arial, sans-serif"
+        fontFamily={TREE_FONT}
       >
         <defs>
           <pattern id="tc-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
@@ -439,22 +449,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
             </g>
           );
         })}
-        {p.queryMarkers?.map((marker) => {
-          const position = queryMarkerPosition(tree, L, marker.pre);
-          if (!position) return null;
-          const { x, y } = position;
-          const s = seg(marker.pre);
-          const text = marker.lwr == null ? marker.label : `LWR ${marker.lwr.toFixed(3)}`;
-          return <g key={`${marker.edge}/${marker.pre}`} aria-hidden="true" pointerEvents="none"
-            data-testid="tree-query-marker" data-edge={marker.edge} data-best={marker.best}>
-            {marker.best && s ? <line {...s} stroke={QUERY_MARKER_COLOR} strokeWidth="2.5" /> : null}
-            <circle cx={sx(x)} cy={sy(y)} r={marker.best ? 5 : 3.5}
-              fill={marker.best ? QUERY_MARKER_COLOR : "#ffffff"} stroke={QUERY_MARKER_COLOR} strokeWidth="1.5" />
-            <text x={sx(x)} y={sy(y) - 7} textAnchor="middle" fontSize="11" fontWeight={marker.best ? 700 : 500}
-              paintOrder="stroke" stroke="#ffffff" strokeWidth="3" fill={QUERY_MARKER_COLOR}>{text}</text>
-          </g>;
-        })}
-
         {/* selected lineage */}
         {lineage.length ? (
           <g data-testid="tree-lineage" stroke="#142238" strokeWidth="2.5" strokeLinecap="round">
@@ -488,6 +482,23 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         {p.selected !== null && !Number.isNaN(L.x[p.selected]) ? (
           <circle data-testid="tree-selected" data-pre={p.selected} cx={sx(L.x[p.selected])} cy={sy(L.y[p.selected])} r="5" fill="none" stroke="#0279EE" strokeWidth="2.5" pointerEvents="none" />
         ) : null}
+
+        {p.queryMarkers?.map((marker) => {
+          const position = queryMarkerPosition(tree, L, marker.pre);
+          if (!position) return null;
+          const { x, y } = position;
+          const s = seg(marker.pre);
+          const text = marker.lwr == null ? marker.label : `LWR ${marker.lwr.toFixed(3)}`;
+          return <g key={`${marker.edge}/${marker.pre}`} aria-hidden="true" pointerEvents="none"
+            data-testid="tree-query-marker" data-edge={marker.edge} data-best={marker.best}>
+            {marker.best && s ? <line {...s} stroke={QUERY_MARKER_COLOR} strokeWidth="2.5" /> : null}
+            <circle cx={sx(x)} cy={sy(y)} r={marker.best ? 5 : 3.5}
+              fill={marker.best ? QUERY_MARKER_COLOR : "#ffffff"} stroke={QUERY_MARKER_COLOR} strokeWidth="1.5" />
+            <text x={marker.lwr == null ? sx(x) : Math.max(34, sx(x))} y={sy(y) - 7} textAnchor="middle"
+              fontSize="11" fontWeight={marker.best ? 700 : 500} paintOrder="stroke" stroke="#ffffff" strokeWidth="4"
+              strokeLinejoin="round" fill={QUERY_MARKER_COLOR}>{text}</text>
+          </g>;
+        })}
 
         {/* hit targets */}
         <g fill="transparent" data-testid="tree-hits">

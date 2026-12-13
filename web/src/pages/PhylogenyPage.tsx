@@ -90,7 +90,7 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   const placement = usePlacement(tree, q.placement, q.src);
   const placementPre = placement !== "loading" && placement !== "error" && placement ? placement.targets : [];
   const edge = q.edge;
-  const queryTargets = placementTargets(tree, edge);
+  const queryTargets = placementTargets(tree, edge).slice(0, 1);
   const queryMarkers = edge ? queryTargets.map((pre) => ({
     pre, edge, label: q.label ?? edge, best: true,
   })) : [];

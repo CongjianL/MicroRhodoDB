@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace as N
@@ -117,6 +118,66 @@ def test_cli_places_and_aligns_the_queries_in_one_batch_per_model(tmp_path, monk
                                                (84, 109, "S", "D"), (211, 229, "K", "K")):
         assert query[query_pos] == (br[br_pos][0], query_aa)
         assert br[br_pos][1] == br_aa
+
+
+@requires_identification
+def test_cli_keeps_verdicts_when_alignment_hmmalign_fails(tmp_path, monkeypatch, capsys):
+    import features_v140 as fx
+    import jsonschema
+
+    original = fx.run_hmmalign
+
+    def fail_alignment(*args):
+        if Path(args[3]).name == "alignment" and Path(args[1]).name == "PF18761.8.hmm":
+            raise subprocess.CalledProcessError(7, ["hmmalign"])
+        return original(*args)
+
+    monkeypatch.setattr(fx, "run_hmmalign", fail_alignment)
+    out = tmp_path / "verdicts.json"
+    tsv = out.with_suffix(".tsv")
+    assert cli.main([str(QUERIES), "--db", str(DB), "-o", str(tsv), "--json", str(out), "--tm", "none"]) == 0
+    doc = json.loads(out.read_text())
+    schema = REPO / "web/src/data/schemas/identify-verdict.schema.json"
+    jsonschema.validate(doc, json.loads(schema.read_text()))
+    assert len(doc["verdicts"]) == 5 and tsv.is_file()
+    assert doc["verdicts"][2]["placement_branches"][0]["edge"] == "E0517"
+    assert doc["alignment_faa"] is None
+    assert "hmmalign" in doc["alignment_note"] and "7" in doc["alignment_note"]
+    assert doc["alignment_note"] in capsys.readouterr().err
+    assert not (tmp_path / "verdicts_alignment.faa").exists()
+
+
+def test_alignment_out_and_no_nearest_are_incompatible(tmp_path, capsys):
+    out = tmp_path / "custom.faa"
+    with pytest.raises(SystemExit) as exc:
+        cli.main([str(QUERIES), "--alignment-out", str(out), "--no-nearest"])
+    assert exc.value.code == 2
+    assert "--alignment-out requires the nearest-record search" in capsys.readouterr().err
+    assert not out.exists()
+
+
+@requires_identification
+def test_cli_alignment_protects_an_existing_file_and_resolves_the_custom_path(tmp_path, capsys):
+    out = tmp_path / "tsv" / "verdicts.tsv"
+    out.parent.mkdir()
+    verdict = tmp_path / "json" / "verdicts.json"
+    verdict.parent.mkdir()
+    alignment = out.parent / "custom.faa"
+    alignment.write_text("keep this")
+    args = [str(QUERIES), "--db", str(DB), "-o", str(out), "--json", str(verdict), "--tm", "none",
+            "--alignment-out", str(alignment)]
+    out.write_text("an existing TSV")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(args)
+    assert exc.value.code == 2
+    assert "alignment output already exists" in capsys.readouterr().err
+    assert alignment.read_text() == "keep this" and out.read_text() == "an existing TSV"
+    assert not verdict.exists()
+    verdict.write_text("{}")
+    assert cli.main(args) == 0
+    relative = json.loads(verdict.read_text())["alignment_faa"]
+    assert relative == "../tsv/custom.faa"
+    assert (verdict.parent / relative).read_text().startswith(">q_A0A0G4E9A8|query")
 
 
 @requires_identification

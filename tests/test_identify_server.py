@@ -1046,6 +1046,13 @@ def test_the_runner_runs_mrdb_identify_on_the_served_bundle_without_logging(tmp_
     assert not list(tmp_path.rglob("*.log"))
 
 
+def test_the_runner_omits_alignment_output_when_nearest_search_is_disabled(tmp_path):
+    r = make_runner(tmp_path, "exit 0")
+    args = r.command(tmp_path / "q.faa", tmp_path / "v.tsv", tmp_path / "v.json", tmp_path / "w",
+                     options=J.JobOptions(nearest=False))
+    assert "--no-nearest" in args and "--alignment-out" not in args
+
+
 def test_a_failing_run_raises_a_message_without_its_output(tmp_path):
     r = make_runner(tmp_path, f'echo "{MARKER_ID}" >&2; exit 3')
     with pytest.raises(J.RunFailed) as e:

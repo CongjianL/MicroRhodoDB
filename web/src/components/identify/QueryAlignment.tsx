@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Verdict } from "../../data/identifyTypes";
 import { downloadText } from "../../features/entry/ui";
-import { IdentifyApiError, type createIdentifyApi } from "../../lib/identifyServer";
-import { alignedFasta, parseQueryAlignment, regionWindow, residueNumbers, type AlignmentRow, type AlignmentWindow } from "../../lib/queryAlignment";
+import { IdentifyApiError } from "../../lib/identifyServer";
+import { alignedFasta, regionWindow, residueNumbers, type AlignmentRow, type AlignmentWindow, type createQueryAlignmentResource } from "../../lib/queryAlignment";
 import { BUTTON, percent } from "./ResultUi";
 import { helixLetter } from "./SequenceFeatures";
 
-type Api = Pick<ReturnType<typeof createIdentifyApi>, "alignment">;
-type Load = { rows: AlignmentRow[] } | "loading" | "missing" | "error";
+export type AlignmentResource = ReturnType<typeof createQueryAlignmentResource>;
+type Load = "idle" | "loading" | "ready" | "missing" | "error";
 type Region = "motif" | "lysine" | "domain";
 const SITE_STROKE = "#9a4507";
 const RESIDUE_GROUPS = [
@@ -23,9 +23,9 @@ const CELL = 16;
 const LABEL = 158;
 const ROW = 27;
 
-function useAlignment(api: Api, id: string, query: string, enabled: boolean, section: RefObject<HTMLElement | null>) {
+function useAlignment(resource: AlignmentResource, enabled: boolean, section: RefObject<HTMLElement | null>) {
   const [visible, setVisible] = useState(false);
-  const [load, setLoad] = useState<Load>("loading");
+  const [load, setLoad] = useState<Load>("idle");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const node = section.current;
@@ -41,36 +41,45 @@ function useAlignment(api: Api, id: string, query: string, enabled: boolean, sec
     return () => observer.disconnect();
   }, [enabled, section, visible]);
   useEffect(() => {
-    if (!enabled || !visible) return;
-    const controller = new AbortController();
-    api.alignment(id, controller.signal).then((text) => {
-      if (!controller.signal.aborted) setLoad({ rows: parseQueryAlignment(text, query) });
+    if (!enabled || !visible || resource.blocks) return;
+    let active = true;
+    setLoad("loading");
+    resource.load().then(() => {
+      if (active) setLoad("ready");
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setLoad(error instanceof IdentifyApiError && error.status === 404 ? "missing" : "error");
+      if (active) setLoad(error instanceof IdentifyApiError && error.status === 404 ? "missing" : "error");
     });
-    return () => controller.abort();
-  }, [api, id, query, enabled, visible, attempt]);
-  return { load, retry() { setLoad("loading"); setAttempt((n) => n + 1); } };
+    return () => { active = false; };
+  }, [resource, enabled, visible, attempt]);
+  return {
+    load: visible && resource.blocks ? "ready" as const : load,
+    retry() { setAttempt((n) => n + 1); },
+  };
 }
 
-export function QueryAlignment({ api, id, verdict, hasAlignment, searched }: {
-  api: Api; id: string; verdict: Verdict; hasAlignment: boolean; searched: boolean | undefined;
+export function QueryAlignment({ resource, verdict, hasAlignment, alignmentNote, searched }: {
+  resource: AlignmentResource; verdict: Verdict; hasAlignment: boolean; alignmentNote?: string; searched: boolean | undefined;
 }) {
   const section = useRef<HTMLElement>(null);
   const ready = hasAlignment && Boolean(verdict.domain_model) && searched !== false;
-  const { load, retry } = useAlignment(api, id, verdict.query, ready, section);
+  const { load, retry } = useAlignment(resource, ready, section);
+  const rows = load === "ready" ? resource.blocks?.get(verdict.query) : undefined;
   let body;
   if (searched === false) body = "Query alignments are available when the nearest-record search runs.";
   else if (verdict.detection === "not_a_rhodopsin") body = "The query has no rhodopsin domain to align.";
+  else if (alignmentNote) body = alignmentNote;
   else if (!ready) body = "This job predates query alignment reporting.";
-  else if (load === "missing") body = "The query alignment file is unavailable for this job.";
+  else if (load === "idle") body = "Scroll here to load the query alignment.";
   else if (load === "loading") body = "Loading query alignment…";
-  else if (load === "error") body = <>The query alignment could not be loaded. <button type="button" className={BUTTON} onClick={retry}>Retry</button></>;
-  else if (!load.rows.length) body = "This job has no alignment for this query.";
+  else if (load === "missing" || load === "error") body = <>
+    {load === "missing" ? "The query alignment file is unavailable for this job." : "The query alignment could not be loaded."}
+    {" "}<button type="button" className={BUTTON} onClick={retry}>Retry</button>
+  </>;
+  else if (!rows?.length) body = "This job has no alignment for this query.";
   return <section ref={section} className="card space-y-3 p-4" aria-labelledby="query-alignment">
     <h3 id="query-alignment" className="text-lg">Query alignment</h3>
-    {body ? <p role={ready && load === "loading" ? "status" : undefined} className="text-sm text-ink-2">{body}</p>
-      : typeof load === "object" ? <AlignmentView verdict={verdict} rows={load.rows} /> : null}
+    {body ? <p role={ready && load === "loading" ? "status" : undefined} className="text-sm text-ink-2 wrap-anywhere">{body}</p>
+      : rows ? <AlignmentView key={verdict.query} verdict={verdict} rows={rows} /> : null}
   </section>;
 }
 
@@ -100,7 +109,11 @@ function AlignmentView({ verdict, rows }: { verdict: Verdict; rows: AlignmentRow
   const [region, setRegion] = useState<Region>(() => motifWindow ? "motif" : lysineWindow ? "lysine" : "domain");
   const windows = { motif: motifWindow, lysine: lysineWindow, domain: { start: 0, end: numbers.length } };
   const window = windows[region] ?? windows.domain;
-  const labels = { motif: "Helix C · motif", lysine: "Helix G · lysine", domain: `Whole domain (${numbers.length} columns)` };
+  const labels = {
+    motif: motif.some((position) => position != null) ? "Helix C · motif" : "Helix C",
+    lysine: lysine != null ? "Helix G · lysine" : "Helix G",
+    domain: `Whole domain (${numbers.length} columns)`,
+  };
   const shownSites = keyColumns.filter((site) => site.column >= window.start && site.column < window.end);
   const correspondences = shownSites.map((site) => site.description).join(" · ");
   const nearestCount = rows.length - 1 - Number(Boolean(br));
