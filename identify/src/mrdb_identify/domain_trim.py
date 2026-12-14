@@ -24,7 +24,9 @@ def trim(fasta, hmms, out_fasta, coords, flank, threads, *, search_space=SEARCH_
                         fields = line.split()
                         rows.append((fields[0], fields[3], float(fields[13]), int(fields[19]), int(fields[20])))
     domains = pd.DataFrame(rows, columns=["acc", "hmm", "dom_bits", "env_from", "env_to"])
-    best = domains.sort_values("dom_bits", ascending=False).groupby("acc").head(1).set_index("acc")
+    # With a fixed search space, preserve each query's hit order when bit scores tie.
+    order = "quicksort" if search_space is None else "stable"
+    best = domains.sort_values("dom_bits", ascending=False, kind=order).groupby("acc").head(1).set_index("acc")
     trimmed = []
     with open(out_fasta, "w") as out:
         for acc, seq in seqs.items():

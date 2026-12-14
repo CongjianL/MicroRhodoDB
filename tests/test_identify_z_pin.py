@@ -49,6 +49,22 @@ def test_fixed_space_verdict_json_is_batch_independent(tmp_path):
     assert verdict(single) == verdict(FASTA)
 
 
+def test_profile_evalues_use_the_same_search_space_for_one_or_many_targets():
+    import features_v140 as fx
+
+    bundle = resolve(db_path=DB)
+    hmms = fx.load_hmms([bundle.scorer / "PF01036.25.hmm"])
+    _, seqs = read_queries(FASTA)
+    query = "q_P02945"
+    single = {query: seqs[query]}
+
+    def evalue(proteins, **options):
+        return scoring.scan_domains(proteins, hmms, **options)["PF01036"][query]["evalue"]
+
+    assert evalue(single) == evalue(seqs)
+    assert evalue(single, search_space=None) != evalue(seqs, search_space=None)
+
+
 def test_gate_report_on_two_release_records(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "identify/scripts/z_pin_gate.py"), "--db", DB,
                     "--out", str(tmp_path), "--threads", "2", "--accession", "P02945", "--accession", "A0A143YUX7"],
