@@ -5,7 +5,7 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## Unreleased
+## [1.7.3] - 2026-12-14
 
 - Identification uses a fixed search space of 5,466 proteins for detection and domain trim. The v1.7.0 gate report
   found no detection, verdict, or score-class changes. Expensive analyses run on queries with a rhodopsin domain.

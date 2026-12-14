@@ -10,7 +10,7 @@ and EPA-ng 0.3.8. MAFFT 7.526 comes from conda-forge. See the
    Download the published source distribution and compute its digest with
    `shasum -a 256 mrdb_identify-1.7.3.tar.gz`. Update `version` if the release
    version changed, replace the local checksum in `meta.yaml` with the published
-   digest, and add your GitHub username under `extra.recipe-maintainers`.
+   digest. `extra.recipe-maintainers` lists `CongjianL`.
 2. Fork [bioconda-recipes](https://github.com/bioconda/bioconda-recipes), clone
    your fork, and copy `packaging/bioconda/mrdb-identify/` from this repository to
    `recipes/mrdb-identify/` in the fork.
