@@ -5,9 +5,9 @@ Copyright (c) 2026 CongJian Li.
 
 This license applies to the MicroRhodoDB database content, documentation,
 figures, and release artifacts (the "Licensed Material"). Source code under
-`src/`, `pipeline/`, `workflow/`, `tools/`, `web/` and `tests/` is instead
-released under the MIT License (full text at the end of this file) unless a
-file states otherwise.
+`src/`, `identify/`, `server/`, `pipeline/`, `workflow/`, `tools/`, `web/` and
+`tests/` is instead released under the MIT License (full text at the end of this
+file) unless a file states otherwise.
 
 Attribution notice: MicroRhodoDB curates and re-annotates protein records
 originally sourced from UniProtKB (https://www.uniprot.org). When sharing or

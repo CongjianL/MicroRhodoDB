@@ -55,10 +55,12 @@ test:
 about:
   home: https://microrhododb.org/
   license: MIT
+  license_family: MIT
   license_file: LICENSE
   summary: Identify protein queries against a frozen MicroRhodoDB release
   doc_url: https://github.com/CongjianL/MicroRhodoDB/tree/main/identify
   dev_url: https://github.com/CongjianL/MicroRhodoDB
 
 extra:
-  recipe-maintainers: []  # TODO: Add the owner's GitHub username before submission.
+  recipe-maintainers:
+    - CongjianL
