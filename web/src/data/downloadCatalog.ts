@@ -83,11 +83,12 @@ export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1
 
 export const IDENTIFY_VERSION = "1.7.3";
 export const installCommands = [
+  { label: "Conda (after the Bioconda release)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
   { label: "Linux environment and Python package", command: `curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
 pip install mrdb-identify==${IDENTIFY_VERSION}` },
-  { label: "Fetch the identification bundle for the Python installation", command: `mrdb-identify fetch ${RELEASE_LABEL}` },
+  { label: "Fetch the identification bundle after a Conda or PyPI installation", command: `mrdb-identify fetch ${RELEASE_LABEL}` },
   { label: "Docker (includes the tools and bundle)", command: `docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \\
   ghcr.io/congjianl/mrdb-identify:${IDENTIFY_VERSION} my_proteins.faa -o verdicts.tsv --json verdicts.json` },
 ];

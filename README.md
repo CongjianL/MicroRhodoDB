@@ -125,14 +125,24 @@ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u)
   ghcr.io/congjianl/mrdb-identify:1.7.3 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Without the container, use the pinned Linux environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python
-dependencies, then install `mrdb-identify` from PyPI and fetch the bundle:
+After the Bioconda release, install `mrdb-identify` together with HMMER, DIAMOND, MAFFT and EPA-ng.
+
+```bash
+conda install -c conda-forge -c bioconda mrdb-identify
+```
+
+For a PyPI installation, use the pinned Linux environment for the command-line tools and Python dependencies.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
 pip install mrdb-identify==1.7.3
+```
+
+With either installation, fetch the bundle and run identification.
+
+```bash
 mrdb-identify fetch v1.7.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```

@@ -1,13 +1,25 @@
 # mrdb-identify
 
-Identify protein sequences against a frozen MicroRhodoDB release. Install the
-pinned HMMER, DIAMOND, MAFFT and EPA-ng environment first.
+Identify protein sequences against a frozen MicroRhodoDB release.
+
+After the Bioconda release, install the CLI together with HMMER, DIAMOND, MAFFT and EPA-ng.
+
+```sh
+conda install -c conda-forge -c bioconda mrdb-identify
+```
+
+For a PyPI installation, create the pinned tool environment first.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
 pip install mrdb-identify==1.7.3
+```
+
+With either installation, fetch the bundle and run identification.
+
+```sh
 mrdb-identify fetch v1.7.0
 mrdb-identify queries.faa -o verdicts.tsv --json verdicts.json
 ```
