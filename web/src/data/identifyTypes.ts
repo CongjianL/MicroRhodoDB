@@ -28,6 +28,29 @@ export interface IdenticalRecord {
 
 export type MrdbAcc = string;
 
+export interface NearestRecord {
+  readonly bits: number;
+  readonly clade_id: CladeId;
+  readonly evalue: number;
+  readonly evidence_level: "E1" | "E2" | "E3" | "E4" | "E5";
+  readonly func_class: NullableString;
+  readonly identity: number;
+  readonly membership_status: string;
+  readonly mrdb_acc: MrdbAcc;
+  readonly query_coverage: number;
+  readonly source_accs: Array<string>;
+  readonly subclade_id: SubcladeId;
+}
+
+export interface NearestSearch {
+  readonly diamond_version: string;
+  readonly evalue: number;
+  readonly max_nearest: number;
+  readonly min_identity: number | null;
+  readonly reference_set: "E1" | "E2" | "E3" | "E4" | "E5";
+  readonly reference_set_size: number;
+}
+
 export type NullableString = string | null;
 
 export type PlacementFlag = "heliorhodopsin_outgroup" | "long_pendant" | "not_placed" | null;
@@ -39,13 +62,18 @@ export type SubcladeId = string | null;
 export interface Tool {
   readonly git_commit: string | null;
   readonly git_dirty: boolean | null;
+  readonly package?: "mrdb-identify";
   readonly package_version: string;
 }
 
 export interface Verdict {
   readonly clade_id: CladeId;
+  readonly clade_lwr?: number | null;
   readonly classification: Classification;
   readonly detection: Detection;
+  readonly domain_coverage?: number | null;
+  readonly domain_model?: "PF01036" | "PF18761" | null;
+  readonly domain_score?: number | null;
   readonly function_hint: NullableString;
   readonly helixC_motif: NullableString;
   readonly hint_identity: number | null;
@@ -55,10 +83,17 @@ export interface Verdict {
   readonly meets_member_score: boolean;
   readonly membership_score: number;
   readonly motif_class: NullableString;
+  readonly nearest_records?: Array<NearestRecord>;
   readonly novel_family_hit: NullableString;
   readonly placement_flag: PlacementFlag;
   readonly query: string;
+  readonly retinal_lysine?: boolean | null;
+  readonly retinal_lysine_position?: number | null;
   readonly subclade_id: SubcladeId;
+  readonly tm_helices?: number | null;
+  readonly tm_note?: NullableString;
+  readonly tm_predictor?: NullableString;
+  readonly tm_status?: "predicted" | "not_run" | "not_applicable";
 }
 
 export interface VerdictFile {
@@ -66,7 +101,8 @@ export interface VerdictFile {
   readonly database_sha256: Sha256;
   readonly dataset_release: string;
   readonly format: "microrhododb-identify-verdicts";
-  readonly schema_version: "1.0.0" | "1.1.0";
+  readonly nearest_search?: NearestSearch | null;
+  readonly schema_version: "1.0.0" | "1.1.0" | "1.2.0";
   readonly tool: Tool;
   readonly verdicts: Array<Verdict>;
 }

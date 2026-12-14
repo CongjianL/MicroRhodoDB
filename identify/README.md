@@ -1,0 +1,45 @@
+# mrdb-identify
+
+Identify protein sequences against a frozen MicroRhodoDB release. Install the
+pinned HMMER, DIAMOND, MAFFT and EPA-ng environment first.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
+conda env create -f identify.yml
+conda activate mrdb-identify
+pip install mrdb-identify==1.7.3
+mrdb-identify fetch v1.7.0
+mrdb-identify queries.faa -o verdicts.tsv --json verdicts.json
+```
+
+Each query receives a detection, classification and function hint. The separate
+nearest-record table ranks release accessions in the selected reference set.
+Use `--reference-set E3` to search E1 through E3, or
+`mrdb-identify reference-sets --help` to list and export the sets.
+
+The TSV and JSON verdicts record the primary rhodopsin domain, bit score and HMM coverage,
+the retinal Schiff-base lysine and its one-based query position, the helix-C motif,
+clade placement likelihood weight ratio (LWR) and the TM-helix count. The count and
+predictor are reported for queries with a rhodopsin domain. Seven helices are consistent
+with a rhodopsin. A different count is a warning alongside the identification.
+
+## Optional TM-helix predictors
+
+`MRDB_TM` or `--tm auto|tmbed|tmhmm|none` selects the predictor. The CLI option takes precedence.
+`auto` (default) prefers TMbed, then tries TMHMM. Missing predictors produce a `not_run` status and a reason.
+
+Install TMbed from its upstream repository:
+
+```sh
+pip install "transformers<5" git+https://github.com/BernhoferM/TMbed
+tmbed download --model-dir /path/to/prott5 --no-use-gpu
+MRDB_TMBED_MODEL=/path/to/prott5 mrdb-identify queries.faa --tm tmbed --threads 4
+```
+
+TMbed is distributed under Apache-2.0 and runs on CPU using `--threads`. The first run without
+`MRDB_TMBED_MODEL` uses TMbed's default model location and downloads ProtT5 as needed.
+On macOS, if PyTorch reports a duplicate OpenMP runtime, install `mrdb-identify` and TMbed in a clean
+Python virtual environment and keep the pinned command-line tools on PATH.
+TMHMM 2.0 requires your own licence. The executable is selected from `--tmhmm PATH`, `MRDB_TMHMM`,
+or `tmhmm` on PATH, in that order.
+[DTU Health Tech TMHMM 2.0](https://services.healthtech.dtu.dk/services/TMHMM-2.0/)

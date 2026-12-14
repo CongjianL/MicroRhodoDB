@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { href } from "../../app/routes";
 import { CladeBadge, FlagBadge } from "../../components/Badges";
-import { CladeSupportNotice } from "../../components/CladeSupportNotice";
 import { ErrorState, LoadingSkeleton } from "../../components/States";
 import { loadNewick, loadTips, useResource } from "../../data/loaders";
 import type { Clades, MrdbEntry, SourceRecord, Tips, Vocabulary } from "../../data/types";
@@ -61,7 +60,6 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
 
   return (
     <Section id="phylogeny" title="Phylogenetic placement" lead={<>Reference tree MR_RT_003 (472 tips). Clade scheme MR_CLD3. Open it in the <a href={explorerHref} data-testid="record-explorer-link">phylogeny explorer</a>.</>}>
-      {cladeKey && caveats.has(cladeKey) ? <div className="mb-4"><CladeSupportNotice clades={clades} only={[cladeKey]} /></div> : null}
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="card p-4">
           <h3 className="text-base">Assignment</h3>

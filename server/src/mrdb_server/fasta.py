@@ -1,6 +1,6 @@
 """Check a submitted FASTA before it is queued, so a job fails only for reasons the user cannot see in advance.
 
-The ID rules are those of microrhododb.identify.run.read_queries (first word of the header; empty or duplicate IDs
+The ID rules are those of mrdb_identify.run.read_queries (first word of the header; empty or duplicate IDs
 refused). Messages name the offending sequence ID, never sequence content. The accepted queries are written back as
 one header line and one sequence line each, so the file identification reads is the file that was checked.
 """

@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "server/**"
+      - "identify/**"
       - "src/microrhododb/**"
       - "pyproject.toml"
       - "LICENSE"
@@ -20,6 +21,7 @@ on:
     branches: [main]
     paths:
       - "server/**"
+      - "identify/**"
       - "src/microrhododb/**"
       - "pyproject.toml"
       - "LICENSE"
@@ -140,15 +142,15 @@ jobs:
           python-version: "3.11"
       - name: Build and check the bundled image
         run: |
-          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          version=$(python -c 'import tomllib; print(tomllib.load(open("identify/pyproject.toml", "rb"))["project"]["version"])')
           docker build --platform linux/amd64 -f server/Dockerfile \
             --label org.opencontainers.image.source=https://github.com/CongjianL/MicroRhodoDB \
             --label "org.opencontainers.image.version=$version" \
             --label "org.opencontainers.image.licenses=MIT AND CC-BY-4.0" \
             -t "$IMAGE:$version" .
           dataset=$(docker run --rm "$IMAGE:$version" python -c '
-          from microrhododb.identify.bundle import installed
-          from microrhododb.identify.run import DEFAULT_TAG
+          from mrdb_identify.bundle import installed
+          from mrdb_identify.run import DEFAULT_TAG
           assert installed(DEFAULT_TAG), f"Missing {DEFAULT_TAG} identification bundle"
           print(DEFAULT_TAG)
           ')

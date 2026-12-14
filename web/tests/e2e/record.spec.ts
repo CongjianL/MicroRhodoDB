@@ -265,7 +265,7 @@ test.describe("record types", () => {
     await expect(page.getByTestId("ph-state")).toContainText("tentative");
     const sec = page.getByTestId("section-phylogeny");
     await expect(sec).toContainText("SH-aLRT 50.3 / UFBoot 72");
-    await expect(sec.getByTestId("clade-support-notice")).toBeVisible();
+    await expect(sec.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
     await page.getByTestId("mini-tree-show").click();
     await expect(page.getByTestId("tree-highlight-arc")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("tree-highlight-tip")).toHaveCount(0);
@@ -318,9 +318,13 @@ test.describe("invalid identifiers", () => {
 
 test.describe("Mol* chunk isolation", () => {
   test("Home, Browse and About never request the Mol* chunk", async ({ page, watch }) => {
-    for (const [h, id] of [["#/", "stat-cards"], ["#/browse", "results-table"], ["#/about", "clade-support-notice"]] as const) {
-      await page.goto(h);
-      await expect(page.getByTestId(id).first()).toBeVisible();
+    for (const [route, ready] of [
+      ["#/", page.getByTestId("stat-cards")],
+      ["#/browse", page.getByTestId("results-table").first()],
+      ["#/about", page.getByRole("heading", { name: "Release provenance" })],
+    ] as const) {
+      await page.goto(route);
+      await expect(ready).toBeVisible();
     }
     await page.waitForLoadState("networkidle");
     expect(molstarChunk(watch)).toEqual([]);

@@ -47,8 +47,7 @@ test.describe("Routing, history and static assets under /MicroRhodoDB/site/", ()
     // PR-4: the real Clade Explorer page replaces the placeholder; corrected run1 support + legacy flag
     await expect(cp.getByTestId("clade-support")).toContainText("SH-aLRT 50.3 / UFBoot 72");
     await expect(cp.getByTestId("clade-support")).toContainText("fails thresholds");
-    await expect(cp.getByTestId("clade-legacy-banner")).toBeVisible();
-    await expect(cp.getByTestId("clade-support-notice")).toContainText("legacy v1.6.0 assignment");
+    await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
     await page.goBack();
     await expect(page.getByTestId("record-page")).toBeVisible();
     expect(watch.errors).toEqual([]);

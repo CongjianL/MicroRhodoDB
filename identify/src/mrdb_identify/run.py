@@ -9,16 +9,17 @@ import contextlib
 import glob
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from . import reference_sets, tm
+from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
 
 FROZEN = Path(__file__).resolve().parent / "frozen"
@@ -38,10 +39,6 @@ def _checkout():
 
 CHECKOUT = _checkout()
 REPO = CHECKOUT   # the repository root, or None outside a checkout
-
-
-def connect_ro(db):
-    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
 
 
 def release_db(release_dir, db_path):
@@ -176,6 +173,7 @@ class Identification:
     scores: Any       # pipeline/v150/score_v150.compute
     family: Any       # tools/family_flag.flags
     motif: Any        # tools/helixc_motif.derive
+    nearest_search: dict | None
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
@@ -210,8 +208,21 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
     return b
 
 
+def reported_clade_lwr(v, p):
+    """The placement weight behind the clade the verdict reports: backbone groups (MR_CLD3_B01/B02) are level-2
+    groups promoted to the clade (rules.classify), so they carry the level-2 weight; no clade, no weight.
+    Summed EPA-ng weights may exceed 1 by floating-point rounding."""
+    if p is None or v.clade_id is None:
+        return None
+    if v.clade_id == p.clade_id:
+        return min(p.clade_lwr, 1.0)
+    if v.clade_id == p.subclade_id:
+        return min(p.subclade_lwr, 1.0)
+    return None
+
+
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None):
+                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
     import pandas as pd
     import family_flag
     import helixc_motif
@@ -255,9 +266,32 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
-        return Identification(db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
+        search = None
+        if nearest is not None:
+            records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
+            verdicts = [replace(v, nearest_records=records.get(v.query, ())) for v in verdicts]
+        # Add the report only after all identification and nearest-record decisions have been made.
+        report = []
+        for v in verdicts:
+            r = S.loc[v.query]
+            domain = bool(r.gate_has_domain)
+            lysine_applicable = domain and not bool(r.is_helio_primary)
+            p = placed.get(v.query)
+            report.append(replace(
+                v, domain_model=r.primary_model if domain else None,
+                domain_score=float(r.dom_score) if domain else None,
+                domain_coverage=float(r.hmm_cov) if domain else None,
+                retinal_lysine=bool(r.has_retinal_lysine) if lysine_applicable else None,
+                retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
+                clade_lwr=reported_clade_lwr(v, p),
+            ))
+        verdicts = tm.annotate(report, seqs, threads, wd, mode=tm_mode, tmhmm=tmhmm, max_queries=tm_max,
+                                 max_length=tm_max_length)
+        return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
 
 
-def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None):
+def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,
+             nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
     """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
-    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle).verdicts
+    return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest,
+                              tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max, tm_max_length=tm_max_length).verdicts

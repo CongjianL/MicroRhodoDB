@@ -25,7 +25,7 @@ import sys
 import pytest
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path.insert(0, os.path.join(REPO, "src"))
+sys.path.insert(0, os.path.join(REPO, "identify", "src"))
 DB = os.environ.get("MRDB_DB", os.path.join(REPO, "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 LWR_BAND, PENDANT_BAND = 0.02, 0.05
@@ -40,7 +40,7 @@ pytestmark = [
 @pytest.fixture(scope="module")
 def gate(tmp_path_factory):
     import pandas as pd
-    from microrhododb.identify import identify
+    from mrdb_identify import identify
     d = tmp_path_factory.mktemp("gate")
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     rec = pd.read_sql("select v.source_acc, v.membership_status, v.membership_score, v.evidence_level, v.func_class, "

@@ -12,6 +12,8 @@ shipped as mrdb-identify-bundle_<tag>.tar.gz. build() makes one from a repositor
 checks it against the SHA-256 pinned in bundles.json and unpacks it into the cache; Bundle.open() checks every file
 against the manifest. Release databases are read, never written (docs/adr/0001).
 """
+from contextlib import closing
+
 import gzip
 import hashlib
 import io
@@ -161,17 +163,21 @@ def build_slim_db(src, dest):
         con.close()
 
 
-def _dataset_release(db):
-    from ..api import MicroRhodoDB
-    with MicroRhodoDB(db) as m:
-        return m.version()["database_release"]
+def connect_ro(db):
+    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
+
+
+def dataset_release(db):
+    with closing(connect_ro(db)) as con:
+        return con.execute("select value from release_metadata where key='version' "
+                           "order by release desc limit 1").fetchone()[0]
 
 
 def build(release_dir, db, refpkg, out_dir):
     """Write mrdb-identify-bundle_<tag>.tar.gz for the release database `db` into `out_dir`; returns its path.
     The archive is a function of its inputs: entries sorted, fixed mtimes, owners and modes, gzip without a time."""
     release_dir, refpkg, out_dir = Path(release_dir), Path(refpkg), Path(out_dir)
-    release = _dataset_release(db)
+    release = dataset_release(db)
     tag = tag_of(release)
     top = archive_name(tag)[: -len(".tar.gz")]
     out_dir.mkdir(parents=True, exist_ok=True)

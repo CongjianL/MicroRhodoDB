@@ -131,7 +131,7 @@ test.describe("PR-6 legacy deep links (old site/app.js routes)", () => {
     await page.goto("#/novel");
     await expect(page).toHaveURL(/#\/watchlist$/);
     await page.goto("#/about");
-    await expect(page.getByTestId("clade-support-notice")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Release provenance" })).toBeVisible();
     await page.goto("#/");
     await expect(page.getByTestId("stat-cards")).toBeVisible();
     await page.goto("index.html#/record/MRDB000001");

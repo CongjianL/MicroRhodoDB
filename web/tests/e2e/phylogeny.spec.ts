@@ -96,6 +96,7 @@ test.describe("Phylogeny explorer", () => {
     await expect(info.getByTestId("info-label-discrepancy")).toContainText("17 rerooting discrepancies");
     await expect(info).toContainText("MR_CLD3_017");
     await expect(info).toContainText("legacy assignment");
+    await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
 
     // the 17 discrepant nodes always show the run1 value, never the rooted-file label
     const disc: [number, string, string | null][] = [[40, "92.1/96", "82.2/82"], [662, "98.7/81", "18.9/64"], [848, "100/100", "87.1/98"], [894, "40/51", null]];

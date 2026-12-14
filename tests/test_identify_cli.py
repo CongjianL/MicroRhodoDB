@@ -1,4 +1,4 @@
-"""Seam 2: the command lines. `mrdb-identify` (python -m microrhododb.identify) writes one verdict row per query;
+"""Seam 2: the command lines. `mrdb-identify` (python -m mrdb_identify) writes one verdict row per query;
 tools/mrdb_search.py keeps every column it wrote before identification existed, with identical values, and adds the
 verdict columns.
 
@@ -37,14 +37,17 @@ def read_tsv(path):
 
 
 def run(args, cwd):
-    env = {**os.environ, "MRDB_DB": DB, "PYTHONPATH": os.path.join(REPO, "src")}
+    env = {**os.environ, "MRDB_DB": DB, "MRDB_TM": "none", "PYTHONPATH": os.path.join(REPO, "identify", "src")}
     subprocess.run([sys.executable, *args], cwd=cwd, env=env, check=True, capture_output=True)
 
 
 def test_mrdb_identify_writes_one_verdict_row_per_query(tmp_path):
     out = tmp_path / "verdicts.tsv"
-    run(["-m", "microrhododb.identify", QUERIES, "-o", str(out), "--workdir", str(tmp_path / "w")], tmp_path)
+    run(["-m", "mrdb_identify", QUERIES, "-o", str(out), "--workdir", str(tmp_path / "w")], tmp_path)
     header, rows = read_tsv(out)
+    nearest_header, nearest_rows = read_tsv(tmp_path / "verdicts_nearest.tsv")
+    hits = [dict(zip(nearest_header, row)) for row in nearest_rows]
+    assert any(h["query"] == "q_P02945" and h["rank"] == "1" and h["mrdb_acc"] == "MRDB000001" for h in hits)
     assert header[0] == "query" and set(VERDICT_COLUMNS) <= set(header)
     got = {r[0]: dict(zip(header, r)) for r in rows}
     assert {q: r["detection"] for q, r in got.items()} == {
@@ -52,6 +55,9 @@ def test_mrdb_identify_writes_one_verdict_row_per_query(tmp_path):
         "q_A0ABR6K4I3": "type_I_rhodopsin", "q_P02945": "type_I_rhodopsin", "q_ubiquitin": "not_a_rhodopsin"}
     assert (got["q_P02945"]["clade_id"], got["q_P02945"]["function_hint"]) == ("MR_CLD3_B01", "proton_pump")
     assert got["q_P02945"]["identical_records"] == "MRDB000001:B0R5N9;MRDB000001:P02945"
+    assert got["q_P02945"]["retinal_lysine_position"] == "229"
+    assert got["q_P02945"]["tm_status"] == "not_run"
+    assert got["q_ubiquitin"]["tm_status"] == "not_applicable"
 
 
 def test_mrdb_search_keeps_its_columns_and_values_and_adds_the_verdict(tmp_path):
@@ -74,7 +80,7 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     import sqlite3
     import jsonschema
     out = tmp_path / "verdicts.json"
-    run(["-m", "microrhododb.identify", QUERIES, "-o", str(tmp_path / "v.tsv"), "--json", str(out),
+    run(["-m", "mrdb_identify", QUERIES, "-o", str(tmp_path / "v.tsv"), "--json", str(out),
          "--workdir", str(tmp_path / "w")], tmp_path)
     doc = json.loads(out.read_text())
     jsonschema.validate(doc, json.load(open(SCHEMA)))
@@ -85,10 +91,11 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     con.close()
     with open(DB, "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
-    assert (doc["format"], doc["schema_version"]) == ("microrhododb-identify-verdicts", "1.1.0")
+    assert (doc["format"], doc["schema_version"]) == ("microrhododb-identify-verdicts", "1.2.0")
     assert (doc["dataset_release"], doc["database_sha256"]) == (release, sha)
     assert doc["bundle"] is None     # a checkout's release directory, not an identification bundle
-    assert doc["tool"]["package_version"] == "1.7.2"
+    assert doc["tool"]["package"] == "mrdb-identify"
+    assert doc["tool"]["package_version"] == "1.7.3"
     assert doc["tool"]["git_commit"] is None or len(doc["tool"]["git_commit"]) == 40
     assert [v["query"] for v in doc["verdicts"]] == ["q_A0A0G4E9A8", "q_A0A143YUX7", "q_A0ABR6K4I3", "q_P02945",
                                                       "q_ubiquitin"]
@@ -100,3 +107,33 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     if release == "1.7.0":
         assert {k: fixture[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")} \
             == {k: doc[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")}
+        old = json.load(open(os.path.join(REPO, "web/tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json")))
+        for verdict, earlier in zip(doc["verdicts"], old["verdicts"], strict=True):
+            assert {k: verdict[k] for k in earlier} == earlier
+
+
+def test_predicting_tm_helices_changes_only_tm_fields(tmp_path):
+    import json
+
+    executable = tmp_path / "tmhmm-2.0d"
+    executable.write_text(
+        '#!/bin/sh\n'
+        '[ "$1" = "-short" ] || exit 1\n'
+        "awk '/^>/ { print substr($0, 2), \"len=200 PredHel=7 Topology=o\" }' \"$2\"\n"
+    )
+    executable.chmod(0o755)
+    for mode in ("none", "tmhmm"):
+        run(["-m", "mrdb_identify", QUERIES, "-o", str(tmp_path / f"{mode}.tsv"),
+             "--json", str(tmp_path / f"{mode}.json"), "--tm", mode, "--tmhmm", str(executable)], tmp_path)
+    disabled, predicted = (json.loads((tmp_path / f"{mode}.json").read_text()) for mode in ("none", "tmhmm"))
+    assert (tmp_path / "none_nearest.tsv").read_bytes() == (tmp_path / "tmhmm_nearest.tsv").read_bytes()
+    for before, after in zip(disabled["verdicts"], predicted["verdicts"], strict=True):
+        if after["query"] == "q_ubiquitin":
+            assert after == before
+            assert after["tm_status"] == "not_applicable"
+        else:
+            assert before["tm_status"] == "not_run"
+            assert (after["tm_status"], after["tm_helices"], after["tm_predictor"], after["tm_note"]) == (
+                "predicted", 7, "TMHMM 2.0d", None)
+            assert {k: val for k, val in before.items() if not k.startswith("tm_")} == {
+                k: val for k, val in after.items() if not k.startswith("tm_")}

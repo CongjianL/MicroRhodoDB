@@ -20,7 +20,11 @@ class Settings:
     data: Path = Path("/data")                 # MRDB_DATA: one directory per identification job
     release: str = "v1.7.0"                    # MRDB_RELEASE: release tag (bundle from MRDB_CACHE) or bundle directory
     threads: int = 4                           # MRDB_THREADS: --threads of mrdb-identify
-    job_timeout: int = 15 * 60                 # MRDB_JOB_TIMEOUT, seconds
+    tm: str = "tmbed"                          # MRDB_TM: tmbed or none on the server
+    tmbed_model: Path = Path("/opt/mrdb/tmbed-model")  # MRDB_TMBED_MODEL: preinstalled model directory
+    tm_max: int = 50                           # MRDB_TM_MAX: TM predictions per job (TMbed takes ~6-14 s per protein)
+    tm_max_length: int = 1500                  # MRDB_TM_MAX_LENGTH: longer sequences exceed TMbed's memory in 6 GB
+    job_timeout: int = 30 * 60                 # MRDB_JOB_TIMEOUT, seconds
     max_sequences: int = 500                   # MRDB_MAX_SEQUENCES per job
     min_length: int = 30                       # MRDB_MIN_LENGTH, residues
     max_length: int = 5000                     # MRDB_MAX_LENGTH, residues
@@ -34,6 +38,10 @@ class Settings:
     proxy_networks: tuple = field(init=False, repr=False, default=())
 
     def __post_init__(self):
+        if self.tm not in ("tmbed", "none"):
+            raise ValueError("server MRDB_TM must be tmbed or none")
+        if self.tm_max < 1 or self.tm_max_length < 1:
+            raise ValueError("MRDB_TM_MAX and MRDB_TM_MAX_LENGTH must be at least 1")
         nets = tuple(ipaddress.ip_network(p, strict=False) for p in self.trusted_proxies)
         object.__setattr__(self, "proxy_networks", nets)
 
@@ -45,6 +53,10 @@ class Settings:
             data=Path(env.get("MRDB_DATA") or d["data"].default),
             release=env.get("MRDB_RELEASE") or d["release"].default,
             threads=_int(env, "MRDB_THREADS", d["threads"].default),
+            tm=env.get("MRDB_TM") or d["tm"].default,
+            tmbed_model=Path(env.get("MRDB_TMBED_MODEL") or d["tmbed_model"].default),
+            tm_max=_int(env, "MRDB_TM_MAX", d["tm_max"].default),
+            tm_max_length=_int(env, "MRDB_TM_MAX_LENGTH", d["tm_max_length"].default),
             job_timeout=_int(env, "MRDB_JOB_TIMEOUT", d["job_timeout"].default),
             max_sequences=_int(env, "MRDB_MAX_SEQUENCES", d["max_sequences"].default),
             min_length=_int(env, "MRDB_MIN_LENGTH", d["min_length"].default),

@@ -143,6 +143,8 @@ function JobVerdictFile({ api, id }: { api: Api; id: string }) {
             saveText(response.data, "verdicts.json", "application/json");
           }}>Download verdicts.json</a>
         <a className="btn btn-secondary" href={api.verdictsUrl(id, "tsv")} referrerPolicy="no-referrer">Download verdicts.tsv</a>
+        {result.ok && result.file.nearest_search ? <a className="btn btn-secondary" href={api.nearestUrl(id)}
+          referrerPolicy="no-referrer">Download nearest.tsv</a> : null}
       </div>
       {result.ok ? <IdentifyVerdicts file={result.file} />
         : <Callout tone="warn" title="Cannot show the verdict file" testId="identify-refusal">{result.reason}</Callout>}

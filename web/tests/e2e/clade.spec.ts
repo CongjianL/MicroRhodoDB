@@ -33,18 +33,16 @@ test.describe("Clade Explorer pages", () => {
       await expect(cp.getByTestId("clade-support")).toContainText(`SH-aLRT ${a.iqtree_run1_sh_alrt} / UFBoot ${a.iqtree_run1_ufboot}`);
       const legacy = !a.iqtree_run1_meets_support_thresholds;
       await expect(cp).toHaveAttribute("data-legacy", legacy ? "true" : "false");
-      await expect(cp.getByTestId("clade-legacy-banner")).toHaveCount(legacy ? 1 : 0);
       await expect(cp.getByTestId("clade-records")).toContainText(`${fmt(c.n_records_confident ?? 0)} / ${fmt(c.n_records_tentative ?? 0)}`);
     }
     expect(clades.level1.filter((c) => !c.support_audit.iqtree_run1_meets_support_thresholds).map((c) => c.clade_id)).toEqual(["MR_CLD3_017"]);
     expect(watch.errors).toEqual([]);
   });
 
-  test("MR_CLD3_017: legacy banner, corrected vs stored label, 6 subclades, 4 counted E1 records, placements", async ({ page, watch }) => {
+  test("MR_CLD3_017: legacy assignment, corrected vs stored label, 6 subclades, 4 counted E1 records, placements", async ({ page, watch }) => {
     await page.goto("#/clade/MR_CLD3_017");
     const cp = page.getByTestId("clade-page");
-    await expect(cp.getByTestId("clade-legacy-banner")).toContainText("SH-aLRT 50.3 / UFBoot 72");
-    await expect(cp.getByTestId("clade-legacy-banner")).toContainText("legacy v1.6.0 assignment");
+    await expect(cp.getByText("legacy assignment", { exact: true })).toBeVisible();
     await expect(cp.getByTestId("clade-support")).toContainText("fails thresholds");
     await expect(cp.getByTestId("clade-db-label")).toContainText("100/100");
     await expect(cp.getByTestId("clade-db-label")).toContainText("differs from run1");
@@ -75,11 +73,11 @@ test.describe("Clade Explorer pages", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("subclade page carries the parent's legacy note; backbone group page has no clade claims", async ({ page, watch }) => {
+  test("subclade page carries the parent's legacy status; backbone group page has no clade claims", async ({ page, watch }) => {
     await page.goto("#/clade/MR_CLD3_017.01");
     const cp = page.getByTestId("clade-page");
     await expect(cp).toHaveAttribute("data-legacy", "true");
-    await expect(cp.getByTestId("clade-legacy-banner")).toContainText("This subclade itself meets the thresholds");
+    await expect(cp.getByTestId("clade-support")).toContainText("meets thresholds");
     await expect(page.getByTestId("clade-member")).toHaveCount(21);
     await expect(page.getByRole("navigation", { name: /breadcrumb/i }).getByRole("link", { name: "MR_CLD3_017" })).toBeVisible();
 

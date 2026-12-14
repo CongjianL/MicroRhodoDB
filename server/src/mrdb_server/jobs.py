@@ -17,6 +17,9 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from mrdb_identify import NearestSearch
+from mrdb_identify.table import nearest_table_path
+
 log = logging.getLogger("mrdb_server.jobs")
 
 ID_BYTES = 24                               # 192 bits from secrets: an ID cannot be guessed
@@ -71,6 +74,7 @@ class Job:
     error: str = None
     attempts: int = 0
     manifest_sha256: str = None
+    nearest_search: NearestSearch = NearestSearch()
 
 
 class JobStore:
@@ -83,12 +87,12 @@ class JobStore:
             raise KeyError(job_id)
         return self.root / job_id
 
-    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None):
+    def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None, nearest_search=NearestSearch()):
         job_id = new_id()
         d = self.path(job_id)
         d.mkdir(mode=0o700)
         job = Job(id=job_id, status=QUEUED, submitted=iso(now), expires=iso(now + retention), queries=n_queries,
-                  release=release, manifest_sha256=manifest_sha256)
+                  release=release, manifest_sha256=manifest_sha256, nearest_search=nearest_search)
         try:
             (d / "queries.faa").write_text(fasta)
             self.save(job)
@@ -106,7 +110,9 @@ class JobStore:
     def load(self, job_id):
         """The job, or None when there is no such job (also for an ID of the wrong form)."""
         try:
-            return Job(**json.loads((self.path(job_id) / "status.json").read_text()))
+            data = json.loads((self.path(job_id) / "status.json").read_text())
+            data["nearest_search"] = NearestSearch(**data.get("nearest_search", {}))
+            return Job(**data)
         except (KeyError, OSError, ValueError, TypeError):
             return None
 
@@ -135,13 +141,13 @@ class JobService:
 
     # ------------------------------------------------------------------------------------------------- submission
 
-    def submit(self, fasta, n_queries, release, manifest_sha256):
+    def submit(self, fasta, n_queries, release, manifest_sha256, nearest_search=NearestSearch()):
         """(job, its queue position). The position is taken under the queue lock, before the worker can take the
         job, so a new job always reports a position."""
         with self._cv:
             if len(self._waiting) >= self.settings.queue_limit:
                 raise Busy()
-            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256)
+            job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256, nearest_search)
             self._waiting.append(job.id)
             position = len(self._waiting)
             self._cv.notify_all()
@@ -293,7 +299,7 @@ class JobService:
         self.store.save(job)
         d = self.store.path(job_id)
         work = d / "work"
-        parts = (d / "verdicts.tsv.part", d / "verdicts.json.part")
+        parts = (work / "verdicts.tsv", work / "verdicts.json")
         log.info("job %s started", short(job_id))
         cancelled = False
         try:
@@ -302,10 +308,11 @@ class JobService:
                 job.manifest_sha256 and info["manifest_sha256"] != job.manifest_sha256
             ):
                 raise RunFailed(RELEASE_ERROR)
-            self.runner.run(d / "queries.faa", parts[0], parts[1], work)
+            self.runner.run(d / "queries.faa", parts[0], parts[1], work, job.nearest_search)
             actual = json.loads(parts[1].read_text()).get("bundle")
             if job.manifest_sha256 and (not actual or actual["manifest_sha256"] != job.manifest_sha256):
                 raise RunFailed(RELEASE_ERROR)
+            os.replace(nearest_table_path(parts[0]), d / "nearest.tsv")
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None

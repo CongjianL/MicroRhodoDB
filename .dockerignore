@@ -5,6 +5,7 @@
 !README.md
 !LICENSE
 !src/
+!identify/
 !server/
 !workflow/envs/identify.yml
 server/bundles/*
@@ -15,3 +16,5 @@ server/bundles/*
 **/*.egg-info
 **/.DS_Store
 server/www/
+server/tmbed-model/
+server/.tmbed-venv/

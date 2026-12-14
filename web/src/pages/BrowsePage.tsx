@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "../app/routes";
 import { pushHash, replaceHash } from "../app/navigation";
-import { CladeSupportNotice } from "../components/CladeSupportNotice";
 import { Callout, Disclosure, PageTitle, Pagination } from "../components/common";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../components/States";
 import { loadClades, loadManifest, loadRecordsIndex, loadVocabulary, useResource } from "../data/loaders";
@@ -121,16 +120,6 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
   }, [rows, s.eng]);
   const nEngineered = useMemo(() => rows.filter((r) => r.is_engineered).length, [rows]);
 
-  const cav = ctx.caveats;
-  const caveatHits = useMemo(() => {
-    const out = new Map<string, number>();
-    for (const r of filtered) {
-      const id = r.clade_state === "tentative" ? r.tentative_clade_id : r.clade_id;
-      if (id && cav.has(id)) out.set(id, (out.get(id) ?? 0) + 1);
-    }
-    return out;
-  }, [filtered, cav]);
-
   const nMrdb = useMemo(() => new Set(filtered.map((r) => r.mrdb_acc)).size, [filtered]);
   const scope = GROUP_FILTER_LABEL[s.group];
   const active = activeFilterKeys(s);
@@ -211,19 +200,6 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                 Clear filters
               </button>
             </div>
-          ) : null}
-
-          {caveatHits.size ? (
-            <CladeSupportNotice
-              clades={clades}
-              only={[...caveatHits.keys()]}
-              compact
-              extra={[...caveatHits].map(([id, n]) => (
-                <p key={id} className="mt-1" data-testid="caveat-count">
-                  {fmtInt(n)} record{n === 1 ? "" : "s"} in this selection {n === 1 ? "is" : "are"} assigned to or tentatively placed near <span className="font-mono">{id}</span>.
-                </p>
-              ))}
-            />
           ) : null}
 
           <div className="flex flex-wrap items-start justify-between gap-3">

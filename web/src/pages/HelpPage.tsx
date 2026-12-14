@@ -88,6 +88,18 @@ export default function HelpPage() {
         ))}
       </section>
 
+      <section aria-labelledby="help-identification" className="mb-8 max-w-4xl text-sm">
+        <h2 id="help-identification" className="mb-2 text-xl">Identification report</h2>
+        <p className="mb-2">Each query shows the rhodopsin domain and its coverage, predicted transmembrane (TM) helices,
+          the retinal Schiff-base lysine, the key motif at positions 85/89/96, the reference clade and placement
+          likelihood weight ratio (LWR), the function hint and the nearest records.</p>
+        <p>Online jobs use TMbed for the first 50 proteins with a rhodopsin domain in each job, up to 1,500 residues
+          each, because of its time and memory use on the server; run mrdb-identify locally to predict them all. Local runs can also use
+          TMHMM 2.0.
+          Seven TM helices are consistent with a rhodopsin. Other counts are warnings, and detection,
+          classification and the function hint depend on the frozen release rules.</p>
+      </section>
+
       <section aria-labelledby="help-access" className="mb-8 max-w-4xl text-sm">
         <h2 id="help-access" className="mb-2 text-xl">Accessibility and browsers</h2>
         <p>All pages work with the keyboard (a “Skip to main content” link is the first focusable element). Charts have table equivalents, and colour is never the only cue. The website is static and needs a current browser with JavaScript; sequence search uses a Web Worker.</p>

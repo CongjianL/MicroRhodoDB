@@ -14,7 +14,7 @@ export interface ServedRelease {
 
 export const FORMAT = "microrhododb-identify-verdicts";
 /** Schema versions this reader accepts; 1.1.0 adds the optional `bundle` field, so a 1.0.0 file is also valid 1.1.0. */
-export const SCHEMA_VERSIONS: readonly string[] = ["1.0.0", "1.1.0"];
+export const SCHEMA_VERSIONS: readonly string[] = ["1.0.0", "1.1.0", "1.2.0"];
 export const SCHEMA_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1];
 
 export type RefusalKind = "not_json" | "not_a_verdict_file" | "schema_version" | "other_release" | "other_database"
@@ -40,11 +40,18 @@ function violation(x: unknown, node: Node, path: string): string | null {
   }
   if ("const" in node && x !== node.const) return `${path}: must be ${JSON.stringify(node.const)}`;
   if (Array.isArray(node.enum) && !node.enum.includes(x)) return `${path}: unexpected value ${JSON.stringify(x)}`;
-  switch (node.type) {
+  if (node.if && violation(x, node.if as Node, path) === null) {
+    const issue = violation(x, node.then as Node, path);
+    if (issue) return issue;
+  }
+  switch (node.type ?? (node.required || node.properties ? "object" : undefined)) {
     case "null": return x === null ? null : `${path}: must be null`;
     case "boolean": return typeof x === "boolean" ? null : `${path}: must be true or false`;
+    case "integer":
     case "number":
       if (typeof x !== "number" || !Number.isFinite(x)) return `${path}: must be a number`;
+      if (node.type === "integer" && !Number.isInteger(x)) return `${path}: must be an integer`;
+      if (typeof node.exclusiveMinimum === "number" && x <= node.exclusiveMinimum) return `${path}: too small`;
       if (typeof node.minimum === "number" && x < node.minimum) return `${path}: below ${node.minimum}`;
       if (typeof node.maximum === "number" && x > node.maximum) return `${path}: above ${node.maximum}`;
       return null;

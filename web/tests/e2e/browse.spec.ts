@@ -48,11 +48,10 @@ test.describe("Browse", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("clade filter with and without tentative placements; uncertainty banner for MR_CLD3_017", async ({ page, watch }) => {
+  test("clade filter with and without tentative placements for MR_CLD3_017", async ({ page, watch }) => {
     await page.goto("#/browse?group=all&eng=1&clade=MR_CLD3_017");
     await expect(count(page)).toHaveText("1,646");
-    await expect(page.getByTestId("caveat-count")).toContainText("1,646 records in this selection");
-    await expect(page.getByTestId("clade-support-notice")).toContainText("SH-aLRT 50.3 / UFBoot 72");
+    await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
     await visible(page, "filter-tent").check();
     await expect(count(page)).toHaveText("2,243");
     await expect(page).toHaveURL(/clade=MR_CLD3_017&tent=1/);

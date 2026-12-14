@@ -1,5 +1,8 @@
-"""Identification of protein queries against a frozen MicroRhodoDB release (GLOSSARY.md, docs/adr/0001)."""
-from .run import Identification, identify, run_identification
-from .rules import OUTGROUP, E1Neighbour, Evidence, IdenticalRecord, Placement, Verdict, decide
-
-__all__ = ["identify", "run_identification", "Identification", "OUTGROUP", "Placement", "E1Neighbour", "Evidence", "IdenticalRecord", "Verdict", "decide"]
+"""Compatibility import for the separately installed identification package."""
+try:
+    from mrdb_identify import *
+    from mrdb_identify import __all__
+except ModuleNotFoundError as exc:
+    if exc.name != "mrdb_identify":
+        raise
+    raise ImportError('Identification requires pip install "microrhododb[identify]"') from exc

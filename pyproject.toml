@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "microrhododb"
-version = "1.7.2"
+version = "1.7.3"
 description = "MicroRhodoDB — versioned, evidence-aware, reproducibly validated Type-I microbial rhodopsin knowledgebase (read-only query API for the v1.7.0 release)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,16 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 # identification (mrdb-identify) also needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH, which
 # pip cannot install: use workflow/envs/identify.yml (conda) or the container image
-identify = ["numpy", "scipy", "biopython", "ete3", "pyhmmer==0.12.3"]
-
-[project.scripts]
-# runs from an identification bundle (`mrdb-identify fetch`) or a repository checkout; no checkout needed
-mrdb-identify = "microrhododb.identify.cli:main"
+identify = ["mrdb-identify==1.7.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-# frozen/: byte-identical copies of the frozen scorer modules (tests/test_identify_frozen.py); bundles.json: the
-# SHA-256 of each release's identification bundle that `mrdb-identify fetch` accepts
-"microrhododb.identify" = ["frozen/*.py", "bundles.json"]

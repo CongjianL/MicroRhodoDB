@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "../app/routes";
 import { pushHash, replaceHash } from "../app/navigation";
 import { FlagBadge } from "../components/Badges";
-import { CladeSupportNotice } from "../components/CladeSupportNotice";
 import { Breadcrumbs, PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadRecord, releaseFileUrl } from "../data/loaders";
@@ -171,7 +170,6 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
 
   return (
     <>
-      {failing.length ? <div className="mb-4 max-w-4xl"><CladeSupportNotice clades={clades} compact /></div> : null}
 
       <Toolbar tree={tree} q={q} nav={nav} canvas={canvas} onPick={(acc) => nav({ tip: acc, node: isDescendant(tree, tree.tipPre.get(acc)!, rootPre) ? q.node : 0 })} collapseAll={() => nav({ collapsed: [...level1Mrcas(tree).values()].sort((a, b) => a - b) })} />
 

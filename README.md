@@ -63,6 +63,9 @@ The SQLite databases are not in git. They are attached to the GitHub Release
 [v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0); `BINARIES.md` lists every file with its
 size and SHA-256.
 
+The website’s Downloads page also provides record metadata, a discovery kit with reference-set FASTAs,
+and a structure index with experimental mmCIF files and a script for fetching AlphaFold DB models.
+
 ```bash
 python web/scripts/fetch_release_db.py    # downloads releases/v1.7.0/db/microrhododb_v1.7.0.sqlite and verifies it
 ```
@@ -119,7 +122,7 @@ after 7 days. Keep confidential sequences on your own computer. [Open Identify](
 
 ```bash
 docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-  ghcr.io/congjianl/mrdb-identify:1.7.2 my_proteins.faa -o verdicts.tsv --json verdicts.json
+  ghcr.io/congjianl/mrdb-identify:1.7.3 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
 Without the container, use the pinned Linux environment for HMMER, DIAMOND, MAFFT, EPA-ng and their Python
@@ -129,15 +132,32 @@ dependencies, then install `mrdb-identify` from PyPI and fetch the bundle:
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install 'microrhododb[identify]==1.7.2'
+pip install mrdb-identify==1.7.3
 mrdb-identify fetch v1.7.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Read `verdicts.tsv` as a table. Use `verdicts.json` for programs that need the structured verdicts.
+Read `verdicts.tsv` for the identification and top nearest record, or `verdicts_nearest.tsv` for the ranked records.
+The default search reports up to ten nearest records from E1–E5. Use `--reference-set E3` to search E1–E3 or
+`mrdb-identify reference-sets --export work/reference_sets` to export all five sets. Choosing a set only changes
+the nearest records. The JSON file includes search settings and the structured verdicts.
+
+The identification report includes the rhodopsin domain score and coverage, TM-helix count, retinal Schiff-base
+lysine, key motif and placement LWR. Seven TM helices are consistent with a rhodopsin. Other counts generate a
+warning alongside the identification.
+
+`--tm auto` (the default, overridable with `MRDB_TM`) tries TMbed first and then a local TMHMM 2.0 installation.
+Choose `--tm tmbed`, `--tm tmhmm` or `--tm none` explicitly. Install TMbed with
+`pip install "transformers<5" git+https://github.com/BernhoferM/TMbed`. Its first run downloads the ProtT5 model.
+For a model already on disk, set `MRDB_TMBED_MODEL` to its directory. Obtain TMHMM under your own licence
+and point `--tmhmm PATH` or `MRDB_TMHMM` to the executable, or put `tmhmm` on PATH.
+[DTU Health Tech TMHMM 2.0](https://services.healthtech.dtu.dk/services/TMHMM-2.0/)
+
+The Python API is available from `mrdb_identify`. Existing callers can install `microrhododb[identify]` and
+keep using `from microrhododb.identify import identify`.
 
 ```python
-from microrhododb.identify import identify
+from mrdb_identify import identify
 for v in identify("my_proteins.faa"):
     print(v.query, v.detection, v.clade_id, v.function_hint, v.hint_reference)
 ```

@@ -18,20 +18,30 @@ RUN micromamba install --yes --name base --file /tmp/identify.yml \
  && rm /tmp/identify.yml
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
 
-# The microrhododb package (its Python dependencies come from the environment above), then the server.
+# Install the identification package, query API and server in that order.
 ARG MRDB_TEST_DEPS=0
 COPY --chown=$MAMBA_USER:$MAMBA_USER pyproject.toml README.md LICENSE /tmp/mrdb/
+COPY --chown=$MAMBA_USER:$MAMBA_USER identify/ /tmp/mrdb/identify/
 COPY --chown=$MAMBA_USER:$MAMBA_USER src/ /tmp/mrdb/src/
 # server/ file by file: the bundle archives in server/bundles/ never enter a layer (they are bind-mounted below)
 COPY --chown=$MAMBA_USER:$MAMBA_USER server/pyproject.toml server/README.md server/constraints.txt \
      server/docker-entrypoint.sh /tmp/mrdb/server/
 COPY --chown=$MAMBA_USER:$MAMBA_USER server/src/ /tmp/mrdb/server/src/
 RUN cd /tmp/mrdb \
+ && python -m pip install --no-cache-dir --no-deps ./identify \
  && python -m pip install --no-cache-dir --no-deps . \
  && extra="" && if [ "$MRDB_TEST_DEPS" = 1 ]; then extra="[test]"; fi \
  && python -m pip install --no-cache-dir -c server/constraints.txt "./server$extra" \
  && install -m 0755 server/docker-entrypoint.sh /opt/conda/bin/mrdb-entrypoint \
  && mrdb-identify --help >/dev/null && mrdb-server --help >/dev/null
+
+# Keep the bundled CNN weights and the separately downloaded ProtT5 weights out of the image.
+# The model volume supplies both; see server/README.md.
+RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu" \
+ && python -m pip install --no-cache-dir "transformers==4.57.6" \
+      "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz" \
+ && cnn="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/tmbed/models/cnn")')" \
+ && rm -r "$cnn" && ln -s /opt/mrdb/tmbed-model/cnn "$cnn"
 
 # Identification bundles, installed read-only into the image's cache.
 ARG MRDB_BUNDLES="v1.7.0"
@@ -44,8 +54,9 @@ RUN --mount=type=bind,source=server/bundles,target=/tmp/bundles \
       archive="/tmp/bundles/mrdb-identify-bundle_${tag}.tar.gz"; \
       if [ -f "$archive" ]; then mrdb-identify fetch "$tag" --from "$archive"; else mrdb-identify fetch "$tag"; fi \
       || exit 1; \
+      MRDB_REFSET_CACHE="$MRDB_CACHE/reference_sets" mrdb-identify reference-sets --release "$tag" --build || exit 1; \
     done \
- && chmod -R a+rX,go-w /opt/mrdb/cache \
+ && chmod -R a+rX,a-w /opt/mrdb/cache \
  && mrdb-identify fetch --list \
  && rm -rf /tmp/mrdb
 
@@ -56,6 +67,8 @@ RUN useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin mrdb \
 USER mrdb
 ENV PATH=/opt/conda/bin:$PATH \
     MRDB_DATA=/data \
+    MRDB_TM=tmbed \
+    MRDB_TMBED_MODEL=/opt/mrdb/tmbed-model \
     MRDB_HOST=0.0.0.0 \
     MRDB_PORT=8000 \
     PYTHONDONTWRITEBYTECODE=1 \

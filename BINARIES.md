@@ -47,7 +47,7 @@ sha256sum -c MicroRhodoDB_v1.6.0_only.tar.gz.sha256
 
 ## Identification bundles
 
-`mrdb-identify fetch` checks the archive size and SHA-256 against `src/microrhododb/identify/bundles.json`, then
+`mrdb-identify fetch` checks the archive size and SHA-256 against `identify/src/mrdb_identify/bundles.json`, then
 checks the size and SHA-256 of every file against the bundled manifest. The GitHub Release asset paths are
 `<release-tag>/<asset>`. The project mirror uses the same paths below `https://microrhododb.org/downloads/`.
 
@@ -127,3 +127,63 @@ EOF
 ```
 
 The v1.3.0 and v1.0 databases are needed only by the historical v1.4.0 test suite. v1.1 and v1.2.0 are not needed.
+
+## Identification reference sets
+
+Export the v1.7.0 sets with `mrdb-identify reference-sets --release v1.7.0 --export work/reference_sets`.
+The command also writes a SHA-256 sidecar for each FASTA. Each FASTA record is one MRDB accession.
+
+| FASTA | Records | Bytes | SHA-256 |
+|---|---:|---:|---|
+| `mrdb-reference-set_v1.7.0_E1.faa` | 76 | 24444 | `32529e4ac5b8b937877ed570919dc374b75c33df5b908c121a47fcfa0c798f07` |
+| `mrdb-reference-set_v1.7.0_E2.faa` | 174 | 51996 | `5ddd7c76a44e4f08cca76b6ecdeca225939e8a456ec68daf25a19e9bdeaeed90` |
+| `mrdb-reference-set_v1.7.0_E3.faa` | 1306 | 373065 | `b9f00afbddfd520e10868114aa41cade5384a8c4259830bd8190b48cb83b7c93` |
+| `mrdb-reference-set_v1.7.0_E4.faa` | 2308 | 694262 | `72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7` |
+| `mrdb-reference-set_v1.7.0_E5.faa` | 5191 | 1745761 | `7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8` |
+
+Attach the five FASTAs and their sidecars to the v1.7.0 GitHub Release and copy them to the download mirror before
+deploying a website that links to them:
+
+```bash
+(cd work/reference_sets && shasum -a 256 -c mrdb-reference-set_v1.7.0_E*.faa.sha256)
+gh release upload v1.7.0 work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa.sha256
+rsync -a work/reference_sets/mrdb-reference-set_v1.7.0_E*.faa* vps:mrdb/downloads/v1.7.0/
+ssh vps 'cd ~/mrdb/downloads/v1.7.0 && chmod 644 mrdb-reference-set_* && sha256sum -c mrdb-reference-set_v1.7.0_E*.faa.sha256'
+```
+
+## Record and structure downloads
+
+Set `MRDB_DB` to the v1.7.0 SQLite file and run `python -m tools.build_discovery_downloads --fetch-rcsb`
+from the repository root. The command writes the four files and their SHA-256 sidecars to `work/downloads/`.
+Keep the source mmCIF files and `fetched-date.txt` in `work/downloads/rcsb/` for byte-identical offline rebuilds.
+Run the same command without `--fetch-rcsb` to rebuild from the cache. The cache for the pins below was
+completed on 2026-12-10 UTC.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mrdb-record-metadata_v1.7.0.tsv` | 3074545 | `1f8ac427d8bce9224a6f52ca64121d3b5a161d4eff9736cda8cedbfab85073df` |
+| `mrdb-structure-index_v1.7.0.tsv` | 627488 | `de07c8d7032fe5838bf3a17b91e0f7e6193fa73f3f217c365b3447c9fc9c2fee` |
+| `mrdb-experimental-structures_v1.7.0.tar.gz` | 58180508 | `e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10` |
+| `mrdb-fetch-alphafold_v1.7.0.sh` | 1568 | `154246fd61c6565a774c515a83fd5179fe181dbc62874c1a793a415ea7d3eb61` |
+
+The metadata covers 5,466 records. The structure index contains 4,871 record-to-structure rows, and the
+archive contains 438 distinct experimental structures. Download the AlphaFold DB models listed in the index
+with `sh mrdb-fetch-alphafold_v1.7.0.sh mrdb-structure-index_v1.7.0.tsv models/`.
+
+Attach the files and their sidecars to the v1.7.0 GitHub Release and copy them to the mirror before deploying
+the Downloads page.
+
+```bash
+assets=(mrdb-record-metadata_v1.7.0.tsv mrdb-structure-index_v1.7.0.tsv
+        mrdb-experimental-structures_v1.7.0.tar.gz mrdb-fetch-alphafold_v1.7.0.sh)
+(
+  cd work/downloads
+  for asset in "${assets[@]}"; do shasum -a 256 -c "$asset.sha256" || exit; done
+  gh release upload v1.7.0 -R CongjianL/MicroRhodoDB "${assets[@]}" "${assets[@]/%/.sha256}"
+  rsync -a "${assets[@]}" "${assets[@]/%/.sha256}" vps:mrdb/downloads/v1.7.0/
+)
+ssh vps 'cd ~/mrdb/downloads/v1.7.0 && chmod 644 mrdb-record-metadata_* mrdb-structure-index_* \
+  mrdb-experimental-structures_* mrdb-fetch-alphafold_* && sha256sum -c mrdb-record-metadata_v1.7.0.tsv.sha256 \
+  mrdb-structure-index_v1.7.0.tsv.sha256 mrdb-experimental-structures_v1.7.0.tar.gz.sha256 \
+  mrdb-fetch-alphafold_v1.7.0.sh.sha256'
+```

@@ -7,7 +7,8 @@ identifies them with `mrdb-identify` against the release's identification bundle
 
 The server does no identification of its own. Each job runs the same `mrdb-identify` command, with the same
 bundle, that a local user runs. An online and a local identification of the same queries against the same release
-give the same verdicts (`tests/test_identify_server_e2e.py` checks this).
+give the same detection, classification and function hint. The report names the optional TM-helix predictor,
+which can differ between online and local runs.
 
 One container image holds both: `mrdb-identify` for local use (its default command) and `mrdb-server`.
 
@@ -36,25 +37,35 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 ```console
 $ curl https://microrhododb.org/api/health
 {"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
- "bundle_manifest_sha256": "…", "package_version": "1.7.2", "server_version": "1.7.2",
+ "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
+  "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
+  "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
+  "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
+  "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
+                     "evalue": {"exclusive_min":0,"max":10}, "min_identity": {"min":0,"max":100}},
   "queue_length": 0, "running": 0, "queue_limit": 20,
   "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000}}
 ```
 
 `503` with `"status": "unavailable"` when the server has no identification bundle. The website enables the form
 when `accepting_jobs` is true and uses `fasta_limits` to pre-check the input.
+`tm_predictor` is null when prediction is disabled or its software or weights are unavailable. Jobs
+still return verdicts and report eligible queries as `not_run` with a reason.
 
 ### `POST /api/jobs`
 
 Send the FASTA as the request body (`Content-Type: text/plain` or `text/x-fasta`), or as JSON `{"fasta": "..."}`
-(`application/json`).
+(`application/json`). JSON, URL-encoded and multipart forms accept a `fasta` string and optional search parameters.
+Choose `reference_set` E1 through E5 (E3 includes E1–E3), `max_nearest` 1–50, `evalue` greater than zero and at
+most 10, and an optional `min_identity` of 0–100 percent. Invalid values return `400 invalid_nearest_search`.
+The defaults and sizes for the installed release are available from health. Jobs retain their settings across restarts.
 
 ```console
 $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.org/api/jobs
 {"id": "Xb3…", "status": "queued", "submitted": "2026-12-07T10:00:00Z", "expires": "2026-12-14T10:00:00Z",
  "queries": 5, "release": "v1.7.0", "position": 1,
  "urls": {"status": "/api/jobs/Xb3…", "verdicts_json": "/api/jobs/Xb3…/verdicts.json",
-          "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv"}}
+          "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv", "nearest_tsv": "/api/jobs/Xb3…/nearest.tsv"}}
 ```
 
 `202 Accepted`, with `Location` set to the status URL. The FASTA is checked before the job is queued.
@@ -70,9 +81,9 @@ $ curl https://microrhododb.org/api/jobs/Xb3…
 `status` is `queued`, `running`, `done` or `failed`. `position` is the place in the queue while queued (1 runs
 next). `error` says why a job failed. Poll every few seconds.
 
-### `GET /api/jobs/{id}/verdicts.json` and `GET /api/jobs/{id}/verdicts.tsv`
+### `GET /api/jobs/{id}/verdicts.json` and TSV downloads
 
-The verdict file (schema `identify-verdict` 1.1.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
+The verdict file (schema `identify-verdict` 1.2.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
 them. The job page displays the verdicts. Users can also
 [run `mrdb-identify` locally](https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences) to produce TSV
 for reading and JSON for programs.
@@ -80,6 +91,7 @@ for reading and JSON for programs.
 ```console
 $ curl -o verdicts.json https://microrhododb.org/api/jobs/Xb3…/verdicts.json
 $ curl -o verdicts.tsv  https://microrhododb.org/api/jobs/Xb3…/verdicts.tsv
+$ curl -o nearest.tsv   https://microrhododb.org/api/jobs/Xb3…/nearest.tsv
 ```
 
 `409` while the job is not done. `404` for an unknown ID and for an expired one (the same response for both).
@@ -93,7 +105,8 @@ $ curl -o verdicts.tsv  https://microrhododb.org/api/jobs/Xb3…/verdicts.tsv
 | Sequence length | 30 to 5,000 residues | `MRDB_MIN_LENGTH`, `MRDB_MAX_LENGTH` | `400 sequence_too_short`, `sequence_too_long` |
 | Submissions per client address | 10 per hour | `MRDB_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
 | Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
-| Run time per job | 15 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
+| Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
+| TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
 | Retention | 7 days after submission | `MRDB_RETENTION_DAYS` | `404 not_found` afterwards |
 
 Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences`, `empty_id`, `duplicate_id`
@@ -106,11 +119,11 @@ ID, never its sequence. Only accepted jobs count towards the rate limit. For lar
 
 ```console
 $ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-    ghcr.io/congjianl/mrdb-identify:1.7.2 my.faa -o v.tsv --json v.json
+    ghcr.io/congjianl/mrdb-identify:1.7.3 my.faa -o v.tsv --json v.json
 ```
 
 The image holds the v1.7.0 bundle and the pinned tools. `--user` lets the container write into your directory on
-Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.2 fetch --list` to list
+Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.3 fetch --list` to list
 installed bundles. The dataset tag `ghcr.io/congjianl/mrdb-identify:v1.7.0` tracks the latest published package
 image for that dataset. Pin the package tag for reproducible identification.
 
@@ -120,7 +133,7 @@ The image runs the server with `mrdb-server`:
 
 ```console
 $ docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data \
-    ghcr.io/congjianl/mrdb-identify:1.7.2 mrdb-server
+    ghcr.io/congjianl/mrdb-identify:1.7.3 mrdb-server
 $ curl http://127.0.0.1:8000/api/health
 ```
 
@@ -132,6 +145,10 @@ Settings (environment variables):
 | `MRDB_CACHE` | `/opt/mrdb/cache` in the image | bundle cache (`mrdb-identify fetch`) |
 | `MRDB_DATA` | `/data` | job data, one directory per job |
 | `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
+| `MRDB_TM` | `tmbed` | Use CPU TMbed for the identification report, or set to `none` to skip |
+| `MRDB_TMBED_MODEL` | `/opt/mrdb/tmbed-model` | Directory of the ProtT5 encoder; the image also reads TMbed's classifier weights from `/opt/mrdb/tmbed-model/cnn`, so mount the model directory there |
+| `MRDB_TM_MAX` | 50 | TM-helix predictions per job (first queries with a rhodopsin domain) |
+| `MRDB_TM_MAX_LENGTH` | 1500 | longest sequence given a TM-helix prediction (TMbed memory grows with length) |
 | `MRDB_TRUSTED_PROXIES` | none | addresses or networks of the reverse proxy; `X-Forwarded-For` counts only from them |
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
@@ -149,12 +166,12 @@ with the local CLI to inspect tool output.
 for the public service. To try the image locally, run from `server/`:
 
 ```console
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose pull
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose up -d --no-build
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose pull
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-build
 ```
 
-- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 3 GB of
-  memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.2 GB of memory. Set `MRDB_CPUS`
+- `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 6 GB of
+  memory, with job data in the `jobs` volume. The production VM has 3 vCPUs and 7.4 GB of memory. Set `MRDB_CPUS`
   and `MRDB_THREADS` (both default 2) together when changing the service's allocation.
 - `caddy`: automatic HTTPS for `MRDB_SITE_ADDRESS` (default `localhost`, with a local certificate). `/api/*` goes
   to `identify`, `/downloads/*` is served from `MRDB_DOWNLOADS_DIR` with immutable caching, and `/` serves the
@@ -165,6 +182,31 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.2 docker compose up -d --no-bui
   mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
   status, rotated daily and deleted after 14 days. See `server/Caddyfile`.
 
+### Prepare the TMbed model once
+
+On the VPS, run from the Compose directory. This uses a temporary container and saves the
+ProtT5 encoder and five TMbed classifier files in the model directory mounted by the service.
+
+```sh
+mkdir -p tmbed-model
+docker run --rm -v "$PWD/tmbed-model:/model" python:3.12-slim sh -c '
+  set -e
+  pip install -q --root-user-action=ignore --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
+  pip install -q --root-user-action=ignore "transformers==4.57.6" \
+    "tmbed @ https://github.com/BernhoferM/TMbed/archive/8cee893523eb655bc9485c00c65336d27a236191.tar.gz"
+  env -u HF_HOME tmbed download --no-use-gpu --model-dir /model
+  python -c "import shutil, tmbed; from pathlib import Path; shutil.copytree(Path(tmbed.__file__).parent / \"models/cnn\", \"/model/cnn\", dirs_exist_ok=True)"'
+sudo chown -R "$(id -u):$(id -g)" tmbed-model && chmod -R a+rX tmbed-model
+```
+
+A temporary container is used because the host Python may lack `pip` in new virtual environments. On the
+v1.7.0 VPS (3 vCPU, 7.4 GB RAM) TMbed took about 14 s per protein with 2 CPUs and peaked at about 6.6 GB, hence
+`MRDB_TM_MAX=50` and the 30-minute job limit.
+
+Set `MRDB_TMBED_MODEL_DIR` in the Compose environment if you choose a host path other than `./tmbed-model`.
+Compose mounts it read-only at `/opt/mrdb/tmbed-model`. Use the same mount for local runs with the image.
+Once the service starts, check that `/api/health` reports `"tm_predictor": "TMbed 1.0.2"`.
+
 ## Building the image
 
 From the repository root:
@@ -173,13 +215,15 @@ From the repository root:
 $ docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
 ```
 
-`workflow/envs/identify.yml` is installed unchanged, then the `microrhododb` package and this server (Python
+`workflow/envs/identify.yml` is installed unchanged, then `mrdb-identify`, `microrhododb` and this server (Python
 packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v1.7.0`)
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
-does). The image runs as an unprivileged user.
+does). The image prebuilds the DIAMOND databases of all five reference sets for each installed release under /opt/mrdb/cache/reference_sets.
+The server runs as an unprivileged user with read-only access to them. The image installs TMbed and CPU-only
+PyTorch. The model volume supplies the weights at runtime.
 
-The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.2` and its dataset tag,
+The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.3` and its dataset tag,
 `ghcr.io/congjianl/mrdb-identify:v1.7.0`, when manually run on main. Upload the pinned identification bundle
 before dispatching the workflow.
 

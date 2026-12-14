@@ -11,3 +11,5 @@ manuscript-ready/
 server/bundles/*.tar.gz
 # compose default host directories for the site and downloads (server/compose.yaml)
 server/www/
+server/tmbed-model/
+server/.tmbed-venv/

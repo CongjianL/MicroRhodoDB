@@ -62,13 +62,7 @@ test.describe("Home", () => {
     await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("50.3");
     await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("72");
     await expect(legend).toContainText("fails thresholds");
-    const notice = page.getByTestId("clade-support-notice");
-    await expect(notice).toContainText("Phylogenetic uncertainty");
-    await expect(notice).toContainText("MR_CLD3_017");
-    await expect(page.getByTestId("support-MR_CLD3_017")).toHaveText(/SH-aLRT 50\.3 \/ UFBoot 72/);
-    await expect(notice).toContainText(/SH-aLRT ≥ 80/);
-    await expect(notice).toContainText(/UFBoot ≥ 95/);
-    await expect(notice).toContainText(/legacy v1\.6\.0/i);
+    await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
     // the rooted-file labels are never shown: MR_CLD3_017's DB/rooted-file label is 100/100
     await expect(page.getByTestId("legend-support-MR_CLD3_017")).not.toContainText("100");
     expect(watch.errors).toEqual([]);
@@ -117,7 +111,7 @@ test("About does not download the full database and states provenance", async ({
   await page.goto("#/about");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("About");
   await expect(page.locator("main")).toContainText("06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974");
-  await expect(page.getByTestId("clade-support-notice")).toContainText("SH-aLRT 50.3 / UFBoot 72");
+  await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   for (const f of watch.dataFiles()) for (const re of HEAVY) expect(f, `About requested ${f}`).not.toMatch(re);
 });

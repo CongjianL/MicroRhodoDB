@@ -9,9 +9,13 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
+from contextlib import closing
+from collections import Counter
 
-from microrhododb.identify import bundle as B
+from mrdb_identify import NearestSearch, bundle as B
+from mrdb_identify.reference_sets import LEVELS, members
 
 from .jobs import Cancelled, RunFailed
 
@@ -52,26 +56,39 @@ def kill_group(p):
     p.wait()
 
 
+# Seconds left after the TM-helix deadline to stop TMbed (several GB) and write the verdict files.
+TM_MARGIN = 60
+
+
 class SubprocessRunner:
-    def __init__(self, release, threads=4, timeout=15 * 60, python=sys.executable):
+    def __init__(self, release, threads=4, timeout=30 * 60, python=sys.executable, *, tm="tmbed",
+                 tmbed_model=Path("/opt/mrdb/tmbed-model"), tm_max=50, tm_max_length=1500):
         self.release_arg, self.threads, self.timeout, self.python = release, threads, timeout, python
         self._info = None
         self._lock = threading.Lock()
         self._proc = None
         self._cancelled = False
+        self.tm, self.tmbed_model, self.tm_max, self.tm_max_length = tm, tmbed_model, tm_max, tm_max_length
 
     def release(self):
         """{"release_tag", "dataset_release", "manifest_sha256", "bundle_dir"}; Unavailable without a bundle.
         The bundle is checked against its manifest once; mrdb-identify checks it again for every job."""
         if self._info is None:
             b, m = open_bundle(self.release_arg)
-            self._info = {"release_tag": m["release_tag"], "dataset_release": m["dataset_release"],
+            with closing(B.connect_ro(b.db)) as con:
+                counts = Counter(row[2] for row in members(con, "E5"))
+            sizes = {level: sum(counts[k] for k in LEVELS if k <= level) for level in LEVELS}
+            self._info = {"reference_sets": sizes, "release_tag": m["release_tag"], "dataset_release": m["dataset_release"],
                           "manifest_sha256": b.manifest_sha256, "bundle_dir": str(b.scorer_root)}
         return self._info
 
-    def command(self, queries, out_tsv, out_json, workdir):
-        return [self.python, "-m", "microrhododb.identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
-                "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir)]
+    def command(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
+        identity = [] if search.min_identity is None else ["--min-identity", str(search.min_identity)]
+        return [self.python, "-m", "mrdb_identify", str(queries), "-o", str(out_tsv), "--json", str(out_json),
+                "--release", self.release()["bundle_dir"], "--threads", str(self.threads), "--workdir", str(workdir),
+                "--reference-set", search.reference_set, "--max-nearest", str(search.max_nearest),
+                "--evalue", str(search.evalue), *identity, "--tm", self.tm, "--tm-max", str(self.tm_max),
+                "--tm-max-length", str(self.tm_max_length)]
 
     def cancel(self):
         """Kill the running identification, if any, and refuse to start another (server shutdown)."""
@@ -81,16 +98,19 @@ class SubprocessRunner:
         if p is not None:
             kill_group(p)
 
-    def run(self, queries, out_tsv, out_json, workdir):
+    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch()):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
-        cmd = self.command(queries, out_tsv, out_json, workdir)
+        cmd = self.command(queries, out_tsv, out_json, workdir, search)
         with self._lock:
             if self._cancelled:
                 raise Cancelled()
             # its own process group, so a timeout also stops the HMMER, DIAMOND, MAFFT and EPA-ng it started
+            # Give the optional predictor an earlier deadline so the CLI can still write the verdict files.
+            env = {**os.environ, "MRDB_TMBED_MODEL": str(self.tmbed_model), "HF_HUB_OFFLINE": "1",
+                   "_MRDB_TM_DEADLINE": str(time.monotonic() + self.timeout - TM_MARGIN)}
             p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 start_new_session=True)
+                                 start_new_session=True, env=env)
             self._proc = p
         try:
             code = p.wait(timeout=self.timeout)

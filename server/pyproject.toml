@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mrdb-server"
-# kept equal to the microrhododb version it serves (tests/test_identify_server.py checks both)
-version = "1.7.2"
+# kept equal to the mrdb-identify version it serves (tests/test_identify_server.py checks both)
+version = "1.7.3"
 description = "MicroRhodoDB identification server: identification jobs over HTTP, run with mrdb-identify (docs/adr/0002)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 # Exact pins; server/constraints.txt pins the rest of the dependency tree.
 dependencies = [
-    "microrhododb==1.7.2",
+    "mrdb-identify==1.7.3",
     "fastapi==0.165.0",
+    "python-multipart==0.0.33",
     "uvicorn==0.54.0",
 ]
 

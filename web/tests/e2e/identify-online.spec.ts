@@ -25,7 +25,7 @@ function health(page: Page, accepting = true, status = 200, datasetRelease = "1.
     status: status === 200 ? "ok" : "unavailable", accepting_jobs: accepting,
     dataset_release: status === 200 ? datasetRelease : null,
     release_tag: status === 200 ? `v${datasetRelease}` : null,
-    fasta_limits: limits,
+    fasta_limits: limits, reference_sets: { E1: 76, E2: 174, E3: 1306, E4: 2308, E5: 5191 },
   }, status));
 }
 
@@ -63,8 +63,8 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   const states = ["queued", "running", "done"] as const;
   await page.route(`${API}/jobs`, (route) => {
     expect(route.request().method()).toBe("POST");
-    expect(route.request().headers()["content-type"]).toMatch(/^text\/plain/);
-    expect(route.request().postData()).toMatch(/^>P02945 [^\n]+\n[A-Z]+\n>ubiquitin\n[A-Z]+\n$/);
+    expect(route.request().postDataJSON()).toMatchObject({ reference_set: "E3", max_nearest: 8, evalue: 1e-5, min_identity: null });
+    expect(route.request().postDataJSON().fasta).toMatch(/^>P02945 [^\n]+\n[A-Z]+\n>ubiquitin\n[A-Z]+\n$/);
     return json(route, job("queued"), 202);
   });
   await page.route(JOB, (route) => json(route, job(states[Math.min(polls++, states.length - 1)])));
@@ -87,6 +87,11 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", buildCsp(MOCK_IDENTIFY_ORIGIN));
   await expect(page.getByText(/confidential or unpublished sequences/)).toBeVisible();
   await expect(page.getByText(/deleted 7 days after submission/)).toBeVisible();
+  await expect(page.getByLabel("Reference set")).toHaveValue("E5");
+  await page.getByLabel("Reference set").selectOption("E3");
+  await expect(page.getByLabel("Max nearest records")).toBeHidden();
+  await page.getByText("Advanced", { exact: true }).click();
+  await page.getByLabel("Max nearest records").fill("8");
   await page.getByRole("button", { name: "Load example" }).click();
   await page.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOB_HASH);
@@ -99,11 +104,21 @@ test("submits the example and shows queued, running and downloadable verdicts", 
   const rows = page.getByTestId("identify-row");
   const br = rows.filter({ hasText: "q_P02945" });
   await expect(br).toContainText("Type-I rhodopsin");
-  await expect(br.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
+  const cladeStep = br.getByRole("heading", { name: "Clade Passed" }).locator("..");
+  await expect(cladeStep.getByRole("link", { name: "MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
   await expect(br.getByRole("link", { name: "MRDB000001" }).first()).toHaveAttribute("href", "#/record/MRDB000001");
   await expect(br).toContainText("proton_pump");
+  await expect(br).toContainText("PF01036 · 250.1 bits · 98.2% HMM coverage");
+  await expect(br).toContainText("Lysine at residue 229");
+  await expect(br).toContainText("TM-helix prediction was disabled");
+  await expect(rows.filter({ hasText: "q_A0ABR6K4I3" })).toContainText("LWR 1.000");
+  const nearest = page.getByRole("region", { name: "Nearest records for q_P02945" });
+  await expect(nearest.getByRole("listitem")).toHaveCount(5);
+  await nearest.getByRole("button", { name: "Show all 10" }).click();
+  await expect(nearest.getByRole("listitem")).toHaveCount(10);
+  await expect(page.getByRole("link", { name: "Download nearest.tsv" })).toHaveAttribute("href", `${JOB}/nearest.tsv`);
   await expect(rows.filter({ hasText: "q_ubiquitin" })).toContainText("Not a rhodopsin");
-  await expect(page.getByTestId("identify-provenance")).toContainText("1.7.1");
+  await expect(page.getByTestId("identify-provenance")).toContainText("1.7.3");
   await expect(page.getByTestId("identify-hint-caveat")).toContainText("hypothesis");
   await expect(page.locator("time").first()).toHaveAttribute("datetime", SUBMITTED);
   await expect(page.locator("time").last()).toHaveAttribute("datetime", EXPIRES);
@@ -155,6 +170,38 @@ test("says when a job has expired or is unknown", async ({ page }) => {
   await page.goto(JOB_HASH);
   await expect(page.getByRole("alert")).toHaveText("This identification job has expired or its link is unknown.");
   await expect(page.getByTestId("identify-table")).toHaveCount(0);
+});
+
+test("shows the identification steps at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const file = JSON.parse(VERDICTS);
+  Object.assign(file.verdicts[3], { tm_status: "predicted", tm_helices: 7, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  Object.assign(file.verdicts[0], { tm_status: "predicted", tm_helices: 6, tm_predictor: "TMbed 1.0.2", tm_note: null });
+  await page.route(JOB, (route) => json(route, job("done")));
+  await page.route(`${JOB}/verdicts.json`, (route) => json(route, file));
+  await page.goto(JOB_HASH);
+  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
+  await expect(br.getByRole("list", { name: "Identification steps" }).locator(":scope > li")).toHaveCount(7);
+  await expect(br.getByRole("heading", { name: "TM helices Passed" })).toBeVisible();
+  await expect(br.getByText("7 predicted, consistent with a rhodopsin · TMbed 1.0.2")).toBeVisible();
+  const warning = page.getByRole("article", { name: "Identification report for q_A0A0G4E9A8" });
+  await expect(warning.getByRole("heading", { name: "TM helices Warning" })).toBeVisible();
+  await expect(warning.getByText("6 predicted; 7 expected · TMbed 1.0.2")).toBeVisible();
+  const negative = page.getByRole("article", { name: "Identification report for q_ubiquitin" });
+  await expect(negative.getByRole("heading", { name: "Rhodopsin domain Failed" })).toBeVisible();
+  await expect(negative.getByRole("heading", { name: "TM helices Not applicable" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("renders missing report fields from an older verdict file as unavailable", async ({ page }) => {
+  const legacy = readFileSync(new URL("../fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json", import.meta.url), "utf8");
+  await page.route(JOB, (route) => json(route, job("done")));
+  await page.route(`${JOB}/verdicts.json`, (route) => json(route, JSON.parse(legacy)));
+  await page.goto(JOB_HASH);
+  const br = page.getByRole("article", { name: "Identification report for q_P02945" });
+  await expect(br.getByRole("heading", { name: "TM helices Not available" })).toBeVisible();
+  await expect(br.getByRole("heading", { name: "Retinal Schiff-base lysine Not available" })).toBeVisible();
+  await expect(br.getByText("LWR not available")).toBeVisible();
 });
 
 test("refuses an online verdict file made against another release", async ({ page }) => {
@@ -231,7 +278,7 @@ test("refuses invalid FASTA inline, then accepts a FASTA file", async ({ page })
   await health(page);
   const submissions: (string | null)[] = [];
   await page.route(`${API}/jobs`, (route) => {
-    submissions.push(route.request().postData());
+    submissions.push(route.request().postDataJSON().fasta);
     return json(route, job("queued"), 202);
   });
   await page.route(JOB, (route) => json(route, job("queued")));
@@ -415,7 +462,7 @@ test("accepts an uploaded FASTA at the server's configured minimum", async ({ pa
   await health(page, true, 200, "1.7.0", { ...LIMITS, min_length: 29 });
   const fasta = `>short\n${"M".repeat(29)}\n`;
   await page.route(`${API}/jobs`, (route) => {
-    expect(route.request().postData()).toBe(fasta);
+    expect(route.request().postDataJSON().fasta).toBe(fasta);
     return json(route, job("queued"), 202);
   });
   await page.route(JOB, (route) => json(route, job("queued")));
@@ -436,4 +483,23 @@ test("the online submission form fits a phone viewport and has no serious access
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test("an invalid Advanced value opens Advanced on Submit and is not sent", async ({ page }) => {
+  await health(page);
+  let submissions = 0;
+  await page.route(`${API}/jobs`, (route) => { submissions++; return route.abort(); });
+  await page.goto("#/identify");
+  const advanced = page.locator("details").filter({ hasText: "Advanced" });
+  await page.getByText("Advanced", { exact: true }).click();
+  await page.getByLabel("Max nearest records").fill("99");
+  await page.getByLabel("E-value").fill("0");
+  await expect(page.getByLabel("E-value")).toHaveJSProperty("validationMessage", "E-value must be greater than 0.");
+  await page.getByText("Advanced", { exact: true }).click();
+  await expect(advanced).not.toHaveAttribute("open");
+  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(advanced).toHaveAttribute("open");
+  await expect(page.getByLabel("Max nearest records")).toBeFocused();
+  expect(submissions).toBe(0);
 });

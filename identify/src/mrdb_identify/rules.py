@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import re
 from typing import Literal, Optional, Tuple
 
+from .reference_sets import NearestRecord
+
 Detection = Literal["type_I_rhodopsin", "heliorhodopsin", "rhodopsin_like_not_type_I", "not_a_rhodopsin"]
 Classification = Literal["assigned", "unassigned", "not_classified"]
 PlacementFlag = Literal["heliorhodopsin_outgroup", "long_pendant", "not_placed"]
@@ -91,6 +93,18 @@ class Verdict:
     hint_reference: Optional[str]     # MRDB accession of the nearest E1 record in the query's clade
     hint_identity: Optional[float]
     hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
+
+    nearest_records: Tuple[NearestRecord, ...] = ()
+    domain_model: Literal["PF01036", "PF18761"] | None = None
+    domain_score: float | None = None
+    domain_coverage: float | None = None
+    retinal_lysine: bool | None = None
+    retinal_lysine_position: int | None = None
+    clade_lwr: float | None = None
+    tm_helices: int | None = None
+    tm_status: Literal["predicted", "not_run", "not_applicable"] = "not_applicable"
+    tm_predictor: str | None = None
+    tm_note: str | None = None
 
 
 def detection(e):

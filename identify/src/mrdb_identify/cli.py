@@ -1,6 +1,7 @@
 """mrdb-identify: identify protein queries against a frozen MicroRhodoDB release.
 
   mrdb-identify fetch [v1.7.0 ...] [--from PATH] [--list]      install identification bundles
+  mrdb-identify reference-sets [--release v1.7.0] [--export DIR] [--build]
   mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
 
 One row per query: detection (gated 0.70 threshold), classification on MR_RT_003 (MR_CLD3 clade/subclade under the
@@ -11,15 +12,21 @@ Local installation: https://github.com/CongjianL/MicroRhodoDB#identify-your-own-
 Needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs/identify.yml).
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
 import sys
 from collections import Counter
 
-from .bundle import BundleError
-from .run import DEFAULT_TAG, run_identification
-from .table import write_json, write_tsv
+from pathlib import Path
+from contextlib import closing
+
+from . import reference_sets as refs
+from . import tm
+from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
+from .run import DEFAULT_TAG, resolve, run_identification
+from .table import nearest_table_path, write_json, write_nearest_tsv, write_tsv
 
 # The tool versions identification is validated with (workflow/envs/identify.yml). Another version may give other
 # verdicts, so it is reported, not refused.
@@ -39,6 +46,17 @@ def build_parser():
     ap.add_argument("--db", default=None, help="checkout release database (default: MRDB_DB, else the one in "
                                                "--release/db); not used with a bundle")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--tm", choices=tm.MODES, default=os.getenv("MRDB_TM") or "auto",
+                    help="TM-helix predictor (default: MRDB_TM, else auto)")
+    ap.add_argument("--tm-max", type=int, metavar="N", default=None,
+                    help="predict TM helices for at most N queries with a rhodopsin domain (default: all)")
+    ap.add_argument("--tm-max-length", type=int, metavar="N", default=None,
+                    help="predict TM helices only for sequences of up to N residues (default: any length)")
+    ap.add_argument("--tmhmm", metavar="PATH", help="TMHMM 2.0 executable (default: MRDB_TMHMM, else tmhmm on PATH)")
+    ap.add_argument("--reference-set", choices=refs.LEVELS, default="E5", help="cumulative evidence level (E3 = E1-E3)")
+    ap.add_argument("--max-nearest", type=int, default=10, help="nearest records per query (1-50, default 10)")
+    ap.add_argument("--evalue", type=float, default=1e-5, help="maximum E-value (0 < E <= 10, default 1e-5)")
+    ap.add_argument("--min-identity", type=float, help="minimum identity in percent (0-100)")
     ap.add_argument("--workdir", default=None)
     return ap
 
@@ -92,21 +110,63 @@ def fetch_main(argv):
     return 0
 
 
+def reference_sets_main(argv):
+    parser = argparse.ArgumentParser(prog="mrdb-identify reference-sets", description="List cumulative reference sets")
+    parser.add_argument("--release", default=DEFAULT_TAG)
+    parser.add_argument("--export", type=Path, help="write FASTA and SHA-256 files in DIR", metavar="DIR")
+    parser.add_argument("--build", action="store_true", help="prebuild all five DIAMOND databases")
+    args = parser.parse_args(argv)
+    try:
+        bundle = resolve(args.release)
+        tag = tag_of(dataset_release(bundle.db))
+    except (BundleError, FileNotFoundError, ValueError) as e:
+        sys.exit(str(e))
+    if args.export:
+        args.export.mkdir(parents=True, exist_ok=True)
+    with closing(connect_ro(bundle.db)) as con:
+        for level in refs.LEVELS:
+            print(f"{level}\t{len(refs.members(con, level))}")
+            if args.export:
+                path = args.export / f"mrdb-reference-set_{tag}_{level}.faa"
+                path.write_bytes(refs.fasta(con, level).encode("ascii"))
+                Path(str(path) + ".sha256").write_text(f"{sha256_file(path)}  {path.name}\n")
+            if args.build:
+                refs.database(bundle, level)
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["fetch"]:
         return fetch_main(argv[1:])
-    a = build_parser().parse_args(argv)
+    if argv[:1] == ["reference-sets"]:
+        return reference_sets_main(argv[1:])
+    parser = build_parser()
+    a = parser.parse_args(argv)
+    if a.tm not in tm.MODES:
+        parser.error(f"invalid MRDB_TM value {a.tm!r}; choose {', '.join(tm.MODES)}")
+    if a.tm_max is not None and a.tm_max < 1:
+        parser.error("--tm-max must be at least 1")
+    if a.tm_max_length is not None and a.tm_max_length < 1:
+        parser.error("--tm-max-length must be at least 1")
     for w in tool_warnings():
         print(f"warning: {w}", file=sys.stderr)
     try:
-        res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir, threads=a.threads)
+        params = refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
+        res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
+                                 threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max,
+                                 tm_max_length=a.tm_max_length)
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
+    if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
+                                                        tm.too_long_note(a.tm_max_length or 0))
+           for v in res.verdicts):
+        print(f"TM-helix prediction unavailable for one or more queries. {tm.INSTALL}", file=sys.stderr)
     write_tsv(res.verdicts, a.out)
+    write_nearest_tsv(res.verdicts, nearest_table_path(a.out))
     print(f"{len(res.verdicts)} queries -> {a.out}")
     if a.json:
-        write_json(res.verdicts, res.db, a.json, res.bundle)
+        write_json(res.verdicts, res.db, a.json, res.bundle, res.nearest_search)
         print(f"verdict file -> {a.json}")
     for k, n in sorted(Counter(v.detection for v in res.verdicts).items()):
         print(f"  {k}: {n}")
