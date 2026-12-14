@@ -56,3 +56,25 @@ def test_gate_report_on_two_release_records(tmp_path):
     assert "Rescored 2 records" in (tmp_path / "z-pin-gate.md").read_text()
     columns = (tmp_path / "z-pin-gate.tsv").read_text().splitlines()[0].split("\t")
     assert {"release_detection", "pinned_verdict", "unpinned_score_class"} <= set(columns)
+
+
+def test_detection_first_matches_the_full_run(monkeypatch):
+    from mrdb_identify import run
+
+    _, seqs = read_queries(FASTA)
+    nearest, neighbours, motif = run.reference_sets.nearest, run.e1_neighbours, run.motif_report
+
+    def domain_nearest(bundle, fasta, *args):
+        assert "q_ubiquitin" not in read_queries(fasta)[0]
+        return nearest(bundle, fasta, *args)
+
+    monkeypatch.setattr(run.reference_sets, "nearest", domain_nearest)
+    opts = dict(db_path=DB, threads=2, tm_mode="none", include_alignment=True)
+    filtered = run_identification(FASTA, **opts)
+
+    monkeypatch.setattr(run.reference_sets, "nearest", lambda b, _, *args: nearest(b, FASTA, *args))
+    monkeypatch.setattr(run, "e1_neighbours", lambda db, _, *args: neighbours(db, FASTA, *args))
+    monkeypatch.setattr(run, "motif_report", lambda _, *args: motif(seqs, *args))
+    full = run_identification(FASTA, **opts)
+    assert filtered.verdicts == full.verdicts
+    assert filtered.alignment_fasta == full.alignment_fasta

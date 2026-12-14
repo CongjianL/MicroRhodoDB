@@ -262,6 +262,8 @@ def motif_report(seqs, hmm, db, workdir):
     import helixc_motif as hc
     import pandas as pd
 
+    if not seqs:
+        return pd.DataFrame(columns=hc.COLUMNS), {}
     hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
     os.makedirs(workdir, exist_ok=True)
     alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
@@ -293,13 +295,16 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     import features_v140 as fx
     b = bundle or resolve(release_dir, db_path, refpkg_dir)
     db, R, sd = str(b.db), str(b.scorer_root), str(b.scorer)
+    tm_mode = tm_mode or os.getenv("MRDB_TM") or "auto"
+    selection = tm.select(tm_mode, tmhmm)
+    predictor, _ = selection
+    prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
+                      max_length=tm_max_length)
     ids, seqs = read_queries(fasta)
     hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
     hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=_search_space)
     envelopes = domain_envelopes(seqs, hits)
-    tm_mode = tm_mode or os.getenv("MRDB_TM") or "auto"
-    selection = tm.select(tm_mode, tmhmm)
-    predictor, _ = selection
+    domain_seqs = {q: seqs[q] for q in envelopes}
     fitting = any(tm_max_length is None or len(seqs[q]) <= tm_max_length for q in envelopes)
     run_tm = predictor is not None and tm_max != 0 and fitting
     stages = ["scoring", "placement"]
@@ -320,13 +325,17 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
                                  os.path.join(wd, "score"), hits=hits)
         family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
-        motif, motif_positions = motif_report(seqs, hmms[0], db, os.path.join(wd, "motif"))
+        motif, motif_positions = motif_report(domain_seqs, hmms[0], db, os.path.join(wd, "motif"))
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
         con = connect_ro(db)
         try:
             same = identical_records(con, seqs)
-            os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
-            e1 = e1_neighbours(con, fasta, os.path.join(wd, "e1"), threads)
+            e1 = {}
+            domain_fasta = Path(wd) / "domains.faa"
+            if domain_seqs:
+                write_fasta(domain_fasta, domain_seqs)
+                os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
+                e1 = e1_neighbours(con, domain_fasta, os.path.join(wd, "e1"), threads)
         finally:
             con.close()
 
@@ -348,12 +357,16 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         start("placement")
-        placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=_search_space)
+        placed = (place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=_search_space)
+                  if to_place else {})
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
         records, search = {}, None
         if nearest is not None:
             start("nearest")
-            records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
+            if domain_seqs:
+                records, search = reference_sets.nearest(b, domain_fasta, nearest, wd, threads)
+            else:
+                search = reference_sets.describe(b, nearest)
         # Add the report only after all identification and nearest-record decisions have been made.
         report = []
         for v in verdicts:
@@ -378,8 +391,9 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         alignment_note = None
         if include_alignment and nearest is not None:
             try:
-                aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
-                                                  dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+                aligned = (alignment.align_queries(report, domain_seqs, db, nearest.reference_set,
+                                                   dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+                           if domain_seqs else "")
             except Exception as exc:
                 alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"
         if run_tm:
@@ -387,8 +401,6 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
                                max_length=tm_max_length)
     start("writing")
-    prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
-                      max_length=tm_max_length)
     return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned, alignment_note)
 
 
