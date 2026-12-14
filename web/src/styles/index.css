@@ -15,6 +15,7 @@
   --color-accent-strong: #0f4f91;
   --color-accent-soft: #e8f1fb;
   --color-teal: #087f78;
+  --color-teal-strong: #075f5a;
   --color-teal-soft: #e6f4f3;
   --color-line: #dee5ec;
   --color-line-strong: #c3ced9;
@@ -112,6 +113,14 @@
   }
   .field::placeholder { color: #6b7a8c; }
   .help { @apply text-sm text-ink-2; }
+
+  .identify-progress {
+    @apply appearance-none overflow-hidden rounded-full bg-accent-soft;
+    accent-color: var(--color-accent);
+  }
+  .identify-progress::-webkit-progress-bar { background: var(--color-accent-soft); }
+  .identify-progress::-webkit-progress-value { background: var(--color-accent); }
+  .identify-progress::-moz-progress-bar { background: var(--color-accent); }
 
   .badge {
     @apply inline-flex items-center gap-1 rounded border px-1.5 font-medium whitespace-nowrap;

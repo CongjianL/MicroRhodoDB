@@ -31,7 +31,7 @@ const DEFS = (schema as unknown as { $defs: Record<string, Node> }).$defs;
 /**
  * First violation of `node` by `x`, as "path: problem", or null. Covers the JSON Schema subset the verdict schema
  * uses ($ref, anyOf, const, enum, type, pattern, minLength, minimum, maximum, required, additionalProperties: false,
- * properties, items), so the reader checks exactly the contract the Python writer is tested against.
+ * properties, minItems, maxItems, prefixItems, items), so the reader checks the contract the Python writer uses.
  */
 function violation(x: unknown, node: Node, path: string): string | null {
   if (typeof node.$ref === "string") return violation(x, DEFS[node.$ref.split("/").pop() as string], path);
@@ -62,8 +62,12 @@ function violation(x: unknown, node: Node, path: string): string | null {
       return null;
     case "array": {
       if (!Array.isArray(x)) return `${path}: must be a list`;
+      if (typeof node.minItems === "number" && x.length < node.minItems) return `${path}: too few items`;
+      if (typeof node.maxItems === "number" && x.length > node.maxItems) return `${path}: too many items`;
+      const prefix = node.prefixItems as Node[] | undefined;
       for (let i = 0; i < x.length; i++) {
-        const v = violation(x[i], node.items as Node, `${path}[${i}]`);
+        const item = prefix?.[i] ?? node.items as Node | undefined;
+        const v = item && violation(x[i], item, `${path}[${i}]`);
         if (v) return v;
       }
       return null;

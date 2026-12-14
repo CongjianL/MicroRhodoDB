@@ -125,6 +125,19 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
       expect(parseVerdictFile(verdict0(v => { Object.assign(v, field); }), SERVED)).toMatchObject({ kind: "invalid" });
     }
   });
+  it("validates the length and residue values of each coordinate tuple", () => {
+    const valid = { motif_positions: [null, 2, 3], tm_segments: [[1, 2], [3, 4]] };
+    expect(parseVerdictFile(verdict0(v => { Object.assign(v, valid); }), SERVED).ok).toBe(true);
+    for (const [key, malformed] of Object.entries({
+      motif_positions: [[1, 2], [1, 2, 3, 4], [null, "2", 3]],
+      tm_segments: [[[1]], [[1, 2, 3]], [[1, null]], [[0, 2]]],
+    })) {
+      for (const value of malformed) {
+        expect(parseVerdictFile(verdict0(v => { v[key] = value; }), SERVED))
+          .toMatchObject({ ok: false, kind: "invalid", reason: expect.stringContaining(key) });
+      }
+    }
+  });
   it("a score outside 0-1", () => {
     expect(parseVerdictFile(verdict0((v) => { v.membership_score = 1.5; }), SERVED)).toMatchObject({ kind: "invalid" });
   });

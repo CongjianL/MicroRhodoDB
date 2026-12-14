@@ -142,6 +142,12 @@ The default search reports up to ten nearest records from E1–E5. Use `--refere
 `mrdb-identify reference-sets --export work/reference_sets` to export all five sets. Choosing a set only changes
 the nearest records. The JSON file includes search settings and the structured verdicts.
 
+When nearest records are searched, `mrdb-identify` also writes `<out>_alignment.faa` (`verdicts_alignment.faa`
+in the example). It aligns each query's rhodopsin domain with up to five nearest records and includes
+bacteriorhodopsin for PF01036. Use `--alignment-out FILE` to choose a path. This flag requires the nearest-record
+search. The JSON names the alignment in `alignment_faa`, relative to the verdict file when possible, and lists
+EPA-ng branches for placed queries in `placement_branches` with their LWR, pendant length and distal length.
+
 The identification report includes the rhodopsin domain score and coverage, TM-helix count, retinal Schiff-base
 lysine, key motif and placement LWR. Seven TM helices are consistent with a rhodopsin. Other counts generate a
 warning alongside the identification.

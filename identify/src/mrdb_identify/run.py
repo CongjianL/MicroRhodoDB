@@ -7,6 +7,7 @@ needed. The release database is opened read-only and never written (docs/adr/000
 """
 import contextlib
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -18,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from . import reference_sets, tm
+from . import alignment, reference_sets, tm
 from .reference_sets import NearestSearch
-from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, decide
+from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
 
 FROZEN = Path(__file__).resolve().parent / "frozen"
 if str(FROZEN) not in sys.path:
@@ -120,6 +121,27 @@ def e1_neighbours(con, query_fa, workdir, threads):
     return out
 
 
+def placement_branches(jplace):
+    """Read up to five branches per query, in decreasing LWR through the 95% credible set."""
+    fields = jplace["fields"]
+    result = {}
+    for placement in jplace["placements"]:
+        branches = [
+            PlacementBranch(f"E{row['edge_num']:04d}", row["like_weight_ratio"],
+                            row["pendant_length"], row["distal_length"])
+            for row in (dict(zip(fields, values)) for values in placement["p"])
+        ]
+        selected, weight = [], 0
+        for branch in sorted(branches, key=lambda branch: (-branch.lwr, branch.edge))[:5]:
+            selected.append(branch)
+            weight += branch.lwr
+            if weight >= 0.95:
+                break
+        for name in placement.get("n", placement.get("nm", [])):
+            result[name if isinstance(name, str) else name[0]] = tuple(selected)
+    return result
+
+
 def place(seqs, refpkg, workdir, threads):
     """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
     placement_assign.py. Queries get internal IDs so a user ID can never clash with a reference tip name."""
@@ -157,9 +179,10 @@ def place(seqs, refpkg, workdir, threads):
     a1 = assign(P, es, L1, og).set_index("q")
     a2 = assign(P, es, L2, og).set_index("q")
     weighted_pendant = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
+    branches = placement_branches(json.loads(Path(w("epa_result.jplace")).read_text()))
     return {internal[k]: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
                                    subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
-                                   lwr_weighted_pendant=weighted_pendant[k])
+                                   lwr_weighted_pendant=weighted_pendant[k], branches=branches[k])
             for k in a1.index}
 
 
@@ -172,8 +195,11 @@ class Identification:
     bundle: Bundle    # what was read: an identification bundle, or a release directory of a checkout
     scores: Any       # pipeline/v150/score_v150.compute
     family: Any       # tools/family_flag.flags
-    motif: Any        # tools/helixc_motif.derive
+    motif: Any        # frozen helix-C motif columns
     nearest_search: dict | None
+    tm_prediction: dict
+    alignment_fasta: str | None = None
+    alignment_note: str | None = None
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
@@ -221,23 +247,83 @@ def reported_clade_lwr(v, p):
     return None
 
 
+def domain_envelopes(seqs, hmms):
+    """Read the best domain envelope for the same primary model selected by the frozen scorer."""
+    import features_v140 as fx
+
+    hits = fx.scan_domains(seqs, fx.load_hmms(hmms))
+    envelopes = {}
+    for query, seq in seqs.items():
+        features = fx.domain_features(query, seq, hits)
+        hit = hits[features["primary_model"]].get(query)
+        if hit:
+            envelopes[query] = max(hit["doms"], key=lambda domain: domain["score"])["env"]
+    return envelopes
+
+
+def motif_report(seqs, hmm, db, workdir):
+    """Derive the frozen helix-C motif and its query positions from one PF01036 alignment."""
+    import features_v140 as fx
+    import helixc_motif as hc
+    import pandas as pd
+
+    hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
+    os.makedirs(workdir, exist_ok=True)
+    alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
+    columns = hc.br_columns(alignment[hc.BR_ROW])
+    motif_sites = ("D85", "T89", "D96")
+    rows, positions = [], {}
+    for query in seqs:
+        row = alignment.get(query)
+        residues, ordinals = {}, {}
+        for site, col in columns.items():
+            residue, ordinal = None, None
+            if row:
+                (residue, ordinal), = fx.read_lysine({query: row}, col).values()
+            residues[site] = residue or ("-" if row else "")
+            ordinals[site] = ordinal
+        motif = "".join(residues[site] for site in motif_sites)
+        rows.append({"source_acc": query, **{f"res_{site}": res for site, res in residues.items()},
+                     "helixC_motif": motif, "motif_class": hc.motif_class(motif)})
+        positions[query] = tuple(ordinals[site] for site in motif_sites)
+    return pd.DataFrame(rows, columns=hc.COLUMNS), positions
+
+
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
-                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
+                       bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None,
+                       tm_max_length=None, progress=None, include_alignment=False):
     import pandas as pd
     import family_flag
-    import helixc_motif
     import score_v150 as sc
     b = bundle or resolve(release_dir, db_path, refpkg_dir)
     db, R, sd = str(b.db), str(b.scorer_root), str(b.scorer)
     ids, seqs = read_queries(fasta)
+    hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
+    # The independent envelope scan also tells us whether the optional TM stage will run before reporting totals.
+    envelopes = domain_envelopes(seqs, hmms)
+    tm_mode = tm_mode or os.getenv("MRDB_TM") or "auto"
+    selection = tm.select(tm_mode, tmhmm)
+    predictor, _ = selection
+    fitting = any(tm_max_length is None or len(seqs[q]) <= tm_max_length for q in envelopes)
+    run_tm = predictor is not None and tm_max != 0 and fitting
+    stages = ["scoring", "placement"]
+    if nearest is not None:
+        stages.append("nearest")
+    if run_tm:
+        stages.append("tm")
+    stages.append("writing")
+
+    def start(stage):
+        if progress is not None:
+            progress(stage, stages.index(stage) + 1, len(stages))
+
     cm = contextlib.nullcontext(workdir) if workdir else tempfile.TemporaryDirectory(prefix="mrdb_identify_")
     with cm as wd:
         os.makedirs(wd, exist_ok=True)
-        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", f"{sd}/PF01036.25.hmm",
-                            f"{sd}/PF18761.8.hmm", os.path.join(wd, "score"))
+        start("scoring")
+        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms, os.path.join(wd, "score"))
         family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
-        motif = helixc_motif.derive(seqs, f"{sd}/PF01036.25.hmm", helixc_motif.br_sequence(db),
-                                    os.path.join(wd, "motif"))
+        motif, motif_positions = motif_report(seqs, hmms[0], db, os.path.join(wd, "motif"))
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
         con = connect_ro(db)
         try:
@@ -264,12 +350,13 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         first = {q: decide(Evidence(**base(q))) for q in ids}
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
+        start("placement")
         placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
-        search = None
+        records, search = {}, None
         if nearest is not None:
+            start("nearest")
             records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
-            verdicts = [replace(v, nearest_records=records.get(v.query, ())) for v in verdicts]
         # Add the report only after all identification and nearest-record decisions have been made.
         report = []
         for v in verdicts:
@@ -277,17 +364,35 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
             domain = bool(r.gate_has_domain)
             lysine_applicable = domain and not bool(r.is_helio_primary)
             p = placed.get(v.query)
+            domain_start, domain_end = envelopes[v.query] if domain else (None, None)
             report.append(replace(
-                v, domain_model=r.primary_model if domain else None,
+                v, nearest_records=records.get(v.query, ()) if nearest is not None else None,
+                sequence_length=len(seqs[v.query]), domain_model=r.primary_model if domain else None,
+                domain_start=domain_start, domain_end=domain_end,
                 domain_score=float(r.dom_score) if domain else None,
                 domain_coverage=float(r.hmm_cov) if domain else None,
                 retinal_lysine=bool(r.has_retinal_lysine) if lysine_applicable else None,
                 retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
+                motif_positions=motif_positions[v.query] if v.helixC_motif is not None else None,
                 clade_lwr=reported_clade_lwr(v, p),
+                placement_branches=p.branches if p else None,
             ))
-        verdicts = tm.annotate(report, seqs, threads, wd, mode=tm_mode, tmhmm=tmhmm, max_queries=tm_max,
-                                 max_length=tm_max_length)
-        return Identification(nearest_search=search, db=db, verdicts=verdicts, bundle=b, scores=scores, family=family, motif=motif)
+        aligned = None
+        alignment_note = None
+        if include_alignment and nearest is not None:
+            try:
+                aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
+                                                  dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+            except Exception as exc:
+                alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"
+        if run_tm:
+            start("tm")
+        verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
+                               max_length=tm_max_length)
+    start("writing")
+    prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
+                      max_length=tm_max_length)
+    return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned, alignment_note)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,

@@ -110,7 +110,7 @@ def test_disabling_nearest_preserves_every_verdict_field(tmp_path):
     result = run_identification(repo / "tests/data/identify/queries.faa", db_path=DB, workdir=tmp_path, nearest=None)
     doc = verdict_document(result.verdicts, result.db, result.bundle, result.nearest_search)
     assert doc["nearest_search"] is None
-    assert all(v.pop("nearest_records") == [] for v in doc["verdicts"])
+    assert all(v.pop("nearest_records") is None for v in doc["verdicts"])
     fixture = repo / "web/tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"
     for verdict, old in zip(doc["verdicts"], json.loads(fixture.read_bytes())["verdicts"], strict=True):
         assert {k: verdict[k] for k in old} == old

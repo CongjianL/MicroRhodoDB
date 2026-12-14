@@ -24,7 +24,7 @@ function activeKey(r: Route): string {
   if (r.name === "section") return r.page;
   if (r.name === "record") return "browse";
   if (r.name === "clade") return "phylogeny";
-  if (r.name === "identify-job") return "identify";
+  if (r.name === "identify-job" || r.name === "identify-jobs") return "identify";
   return r.name;
 }
 

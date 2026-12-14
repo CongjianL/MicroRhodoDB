@@ -14,9 +14,15 @@ export function fastaTooLarge(bytes: number) {
 }
 
 type FastaIssue = { code: string; detail: string };
+export type FastaSummary = { firstId: string; queries: number; residues: number };
+
+export function checkFasta(text: string, limits: FastaLimits | null): FastaIssue | null {
+  const result = inspectFasta(text, limits);
+  return "code" in result ? result : null;
+}
 
 /** Keep the validation order in sync with the server so the same issue is shown first. */
-export function checkFasta(text: string, limits: FastaLimits | null): FastaIssue | null {
+export function inspectFasta(text: string, limits: FastaLimits | null): FastaIssue | FastaSummary {
   if (/[\uD800-\uDFFF]/u.test(text)) return UTF8_ERROR;
   if (limits && new TextEncoder().encode(text).length > limits.max_bytes) return fastaTooLarge(limits.max_bytes);
 
@@ -49,6 +55,7 @@ export function checkFasta(text: string, limits: FastaLimits | null): FastaIssue
     const names = [...duplicates].sort().slice(0, 10).map(queryName).join(", ");
     return { code: "duplicate_id", detail: `Use a unique ID for each sequence. The FASTA repeats ${names}.` };
   }
+  let totalResidues = 0;
   for (const [i, { lines }] of records.entries()) {
     const sequence = lines.join("").toUpperCase();
     const name = queryName(ids[i]);
@@ -67,8 +74,9 @@ export function checkFasta(text: string, limits: FastaLimits | null): FastaIssue
     if (limits && residues.length > limits.max_length) {
       return { code: "sequence_too_long", detail: `Sequence ${name} exceeds ${limits.max_length.toLocaleString("en-US")} residues.` };
     }
+    totalResidues += residues.length;
   }
-  return null;
+  return { firstId: ids[0], queries: records.length, residues: totalResidues };
 }
 
 function queryName(id: string): string {

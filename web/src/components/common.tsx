@@ -12,11 +12,13 @@ export function requestTitleFocus() {
   focusOnNextTitle = true;
 }
 
-export function PageTitle({ children, docTitle, eyebrow, lead }: {
+export function PageTitle({ children, docTitle, eyebrow, lead, badge, className = "mb-6" }: {
   children: React.ReactNode;
   docTitle: string;
   eyebrow?: React.ReactNode;
   lead?: React.ReactNode;
+  badge?: React.ReactNode;
+  className?: string;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -28,12 +30,11 @@ export function PageTitle({ children, docTitle, eyebrow, lead }: {
       h1.current?.focus({ preventScroll: true });
     }
   }, []);
+  const heading = <h1 ref={h1} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">{children}</h1>;
   return (
-    <div className="mb-6">
+    <div className={className}>
       {eyebrow ? <div className="mb-2 text-sm text-ink-2">{eyebrow}</div> : null}
-      <h1 ref={h1} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
-        {children}
-      </h1>
+      {badge ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{heading}{badge}</div> : heading}
       {lead ? <div className="mt-2 max-w-3xl text-ink-2">{lead}</div> : null}
     </div>
   );
@@ -41,13 +42,13 @@ export function PageTitle({ children, docTitle, eyebrow, lead }: {
 
 /* ---------------------------------------------------------------- Breadcrumbs */
 
-export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+export function Breadcrumbs({ items, separator = "/" }: { items: { label: string; href?: string }[]; separator?: string }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-3 text-sm">
       <ol className="flex flex-wrap items-center gap-1 text-ink-2">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1">
-            {i > 0 ? <span aria-hidden="true">/</span> : null}
+            {i > 0 ? <span aria-hidden="true">{separator}</span> : null}
             {it.href ? <a href={it.href}>{it.label}</a> : <span aria-current="page" className="text-ink">{it.label}</span>}
           </li>
         ))}

@@ -24,6 +24,14 @@ BACKBONE_RE = re.compile(r"^MR_CLD3_B\d{2}$")
 
 
 @dataclass(frozen=True)
+class PlacementBranch:
+    edge: str
+    lwr: float
+    pendant_length: float
+    distal_length: float
+
+
+@dataclass(frozen=True)
 class Placement:
     """Primary-model placement of one query on MR_RT_003: the best-supported level-1 group (a clade or OUTGROUP)
     and level-2 group (a subclade, a backbone group MR_CLD3_Bnn, or OUTGROUP), with their summed LWR."""
@@ -32,6 +40,7 @@ class Placement:
     subclade_id: str
     subclade_lwr: float
     lwr_weighted_pendant: float
+    branches: tuple[PlacementBranch, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -94,7 +103,7 @@ class Verdict:
     hint_identity: Optional[float]
     hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
 
-    nearest_records: Tuple[NearestRecord, ...] = ()
+    nearest_records: Tuple[NearestRecord, ...] | None = ()
     domain_model: Literal["PF01036", "PF18761"] | None = None
     domain_score: float | None = None
     domain_coverage: float | None = None
@@ -105,6 +114,12 @@ class Verdict:
     tm_status: Literal["predicted", "not_run", "not_applicable"] = "not_applicable"
     tm_predictor: str | None = None
     tm_note: str | None = None
+    sequence_length: int | None = None
+    domain_start: int | None = None
+    domain_end: int | None = None
+    motif_positions: tuple[int | None, int | None, int | None] | None = None
+    tm_segments: tuple[tuple[int, int], ...] | None = None
+    placement_branches: tuple[PlacementBranch, ...] | None = None
 
 
 def detection(e):

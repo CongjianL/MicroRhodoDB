@@ -102,11 +102,13 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     br = doc["verdicts"][3]
     assert (br["detection"], br["clade_id"], br["function_hint"]) == ("type_I_rhodopsin", "MR_CLD3_B01", "proton_pump")
     assert [r["source_acc"] for r in br["identical_records"]] == ["B0R5N9", "P02945"]
-    # the cross-language fixture the website's reader is tested with must be what this writer produces today
+    # Keep every existing field in the cross-language fixture identical to today's writer.
     fixture = json.load(open(os.path.join(REPO, "web", "tests", "fixtures", "identify", "verdicts_v1.7.0.json")))
     if release == "1.7.0":
-        assert {k: fixture[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")} \
-            == {k: doc[k] for k in ("format", "schema_version", "dataset_release", "database_sha256", "verdicts")}
+        for k in ("format", "schema_version", "dataset_release", "database_sha256"):
+            assert fixture[k] == doc[k]
+        for verdict, earlier in zip(doc["verdicts"], fixture["verdicts"], strict=True):
+            assert {k: verdict[k] for k in earlier} == earlier
         old = json.load(open(os.path.join(REPO, "web/tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json")))
         for verdict, earlier in zip(doc["verdicts"], old["verdicts"], strict=True):
             assert {k: verdict[k] for k in earlier} == earlier
@@ -119,7 +121,7 @@ def test_predicting_tm_helices_changes_only_tm_fields(tmp_path):
     executable.write_text(
         '#!/bin/sh\n'
         '[ "$1" = "-short" ] || exit 1\n'
-        "awk '/^>/ { print substr($0, 2), \"len=200 PredHel=7 Topology=o\" }' \"$2\"\n"
+        "awk '/^>/ { print substr($0, 2), \"len=200 PredHel=7 Topology=o1-9i10-19o20-29i30-39o40-49i50-59o60-69i\" }' \"$2\"\n"
     )
     executable.chmod(0o755)
     for mode in ("none", "tmhmm"):

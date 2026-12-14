@@ -7,6 +7,10 @@ detail.
 
 ## Unreleased
 
+- Redesigned the Identify submission form, the Your jobs dashboard and the results tabs for identification jobs.
+- Query detail shows the identification steps, placement branches and protein alignment. Verdict JSON includes
+  `placement_branches`. The CLI writes `<out>_alignment.faa` when nearest records are searched, with
+  `--alignment-out FILE` to choose its path. Online jobs serve the file at `alignment.faa`.
 - Standalone `mrdb-identify` 1.7.3 ships the identification CLI and Python API. The query package retains its
   `microrhododb[identify]` install alias and Python import.
 - Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.
@@ -15,6 +19,9 @@ detail.
   and nearest records. Online jobs use optional CPU TMbed prediction for the first 50 queries with a rhodopsin domain per job
   of up to 1,500 residues per job (`MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH`; `--tm-max`, `--tm-max-length` locally), and the job time limit is 30 minutes. Local runs can also use TMHMM 2.0.
   The helix count is reported alongside the identification. Verdict schema 1.2.0 and TSV include the new fields.
+- Verdict files include query coordinates, tool versions, TM-helix prediction settings and thresholds. Online
+  identification jobs expose progress and the stored FASTA, support deletion, and let users skip TM-helix prediction
+  or the nearest-record search. The CLI adds `--progress` and `--no-nearest`.
 
 - Identify accepts a FASTA file by drag and drop as well as paste and the file picker. The website no longer opens
   local verdict files (ADR 0002); a local `mrdb-identify` run is read from its TSV, or its JSON in a program.

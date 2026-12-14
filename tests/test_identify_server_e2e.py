@@ -54,6 +54,15 @@ def bundle_dir(tmp_path_factory):
         mp.undo()
 
 
+def completed_job(client, job):
+    end = time.monotonic() + 15 * 60
+    while (status := client.get(job["urls"]["status"]).json())["status"] not in ("done", "failed"):
+        assert time.monotonic() < end, "the job did not finish in 15 minutes"
+        time.sleep(0.1)
+    assert status["status"] == "done", status
+    return status
+
+
 def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monkeypatch):
     # the runner starts `python -m mrdb_identify`: from this checkout, as installed in the image
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(REPO / "identify" / "src"), str(REPO / "src"), os.environ.get("PYTHONPATH", "")]))
@@ -69,17 +78,17 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
         assert manifest["release_tag"] == TAG
         assert health["reference_sets"]["E5"] == 5191
         assert health["tm_predictor"] is None
+        assert health["thresholds"] == {"detection": 0.70, "member": 0.86}
+        assert {"PF01036.25", "PF18761.8"} <= set(health["models"])
         assert health["accepting_jobs"] is True
         r = c.post("/api/jobs", data={"fasta": QUERIES.read_text(), "reference_set": "E3", "max_nearest": "3",
                                       "min_identity": "40", "evalue": "0.01"})
         assert r.status_code == 202, r.text
         job = r.json()
-        end = time.time() + 15 * 60
-        while (s := c.get(f"/api/jobs/{job['id']}").json())["status"] not in ("done", "failed"):
-            assert time.time() < end, "the job did not finish in 15 minutes"
-            time.sleep(1)
-        assert s["status"] == "done", s
+        status = completed_job(c, job)
+        assert status["options"] == {"tm": True, "nearest": True}
         online_json = c.get(f"/api/jobs/{job['id']}/verdicts.json").json()
+        assert health["tools"] == {**online_json["tools"], "tm_predictor": None}
         for verdict in online_json["verdicts"]:
             if verdict["detection"] == "not_a_rhodopsin":
                 assert verdict["tm_status"] == "not_applicable"
@@ -88,6 +97,8 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
                 assert verdict["tm_note"]
             assert verdict["tm_helices"] is None
         online_nearest = c.get(job["urls"]["nearest_tsv"]).content
+        alignment = c.get(status["urls"]["alignment_faa"])
+        assert alignment.status_code == 200 and online_json["alignment_faa"] == "alignment.faa"
         online_tsv = c.get(f"/api/jobs/{job['id']}/verdicts.tsv").content
         assert not (tmp_path / "data" / "jobs" / job["id"] / "work").exists()
 
@@ -99,9 +110,44 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
                     "--tm", "tmbed", "--tm-max", "50", "--tm-max-length", "1500"],
                    check=True, capture_output=True)
     local_json = json.loads((local / "v.json").read_text())
-    for k in ("verdicts", "nearest_search", "dataset_release", "database_sha256", "bundle"):
+    for k in ("verdicts", "nearest_search", "dataset_release", "database_sha256", "bundle", "tools", "tm_prediction",
+              "detection_threshold", "member_threshold"):
         assert online_json[k] == local_json[k], k
     assert online_json["bundle"]["manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
     assert len(online_json["verdicts"]) == job["queries"] == 5
     assert online_nearest == (local / "v_nearest.tsv").read_bytes()
+    assert local_json["alignment_faa"] == "v_alignment.faa"
+    assert alignment.content == (local / "v_alignment.faa").read_bytes()
     assert online_tsv == (local / "v.tsv").read_bytes()
+
+
+def test_optional_stages_leave_the_identification_and_enabled_nearest_records_identical(bundle_dir, tmp_path):
+    settings = Settings(data=tmp_path, release=str(bundle_dir), threads=2, tmbed_model=tmp_path / "missing-model")
+    with TestClient(create_app(settings)) as client:
+        def run(options):
+            response = client.post("/api/jobs", json={"fasta": QUERIES.read_text(), **options})
+            assert response.status_code == 202, response.text
+            job = response.json()
+            status = completed_job(client, job)
+            payload = client.get(job["urls"]["verdicts_json"]).json()
+            nearest = client.get(f"{job['urls']['status']}/nearest.tsv")
+            return status, payload, nearest
+
+        _, baseline, baseline_tsv = run({})
+        _, tm_off, tm_off_tsv = run({"tm": False})
+        status, both_off, both_off_tsv = run({"tm": False, "nearest": False})
+        assert baseline_tsv.status_code == tm_off_tsv.status_code == 200
+        assert baseline_tsv.content == tm_off_tsv.content
+        assert both_off_tsv.status_code == 404 and "nearest_tsv" not in status["urls"]
+        assert both_off["nearest_search"] is both_off["alignment_faa"] is None
+        assert both_off["tm_prediction"] == {"mode": "none", "predictor": None, "max_queries": 50, "max_length": 1500}
+        assert all(verdict["nearest_records"] is None for verdict in both_off["verdicts"])
+
+    def bytewise_fields(document, omitted_file_fields, omitted_query_fields):
+        return json.dumps({**{k: v for k, v in document.items() if k not in omitted_file_fields},
+                           "verdicts": [{k: v for k, v in row.items() if k not in omitted_query_fields}
+                                        for row in document["verdicts"]]}).encode()
+
+    assert bytewise_fields(tm_off, {"tm_prediction"}, {"tm_note"}) == bytewise_fields(baseline, {"tm_prediction"}, {"tm_note"})
+    assert bytewise_fields(both_off, {"nearest_search", "alignment_faa"}, {"nearest_records"}) == bytewise_fields(
+        tm_off, {"nearest_search", "alignment_faa"}, {"nearest_records"})

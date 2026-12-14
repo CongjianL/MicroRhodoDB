@@ -1,26 +1,25 @@
 import { useEffect, useState } from "react";
 import { replaceHash } from "../app/navigation";
 import { href } from "../app/routes";
-import { PageTitle } from "../components/common";
+import { IdentifyLayout } from "../components/IdentifyLayout";
+import { takeIdentifyDraft, type IdentifyDraft } from "../lib/identifyDraft";
 import { takeSearchFasta } from "../lib/identifyHandoff";
 import { IdentifySubmit } from "./IdentifySubmit";
 
 export default function IdentifyPage({ params }: { params: URLSearchParams }) {
-  const [searchFasta, setSearchFasta] = useState("");
+  const [initial, setInitial] = useState<{ fasta: string; draft?: IdentifyDraft } | null>(null);
   useEffect(() => {
+    const draft = takeIdentifyDraft();
     const fasta = takeSearchFasta();
-    if (fasta !== null) setSearchFasta(fasta);
+    setInitial((previous) => previous ?? { fasta: draft?.fasta ?? fasta ?? "", draft: draft ?? undefined });
   }, []);
   useEffect(() => {
     if (params.has("tab")) replaceHash(href.section("identify"));
   }, [params]);
 
   return (
-    <div className="container-page pt-6">
-      <PageTitle docTitle="Identify - MicroRhodoDB" lead="Submit protein sequences to see their detection, classification and function hints.">
-        Identify
-      </PageTitle>
-      <IdentifySubmit initialFasta={searchFasta} />
-    </div>
+    <IdentifyLayout active="new">
+      {initial ? <IdentifySubmit initialFasta={initial.fasta} draft={initial.draft} /> : null}
+    </IdentifyLayout>
   );
 }

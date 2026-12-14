@@ -12,6 +12,7 @@ Local installation: https://github.com/CongjianL/MicroRhodoDB#identify-your-own-
 Needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH (workflow/envs/identify.yml).
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -21,17 +22,26 @@ from collections import Counter
 
 from pathlib import Path
 from contextlib import closing
+from tempfile import NamedTemporaryFile
 
 from . import reference_sets as refs
 from . import tm
 from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
 from .run import DEFAULT_TAG, resolve, run_identification
-from .table import nearest_table_path, write_json, write_nearest_tsv, write_tsv
+from .table import alignment_path, nearest_table_path, write_json, write_nearest_tsv, write_tsv
 
 # The tool versions identification is validated with (workflow/envs/identify.yml). Another version may give other
 # verdicts, so it is reported, not refused.
 PINNED_TOOLS = {"hmmsearch": ("3.4", ["-h"], r"HMMER (\S+)"), "diamond": ("2.1.10", ["version"], r"version (\S+)"),
                 "mafft": ("7.526", ["--version"], r"v(\d[\d.]*)"), "epa-ng": ("0.3.8", ["--version"], r"v(\d[\d.]*)")}
+TOOL_NAMES = {"hmmsearch": "hmmer", "epa-ng": "epa_ng"}
+STAGE_LABELS = {
+    "scoring": "Detecting rhodopsin domains",
+    "placement": "Placing on the reference tree",
+    "nearest": "Searching nearest records",
+    "tm": "Predicting TM helices",
+    "writing": "Writing results",
+}
 
 
 def build_parser():
@@ -57,6 +67,10 @@ def build_parser():
     ap.add_argument("--max-nearest", type=int, default=10, help="nearest records per query (1-50, default 10)")
     ap.add_argument("--evalue", type=float, default=1e-5, help="maximum E-value (0 < E <= 10, default 1e-5)")
     ap.add_argument("--min-identity", type=float, help="minimum identity in percent (0-100)")
+    ap.add_argument("--no-nearest", action="store_true", help="skip searching a reference set for nearest records")
+    ap.add_argument("--alignment-out", type=Path, metavar="FILE",
+                    help="query alignment FASTA path (default: <out>_alignment.faa when searching nearest records)")
+    ap.add_argument("--progress", type=Path, metavar="FILE", help="write the current stage to FILE as JSON")
     ap.add_argument("--workdir", default=None)
     return ap
 
@@ -73,19 +87,33 @@ def build_fetch_parser():
     return ap
 
 
-def tool_warnings():
-    out = []
+def check_tools():
+    versions, warnings = {}, []
     for tool, (want, args, pat) in PINNED_TOOLS.items():
         exe = shutil.which(tool)
-        if exe is None:
-            out.append(f"{tool} not found on PATH (needs {want})")
-            continue
-        r = subprocess.run([exe, *args], capture_output=True, text=True)
-        m = re.search(pat, r.stdout + r.stderr)
-        got = m.group(1) if m else "unknown"
-        if got != want:
-            out.append(f"{tool} {got} found; verdicts are validated with {want}")
-    return out
+        got = None
+        if exe is not None:
+            r = subprocess.run([exe, *args], capture_output=True, text=True)
+            m = re.search(pat, r.stdout + r.stderr)
+            got = m.group(1) if m else "unknown"
+        versions[TOOL_NAMES.get(tool, tool)] = got
+        if got is None:
+            warnings.append(f"{tool} not found on PATH (needs {want})")
+        elif got != want:
+            warnings.append(f"{tool} {got} found; verdicts are validated with {want}")
+    return versions, warnings
+
+
+def write_progress(path, stage, step, total):
+    """Replace the previous stage atomically so a reader always sees a complete JSON document."""
+    stream = NamedTemporaryFile(mode="w", dir=path.parent, prefix=f".{path.name}.", delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            json.dump(dict(step=step, of=total, stage=stage, label=STAGE_LABELS[stage]), stream)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def fetch_main(argv):
@@ -149,13 +177,30 @@ def main(argv=None):
         parser.error("--tm-max must be at least 1")
     if a.tm_max_length is not None and a.tm_max_length < 1:
         parser.error("--tm-max-length must be at least 1")
-    for w in tool_warnings():
+    if a.no_nearest and a.alignment_out is not None:
+        parser.error("--alignment-out requires the nearest-record search")
+    aligned = None if a.no_nearest else a.alignment_out or alignment_path(a.out)
+    overwrite_alignment = False
+    if aligned is not None:
+        verdict_paths = [Path(path) for path in (a.out, a.json) if path is not None]
+        other_paths = [*verdict_paths, Path(a.query), nearest_table_path(a.out)]
+        if a.progress is not None:
+            other_paths.append(a.progress)
+        alignment_destination = aligned.resolve()
+        if any(alignment_destination == path.resolve() for path in other_paths):
+            parser.error("the alignment path must differ from the query and other output paths")
+        overwrite_alignment = aligned.exists() or aligned.is_symlink()
+        if overwrite_alignment and not all(path.is_file() for path in verdict_paths):
+            parser.error(f"alignment output already exists: {aligned}; choose a new alignment path or overwrite all verdict outputs")
+    tools, warnings = check_tools()
+    for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
     try:
-        params = refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
+        params = None if a.no_nearest else refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
+        progress = None if a.progress is None else lambda *args: write_progress(a.progress, *args)
         res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
                                  threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max,
-                                 tm_max_length=a.tm_max_length)
+                                 tm_max_length=a.tm_max_length, progress=progress, include_alignment=True)
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
@@ -163,10 +208,41 @@ def main(argv=None):
            for v in res.verdicts):
         print(f"TM-helix prediction unavailable for one or more queries. {tm.INSTALL}", file=sys.stderr)
     write_tsv(res.verdicts, a.out)
-    write_nearest_tsv(res.verdicts, nearest_table_path(a.out))
+    alignment_file = None
+    alignment_note = res.alignment_note
+    if not a.no_nearest:
+        write_nearest_tsv(res.verdicts, nearest_table_path(a.out))
+        try:
+            if res.alignment_fasta is not None:
+                stream = NamedTemporaryFile(dir=aligned.parent, mode="w", encoding="utf-8", delete=False)
+                temporary = Path(stream.name)
+                try:
+                    with stream:
+                        stream.write(res.alignment_fasta)
+                    if overwrite_alignment:
+                        os.replace(temporary, aligned)
+                    else:
+                        os.link(temporary, aligned)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                if a.json:
+                    destination = aligned.resolve()
+                    alignment_file = str(destination)
+                    json_path = Path(a.json)
+                    json_dir = json_path.parent.resolve()
+                    if not json_path.is_symlink() and destination.drive == json_dir.drive:
+                        alignment_file = os.path.relpath(destination, start=json_dir)
+            elif overwrite_alignment:
+                aligned.unlink(missing_ok=True)
+        except OSError as exc:
+            reason = f"Could not write the alignment output: {exc}"
+            alignment_note = f"{alignment_note}. {reason}" if alignment_note else reason
+    if alignment_note:
+        print(f"warning: {alignment_note}", file=sys.stderr)
     print(f"{len(res.verdicts)} queries -> {a.out}")
     if a.json:
-        write_json(res.verdicts, res.db, a.json, res.bundle, res.nearest_search)
+        write_json(res.verdicts, res.db, a.json, res.bundle, res.nearest_search, tools=tools,
+                   tm_prediction=res.tm_prediction, alignment_faa=alignment_file, alignment_note=alignment_note)
         print(f"verdict file -> {a.json}")
     for k, n in sorted(Counter(v.detection for v in res.verdicts).items()):
         print(f"  {k}: {n}")

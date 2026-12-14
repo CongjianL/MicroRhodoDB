@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
+import { IdentifyAnalyses } from "../components/IdentifyAnalyses";
 import { LocalIdentification } from "../components/LocalIdentification";
 import { Callout } from "../components/common";
-import { referenceSetLabel } from "../data/downloadCatalog";
 import { loadManifest } from "../data/loaders";
 import { RELEASE_LABEL } from "../data/release";
-import { checkFasta, decodeFasta, fastaTooLarge, type FastaLimits } from "../lib/identifyFasta";
-import { IdentifyApiError, identifyApi } from "../lib/identifyServer";
+import type { IdentifyDraft } from "../lib/identifyDraft";
+import { decodeFasta, fastaTooLarge, inspectFasta } from "../lib/identifyFasta";
+import { DAY_MS, defaultJobName, identifyJobs } from "../lib/identifyJobs";
+import { IdentifyApiError, identifyApi, type IdentifyHealth } from "../lib/identifyServer";
+import { DEFAULT_JOB_OPTIONS, searchFields, submissionSettings } from "../lib/identifySubmission";
 
 // Bacteriorhodopsin and ubiquitin from tests/data/identify/queries.faa.
 const EXAMPLE = `>P02945 bacteriorhodopsin
@@ -18,9 +21,9 @@ MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
-type Health = { state: "checking" } | { state: "ready"; limits: FastaLimits | null; sets?: Record<string, number> } | { state: "unavailable"; reason: string };
+type Health = { state: "checking" } | { state: "ready"; response: IdentifyHealth } | { state: "unavailable"; reason: string };
 
-export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
+export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; draft?: IdentifyDraft }) {
   const [health, setHealth] = useState<Health>({ state: "checking" });
   useEffect(() => {
     function preventFileNavigation(event: DragEvent) {
@@ -46,7 +49,7 @@ export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
         });
         return;
       }
-      setHealth(response.accepting_jobs ? { state: "ready", limits: response.fasta_limits, sets: response.reference_sets }
+      setHealth(response.accepting_jobs ? { state: "ready", response }
         : { state: "unavailable", reason: "The identification server is currently not accepting jobs." });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setHealth({
@@ -64,7 +67,7 @@ export function IdentifySubmit({ initialFasta }: { initialFasta: string }) {
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} limits={health.limits} sets={health.sets} initialFasta={initialFasta} />;
+  return <SubmissionForm api={identifyApi} health={health.response} initialFasta={initialFasta} draft={draft} />;
 }
 
 function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
@@ -80,16 +83,22 @@ function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
   );
 }
 
-function SubmissionForm({ api, limits, sets, initialFasta }: {
-  sets?: Record<string, number>;
+function SubmissionForm({ api, health, initialFasta, draft }: {
   api: NonNullable<typeof identifyApi>;
-  limits: FastaLimits | null;
+  health: IdentifyHealth;
   initialFasta: string;
+  draft?: IdentifyDraft;
 }) {
-  const [level, setLevel] = useState("E5");
-  const [maximum, setMaximum] = useState("10");
-  const [evalue, setEvalue] = useState("1e-5");
-  const [identity, setIdentity] = useState("");
+  const { fasta_limits: limits, reference_sets: sets } = health;
+  const defaults = searchFields();
+  if (sets && !(defaults.level in sets)) defaults.level = Object.keys(sets).sort().reverse()[0];
+  const [fields, setFields] = useState(() => {
+    const initial = draft?.search ? searchFields(draft.search) : defaults;
+    return sets && !(initial.level in sets) ? { ...initial, level: defaults.level } : initial;
+  });
+  const [options, setOptions] = useState(draft?.options ?? DEFAULT_JOB_OPTIONS);
+  const [name, setName] = useState(draft?.name ?? "");
+  const [sequencesGone, setSequencesGone] = useState(draft?.sequencesGone ?? false);
   const [fasta, setFasta] = useState(initialFasta);
   const [attempted, setAttempted] = useState(false);
   const [fileError, setFileError] = useState("");
@@ -100,7 +109,10 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
   const [dragging, setDragging] = useState(false);
   const disabled = reading || sending;
   const submission = useRef<AbortController | null>(null);
-  const issue = useMemo(() => checkFasta(fasta, limits), [fasta, limits]);
+  const inspected = useMemo(() => inspectFasta(fasta, limits), [fasta, limits]);
+  const issue = "code" in inspected ? inspected : null;
+  const summary = "queries" in inspected ? inspected : null;
+  const suggestedName = summary ? defaultJobName(summary.firstId, summary.queries) : "";
   const inlineError = fileError || ((fasta || attempted) ? issue?.detail : undefined);
   useEffect(() => () => submission.current?.abort(), []);
 
@@ -109,6 +121,7 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
     setAttempted(false);
     setFileError("");
     setSubmitError("");
+    if (text) setSequencesGone(false);
   }
 
   async function loadFile(file: File) {
@@ -123,6 +136,7 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
       if (text === null) setFileError("The FASTA file is not UTF-8 text.");
       else {
         setFasta(text);
+        if (text) setSequencesGone(false);
         setAttempted(true);
       }
     } catch {
@@ -134,17 +148,21 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
 
   async function submit() {
     setAttempted(true);
-    if (issue || fileError || reading || submission.current) return;
+    if (!summary || fileError || reading || submission.current) return;
     const controller = new AbortController();
     submission.current = controller;
     setSending(true);
     setSubmitError("");
     try {
-      const { id } = await api.submit(fasta, controller.signal, sets ? {
-        reference_set: level, max_nearest: Number(maximum), evalue: Number(evalue),
-        min_identity: identity === "" ? null : Number(identity),
-      } : undefined);
-      if (!controller.signal.aborted) pushHash(href.identifyJob(id));
+      const { tm, nearest, ...search } = submissionSettings(options, fields);
+      const job = await api.submit(fasta, controller.signal, { ...search, tm, nearest });
+      const created = job.submitted ?? new Date().toISOString();
+      identifyJobs.add({
+        id: job.id, name: name.trim() || suggestedName, created,
+        expires: job.expires ?? new Date(Date.parse(created) + 7 * DAY_MS).toISOString(),
+        queries: job.queries ?? summary.queries, options, search, status: "queued",
+      });
+      if (!controller.signal.aborted) pushHash(href.identifyJobs());
     } catch (error) {
       if (!controller.signal.aborted) setSubmitError(errorMessage(error));
     } finally {
@@ -154,99 +172,99 @@ function SubmissionForm({ api, limits, sets, initialFasta }: {
   }
 
   return (
-    <form className="card max-w-3xl space-y-4 p-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <h2 className="text-lg">Submit sequences</h2>
-      <fieldset disabled={disabled} className={`min-w-0 space-y-3 rounded-md border-2 border-dashed p-3 ${dragging ? "border-accent bg-accent-soft" : "border-line"}`}
-        data-testid="identify-dropzone"
-        onDragEnter={(event) => {
-          if (disabled || !event.dataTransfer.types.includes("Files")) return;
-          event.preventDefault();
-          dragDepth.current++;
-          setDragging(true);
-        }}
-        onDragOver={(event) => {
-          if (disabled || !event.dataTransfer.types.includes("Files")) return;
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={(event) => {
-          if (!event.dataTransfer.types.includes("Files")) return;
-          dragDepth.current = Math.max(0, dragDepth.current - 1);
-          if (!dragDepth.current) setDragging(false);
-        }}
-        onDrop={(event) => {
-          const transfer = event.dataTransfer;
-          if (!transfer.types.includes("Files")) return;
-          event.preventDefault();
-          dragDepth.current = 0;
-          setDragging(false);
-          if (disabled) return;
-          if (transfer.files.length > 1) {
-            setFileError("Drop one FASTA file at a time.");
-          } else if (!transfer.files.length || Array.from(transfer.items).some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
-            setFileError("Drop a FASTA file here.");
-          } else {
-            void loadFile(transfer.files[0]);
-          }
-        }}>
-        <div>
-          <label htmlFor="identify-fasta" className="font-medium">Protein FASTA</label>
-          <p id="identify-fasta-limits" className="mt-1 text-sm text-ink-2">
-            {limits ? `Up to ${limits.max_sequences.toLocaleString("en-US")} sequences, ${limits.min_length.toLocaleString("en-US")}–${limits.max_length.toLocaleString("en-US")} amino acids each, and ${limits.max_bytes.toLocaleString("en-US")} bytes total.`
-              : "For larger batches, use the local option."}
-          </p>
-          <p id="identify-fasta-help" aria-live="polite" className="mt-1 text-sm font-medium">
-            {dragging ? "Drop a FASTA file to load it" : "Paste sequences, choose a file, or drag a FASTA file here."}
-          </p>
-          <textarea id="identify-fasta" rows={8} className="field mt-2 w-full font-mono text-sm"
-            value={fasta} onChange={(event) => updateFasta(event.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
-            aria-invalid={!!inlineError} aria-describedby="identify-fasta-help identify-fasta-limits identify-fasta-error" />
-          <p id="identify-fasta-error" aria-live="polite" className="text-sm">{inlineError}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-0 text-sm">Upload a FASTA file
-            <input type="file" accept=".fa,.faa,.fasta,.txt" className="field mt-1 block max-w-full"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void loadFile(file);
-              }} />
-          </label>
-          <button type="button" className="btn btn-secondary" onClick={() => updateFasta(EXAMPLE)}>Load example</button>
-        </div>
-      </fieldset>
-      {sets ? <fieldset disabled={disabled} className="space-y-3">
-        <label className="block">Reference set
-          <select className="field mt-1 block" value={level} onChange={e => setLevel(e.target.value)}>
-            {Object.keys(sets).sort().map(k => <option value={k} key={k}>
-              {referenceSetLabel(k)} ({sets[k].toLocaleString("en-US")} records)
-            </option>)}
-          </select>
-        </label>
-        {/* The browser cannot point at an invalid field inside a closed <details>, so open it first. */}
-        <details onInvalidCapture={e => { e.currentTarget.open = true; }}>
-          <summary className="cursor-pointer font-medium">Advanced</summary>
-          <div className="mt-2 flex flex-wrap gap-3">
-            <label>Max nearest records<input className="field block" type="number" min="1" max="50" step="1" required
-              value={maximum} onChange={e => setMaximum(e.target.value)} /></label>
-            <label>E-value<input className="field block" type="number" min="0" max="10" step="any" required
-              value={evalue} onChange={e => {
-                const v = e.target.value;
-                e.target.setCustomValidity(v !== "" && Number(v) <= 0 ? "E-value must be greater than 0." : "");
-                setEvalue(v);
-              }} /></label>
-            <label>Minimum identity (%)<input className="field block" type="number" min="0" max="100" step="any" placeholder="Any"
-              value={identity} onChange={e => setIdentity(e.target.value)} /></label>
+    <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <section aria-labelledby="identify-sequences" className="card space-y-3 p-4 sm:p-5">
+        <h2 id="identify-sequences" className="text-lg">Sequences</h2>
+        {sequencesGone ? <p role="status" className="text-sm text-ink-2">The sequences are gone. Add FASTA sequences to resubmit this job.</p> : null}
+        <fieldset disabled={disabled} className={`min-w-0 space-y-3 rounded-md border-2 border-dashed p-3 ${dragging ? "border-accent bg-accent-soft" : "border-line bg-canvas"}`}
+          data-testid="identify-dropzone"
+          onDragEnter={(event) => {
+            if (disabled || !event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            dragDepth.current++;
+            setDragging(true);
+          }}
+          onDragOver={(event) => {
+            if (disabled || !event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={(event) => {
+            if (!event.dataTransfer.types.includes("Files")) return;
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (!dragDepth.current) setDragging(false);
+          }}
+          onDrop={(event) => {
+            const transfer = event.dataTransfer;
+            if (!transfer.types.includes("Files")) return;
+            event.preventDefault();
+            dragDepth.current = 0;
+            setDragging(false);
+            if (disabled) return;
+            if (transfer.files.length > 1) {
+              setFileError("Drop one FASTA file at a time.");
+            } else if (!transfer.files.length || Array.from(transfer.items).some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
+              setFileError("Drop a FASTA file here.");
+            } else {
+              void loadFile(transfer.files[0]);
+            }
+          }}>
+          <div>
+            <label htmlFor="identify-fasta" className="font-medium">Protein FASTA</label>
+            <p id="identify-fasta-help" aria-live="polite" className="mt-1 text-sm text-ink-2">
+              {dragging ? "Drop a FASTA file to load it" : "Paste sequences, choose a file, or drag a FASTA file here."}
+            </p>
+            <textarea id="identify-fasta" rows={8} className="field mt-2 w-full font-mono text-sm"
+              value={fasta} onChange={(event) => updateFasta(event.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
+              aria-invalid={!!inlineError} aria-describedby="identify-fasta-help identify-fasta-limits identify-fasta-error" />
+            <p id="identify-fasta-error" aria-live="polite" className="text-sm text-danger">{inlineError}</p>
           </div>
-        </details>
-      </fieldset> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="btn btn-secondary relative cursor-pointer focus-within:outline-2 focus-within:outline-accent">
+              Choose FASTA file
+              <input type="file" accept=".fa,.faa,.fasta,.txt" className="absolute inset-0 w-full cursor-pointer opacity-0"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) void loadFile(file);
+                }} />
+            </label>
+            <button type="button" className="btn btn-secondary" onClick={() => updateFasta(EXAMPLE)}>Load example</button>
+            <button type="button" className="btn border-transparent text-accent hover:underline" onClick={() => updateFasta("")}>Clear</button>
+            <p aria-live="polite" className="text-sm font-semibold text-teal sm:ml-auto">
+              {summary && !fileError ? `${summary.queries.toLocaleString("en-US")} ${summary.queries === 1 ? "sequence" : "sequences"} · ${summary.residues.toLocaleString("en-US")} ${summary.residues === 1 ? "residue" : "residues"}` : null}
+            </p>
+          </div>
+          <p id="identify-fasta-limits" className="text-sm text-ink-2">
+            {limits ? `Up to ${limits.max_sequences.toLocaleString("en-US")} sequences, ${limits.min_length.toLocaleString("en-US")}–${limits.max_length.toLocaleString("en-US")} amino acids each, and ${limits.max_bytes.toLocaleString("en-US")} bytes total. ` : ""}
+            Use the local option below for larger batches.
+          </p>
+        </fieldset>
+        <div className="max-w-md">
+          <label htmlFor="identify-name" className="field-label">Job name</label>
+          <p id="identify-name-help" className="mb-1 text-sm text-ink-2">Optional. Shown on Your jobs and kept in this browser.</p>
+          <input id="identify-name" className="field" maxLength={80} value={name} placeholder={suggestedName || undefined}
+            aria-describedby="identify-name-help" disabled={disabled} onChange={(event) => setName(event.target.value)} />
+        </div>
+      </section>
+      <IdentifyAnalyses health={health} options={options} fields={fields} disabled={disabled} onOptions={setOptions} onFields={setFields} />
       <Callout tone="info" title="Before you submit">
         <p>Your sequences are sent to a server in the United States. Do not submit confidential or unpublished sequences.{" "}
           <LocalIdentification /></p>
         <p className="mt-2">Queries and verdicts are deleted 7 days after submission. Anyone with the result link can read the verdicts until then.</p>
       </Callout>
       {submitError ? <p role="alert" className="text-sm">{submitError}</p> : null}
-      <button type="submit" className="btn btn-primary" disabled={disabled}>{sending ? "Submitting…" : "Submit"}</button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className="btn btn-primary" disabled={disabled}>{sending ? "Submitting…" : "Run identification"}</button>
+        <button type="button" className="btn btn-secondary" disabled={disabled} onClick={() => {
+          updateFasta("");
+          setName("");
+          setOptions(DEFAULT_JOB_OPTIONS);
+          setFields(defaults);
+          setSequencesGone(false);
+        }}>Reset</button>
+        <p className="text-sm text-ink-2">You can follow the job on Your jobs.</p>
+      </div>
     </form>
   );
 }

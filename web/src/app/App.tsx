@@ -22,6 +22,7 @@ const WatchlistPage = lazy(() => import("../pages/WatchlistPage"));
 const SearchPage = lazy(() => import("../pages/SearchPage"));
 const IdentifyPage = lazy(() => import("../pages/IdentifyPage"));
 const IdentifyJobPage = lazy(() => import("../pages/IdentifyJobPage"));
+const IdentifyJobsPage = lazy(() => import("../pages/IdentifyJobsPage"));
 const DownloadsPage = lazy(() => import("../pages/DownloadsPage"));
 const MethodsPage = lazy(() => import("../pages/MethodsPage"));
 const CitationPage = lazy(() => import("../pages/CitationPage"));
@@ -84,7 +85,8 @@ function page(r: Route) {
     case "about": return <AboutPage />;
     case "phylogeny": return <PhylogenyPage params={r.params} />;
     case "clade": return <CladePage key={r.cladeId} cladeId={r.cladeId} />;
-    case "identify-job": return <IdentifyJobPage key={r.id} id={r.id} />;
+    case "identify-job": return <IdentifyJobPage key={r.id} route={r} />;
+    case "identify-jobs": return <IdentifyJobsPage />;
     case "section": return sectionPage(r.page, r.params);
     case "not-found": return <NotFoundPage path={r.path} />;
   }

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "../app/routes";
 import { pushHash, replaceHash } from "../app/navigation";
 import { FlagBadge } from "../components/Badges";
+import { PercentFilter } from "../components/PercentFilter";
 import { Breadcrumbs, PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadRecord, releaseFileUrl } from "../data/loaders";
@@ -34,7 +35,7 @@ export default function PhylogenyPage({ params }: { params: URLSearchParams }) {
       <PageTitle
         docTitle="Phylogeny - MicroRhodoDB"
         eyebrow={<>Reference tree <span className="font-mono">MR_RT_003</span> · release v1.7.0</>}
-        lead={<>The 472-tip maximum-likelihood reference tree, rooted on 15 heliorhodopsin outgroup tips. Branch support is the SH-aLRT / UFBoot value of the same bipartition in the original IQ-TREE run; topology and branch lengths are those of the frozen rooted tree. EPA-ng placements are not tips: a placement is shown only as its best reference branch.</>}
+        lead={<>The 472-tip maximum-likelihood reference tree, rooted on 15 heliorhodopsin outgroup tips. Branch support is the SH-aLRT / UFBoot value of the same bipartition in the original IQ-TREE run. Topology and branch lengths follow the frozen rooted tree. EPA-ng placements highlight a reference branch.</>}
       >
         Phylogeny
       </PageTitle>
@@ -88,10 +89,15 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   // ?placement=
   const placement = usePlacement(tree, q.placement, q.src);
   const placementPre = placement !== "loading" && placement !== "error" && placement ? placement.targets : [];
+  const edge = q.edge;
+  const queryTargets = placementTargets(tree, edge).slice(0, 1);
+  const queryMarkers = edge ? queryTargets.map((pre) => ({
+    pre, edge, label: q.label ?? edge, best: true,
+  })) : [];
 
   // Reveal targets hidden inside collapsed nodes; focus on the most specific target once per change.
   useEffect(() => {
-    const target = tipPre ?? (placementPre.length ? placementPre[0] : null) ?? cladePre;
+    const target = tipPre ?? queryTargets[0] ?? placementPre[0] ?? cladePre;
     if (target === null) return;
     const hidden = collapsedAncestors(tree, target, collapsed);
     if (hidden.length) {
@@ -101,9 +107,10 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
     if (tipPre !== null) setSelected(tipPre);
     focusOn(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipPre, cladePre, placementPre.join(","), rootPre]);
+  }, [tipPre, cladePre, q.edge, placementPre.join(","), rootPre]);
 
-  const outside = [tipPre, cladePre, ...placementPre].filter((p): p is number => p !== null && !isDescendant(tree, p, rootPre));
+  const outside = [tipPre, cladePre, ...placementPre, ...queryTargets].filter((p): p is number => p !== null
+    && (!isDescendant(tree, p, rootPre) || (queryTargets.includes(p) && p === rootPre)));
 
   const actions = {
     subtree: (pre: number) => {
@@ -123,7 +130,7 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   const exportName = `MR_RT_003_${q.layout}_${q.color}${rootPre ? `_pre${rootPre}` : ""}`;
   const doExport = (kind: "svg" | "png") => {
     const { svg, width, height: h } = exportSvg(tree, {
-      opts, scheme: legendScheme, cladeScheme, failingGroups: failingSet, support: { show: q.support, sh: q.sh, uf: q.uf }, tip: tipPre, placement: placementPre,
+      opts, scheme: legendScheme, cladeScheme, failingGroups: failingSet, support: { show: q.support, sh: q.sh, uf: q.uf }, tip: tipPre, placement: placementPre, queryMarkers,
       title: `MicroRhodoDB v1.7.0 · MR_RT_003 reference tree${rootPre ? ` · subtree pre ${rootPre}` : ""}`,
       provenance: [
         `Topology and branch lengths: ${tree.ex.meta.frozen_treefile.path} (sha256 ${tree.ex.meta.frozen_treefile.sha256.slice(0, 16)}...). Colour: ${COLOR_MODES.find((m) => m.id === q.color)!.label}. Layout: ${q.layout}, ${q.bl === "prop" ? "proportional" : "uniform"} branch lengths.`,
@@ -175,6 +182,9 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
 
       {crumbs ? <Breadcrumbs items={crumbs} /> : null}
       {tipMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="tip-missing">Tip <span className="font-mono">{q.tip}</span> is not a tip of MR_RT_003. Placed records are not tips; use the record's placement link instead.</p> : null}
+      {q.edge ? <p className="mb-2 text-sm wrap-anywhere">{queryTargets.length
+        ? <>Placement of <strong>{q.label ?? "query"}</strong> on reference branch {q.edge}.</>
+        : <>Reference branch {q.edge} is unavailable.</>}</p> : null}
       {outside.length ? (
         <p className="mb-2 text-sm text-[#8a3c04]" data-testid="target-outside">The highlighted target lies outside this subtree. <a href={href.phylogeny(phyloQueryString({ ...q, node: 0 }))}>Show the whole tree</a>.</p>
       ) : null}
@@ -192,6 +202,7 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
             selected={selected}
             tip={tipPre}
             placement={placementPre}
+            queryMarkers={queryMarkers}
             cladeSpan={cladePre}
             focus={focus}
             height={height}
@@ -341,14 +352,10 @@ function Toolbar({ tree, q, nav, canvas, onPick, collapseAll }: {
         <label className="inline-flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" checked={q.support} onChange={(e) => nav({ support: e.target.checked })} data-testid="support-toggle" /> Show
         </label>
-        <label className="text-sm">
-          <span className="sr-only">SH-aLRT threshold</span>SH-aLRT &ge;
-          <input type="number" min={0} max={100} step={1} className="field ml-1 inline-block w-20" value={q.sh} onChange={(e) => nav({ sh: Number(e.target.value) }, true)} data-testid="support-sh" />
-        </label>
-        <label className="text-sm">
-          <span className="sr-only">UFBoot threshold</span>UFBoot &ge;
-          <input type="number" min={0} max={100} step={1} className="field ml-1 inline-block w-20" value={q.uf} onChange={(e) => nav({ uf: Number(e.target.value) }, true)} data-testid="support-uf" />
-        </label>
+        <PercentFilter label="SH-aLRT threshold" visibleLabel="SH-aLRT ≥" testId="support-sh"
+          value={String(q.sh)} onChange={(value) => nav({ sh: Number(value) }, true)} />
+        <PercentFilter label="UFBoot threshold" visibleLabel="UFBoot ≥" testId="support-uf"
+          value={String(q.uf)} onChange={(value) => nav({ uf: Number(value) }, true)} />
       </fieldset>
       <div className="relative min-w-[14rem] flex-1">
         <label className="field-label" htmlFor="tree-search">Find tip</label>
@@ -386,8 +393,8 @@ function Toolbar({ tree, q, nav, canvas, onPick, collapseAll }: {
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => canvas.current?.reset()} data-testid="zoom-reset">Reset view</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={collapseAll} data-testid="collapse-all">Collapse clades</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => nav({ collapsed: [] })} disabled={!q.collapsed.length} data-testid="expand-all">Expand all</button>
-        {q.tip || q.clade || q.placement || q.node ? (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => nav({ tip: null, clade: null, placement: null, src: null, node: 0 })} data-testid="clear-targets">Clear highlights</button>
+        {q.tip || q.clade || q.placement || q.edge || q.node ? (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => nav({ tip: null, clade: null, placement: null, src: null, edge: null, label: null, node: 0 })} data-testid="clear-targets">Clear highlights</button>
         ) : null}
       </div>
     </div>
