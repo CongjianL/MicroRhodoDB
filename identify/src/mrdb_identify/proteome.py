@@ -2,7 +2,6 @@
 import gzip
 import json
 import re
-import shutil
 import zlib
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
@@ -108,7 +107,7 @@ def proteins(path, limits):
     yield record()
 
 
-def scan(fasta, bundle, limits, *, threads, workdir, progress, domain_fasta=None, **options):
+def scan(fasta, bundle, limits, *, threads, workdir, progress, **options):
     """Scan bounded batches, then use the standard identification for domain-bearing proteins."""
     import family_flag
     import features_v140 as fx
@@ -158,8 +157,6 @@ def scan(fasta, bundle, limits, *, threads, workdir, progress, domain_fasta=None
             update("scan")
         result = run_identification(selected, bundle=bundle, threads=threads, workdir=workdir, progress=update,
                                     _allow_empty=True, **options)
-        if domain_fasta is not None:
-            shutil.copyfile(selected, domain_fasta)
     return result, summary
 
 

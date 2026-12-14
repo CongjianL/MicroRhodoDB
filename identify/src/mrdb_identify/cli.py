@@ -81,7 +81,6 @@ def build_parser(scan=False):
         ap.add_argument("--min-length", type=int, default=limits.min_length)
         ap.add_argument("--max-length", type=int, default=limits.max_length)
         ap.add_argument("--summary", type=Path, help="summary JSON path (default: <out>_summary.json)")
-        ap.add_argument("--domain-fasta", type=Path, help="also write the proteins with a rhodopsin domain")
     return ap
 
 
@@ -197,7 +196,7 @@ def main(argv=None):
         a.json = a.json or str(out.with_suffix(".json"))
         summary_path = a.summary or out.with_name(f"{out.stem}_summary.json")
         paths = [out, Path(a.json), summary_path, Path(a.query)]
-        paths += [p for p in (a.domain_fasta, a.progress, aligned) if p is not None]
+        paths += [p for p in (a.progress, aligned) if p is not None]
         if not a.no_nearest:
             paths.append(nearest_table_path(out))
         if len({p.resolve() for p in paths}) != len(paths):
@@ -228,7 +227,7 @@ def main(argv=None):
             if a.workdir is not None:
                 Path(a.workdir).mkdir(parents=True, exist_ok=True)
             res, summary = proteome.scan(a.query, bundle, limits, threads=a.threads, workdir=a.workdir,
-                                         progress=progress, domain_fasta=a.domain_fasta, **options)
+                                         progress=progress, **options)
         else:
             res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
                                      threads=a.threads, progress=progress, **options)
