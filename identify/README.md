@@ -34,6 +34,27 @@ verdict file when possible. If alignment fails, the CLI still writes the verdict
 The JSON records up to five EPA-ng branches from the 95% credible set of each placed query in
 `placement_branches`, ordered by decreasing LWR, with edge ID, LWR, pendant length and distal length.
 
+## Scan a proteome
+
+```sh
+mrdb-identify proteome organism.faa.gz -o verdicts.tsv
+```
+
+Submit one protein FASTA, plain or gzipped. The command reads it in batches and writes `verdicts.tsv` and
+`verdicts.json` with the standard identification schema for proteins with a rhodopsin domain. The default
+nearest-record search also writes `verdicts_nearest.tsv` and the query alignment FASTA when available.
+The `verdicts_summary.json` file counts all proteins, those with or without a domain, and those outside
+the supported length range. It lists any `novel_family_hit` pointers found among the scanned proteins.
+Use `--json` and `--summary` to choose the JSON paths.
+
+The scan allows 100,000 proteins and 50,000,000 decompressed bytes by default. Set
+`--max-proteins` and `--max-bytes` for larger local scans. Proteins outside 30–5,000 residues are counted
+separately and skipped by identification. Use `--min-length` or `--max-length` to set the length limits.
+`--progress FILE` reports the stage and the number of proteins scanned.
+
+Profile-HMM searches use a fixed search space of 5,466 proteins, so running individually, in a batch, or as
+part of a proteome gives the same identification. The release-wide comparison is in the [Z pin gate report](reports/z-pin-gate.md).
+
 ## Optional TM-helix predictors
 
 `MRDB_TM` or `--tm auto|tmbed|tmhmm|none` selects the predictor. The CLI option takes precedence.

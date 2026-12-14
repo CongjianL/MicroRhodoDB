@@ -7,6 +7,11 @@ detail.
 
 ## Unreleased
 
+- Identification uses a fixed search space of 5,466 proteins for detection and domain trim. The v1.7.0 gate report
+  found no detection, verdict, or score-class changes. Expensive analyses run on queries with a rhodopsin domain.
+- `mrdb-identify proteome` and the Identify page scan a plain or gzipped protein FASTA. They report identifications
+  for proteins with a rhodopsin domain and counts for the whole proteome. Online scans use a separate queue and
+  delete the uploaded proteome when the job finishes. The web form also offers file-only results.
 - Redesigned the Identify submission form, the Your jobs dashboard and the results tabs for identification jobs.
 - Query detail shows the identification steps, placement branches and protein alignment. Verdict JSON includes
   `placement_branches`. The CLI writes `<out>_alignment.faa` when nearest records are searched, with
