@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { buildCsp } from "../../csp.config";
@@ -683,4 +684,80 @@ test("sends opted-in notifications and updates the title while hidden, then clea
   expect(await page.evaluate(() => Reflect.get(window, "testNotifications"))).toEqual(["Saved analysis has finished"]);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page).toHaveTitle("Your jobs - MicroRhodoDB");
+});
+
+const PROTEOME_LIMITS = {
+  accepting_jobs: true, max_proteins: 100000, max_bytes: 50000000, max_upload_bytes: 50500000,
+  min_length: 30, max_length: 5000, rate_limit: 3,
+};
+const PROTEOME_SUMMARY = {
+  total_proteins: 7, with_domain: 4, without_domain: 1, too_short: 1, too_long: 1,
+  novel_family_hits: [{ query: "q_A0A0G4E9A8", novel_family_hit: "bestrhodopsin" }],
+};
+
+test("scans a dropped gzip proteome and reuses the result views at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await health(page, true, 200, "1.7.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
+  const archive = gzipSync(">protein\nMKWPLV\n");
+  const verdicts = JSON.parse(VERDICTS);
+  verdicts.verdicts = verdicts.verdicts.filter((entry: { query: string }) => entry.query !== "q_ubiquitin");
+  let done = false;
+  const scan = { kind: "proteome", file_only: false, queries: 7 };
+  await page.route(`${API}/proteome-jobs`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    expect(route.request().headers()["content-type"]).toBe("application/gzip");
+    expect(route.request().postDataBuffer()).toEqual(archive);
+    return json(route, { ...job("queued"), ...scan }, 202);
+  });
+  await page.route(JOB, (route) => json(route, {
+    ...job(done ? "done" : "running"), ...scan,
+    stage: { step: 1, of: 1, stage: "scan", label: "Scanning proteins", proteins_scanned: 3, proteins_total: 7 },
+    urls: { nearest_tsv: `/api/jobs/${ID}/nearest.tsv`, alignment_faa: `/api/jobs/${ID}/alignment.faa` },
+  }));
+  await page.route(`${JOB}/summary.json`, (route) => json(route, PROTEOME_SUMMARY));
+  await page.route(`${JOB}/verdicts.json`, (route) => json(route, verdicts));
+
+  await page.goto("#/identify");
+  await page.getByRole("button", { name: "Proteome scan", exact: true }).click();
+  const file = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(bytes)], "proteome.faa.gz", { type: "application/gzip" }));
+    return transfer;
+  }, [...archive]);
+  await page.getByTestId("proteome-dropzone").dispatchEvent("drop", { dataTransfer: file });
+  await expect(page.getByText("proteome.faa.gz", { exact: true })).toBeVisible();
+
+  async function checkMobile() {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(report.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+  }
+  await checkMobile();
+  await page.getByRole("button", { name: "Scan proteome" }).click();
+  await expect(page).toHaveURL(IDENTIFY_E2E_URL + JOBS_HASH);
+  const card = page.getByRole("article", { name: "Job proteome.faa.gz" });
+  await expect(card.getByText("Proteome scan", { exact: true })).toBeVisible();
+  await expect(card.getByText("Scanning proteins · 3 of 7 proteins scanned")).toBeVisible();
+  done = true;
+  await card.getByRole("link", { name: "View results" }).click();
+  const summary = page.getByRole("region", { name: "Proteome summary" });
+  await expect(summary.getByText("Total proteins", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Too short", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Too long", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download summary JSON" })).toHaveAttribute("href", `${JOB}/summary.json`);
+  await expect(page.getByRole("link", { name: "Download alignment FASTA" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "q_A0A0G4E9A8" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "q_ubiquitin" })).toHaveCount(0);
+  await checkMobile();
+});
+
+test("a file-only scan offers downloads without loading query views", async ({ page }) => {
+  await page.route(JOB, (route) => json(route, { ...job("done"), kind: "proteome", file_only: true, queries: 7 }));
+  let reads = 0;
+  await page.route(`${JOB}/verdicts.json`, (route) => { reads++; return route.abort(); });
+  await page.goto(`${JOB_HASH}/query/1`);
+  await expect(page.getByRole("link", { name: "Download JSON" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download summary JSON" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Result views" })).toHaveCount(0);
+  expect(reads).toBe(0);
 });

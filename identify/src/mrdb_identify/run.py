@@ -289,7 +289,7 @@ def motif_report(seqs, hmm, db, workdir):
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
                        bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None,
                        tm_max_length=None, progress=None, include_alignment=False,
-                       _search_space=scoring.SEARCH_SPACE):
+                       _search_space=scoring.SEARCH_SPACE, _allow_empty=False):
     import pandas as pd
     import family_flag
     import features_v140 as fx
@@ -300,6 +300,11 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     predictor, _ = selection
     prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
                       max_length=tm_max_length)
+    if _allow_empty and Path(fasta).stat().st_size == 0:
+        if progress is not None:
+            progress("writing", 1, 1)
+        search = reference_sets.describe(b, nearest) if nearest is not None else None
+        return Identification(db, [], b, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), search, prediction)
     ids, seqs = read_queries(fasta)
     hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
     hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=_search_space)

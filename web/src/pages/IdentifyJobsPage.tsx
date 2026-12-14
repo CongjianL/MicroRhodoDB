@@ -154,7 +154,7 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
   const [copyLink, setCopyLink] = useState("");
   const { resubmitting, resubmit } = useIdentifyResubmit();
   const { job: current, error: pollError } = useJobStatus(canPoll ? identifyApi : null, job.id, attempt, job.expires);
-  const needsSummary = !expired && job.status === "done" && !job.summary;
+  const needsSummary = !expired && job.status === "done" && !job.summary && !job.kind;
 
   useEffect(() => {
     if (pollError?.status === 404) expireIdentifyJob(job.id);
@@ -169,6 +169,7 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         created: current.submitted, expires: current.expires,
         queries: current.queries ?? saved.queries, options: current.options ?? saved.options,
         status: current.status, error: current.error ?? undefined,
+        ...(current.kind ? { kind: current.kind, fileOnly: current.fileOnly } : {}),
       };
     });
   }, [job.id, current]);
@@ -237,14 +238,15 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
   const settings = [
     job.options.nearest ? (job.search ? `Reference set ${job.search.reference_set}` : null) : "Nearest records off",
     `TMbed ${job.options.tm ? "on" : "off"}`,
-    job.queries === null ? null : `${job.queries.toLocaleString("en-US")} ${job.queries === 1 ? "sequence" : "sequences"}`,
+    job.queries === null ? null : `${job.queries.toLocaleString("en-US")} ${job.kind
+      ? job.queries === 1 ? "protein" : "proteins" : job.queries === 1 ? "sequence" : "sequences"}`,
     finished ? `expires ${dateLabel(job.expires)}` : null,
   ].filter(Boolean).join(" · ");
 
   return (
     <article aria-label={`Job ${job.name}`} className={`card ${JOB_COLUMNS} px-4 py-4 text-sm ${expired
       ? "bg-subtle text-ink-2" : highlighted ? "border-teal ring-1 ring-teal" : ""}`}>
-      <strong>Identify</strong>
+      <strong>{job.kind ? "Proteome scan" : "Identify"}</strong>
       <div className="min-w-0 space-y-1 wrap-anywhere">
         <p className="text-base font-medium">{finished ? <a href={href.identifyJob(job.id)} className="underline">{job.name}</a> : job.name}</p>
         <code className="block text-xs text-ink-2">{job.id}</code>
@@ -255,7 +257,8 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
       <div className="min-w-0 space-y-1 wrap-anywhere">
         <IdentifyJobStatus status={expired ? "expired" : job.status} position={position} stage={stage} error={job.error} />
         {finished && summaries.length ? <p>{summaries.join(" · ")}</p> : null}
-        {expired ? <p>Queries and verdicts are gone. Resubmit to run the identification again.</p> : <p className="text-xs text-ink-2">{settings}</p>}
+        {expired ? <p>{job.kind ? "This scan’s results have expired." : "Queries and verdicts are gone. Resubmit to run the identification again."}</p>
+          : <p className="text-xs text-ink-2">{settings}</p>}
         {finished && summaryError && !summary ? <div className="text-xs text-ink-2">
           <p>Could not load verdict counts.</p>
           <button type="button" className={SECONDARY} onClick={() => {
@@ -272,7 +275,8 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         <div className="flex flex-wrap gap-1.5">
           {finished ? <a className="btn btn-primary btn-sm" href={href.identifyJob(job.id)}>View results</a> : null}
           {expired ? null : <button type="button" className={SECONDARY} onClick={() => void copyResultLink()}>Copy link</button>}
-          <button type="button" className={SECONDARY} disabled={busy || resubmitting} onClick={() => void resubmit(job, setMessage)}>Resubmit</button>
+          {!job.kind ? <button type="button" className={SECONDARY} disabled={busy || resubmitting}
+            onClick={() => void resubmit(job, setMessage)}>Resubmit</button> : null}
           <button type="button" className={SECONDARY} disabled={busy || resubmitting} onClick={() => void deleteJob()}
             aria-label={`${expired ? "Remove" : "Delete"} job ${job.name}`}>{expired ? "Remove" : "Delete"}</button>
         </div>

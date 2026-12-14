@@ -1,4 +1,5 @@
 import type { JobStatus } from "../lib/identifyServer";
+import { fmtInt } from "../lib/format";
 
 export const JOB_STATUS_LABELS = { queued: "Queued", running: "Running", done: "Finished", failed: "Failed", expired: "Expired" };
 
@@ -19,7 +20,11 @@ export function IdentifyJobStatus({ status, position, stage, error, live = false
           {JOB_STATUS_LABELS[status]}{status === "queued" && position != null ? ` · position ${position}` : ""}
         </p>
         {status === "running" ? <>
-          {stage ? <>
+          {stage && stage.proteinsTotal !== undefined && stage.proteinsScanned !== undefined ? <>
+            <p>{stage.label} · {fmtInt(stage.proteinsScanned)} of {fmtInt(stage.proteinsTotal)} proteins scanned</p>
+            <progress max={stage.proteinsTotal} value={stage.proteinsScanned} aria-label="Proteome scan progress"
+              className="identify-progress block h-1.5 w-full" />
+          </> : stage ? <>
             <p>Step {stage.step} of {stage.of} · {stage.label}</p>
             <progress max={stage.of} value={stage.step} aria-label="Identification progress" className="identify-progress block h-1.5 w-full" />
           </> : null}

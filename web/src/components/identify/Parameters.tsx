@@ -5,13 +5,14 @@ import { referenceTip, reproductionCommand, stepStates } from "../../lib/identif
 import type { createIdentifyApi, JobOptions } from "../../lib/identifyServer";
 import { CopyAction, ScrollTable, UNAVAILABLE, nearestSettings } from "./ResultUi";
 
-export function Parameters({ file, api, id, options, nearestTsv, searched }: {
+export function Parameters({ file, api, id, options, nearestTsv, searched, proteome }: {
   file: VerdictFile;
   api: ReturnType<typeof createIdentifyApi>;
   id: string;
   options?: JobOptions;
   nearestTsv: boolean;
   searched: boolean | undefined;
+  proteome?: boolean;
 }) {
   const { verdicts, tool, tools, tm_prediction: tm, nearest_search: search } = file;
   const release = `v${file.dataset_release}`;
@@ -35,7 +36,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched }: {
   ].filter(Boolean);
   const command = reproductionCommand(file, options);
   const urls = [
-    ["Job status", api.statusUrl(id)], ["Query FASTA", api.queriesUrl(id)],
+    ["Job status", api.statusUrl(id)], proteome ? ["Summary JSON", api.summaryUrl(id)] : ["Query FASTA", api.queriesUrl(id)],
     ["Verdicts JSON", api.verdictsUrl(id, "json")], ["Verdicts TSV", api.verdictsUrl(id, "tsv")],
     ...(nearestTsv ? [["Nearest records TSV", api.nearestUrl(id)]] : []),
   ];
@@ -78,7 +79,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched }: {
         </tbody>
       </ScrollTable>
     </section>
-    <section className="card space-y-3 p-4" aria-labelledby="reproduce-job">
+    {!proteome ? <section className="card space-y-3 p-4" aria-labelledby="reproduce-job">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="reproduce-job" className="text-lg">Run the same job locally</h2>
         {command ? <CopyAction label="Copy command" text={() => command} copied="Command copied." fallbackLabel="Command" /> : null}
@@ -87,7 +88,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched }: {
         <p className="text-sm text-ink-2">Install <code>mrdb-identify=={tool.package_version}</code> and <a href={api.queriesUrl(id)} referrerPolicy="no-referrer">save the original FASTA</a> as <code>queries.faa</code>.</p>
         <pre className="rounded bg-subtle p-3 text-sm whitespace-pre-wrap wrap-anywhere"><code>{command}</code></pre>
       </> : <p className="text-sm">Not available. The verdict file lacks the settings needed to reproduce this job.</p>}
-    </section>
+    </section> : null}
     <section className="card space-y-3 p-4" aria-labelledby="job-api">
       <h2 id="job-api" className="text-lg">Programmatic access</h2>
       <dl className="grid gap-x-4 gap-y-2 text-sm wrap-anywhere sm:grid-cols-[max-content_minmax(0,1fr)]">

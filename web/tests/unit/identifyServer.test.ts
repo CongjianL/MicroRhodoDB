@@ -27,6 +27,33 @@ describe("identification API origin", () => {
 });
 
 describe("identification API client", () => {
+  it("uploads the original gzip file and reads the proteome progress and summary", async () => {
+    const proteome_limits = { accepting_jobs: true, max_proteins: 100000, max_bytes: 50000000,
+      max_upload_bytes: 50500000, min_length: 30, max_length: 5000, rate_limit: 3 };
+    const file = new File([new Uint8Array([31, 139])], "organism.faa.gz");
+    const summary = { total_proteins: 10, with_domain: 1, without_domain: 7, too_short: 1, too_long: 1,
+      novel_family_hits: [{ query: "q1", novel_family_hit: "bestrhodopsin" }] };
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ ...healthy, proteome_limits }))
+      .mockResolvedValueOnce(json({ id, queries: 10 }, 202))
+      .mockResolvedValueOnce(json({ id, queries: 10, kind: "proteome", file_only: true, status: "running",
+        submitted: "2026-12-07T10:00:00Z", expires: "2026-12-14T10:00:00Z",
+        stage: { step: 1, of: 1, stage: "scan", label: "Scanning proteins", proteins_scanned: 0, proteins_total: 10 } }))
+      .mockResolvedValueOnce(json(summary))
+      .mockResolvedValueOnce(json({ ...summary, total_proteins: 9 }));
+    const api = createIdentifyApi(origin, fetcher);
+    expect((await api.health()).proteome_limits).toEqual(proteome_limits);
+    expect(await api.submitProteome(file, true)).toEqual({ id, queries: 10 });
+    expect(fetcher.mock.calls[1][0]).toBe(`${origin}/api/proteome-jobs?file_only=true`);
+    expect(fetcher.mock.calls[1][1]).toMatchObject({
+      method: "POST", headers: { "Content-Type": "application/gzip" }, body: file,
+    });
+    expect(await api.status(id)).toMatchObject({ kind: "proteome", fileOnly: true,
+      stage: { proteinsScanned: 0, proteinsTotal: 10 } });
+    expect(await api.proteomeSummary(id)).toEqual(summary);
+    await expect(api.proteomeSummary(id)).rejects.toThrow("unexpected response");
+  });
+
   it("checks health, posts FASTA as plain text, reads job status and uses absolute verdict URLs", async () => {
     const status = {
       status: "queued", position: 2, error: null, submitted: "2026-12-07T10:00:00Z", expires: "2026-12-14T10:00:00Z",

@@ -17,7 +17,7 @@ from collections import Counter
 from mrdb_identify import NearestSearch, bundle as B
 from mrdb_identify.reference_sets import LEVELS, members
 
-from .jobs import Cancelled, JobOptions, RunFailed
+from .jobs import SUMMARY, Cancelled, JobOptions, RunFailed
 
 PROGRESS_FILE = "progress.json"
 
@@ -129,10 +129,18 @@ class SubprocessRunner:
                 kill_group(self._proc)
                 self._process.notify_all()
 
-    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None):
+    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None,
+            proteome_limits=None):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
         cmd = self.command(queries, out_tsv, out_json, workdir, search, options=options)
+        if proteome_limits is not None:
+            cmd.insert(3, "proteome")
+            cmd += ["--summary", str(Path(workdir) / SUMMARY),
+                    "--max-proteins", str(proteome_limits.max_proteins),
+                    "--max-bytes", str(proteome_limits.max_bytes),
+                    "--min-length", str(proteome_limits.min_length),
+                    "--max-length", str(proteome_limits.max_length)]
         with self._process:
             if self._cancelled or (cancel is not None and cancel.is_set()):
                 raise Cancelled()

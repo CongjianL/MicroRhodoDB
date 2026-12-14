@@ -18,12 +18,32 @@ export interface JobOptions {
   nearest: boolean;
 }
 
+export interface ProteomeLimits {
+  accepting_jobs: boolean;
+  max_proteins: number;
+  max_bytes: number;
+  max_upload_bytes: number;
+  min_length: number;
+  max_length: number;
+  rate_limit: number;
+}
+
+export interface ProteomeSummary {
+  total_proteins: number;
+  with_domain: number;
+  without_domain: number;
+  too_short: number;
+  too_long: number;
+  novel_family_hits: { query: string; novel_family_hit: string }[];
+}
+
 export interface IdentifyHealth {
   reference_sets?: Record<string, number>;
   accepting_jobs: boolean;
   dataset_release: string;
   release_tag: string;
   fasta_limits: FastaLimits | null;
+  proteome_limits?: ProteomeLimits;
   tools?: Partial<Record<"hmmer" | "mafft" | "epa_ng" | "diamond" | "tm_predictor", string>>;
   thresholds?: { detection: number; member: number };
   models?: string[];
@@ -36,6 +56,8 @@ export interface JobStage {
   label: string;
   step: number;
   of: number;
+  proteinsScanned?: number;
+  proteinsTotal?: number;
 }
 
 export interface JobStatus {
@@ -50,6 +72,8 @@ export interface JobStatus {
   release?: string;
   hasNearestTsv?: boolean;
   hasAlignmentFaa?: boolean;
+  kind?: "proteome";
+  fileOnly?: boolean;
 }
 
 interface SubmittedJob {
@@ -75,6 +99,18 @@ function date(value: unknown): value is string {
 
 function positiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function count(value: unknown): value is number {
+  return value === 0 || positiveInteger(value);
+}
+
+function submittedJob({ id, submitted, expires, queries }: Record<string, unknown>): SubmittedJob {
+  if (typeof id !== "string" || !isIdentifyJobId(id)) throw invalidIdentifyResponse();
+  return {
+    id, ...(date(submitted) ? { submitted } : {}), ...(date(expires) ? { expires } : {}),
+    ...(positiveInteger(queries) ? { queries } : {}),
+  };
 }
 
 function score(value: unknown): value is number {
@@ -171,7 +207,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
   const verdictsPath = (id: string, format: "json" | "tsv") => `${jobPath(id)}/verdicts.${format}`;
   return {
     async health(signal?: AbortSignal): Promise<IdentifyHealth> {
-      const { accepting_jobs, dataset_release, release_tag, fasta_limits, reference_sets, tools,
+      const { accepting_jobs, dataset_release, release_tag, fasta_limits, proteome_limits, reference_sets, tools,
         thresholds, models, tm_max_queries, tm_max_length } = await request("/health", readJson, { signal });
       if (typeof accepting_jobs !== "boolean"
         || typeof dataset_release !== "string" || !dataset_release.trim()
@@ -187,6 +223,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       );
       const versions = Object.entries(object(tools)).filter((entry): entry is [string, string] => typeof entry[1] === "string");
       const { detection, member } = object(thresholds);
+      const { accepting_jobs: scanReady, max_proteins, max_bytes: scanBytes, max_upload_bytes, min_length: scanMin,
+        max_length: scanMax, rate_limit } = object(proteome_limits);
+      const scan = typeof scanReady === "boolean" && positiveInteger(max_proteins) && positiveInteger(scanBytes)
+        && positiveInteger(max_upload_bytes) && positiveInteger(scanMin) && positiveInteger(scanMax) && count(rate_limit)
+        ? { accepting_jobs: scanReady, max_proteins, max_bytes: scanBytes, max_upload_bytes,
+          min_length: scanMin, max_length: scanMax, rate_limit } : undefined;
       return {
         accepting_jobs, dataset_release, release_tag, fasta_limits: limits,
         ...(sets.length ? { reference_sets: Object.fromEntries(sets) } : {}),
@@ -195,30 +237,38 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
         ...(Array.isArray(models) ? { models: models.filter((model): model is string => typeof model === "string") } : {}),
         ...(positiveInteger(tm_max_queries) ? { tm_max_queries } : {}),
         ...(positiveInteger(tm_max_length) ? { tm_max_length } : {}),
+        ...(scan ? { proteome_limits: scan } : {}),
       };
     },
     async submit(fasta: string, signal?: AbortSignal, settings?: Partial<SearchParameters> & Partial<JobOptions>): Promise<SubmittedJob> {
-      const { id, submitted, expires, queries } = await request("/jobs", readJson, {
+      return submittedJob(await request("/jobs", readJson, {
         method: "POST", signal, headers: { "Content-Type": settings ? "application/json" : "text/plain" },
         body: settings ? JSON.stringify({ fasta, ...settings }) : fasta,
-      });
-      if (typeof id !== "string" || !isIdentifyJobId(id)) throw invalidIdentifyResponse();
-      return {
-        id, ...(date(submitted) ? { submitted } : {}), ...(date(expires) ? { expires } : {}),
-        ...(positiveInteger(queries) ? { queries } : {}),
-      };
+      }));
+    },
+    async submitProteome(file: File, fileOnly: boolean, signal?: AbortSignal): Promise<SubmittedJob> {
+      return submittedJob(await request(fileOnly ? "/proteome-jobs?file_only=true" : "/proteome-jobs", readJson, {
+        method: "POST", signal,
+        headers: { "Content-Type": /\.gz$/i.test(file.name) ? "application/gzip" : "application/octet-stream" },
+        body: file,
+      }));
     },
     async status(id: string, signal?: AbortSignal): Promise<JobStatus> {
-      const { status, submitted, expires, position, error, stage, options, queries, release, urls } = await request(jobPath(id), readJson, { signal });
+      const { status, submitted, expires, position, error, stage, options, queries, release, urls, kind,
+        file_only } = await request(jobPath(id), readJson, { signal });
       if ((status !== "queued" && status !== "running" && status !== "done" && status !== "failed")
         || !date(submitted) || !date(expires)) throw invalidIdentifyResponse();
-      const { step, of, stage: key, label } = object(stage);
+      const { step, of, stage: key, label, proteins_scanned, proteins_total } = object(stage);
       const { tm, nearest } = object(options);
       return {
         status, submitted, expires, position: positiveInteger(position) ? position : null,
         error: typeof error === "string" ? error : null,
         ...(status === "running" && positiveInteger(step) && positiveInteger(of) && step <= of
-          && typeof key === "string" && typeof label === "string" ? { stage: { step, of, stage: key, label } } : {}),
+          && typeof key === "string" && typeof label === "string" ? { stage: { step, of, stage: key, label,
+            ...(count(proteins_scanned) && positiveInteger(proteins_total) && proteins_scanned <= proteins_total
+              ? { proteinsScanned: proteins_scanned, proteinsTotal: proteins_total } : {}),
+          } } : {}),
+        ...(kind === "proteome" ? { kind, fileOnly: file_only === true } : {}),
         ...(typeof tm === "boolean" && typeof nearest === "boolean" ? { options: { tm, nearest } } : {}),
         ...(positiveInteger(queries) ? { queries } : {}),
         ...(typeof release === "string" && release ? { release } : {}),
@@ -237,6 +287,21 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       return request(jobPath(id), async () => {}, { method: "DELETE", signal });
     },
     nearestUrl(id: string): string { return `${origin}/api${jobPath(id)}/nearest.tsv`; },
+    alignmentUrl(id: string): string { return `${origin}/api${jobPath(id)}/alignment.faa`; },
+    summaryUrl(id: string): string { return `${origin}/api${jobPath(id)}/summary.json`; },
+    async proteomeSummary(id: string, signal?: AbortSignal): Promise<ProteomeSummary> {
+      const { total_proteins, with_domain, without_domain, too_short, too_long, novel_family_hits } =
+        await request(`${jobPath(id)}/summary.json`, readJson, { signal });
+      if (!positiveInteger(total_proteins) || !count(with_domain) || !count(without_domain) || !count(too_short)
+        || !count(too_long) || total_proteins !== with_domain + without_domain + too_short + too_long
+        || !Array.isArray(novel_family_hits)) throw invalidIdentifyResponse();
+      const hits = novel_family_hits.map((value: unknown) => {
+        const { query, novel_family_hit } = object(value);
+        if (typeof query !== "string" || typeof novel_family_hit !== "string") throw invalidIdentifyResponse();
+        return { query, novel_family_hit };
+      });
+      return { total_proteins, with_domain, without_domain, too_short, too_long, novel_family_hits: hits };
+    },
     alignment(id: string, signal?: AbortSignal): Promise<string> {
       return request(`${jobPath(id)}/alignment.faa`, (response) => response.text(), { signal });
     },

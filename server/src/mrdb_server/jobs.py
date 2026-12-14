@@ -26,6 +26,10 @@ ID_BYTES = 24                               # 192 bits from secrets: an ID canno
 ID_RE = re.compile(r"[A-Za-z0-9_-]{32}")    # token_urlsafe(24): 32 URL-safe characters
 MAX_ATTEMPTS = 2                            # a job interrupted by a restart runs once more, then fails
 QUEUED, RUNNING, DONE, FAILED = "queued", "running", "done", "failed"
+SEQUENCES, PROTEOME = "sequences", "proteome"
+RAW_PROTEOME = "proteome.faa"
+SUMMARY = "summary.json"
+RESULTS = ("verdicts.tsv", "verdicts.json", "nearest.tsv", "alignment.faa", SUMMARY)
 RESTART_ERROR = "the server restarted twice while this job was running; submit it again"
 RELEASE_ERROR = "the identification bundle changed after submission; submit the job again"
 INTERNAL_ERROR = "identification failed because of a server error; submit it again or use the local option"
@@ -81,6 +85,8 @@ class Job:
     manifest_sha256: str = None
     nearest_search: NearestSearch = NearestSearch()
     options: JobOptions = JobOptions()
+    kind: str = SEQUENCES
+    file_only: bool = False
 
 
 class JobStore:
@@ -94,14 +100,20 @@ class JobStore:
         return self.root / job_id
 
     def create(self, fasta, n_queries, release, now, retention, manifest_sha256=None, nearest_search=NearestSearch(),
-               options=JobOptions()):
+               options=JobOptions(), *, kind=SEQUENCES, file_only=False):
         job_id = new_id()
         d = self.path(job_id)
         d.mkdir(mode=0o700)
         job = Job(id=job_id, status=QUEUED, submitted=iso(now), expires=iso(now + retention), queries=n_queries,
-                  release=release, manifest_sha256=manifest_sha256, nearest_search=nearest_search, options=options)
+                  release=release, manifest_sha256=manifest_sha256, nearest_search=nearest_search, options=options,
+                  kind=kind, file_only=file_only)
         try:
-            (d / "queries.faa").write_text(fasta)
+            if kind == PROTEOME:
+                with (d / RAW_PROTEOME).open("wb") as raw:
+                    fasta.seek(0)
+                    shutil.copyfileobj(fasta, raw)
+            else:
+                (d / "queries.faa").write_text(fasta)
             self.save(job)
         except OSError:
             self.delete(job_id)
@@ -147,24 +159,28 @@ class JobService:
         self.store, self.runner, self.settings, self.clock = store, runner, settings, clock
         self.retention = timedelta(days=settings.retention_days)
         self._cv = threading.Condition()
-        self._waiting = deque()
+        self._waiting = {SEQUENCES: deque(), PROTEOME: deque()}
+        self._queue_limits = {SEQUENCES: settings.queue_limit, PROTEOME: settings.proteome_queue_limit}
         self._running = None
+        self._running_kind = None
         self._cancel_running = None
         self._stop = threading.Event()
         self._threads = []
 
     # ------------------------------------------------------------------------------------------------- submission
 
-    def submit(self, fasta, n_queries, release, manifest_sha256, nearest_search=NearestSearch(), options=JobOptions()):
+    def submit(self, fasta, n_queries, release, manifest_sha256, nearest_search=NearestSearch(), options=JobOptions(),
+               *, kind=SEQUENCES, file_only=False):
         """(job, its queue position). The position is taken under the queue lock, before the worker can take the
         job, so a new job always reports a position."""
         with self._cv:
-            if len(self._waiting) >= self.settings.queue_limit:
+            waiting = self._waiting[kind]
+            if len(waiting) >= self._queue_limits[kind]:
                 raise Busy()
             job = self.store.create(fasta, n_queries, release, self.clock(), self.retention, manifest_sha256,
-                                    nearest_search, options)
-            self._waiting.append(job.id)
-            position = len(self._waiting)
+                                    nearest_search, options, kind=kind, file_only=file_only)
+            waiting.append(job.id)
+            position = len(waiting)
             self._cv.notify_all()
         log.info("job %s queued (position %d)", short(job.id), position)
         return job, position
@@ -179,24 +195,30 @@ class JobService:
     def expired(self, job):
         return parse_iso(job.expires) <= self.clock()
 
-    def position(self, job_id):
+    def position(self, job_id, kind=SEQUENCES):
         """1 for the next job to run; None when not waiting."""
         with self._cv:
             try:
-                return self._waiting.index(job_id) + 1
+                return self._waiting[kind].index(job_id) + 1
             except ValueError:
                 return None
 
-    def waiting(self):
+    def waiting(self, kind=SEQUENCES):
         with self._cv:
-            return len(self._waiting)
+            return len(self._waiting[kind])
 
-    def running(self):
+    def running(self, kind=SEQUENCES):
         with self._cv:
-            return 0 if self._running is None else 1
+            return int(self._running_kind == kind)
 
-    def full(self):
-        return self.waiting() >= self.settings.queue_limit
+    def full(self, kind=SEQUENCES):
+        return self.waiting(kind) >= self._queue_limits[kind]
+
+    def unqueue(self, job_id):
+        for waiting in self._waiting.values():
+            if job_id in waiting:
+                waiting.remove(job_id)
+                break
 
     def delete(self, job_id):
         """Remove a queued job, or stop a running job and wait for its worker before removing the directory."""
@@ -205,8 +227,7 @@ class JobService:
                 return False
             if job_id != self._running:
                 self.store.delete(job_id)
-                if job_id in self._waiting:
-                    self._waiting.remove(job_id)
+                self.unqueue(job_id)
                 return True
             cancel = self._cancel_running
             first = not cancel.is_set()
@@ -240,12 +261,15 @@ class JobService:
                 else:
                     job.status, job.started = QUEUED, None
                 self.store.save(job)
+            if job.kind == PROTEOME and job.status in (DONE, FAILED):
+                (self.store.path(job.id) / RAW_PROTEOME).unlink(missing_ok=True)
             if job.status == QUEUED:
                 jobs.append(job)
         with self._cv:
             for job in sorted(jobs, key=lambda j: (j.submitted, j.id)):
-                if job.id not in self._waiting:
-                    self._waiting.append(job.id)
+                waiting = self._waiting[job.kind]
+                if job.id not in waiting:
+                    waiting.append(job.id)
             self._cv.notify_all()
         if jobs:
             log.info("%d jobs queued again after a restart", len(jobs))
@@ -254,7 +278,7 @@ class JobService:
         """Remove what an interrupted run left: its work directory and unfinished verdict files."""
         d = self.store.path(job_id)
         shutil.rmtree(d / "work", ignore_errors=True)
-        for name in ("verdicts.tsv.part", "verdicts.json.part"):
+        for name in (*RESULTS, "verdicts.tsv.part", "verdicts.json.part"):
             (d / name).unlink(missing_ok=True)
 
     def cleanup(self):
@@ -277,8 +301,7 @@ class JobService:
                     continue
                 self.store.delete(job_id)
                 n += 1
-                if job_id in self._waiting:
-                    self._waiting.remove(job_id)
+                self.unqueue(job_id)
         if n:
             log.info("deleted %d expired jobs", n)
         return n
@@ -314,14 +337,21 @@ class JobService:
             self._stop.wait(self.settings.cleanup_interval)
 
     def _work(self):
+        next_kind = SEQUENCES
         while True:
             with self._cv:
-                while not self._waiting and not self._stop.is_set():
+                while not any(self._waiting.values()) and not self._stop.is_set():
                     self._cv.wait()
                 if self._stop.is_set():
                     return
-                job_id = self._waiting.popleft()
+                if self._waiting[next_kind]:
+                    kind = next_kind
+                else:
+                    kind = PROTEOME if next_kind == SEQUENCES else SEQUENCES
+                next_kind = PROTEOME if kind == SEQUENCES else SEQUENCES
+                job_id = self._waiting[kind].popleft()
                 self._running = job_id
+                self._running_kind = kind
                 self._cancel_running = threading.Event()
             try:
                 self._run(job_id, self._cancel_running)
@@ -330,6 +360,7 @@ class JobService:
             finally:
                 with self._cv:
                     self._running = None
+                    self._running_kind = None
                     self._cancel_running = None
                     self._cv.notify_all()
 
@@ -350,8 +381,12 @@ class JobService:
                 job.manifest_sha256 and info["manifest_sha256"] != job.manifest_sha256
             ):
                 raise RunFailed(RELEASE_ERROR)
-            self.runner.run(d / "queries.faa", parts[0], parts[1], work, job.nearest_search, options=job.options,
-                            cancel=cancel)
+            if job.kind == PROTEOME:
+                self.runner.run(d / RAW_PROTEOME, *parts, work, job.nearest_search, options=job.options,
+                                cancel=cancel, proteome_limits=self.settings.proteome_limits)
+            else:
+                self.runner.run(d / "queries.faa", *parts, work, job.nearest_search, options=job.options,
+                                cancel=cancel)
             actual = json.loads(parts[1].read_text()).get("bundle")
             if job.manifest_sha256 and (not actual or actual["manifest_sha256"] != job.manifest_sha256):
                 raise RunFailed(RELEASE_ERROR)
@@ -359,6 +394,8 @@ class JobService:
                 os.replace(nearest_table_path(parts[0]), d / "nearest.tsv")
                 if (work / "alignment.faa").is_file():
                     os.replace(work / "alignment.faa", d / "alignment.faa")
+            if job.kind == PROTEOME:
+                os.replace(work / SUMMARY, d / SUMMARY)
             os.replace(parts[0], d / "verdicts.tsv")
             os.replace(parts[1], d / "verdicts.json")
             job.status, job.error = DONE, None
@@ -376,6 +413,11 @@ class JobService:
         if cancelled or cancel.is_set():
             log.info("job %s stopped", short(job_id))
             return
+        if job.kind == PROTEOME:
+            if job.status == FAILED:
+                for name in RESULTS:
+                    (d / name).unlink(missing_ok=True)
+            (d / RAW_PROTEOME).unlink(missing_ok=True)
         job.finished = iso(self.clock())
         self.store.save(job)
         log.info("job %s %s", short(job_id), job.status)

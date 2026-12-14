@@ -29,6 +29,8 @@ export interface IdentifyJob {
   error?: string;
   summary?: JobSummary;
   nameFromLink?: true;
+  kind?: "proteome";
+  fileOnly?: boolean;
 }
 
 export function defaultJobName(firstId: string, queries: number): string {
@@ -61,7 +63,8 @@ function readSearch(value: unknown): SearchParameters | null {
 }
 
 function readJob(value: unknown): IdentifyJob | null {
-  const { id, name, created, expires, queries, options, search, status, error, summary, nameFromLink } = record(value);
+  const { id, name, created, expires, queries, options, search, status, error, summary, nameFromLink,
+    kind, fileOnly } = record(value);
   const { tm, nearest } = record(options);
   const settings = readSearch(search);
   if (typeof id !== "string" || !isIdentifyJobId(id) || typeof name !== "string" || !name.trim()
@@ -78,6 +81,7 @@ function readJob(value: unknown): IdentifyJob | null {
     id, name, created, expires, queries, options: { tm, nearest }, search: settings, status,
     ...(error === undefined ? {} : { error }),
     ...(nameFromLink === true ? { nameFromLink } : {}),
+    ...(kind === "proteome" ? { kind, fileOnly: fileOnly === true } : {}),
     ...(summary === undefined ? {} : { summary: Object.fromEntries(DETECTIONS.map((key) => [key, counts[key]])) as JobSummary }),
   };
 }
@@ -189,16 +193,18 @@ export function rememberIdentifyResult(id: string, job: JobStatus, details: {
   const queries = details.queries || job.queries;
   identifyJobs.add({
     id,
-    name: "Identification job", nameFromLink: true,
+    name: job.kind === "proteome" ? "Proteome scan" : "Identification job", nameFromLink: true,
     created: job.submitted, expires: job.expires, queries: queries ?? null,
     options: job.options ?? DEFAULT_JOB_OPTIONS, search: null, status: job.status,
+    ...(job.kind ? { kind: job.kind, fileOnly: job.fileOnly } : {}),
   });
   identifyJobs.update(id, (saved) => ({
     ...saved,
-    name: saved.nameFromLink && details.firstQueryId ? defaultJobName(details.firstQueryId, queries ?? 1) : saved.name,
-    nameFromLink: saved.nameFromLink && !details.firstQueryId ? true : undefined,
+    name: saved.nameFromLink && details.firstQueryId && !job.kind ? defaultJobName(details.firstQueryId, queries ?? 1) : saved.name,
+    nameFromLink: saved.nameFromLink && !details.firstQueryId && !job.kind ? true : undefined,
     created: job.submitted, expires: job.expires, queries: queries ?? saved.queries,
     status: job.status, error: job.error ?? undefined, options: job.options ?? { ...saved.options, ...details.options },
     search: details.search ?? saved.search, summary: details.summary ?? saved.summary,
+    ...(job.kind ? { kind: job.kind, fileOnly: job.fileOnly } : {}),
   }));
 }

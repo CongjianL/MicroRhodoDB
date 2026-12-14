@@ -8,6 +8,7 @@ bundle, taken from the first of:
     work/identify_bundles/      of this checkout (tools/build_identify_bundle.py writes it there)
 Skipped when none is present.
 """
+import gzip
 import json
 import os
 import shutil
@@ -61,6 +62,28 @@ def completed_job(client, job):
         time.sleep(0.1)
     assert status["status"] == "done", status
     return status
+
+
+def test_online_proteome_uses_the_cli_and_removes_the_upload(bundle_dir, tmp_path):
+    settings = Settings(data=tmp_path / "data", release=str(bundle_dir), threads=2, tm="none")
+    with TestClient(create_app(settings)) as client:
+        uploaded = gzip.compress(QUERIES.read_bytes() + b">short\nMKW\n")
+        response = client.post("/api/proteome-jobs", content=uploaded, headers={"Content-Type": "application/gzip"})
+        assert response.status_code == 202, response.text
+        job = response.json()
+        status = completed_job(client, job)
+        online = client.get(status["urls"]["verdicts_json"]).json()
+        summary = client.get(status["urls"]["summary_json"]).json()
+        assert client.get(status["urls"]["alignment_faa"]).status_code == 200
+        assert not (settings.data / "jobs" / job["id"] / "proteome.faa").exists()
+        assert client.get(f"{status['urls']['status']}/queries.faa").status_code == 404
+    assert summary == {
+        "total_proteins": 6, "with_domain": 4, "without_domain": 1, "too_short": 1, "too_long": 0,
+        "novel_family_hits": [{"query": "q_A0A0G4E9A8", "novel_family_hit": "bestrhodopsin"}],
+    }
+    assert online["alignment_faa"] == "alignment.faa"
+    assert online["tm_prediction"]["mode"] == "none"
+    assert len(online["verdicts"]) == summary["with_domain"]
 
 
 def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monkeypatch):
