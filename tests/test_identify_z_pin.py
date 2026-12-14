@@ -36,17 +36,23 @@ def test_unpinned_scorer_and_trim_match_frozen(tmp_path):
 
 
 def test_fixed_space_verdict_json_is_batch_independent(tmp_path):
+    from helixc_motif import BR_ROW
+
     _, seqs = read_queries(FASTA)
     single = tmp_path / "single.faa"
+    batch = tmp_path / "batch.faa"
     query = "q_A0ABR6K4I3"  # exercises domain trim and tree placement
     write_fasta(single, {query: seqs[query]})
+    write_fasta(batch, {**seqs, "P02945|seed": seqs["q_P02945"], BR_ROW: seqs["q_A0A0G4E9A8"]})
 
-    def verdict(path):
+    def verdicts(path):
         result = run_identification(path, db_path=DB, threads=2, tm_mode="none")
         doc = verdict_document(result.verdicts, result.db, result.bundle, result.nearest_search)
-        return json.dumps(next(row for row in doc["verdicts"] if row["query"] == query), sort_keys=True)
+        return {row["query"]: row for row in doc["verdicts"]}
 
-    assert verdict(single) == verdict(FASTA)
+    multiple = verdicts(batch)
+    assert json.dumps(verdicts(single)[query], sort_keys=True) == json.dumps(multiple[query], sort_keys=True)
+    assert multiple["P02945|seed"]["retinal_lysine"] is True
 
 
 def test_profile_evalues_use_the_same_search_space_for_one_or_many_targets():

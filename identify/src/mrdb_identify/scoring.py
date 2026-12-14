@@ -51,12 +51,17 @@ def compute(query_faa, seeds_faa, seed_meta_tsv, hmm01036, hmm18761, workdir, *,
         if not queries:
             continue
         seed_ids = [acc for acc in seeds if (meta.at[acc, "subfamily"] == "heliorhodopsin") == (model == "PF18761")]
-        aligned = {**{f"{acc}|seed": seeds[acc] for acc in seed_ids}, **queries}
+        seed_rows = {f"{acc}|seed": seeds[acc] for acc in seed_ids}
+        # Keep user IDs out of the seed namespace. The unpinned comparison mirrors the frozen scorer.
+        query_ids = ({acc: acc for acc in queries} if search_space is None else
+                     {f"mrdb_query_{i}": acc for i, acc in enumerate(queries)})
+        aligned = {**seed_rows, **{name: queries[acc] for name, acc in query_ids.items()}}
         sto, ref = fx.run_hmmalign(frozen_score.HMMER_BIN, path, aligned, workdir, f"aln_{model}")
-        col = fx.lysine_column(sto, ref, set(seed_ids))
-        for acc, row in sto.items():
-            if not acc.endswith("|seed"):
-                (lysines[acc],) = fx.read_lysine({acc: row}, col).values()
+        reference = sto if search_space is None else {name: sto[name] for name in seed_rows}
+        col = fx.lysine_column(reference, ref, set(seed_ids))
+        for name, acc in query_ids.items():
+            if name in sto and not name.endswith("|seed"):
+                (lysines[acc],) = fx.read_lysine({name: sto[name]}, col).values()
     feat["has_retinal_lysine"] = [int(lysines.get(acc, (None, None))[0] == "K") for acc in feat.index]
     feat["retinal_pos"] = [lysines.get(acc, (None, None))[1] for acc in feat.index]
     work_seeds = os.path.join(workdir, "seeds.faa")

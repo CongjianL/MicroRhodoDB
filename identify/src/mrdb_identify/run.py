@@ -266,8 +266,11 @@ def motif_report(seqs, hmm, db, workdir):
         return pd.DataFrame(columns=hc.COLUMNS), {}
     hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
     os.makedirs(workdir, exist_ok=True)
-    alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
-    columns = hc.br_columns(alignment[hc.BR_ROW])
+    reference_id = hc.BR_ROW
+    while reference_id in seqs:
+        reference_id += "_"
+    alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {reference_id: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
+    columns = hc.br_columns(alignment[reference_id])
     motif_sites = ("D85", "T89", "D96")
     rows, positions = [], {}
     for query in seqs:
@@ -328,7 +331,7 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         os.makedirs(wd, exist_ok=True)
         start("scoring")
         scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
-                                 os.path.join(wd, "score"), hits=hits)
+                                 os.path.join(wd, "score"), search_space=_search_space, hits=hits)
         family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
         motif, motif_positions = motif_report(domain_seqs, hmms[0], db, os.path.join(wd, "motif"))
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
