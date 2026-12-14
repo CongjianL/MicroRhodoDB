@@ -29,6 +29,7 @@ from . import tm
 from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
 from .run import DEFAULT_TAG, resolve, run_identification
 from .table import alignment_path, nearest_table_path, write_json, write_nearest_tsv, write_tsv
+from .version import __version__
 
 # The tool versions identification is validated with (workflow/envs/identify.yml). Another version may give other
 # verdicts, so it is reported, not refused.
@@ -47,6 +48,7 @@ STAGE_LABELS = {
 def build_parser():
     ap = argparse.ArgumentParser(prog="mrdb-identify", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("query")
     ap.add_argument("-o", "--out", default="mrdb_identify.tsv")
     ap.add_argument("--json", default=None, help="also write JSON for programs, alongside the TSV for reading")
