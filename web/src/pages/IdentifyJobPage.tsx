@@ -48,6 +48,10 @@ function Job({ api, route }: { api: Api; route: IdentifyJobRoute }) {
   }, [id, job, error?.status]);
 
   if (completed && !job.fileOnly) return <CompletedJob api={api} route={route} job={job} saved={saved} />;
+  if (completed && job.fileOnly) return <>
+    <JobHeader api={api} route={route} job={job} saved={saved} nearestTsv={job.hasNearestTsv} />
+    <ProteomeCounts api={api} id={id} />
+  </>;
 
   return <>
     <JobHeader api={api} route={route} job={job} saved={saved} nearestTsv={job?.hasNearestTsv} />
@@ -64,7 +68,8 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
   const { id } = route;
   const alignment = useMemo(() => createQueryAlignmentResource(() => api.alignment(id)), [api, id]);
   const manifest = useResource(loadManifest);
-  const response = useResource(() => api.verdicts(id), [api, id]);
+  const proteome = job.kind === "proteome";
+  const response = useResource(() => api.verdicts(id, undefined, proteome), [api, id, proteome]);
   const release = manifest.state === "ready" ? manifest.data.dataset_release : undefined;
   const db = manifest.state === "ready" ? manifest.data.source_db.sha256 : undefined;
   const raw = response.state === "ready" ? response.data : undefined;
@@ -208,9 +213,10 @@ function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
           {expires ? <> · expires <JobTime value={expires} /></> : null}
           {" · job "}<code>{id}</code>
         </p>
-        {job ? <p>{release ? `MicroRhodoDB ${release}` : `Release ${UNAVAILABLE.toLowerCase()}`}
-          {" · "}{file ? `${file.tool.package ?? "mrdb-identify"} ${file.tool.package_version}` : `Package ${UNAVAILABLE.toLowerCase()}`}
-          {" · "}{nearest}{" · "}{tmLabel}</p> : null}
+        {job?.fileOnly ? <p>{release ? `MicroRhodoDB ${release} · ` : ""}File-only results</p> : job ?
+          <p>{release ? `MicroRhodoDB ${release}` : `Release ${UNAVAILABLE.toLowerCase()}`}
+            {" · "}{file ? `${file.tool.package ?? "mrdb-identify"} ${file.tool.package_version}` : `Package ${UNAVAILABLE.toLowerCase()}`}
+            {" · "}{nearest}{" · "}{tmLabel}</p> : null}
       </div>
       {job || saved ? <div className="flex flex-wrap items-center gap-2">
         {job?.status === "done" && status === "done" ? <>

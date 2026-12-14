@@ -195,7 +195,7 @@ def test_cli_positions_provenance_and_progress(tmp_path, monkeypatch, query, opt
     fasta_path = tmp_path / "query.faa"
     fasta_path.write_text(f">{query}\n{sequence}\n")
     predictor = tmp_path / "tmhmm-2.0"
-    predictor.write_text("#!/bin/sh\nprintf 'query000000 len=262 PredHel=2 Topology=o22-44i54-75o\\n'\n")
+    predictor.write_text("#!/bin/sh\nprintf 'mrdb_query_000000 len=262 PredHel=2 Topology=o22-44i54-75o\\n'\n")
     predictor.chmod(0o755)
     if "--no-nearest" in options:
         def forbid_nearest(*args):

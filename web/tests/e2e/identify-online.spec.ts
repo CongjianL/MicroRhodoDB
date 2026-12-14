@@ -778,11 +778,34 @@ test("shows when a queued sequence job is waiting for a proteome", async ({ page
 
 test("a file-only scan offers downloads without loading query views", async ({ page }) => {
   await page.route(JOB, (route) => json(route, { ...job("done"), kind: "proteome", file_only: true, queries: 7 }));
+  await page.route(`${JOB}/summary.json`, (route) => json(route, PROTEOME_SUMMARY));
   let reads = 0;
   await page.route(`${JOB}/verdicts.json`, (route) => { reads++; return route.abort(); });
   await page.goto(`${JOB_HASH}/query/1`);
   await expect(page.getByRole("link", { name: "Download JSON" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Download summary JSON" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Proteome summary" })).toContainText("Total proteins");
+  await expect(page.getByText("File-only results")).toBeVisible();
+  await expect(page.getByText(/package unavailable|nearest record settings unavailable/i)).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Result views" })).toHaveCount(0);
   expect(reads).toBe(0);
+});
+
+test("dropping a folder leaves the selected proteome in place", async ({ page }) => {
+  await health(page, true, 200, "1.7.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
+  await page.goto("#/identify");
+  await page.getByRole("button", { name: "Proteome scan", exact: true }).click();
+  await page.getByLabel("Choose proteome FASTA").setInputFiles({
+    name: "original.faa", mimeType: "text/plain", buffer: Buffer.from(">protein\nMKWPLV\n"),
+  });
+  const folder = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["folder"], "folder"));
+    Object.defineProperty(transfer, "items", { value: [{ webkitGetAsEntry: () => ({ isDirectory: true }) }] });
+    return transfer;
+  });
+  await page.getByTestId("proteome-dropzone").dispatchEvent("drop", { dataTransfer: folder });
+  await expect(page.getByRole("alert")).toHaveText("Drop a proteome FASTA file here.");
+  await expect(page.getByText("original.faa", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan proteome" })).toBeEnabled();
 });

@@ -78,10 +78,17 @@ export function ProteomeSubmit({ api, limits }: { api: ReturnType<typeof createI
           if (!depth.current) setDragging(false);
         }}
         onDrop={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
           event.preventDefault();
           depth.current = 0;
           setDragging(false);
-          if (!sending) choose(event.dataTransfer.files);
+          if (sending) return;
+          const { files, items } = event.dataTransfer;
+          if (!files.length || Array.from(items).some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
+            setError("Drop a proteome FASTA file here.");
+            return;
+          }
+          choose(files);
         }}>
         <p id="proteome-help" className="text-sm text-ink-2">Choose or drop one protein FASTA file. Gzip is accepted.</p>
         <label className="btn btn-secondary relative cursor-pointer focus-within:outline-2 focus-within:outline-accent">

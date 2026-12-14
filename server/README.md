@@ -51,7 +51,7 @@ $ curl https://microrhododb.org/api/health
   "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000},
   "proteome_limits": {"max_proteins": 100000, "max_bytes": 50000000, "max_upload_bytes": 50500000,
                       "min_length": 30, "max_length": 5000, "max_domain": 2000, "rate_limit": 3,
-                      "failed_per_hour": 10, "upload_timeout_seconds": 120, "queue_limit": 20,
+                      "failed_per_hour": 10, "upload_timeout_seconds": 120, "concurrent_uploads": 2, "queue_limit": 20,
                       "queue_length": 0, "running": 0, "accepting_jobs": true}}
 ```
 
@@ -177,6 +177,7 @@ If the alignment step fails, the job still publishes verdicts and records the re
 | Proteome submissions per client address | 3 per hour | `MRDB_PROTEOME_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
 | Failed proteome uploads per client address | 10 per hour | `MRDB_PROTEOME_FAILED_PER_HOUR` | `429 rate_limited`, with `Retry-After` |
 | Time to read a proteome upload body | 120 seconds | `MRDB_PROTEOME_UPLOAD_TIMEOUT` (seconds) | `408 upload_timeout` |
+| Proteome uploads and validations in progress across all addresses | 2 | `MRDB_PROTEOME_UPLOADS` | `503 busy`, with `Retry-After` |
 | Proteome jobs waiting | 20 | `MRDB_PROTEOME_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
 | TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
@@ -232,9 +233,11 @@ Settings (environment variables):
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
 
-One worker alternates between the sequence and proteome queues when both have jobs. Sequence jobs can wait for a
-proteome scan already in progress, up to the running job's timeout (30 minutes by default). The status of a waiting
-sequence job reports `waiting_for_proteome` while a proteome scan runs. Each job directory holds `status.json` and the
+One worker gives sequence jobs priority after each proteome job. When both queues have jobs, it runs at most
+`MRDB_QUEUE_LIMIT + 1` sequence jobs in a row (21 by default) before taking a waiting proteome job. That quota
+covers the sequence jobs already in the queue, so each sequence job waits behind at most one proteome job, up to
+that job's timeout (30 minutes by default). The status of a waiting sequence job reports `waiting_for_proteome`
+while a proteome scan runs. Each job directory holds `status.json` and the
 verdicts. Sequence jobs also store `queries.faa`. Proteome jobs retain their summary and result files after the
 uploaded FASTA is deleted. Expired jobs are
 deleted on startup and every hour. After a restart, queued jobs are queued again, and a job that was running runs once

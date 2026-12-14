@@ -39,6 +39,7 @@ Function is NOT transferred as an evidence level: the nearest-neighbour annotati
 function_hint is a hypothesis (nearest E1 in the same clade with an equal helix-C motif), never an E1-E5 call.
 """
 import argparse, os, sys, subprocess, shutil
+from tempfile import TemporaryDirectory
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,7 +47,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "pipeline", "v150"))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "identify", "src"))
 
-from mrdb_identify.run import connect_ro, run_identification, sha256_file  # noqa: E402
+from mrdb_identify.run import connect_ro, prepare_queries, run_identification, sha256_file, write_fasta  # noqa: E402
 from mrdb_identify.table import VERDICT_COLUMNS, verdict_row  # noqa: E402
 
 
@@ -127,11 +128,16 @@ def main():
     dia = shutil.which("diamond") or "diamond"
     dmnd = release_index(db, a.workdir, dia)
     m8 = os.path.join(a.workdir, "nn.m8")
-    subprocess.run([dia, "blastp", "-q", a.query, "-d", dmnd, "-o", m8, "--more-sensitive", "-k", "1", "--quiet",
-                    "-p", str(a.threads), "--outfmt", "6", "qseqid", "sseqid", "pident", "qcovhsp", "scovhsp", "bitscore", "evalue"],
-                   check=True)
+    sequences, names = prepare_queries(a.query)
+    with TemporaryDirectory(prefix="nn_queries_", dir=a.workdir) as stage:
+        query_fasta = os.path.join(stage, "queries.faa")
+        write_fasta(query_fasta, sequences)
+        subprocess.run([dia, "blastp", "-q", query_fasta, "-d", dmnd, "-o", m8, "--more-sensitive", "-k", "1", "--quiet",
+                        "-p", str(a.threads), "--outfmt", "6", "qseqid", "sseqid", "pident", "qcovhsp", "scovhsp", "bitscore", "evalue"],
+                       check=True)
     nn = pd.read_csv(m8, sep="\t", header=None, names=["source_acc", "nn_source_acc", "nn_identity", "nn_qcov", "nn_scov", "nn_bits", "nn_evalue"])
     nn = nn.drop_duplicates("source_acc")
+    nn["source_acc"] = nn.source_acc.map(names)
     con = connect_ro(db)
     vcols = {r[1] for r in con.execute("PRAGMA table_info(v_master)")}
     V16 = ["function_basis", "func_class_v14", "motif_class", "call_conflict", "is_engineered", "wild_type_acc"]

@@ -194,12 +194,17 @@ class JobService:
         return parse_iso(job.expires) <= self.clock()
 
     def position(self, job_id, kind=SEQUENCES):
-        """1 for the next job to run; None when not waiting."""
+        """1 at the front of the job's queue; None when not waiting."""
+        return self.queue_status(job_id, kind)[0]
+
+    def queue_status(self, job_id, kind):
+        """Report position and an active proteome blocker from one queue snapshot."""
         with self._cv:
             try:
-                return self._waiting[kind].index(job_id) + 1
+                position = self._waiting[kind].index(job_id) + 1
             except ValueError:
-                return None
+                return None, False
+            return position, kind == SEQUENCES and self._running_kind == PROTEOME
 
     def waiting(self, kind=SEQUENCES):
         with self._cv:
@@ -335,18 +340,23 @@ class JobService:
             self._stop.wait(self.settings.cleanup_interval)
 
     def _work(self):
-        next_kind = SEQUENCES
+        sequence_streak = 0
+        sequence_budget = self._queue_limits[SEQUENCES] + 1
         while True:
             with self._cv:
                 while not any(self._waiting.values()) and not self._stop.is_set():
                     self._cv.wait()
                 if self._stop.is_set():
                     return
-                if self._waiting[next_kind]:
-                    kind = next_kind
+                sequences = self._waiting[SEQUENCES]
+                if sequences and (not self._waiting[PROTEOME] or sequence_streak < sequence_budget):
+                    kind = SEQUENCES
+                    sequence_streak += 1
                 else:
-                    kind = PROTEOME if next_kind == SEQUENCES else SEQUENCES
-                next_kind = PROTEOME if kind == SEQUENCES else SEQUENCES
+                    kind = PROTEOME
+                    sequence_streak = 0
+                    # Include a recovered backlog if the queue limit was reduced since those jobs were submitted.
+                    sequence_budget = max(self._queue_limits[SEQUENCES] + 1, len(sequences))
                 job_id = self._waiting[kind].popleft()
                 self._running = job_id
                 self._running_kind = kind

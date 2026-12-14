@@ -9,7 +9,7 @@ import pandas as pd
 
 from test_identify import DB, pytestmark  # noqa: F401
 from mrdb_identify import domain_trim, scoring
-from mrdb_identify.run import FROZEN, resolve, run_identification, write_fasta, read_queries
+from mrdb_identify.run import FROZEN, query_id, resolve, run_identification, write_fasta, read_queries
 from mrdb_identify.table import verdict_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,23 +108,66 @@ def test_gate_includes_numeric_differences_without_a_class_change(tmp_path):
     assert "| Unpinned release batches vs release DB | 1 | 0 | — | 0 | 1 | 0.0002 |" in report
 
 
-def test_detection_first_matches_the_full_run(monkeypatch):
+def test_detection_first_matches_the_full_run(monkeypatch, tmp_path):
     from mrdb_identify import run
 
-    _, seqs = read_queries(FASTA)
+    _, queries = read_queries(FASTA)
+    seqs = {query_id(i): s for i, s in enumerate(queries.values())}
+    full_fasta = tmp_path / "all.faa"
+    write_fasta(full_fasta, seqs)
     nearest, neighbours, motif = run.reference_sets.nearest, run.e1_neighbours, run.motif_report
 
     def domain_nearest(bundle, fasta, *args):
-        assert "q_ubiquitin" not in read_queries(fasta)[0]
+        assert queries["q_ubiquitin"] not in read_queries(fasta)[1].values()
         return nearest(bundle, fasta, *args)
 
     monkeypatch.setattr(run.reference_sets, "nearest", domain_nearest)
     opts = dict(db_path=DB, threads=2, tm_mode="none", include_alignment=True)
     filtered = run_identification(FASTA, **opts)
 
-    monkeypatch.setattr(run.reference_sets, "nearest", lambda b, _, *args: nearest(b, FASTA, *args))
-    monkeypatch.setattr(run, "e1_neighbours", lambda db, _, *args: neighbours(db, FASTA, *args))
+    monkeypatch.setattr(run.reference_sets, "nearest", lambda b, _, *args: nearest(b, full_fasta, *args))
+    monkeypatch.setattr(run, "e1_neighbours", lambda db, _, *args: neighbours(db, full_fasta, *args))
     monkeypatch.setattr(run, "motif_report", lambda _, *args: motif(seqs, *args))
     full = run_identification(FASTA, **opts)
     assert filtered.verdicts == full.verdicts
     assert filtered.alignment_fasta == full.alignment_fasta
+
+
+def test_user_ids_preserve_verdicts_and_report_names_alone_and_in_batch(tmp_path):
+    from dataclasses import replace
+
+    _, seqs = read_queries(FASTA)
+    protein = seqs["q_P02945"]
+    names = ("123456", "NA", "NaN", "null", "#x", "//", "P02945", "P02945|seed",
+             "query000001", "mrdb_query_1", "mrdb_query_000001")
+    fasta = tmp_path / "queries.faa"
+
+    def run(records):
+        fasta.write_text("".join(f">{name} description with spaces\n{seq}\n" for name, seq in records.items()))
+        return run_identification(fasta, db_path=DB, threads=2, tm_mode="none", include_alignment=True)
+
+    baseline, = run({"normal": protein}).verdicts
+    assert (baseline.membership_score, baseline.helixC_motif, baseline.function_hint) == (0.9918, "DTD", "proton_pump")
+    batch = run({name: protein for name in names})
+    assert [v.query for v in batch.verdicts] == list(names)
+    assert list(batch.scores.source_acc) == list(batch.family["query"]) == list(batch.motif.source_acc) == list(names)
+    for name, batch_verdict in zip(names, batch.verdicts, strict=True):
+        alone = run({name: protein})
+        assert alone.verdicts == [batch_verdict] == [replace(baseline, query=name)]
+        assert f">{name}|query " in alone.alignment_fasta and f">{name}|query " in batch.alignment_fasta
+
+
+def test_numeric_id_does_not_drop_a_type_i_hit(tmp_path):
+    from contextlib import closing
+    from dataclasses import replace
+    from mrdb_identify.bundle import connect_ro
+
+    with closing(connect_ro(DB)) as db:
+        protein, = db.execute("select sequence from protein where source_acc='A0A507F3A5'").fetchone()
+    fasta = tmp_path / "query.faa"
+    write_fasta(fasta, {"ordinary": protein})
+    ordinary, = run_identification(fasta, db_path=DB, threads=2, tm_mode="none", nearest=None).verdicts
+    write_fasta(fasta, {"123456": protein})
+    numeric, = run_identification(fasta, db_path=DB, threads=2, tm_mode="none", nearest=None).verdicts
+    assert ordinary.detection == "type_I_rhodopsin"
+    assert numeric == replace(ordinary, query="123456")

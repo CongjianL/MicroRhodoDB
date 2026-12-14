@@ -25,16 +25,17 @@ def test_tmbed_segments_follow_runs_of_alpha_helix_and_handle_missing_queries(tm
         assert "--no-use-gpu" in args
         assert args[args.index("--model-dir") + 1] == str(model)
         assert "HF_HOME" not in env
-        assert Path(args[args.index("-f") + 1]).read_text().startswith(">query000000\n")
+        assert Path(args[args.index("-f") + 1]).read_text().startswith(">mrdb_query_000000\n")
         Path(args[args.index("-p") + 1]).write_text(
-            ">query000000\nAAAAAAAAAAAA\n.HHhBbShhSS.\n>query000001\nAA\nSS\n"
+            ">mrdb_query_000000\nAAAAAAAAAAAA\n.HHhBbShhSS.\n>mrdb_query_000001\nAA\nSS\n"
         )
         return SimpleNamespace(returncode=0, pid=0, wait=lambda timeout=None: 0)
 
     monkeypatch.setattr(tm.subprocess, "Popen", run)
     predictor = tm.Predictor("tmbed", "TMbed 1.0.2", (sys.executable, "-m", "tmbed"), model)
-    segments, note = tm.predict(predictor, {"a|example": "A" * 12, "b": "AA", "missing": "AA"}, 4, tmp_path)
-    assert segments == {"a|example": ((2, 4), (8, 9)), "b": ()}
+    segments, note = tm.predict(predictor, {"mrdb_query_000000": "A" * 12, "mrdb_query_000001": "AA",
+                                            "mrdb_query_000002": "AA"}, 4, tmp_path)
+    assert segments == {"mrdb_query_000000": ((2, 4), (8, 9)), "mrdb_query_000001": ()}
     assert "no prediction" in note
 
 

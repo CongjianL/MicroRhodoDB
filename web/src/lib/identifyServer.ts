@@ -4,6 +4,7 @@ import type { FastaLimits } from "./identifyFasta";
 declare const __IDENTIFY_API_ORIGIN__: string | null;
 
 const READ_TIMEOUT_MS = 8_000;
+const PROTEOME_VERDICTS_TIMEOUT_MS = 120_000;
 const SUBMIT_TIMEOUT_MS = 120_000;
 const PROTEOME_RESPONSE_TIMEOUT_MS = 180_000;
 
@@ -197,7 +198,7 @@ function uploadProteome(url: string, file: File, signal?: AbortSignal, onProgres
 }
 
 export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch) {
-  async function request<T>(path: string, read: (response: Response) => Promise<T>, init?: RequestInit): Promise<T> {
+  async function request<T>(path: string, read: (response: Response) => Promise<T>, init?: RequestInit, timeoutMs?: number): Promise<T> {
     // A submission can upload a 1 MB FASTA over a slow connection.
     const submitting = init?.method === "POST";
     const controller = new AbortController();
@@ -208,7 +209,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
     const timer = setTimeout(() => {
       timedOut = true;
       abort();
-    }, submitting ? SUBMIT_TIMEOUT_MS : READ_TIMEOUT_MS);
+    }, timeoutMs ?? (submitting ? SUBMIT_TIMEOUT_MS : READ_TIMEOUT_MS));
 
     try {
       const response = await fetcher(`${origin}/api${path}`, {
@@ -351,12 +352,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
     verdictsUrl(id: string, format: "json" | "tsv"): string {
       return `${origin}/api${verdictsPath(id, format)}`;
     },
-    verdicts(id: string, signal?: AbortSignal): Promise<string> {
+    verdicts(id: string, signal?: AbortSignal, proteome = false): Promise<string> {
       // Preserve the original verdict JSON for validation and download.
       return request(verdictsPath(id, "json"), async (response) => {
         if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") ?? "")) throw invalidIdentifyResponse();
         return response.text();
-      }, { signal });
+      }, { signal }, proteome ? PROTEOME_VERDICTS_TIMEOUT_MS : READ_TIMEOUT_MS);
     },
   };
 }

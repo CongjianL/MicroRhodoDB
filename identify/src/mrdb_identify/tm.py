@@ -122,11 +122,9 @@ def predict(predictor, seqs, threads, workdir):
     timeout_note = "TM-helix prediction exceeded the time available for this job."
     if timeout is not None and timeout <= 0:
         return {}, timeout_note
-    keys = {f"query{i:06d}": q for i, q in enumerate(seqs)}
-    sequences = {key: seqs[q] for key, q in keys.items()}
     with TemporaryDirectory(prefix="tm_", dir=workdir) as tmp:
         fasta = Path(tmp) / "queries.faa"
-        fasta.write_text("".join(f">{key}\n{seq}\n" for key, seq in sequences.items()))
+        fasta.write_text("".join(f">{key}\n{seq}\n" for key, seq in seqs.items()))
         args = list(predictor.command)
         output = Path(tmp) / "predictions"
         env = os.environ.copy()
@@ -158,10 +156,10 @@ def predict(predictor, seqs, threads, workdir):
             raw = output.read_text(errors="replace") if output.is_file() else ""
         except OSError:
             return {}, f"{predictor.name} could not be run."
-        segments = _tmbed_segments(raw, sequences) if predictor.kind == "tmbed" else _tmhmm_segments(raw, sequences)
+        segments = _tmbed_segments(raw, seqs) if predictor.kind == "tmbed" else _tmhmm_segments(raw, seqs)
         note = (f"{predictor.name} exited with an error." if proc.returncode else
                 f"{predictor.name} returned no prediction for this query.")
-        return {q: segments[key] for key, q in keys.items() if key in segments}, note
+        return segments, note
 
 
 def capped_note(max_queries):

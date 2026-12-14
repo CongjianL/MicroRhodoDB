@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 from mrdb_identify.bundle import connect_ro
 from mrdb_identify.rules import DETECTION_THRESHOLD, MEMBER_SCORE, Evidence, detection
-from mrdb_identify.run import resolve, run_identification, write_fasta
+from mrdb_identify.run import query_id, resolve, run_identification, write_fasta
 from mrdb_identify.scoring import SEARCH_SPACE, compute
 
 
@@ -73,7 +73,7 @@ def singleton_calls(bundle, base, rows):
     out = {}
     for rec in rows:
         acc = rec["source_acc"]
-        write_fasta(fasta, {acc: rec["sequence"]})
+        write_fasta(fasta, {query_id(0): rec["sequence"]})
         score = compute(fasta, *args, search_space=None).iloc[0]
         value = 0.0 if math.isnan(score.membership_score) else float(score.membership_score)
         evidence = Evidence(acc, value, bool(score.gate_has_domain), bool(score.is_helio_primary),

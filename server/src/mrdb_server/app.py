@@ -19,6 +19,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qsl
 
+from anyio import fail_after
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,7 +32,7 @@ from starlette.requests import ClientDisconnect
 
 from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION, tm
 from mrdb_identify.cli import check_tools
-from mrdb_identify.proteome import GZIP_MAGIC, ProteomeError, proteins
+from mrdb_identify.proteome import GZIP_MAGIC, ProteomeError, validate_fasta
 from mrdb_identify.reference_sets import LEVELS
 from mrdb_identify.rules import DETECTION_THRESHOLD, MEMBER_SCORE
 
@@ -192,6 +193,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
     proteome_limiter = RateLimiter(settings.proteome_rate_limit, clock)
     failed_proteome_limiter = RateLimiter(settings.proteome_failed_per_hour, clock)
     proteome_limits = settings.proteome_limits
+    upload_slots = asyncio.Semaphore(settings.proteome_uploads)
     uploads = Path(settings.data) / "proteome-uploads"
     uploads.mkdir(mode=0o700, exist_ok=True)
     limits = Limits(settings.max_sequences, settings.min_length, settings.max_length, settings.max_fasta_bytes)
@@ -263,6 +265,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
                 "proteome_limits": {**asdict(proteome_limits), "rate_limit": settings.proteome_rate_limit,
                                     "failed_per_hour": settings.proteome_failed_per_hour,
                                     "upload_timeout_seconds": settings.proteome_upload_timeout,
+                                    "concurrent_uploads": settings.proteome_uploads,
                                     "max_upload_bytes": proteome_limits.max_upload_bytes,
                                     "queue_limit": settings.proteome_queue_limit,
                                     "queue_length": service.waiting(PROTEOME), "running": service.running(PROTEOME),
@@ -375,6 +378,14 @@ def create_app(settings=None, runner=None, clock=utcnow):
             return error(503, "unavailable", "identification is currently unavailable", retry_after=UNAVAILABLE_RETRY)
         if service.full(PROTEOME):
             return error(503, "busy", "the proteome queue is full", retry_after=BUSY_RETRY)
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > proteome_limits.max_upload_bytes:
+            return error(413, "too_large", "the proteome upload exceeds the size limit")
+        if upload_slots.locked():
+            return error(503, "busy", "the server is processing other proteome uploads", retry_after=BUSY_RETRY)
         ip = client_ip(request, settings.proxy_networks)
         wait, stamp = proteome_limiter.acquire(ip)
         if wait:
@@ -388,21 +399,28 @@ def create_app(settings=None, runner=None, clock=utcnow):
                          "per hour from one address", retry_after=wait)
         accepted = False
         failed_upload = False
+        await upload_slots.acquire()
         try:
             with TemporaryDirectory(dir=uploads, prefix="upload-") as staging:
                 path = Path(staging) / "proteome.faa"
-                with path.open("w+b") as upload:
+                with path.open("wb") as upload:
                     size = 0
-                    async with asyncio.timeout(settings.proteome_upload_timeout):
+                    with fail_after(settings.proteome_upload_timeout):
                         async for chunk in request.stream():
                             size += len(chunk)
                             if size > proteome_limits.max_upload_bytes:
                                 raise ProteomeError("too_large", "the proteome upload exceeds the size limit", 413)
-                            upload.write(chunk)
-                    upload.seek(0)
-                    if media in ("application/gzip", "application/x-gzip") and not upload.peek(2).startswith(GZIP_MAGIC):
-                        raise ProteomeError("invalid_gzip", "expected a gzip FASTA")
-                    count = await run_in_threadpool(lambda: sum(1 for _ in proteins(upload, proteome_limits)))
+                            if chunk:
+                                await run_in_threadpool(upload.write, chunk)
+                        await run_in_threadpool(upload.flush)
+
+                def validate():
+                    with path.open("rb") as upload:
+                        if media in ("application/gzip", "application/x-gzip") and not upload.peek(2).startswith(GZIP_MAGIC):
+                            raise ProteomeError("invalid_gzip", "expected a gzip FASTA")
+                        return validate_fasta(upload, proteome_limits)
+
+                count = await run_in_threadpool(validate)
                 job, position = await run_in_threadpool(
                     service.submit, path, count, info["release_tag"], info["manifest_sha256"],
                     kind=PROTEOME, file_only=file_only)
@@ -419,6 +437,7 @@ def create_app(settings=None, runner=None, clock=utcnow):
             log.error("could not store proteome job: %s", type(exc).__name__)
             return error(500, "internal", "the server could not store the job; try again later")
         finally:
+            upload_slots.release()
             if not accepted:
                 proteome_limiter.release(ip, stamp)
             if not failed_upload:
@@ -437,14 +456,15 @@ def create_app(settings=None, runner=None, clock=utcnow):
         directory = service.store.path(job.id)
         nearest = job.options.nearest and (job.status != DONE or (directory / "nearest.tsv").is_file())
         alignment = job.status == DONE and (directory / "alignment.faa").is_file()
+        position, waiting = service.queue_status(job.id, job.kind) if job.status == QUEUED else (None, False)
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "started": job.started,
                 "finished": job.finished, "expires": job.expires, "queries": job.queries, "release": job.release,
-                "position": service.position(job.id, job.kind) if job.status == QUEUED else None, "error": job.error,
+                "position": position, "error": job.error,
                 "options": asdict(job.options), "urls": job_urls(job.id, nearest, alignment, job.kind == PROTEOME)}
         if job.kind == PROTEOME:
             body.update(kind=job.kind, file_only=job.file_only)
         elif job.status == QUEUED:
-            body["waiting_for_proteome"] = bool(service.running(PROTEOME))
+            body["waiting_for_proteome"] = waiting
         if job.status == RUNNING:
             body["stage"] = read_stage(directory)
             if job.kind == PROTEOME and body["stage"] is not None:

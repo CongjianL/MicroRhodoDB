@@ -195,6 +195,28 @@ describe("identification API client", () => {
     }
   });
 
+  it("gives proteome verdict downloads two minutes including reading the body", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async (_, init) => {
+        const body = new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason), { once: true });
+          },
+        });
+        return new Response(body, { headers: { "Content-Type": "application/json" } });
+      });
+      const promise = createIdentifyApi(origin, fetcher).verdicts(id, undefined, true);
+      const assertion = expect(promise).rejects.toThrow("took too long");
+      await vi.advanceTimersByTimeAsync(119_999);
+      expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("allows 120 seconds to submit and explains that a timed-out job may already be queued", async () => {
     vi.useFakeTimers();
     try {
