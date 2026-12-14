@@ -19,13 +19,10 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from . import alignment, reference_sets, tm
+from . import alignment, domain_trim, reference_sets, scoring, tm
+from ._frozen import FROZEN
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
-
-FROZEN = Path(__file__).resolve().parent / "frozen"
-if str(FROZEN) not in sys.path:
-    sys.path.insert(0, str(FROZEN))   # the frozen modules import each other by bare name, as in the repository
 
 DEFAULT_TAG = "v1.7.0"
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
@@ -142,7 +139,7 @@ def placement_branches(jplace):
     return result
 
 
-def place(seqs, refpkg, workdir, threads):
+def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE):
     """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
     placement_assign.py. Queries get internal IDs so a user ID can never clash with a reference tip name."""
     import pandas as pd
@@ -155,9 +152,8 @@ def place(seqs, refpkg, workdir, threads):
     rp, src = Path(refpkg), FROZEN
     py = [sys.executable, "-I"]
     w = lambda f: os.path.join(workdir, f)
-    subprocess.run(py + [str(src / "domain_trim.py"), w("q.faa"), str(rp / "hmm/PF01036.25.hmm"),
-                         str(rp / "hmm/PF18761.8.hmm"), w("q.dom.faa"), w("q.dom_coords.tsv"), str(DOMAIN_FLANK)],
-                   check=True, stdout=subprocess.DEVNULL)
+    domain_trim.trim(w("q.faa"), (rp / "hmm/PF01036.25.hmm", rp / "hmm/PF18761.8.hmm"),
+                     w("q.dom.faa"), w("q.dom_coords.tsv"), DOMAIN_FLANK, threads, search_space=search_space)
     with open(w("ref_plus_q.msa.faa"), "w") as out, open(w("mafft.log"), "w") as log:
         subprocess.run(["mafft", "--thread", str(threads), "--addfragments", w("q.dom.faa"), "--keeplength",
                         str(rp / "alignment/MR_RT_003.msa.faa")], check=True, stdout=out, stderr=log)
@@ -247,11 +243,10 @@ def reported_clade_lwr(v, p):
     return None
 
 
-def domain_envelopes(seqs, hmms):
+def domain_envelopes(seqs, hits):
     """Read the best domain envelope for the same primary model selected by the frozen scorer."""
     import features_v140 as fx
 
-    hits = fx.scan_domains(seqs, fx.load_hmms(hmms))
     envelopes = {}
     for query, seq in seqs.items():
         features = fx.domain_features(query, seq, hits)
@@ -291,16 +286,17 @@ def motif_report(seqs, hmm, db, workdir):
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
                        bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None,
-                       tm_max_length=None, progress=None, include_alignment=False):
+                       tm_max_length=None, progress=None, include_alignment=False,
+                       _search_space=scoring.SEARCH_SPACE):
     import pandas as pd
     import family_flag
-    import score_v150 as sc
+    import features_v140 as fx
     b = bundle or resolve(release_dir, db_path, refpkg_dir)
     db, R, sd = str(b.db), str(b.scorer_root), str(b.scorer)
     ids, seqs = read_queries(fasta)
     hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
-    # The independent envelope scan also tells us whether the optional TM stage will run before reporting totals.
-    envelopes = domain_envelopes(seqs, hmms)
+    hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=_search_space)
+    envelopes = domain_envelopes(seqs, hits)
     tm_mode = tm_mode or os.getenv("MRDB_TM") or "auto"
     selection = tm.select(tm_mode, tmhmm)
     predictor, _ = selection
@@ -321,7 +317,8 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     with cm as wd:
         os.makedirs(wd, exist_ok=True)
         start("scoring")
-        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms, os.path.join(wd, "score"))
+        scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
+                                 os.path.join(wd, "score"), hits=hits)
         family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
         motif, motif_positions = motif_report(seqs, hmms[0], db, os.path.join(wd, "motif"))
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
@@ -351,7 +348,7 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         start("placement")
-        placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
+        placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=_search_space)
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
         records, search = {}, None
         if nearest is not None:

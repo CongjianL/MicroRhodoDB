@@ -1,0 +1,58 @@
+"""Verify fixed-space identification and the owner review report."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from test_identify import DB, pytestmark  # noqa: F401
+from mrdb_identify import domain_trim, scoring
+from mrdb_identify.run import FROZEN, resolve, run_identification, write_fasta, read_queries
+from mrdb_identify.table import verdict_document
+
+ROOT = Path(__file__).resolve().parents[1]
+FASTA = ROOT / "tests/data/identify/queries.faa"
+
+
+def test_unpinned_scorer_and_trim_match_frozen(tmp_path):
+    import score_v150
+
+    bundle = resolve(db_path=DB)
+    scorer = bundle.scorer
+    hmms = (str(scorer / "PF01036.25.hmm"), str(scorer / "PF18761.8.hmm"))
+    args = (FASTA, scorer / "seeds.faa", scorer / "seed_meta.tsv", *hmms)
+    expected = score_v150.compute(*args, tmp_path / "old")
+    actual = scoring.compute(*args, tmp_path / "new", search_space=None)
+    pd.testing.assert_frame_equal(actual, expected)
+
+    out, coords = tmp_path / "old.faa", tmp_path / "old.tsv"
+    subprocess.run([sys.executable, str(FROZEN / "domain_trim.py"), str(FASTA), *hmms, str(out), str(coords)],
+                   check=True)
+    new, new_coords = tmp_path / "new.faa", tmp_path / "new.tsv"
+    domain_trim.trim(FASTA, hmms, new, new_coords, 15, 2, search_space=None)
+    assert new.read_bytes() == out.read_bytes()
+    assert new_coords.read_bytes() == coords.read_bytes()
+
+
+def test_fixed_space_verdict_json_is_batch_independent(tmp_path):
+    _, seqs = read_queries(FASTA)
+    single = tmp_path / "single.faa"
+    query = "q_A0ABR6K4I3"  # exercises domain trim and tree placement
+    write_fasta(single, {query: seqs[query]})
+
+    def verdict(path):
+        result = run_identification(path, db_path=DB, threads=2, tm_mode="none")
+        doc = verdict_document(result.verdicts, result.db, result.bundle, result.nearest_search)
+        return json.dumps(next(row for row in doc["verdicts"] if row["query"] == query), sort_keys=True)
+
+    assert verdict(single) == verdict(FASTA)
+
+
+def test_gate_report_on_two_release_records(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "identify/scripts/z_pin_gate.py"), "--db", DB,
+                    "--out", str(tmp_path), "--threads", "2", "--accession", "P02945", "--accession", "A0A143YUX7"],
+                   check=True)
+    assert "Rescored 2 records" in (tmp_path / "z-pin-gate.md").read_text()
+    columns = (tmp_path / "z-pin-gate.tsv").read_text().splitlines()[0].split("\t")
+    assert {"release_detection", "pinned_verdict", "unpinned_score_class"} <= set(columns)
