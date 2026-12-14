@@ -143,10 +143,11 @@ function ProteomeCounts({ api, id }: { api: Api; id: string }) {
     ["Without a rhodopsin domain", summary.data.without_domain],
     ["Too short", summary.data.too_short],
     ["Too long", summary.data.too_long],
+    ...(summary.data.nucleotide_like === undefined ? [] : [["Nucleotide-like proteins", summary.data.nucleotide_like]] as const),
   ] as const;
   return <section className="card space-y-3 p-4" aria-labelledby="proteome-summary">
     <h2 className="text-lg" id="proteome-summary">Proteome summary</h2>
-    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
       {counts.map(([label, value]) => <div key={label}>
         <dt>{label}</dt><dd className="text-lg font-semibold tabular-nums">{fmtInt(value)}</dd>
       </div>)}

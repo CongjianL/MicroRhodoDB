@@ -16,7 +16,8 @@ BATCH_SIZE = 1024
 AMINO = re.compile(rb"[A-Za-z*]+")
 WHITESPACE = re.compile(rb"[ \t]+")
 CONTROLS = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029]")
-NUCLEOTIDES = re.compile(rb"[ACGTUN]")
+NUCLEOTIDES = b"ACGTUN"
+DOMAIN_LIMIT_EXIT = 3
 
 
 @dataclass(frozen=True)
@@ -25,10 +26,13 @@ class Limits:
     max_bytes: int = 50_000_000
     min_length: int = 30
     max_length: int = 5000
+    max_domain: int | None = None
 
     def __post_init__(self):
         if min(self.max_proteins, self.max_bytes, self.min_length) < 1 or self.max_length < self.min_length:
             raise ValueError("proteome limits must be positive and the maximum length must be at least the minimum")
+        if self.max_domain is not None and self.max_domain < 1:
+            raise ValueError("--max-domain must be at least 1")
 
     @property
     def max_upload_bytes(self):
@@ -40,6 +44,12 @@ class ProteomeError(ValueError):
     def __init__(self, code, detail, status=400):
         super().__init__(detail)
         self.code, self.status = code, status
+
+
+class DomainLimitError(ValueError):
+    def __init__(self, count, limit):
+        super().__init__(f"Found {count:,} proteins with a rhodopsin domain. The limit is {limit:,}. "
+                         "Run locally with mrdb-identify proteome INPUT.faa -o verdicts.tsv.")
 
 
 @contextmanager
@@ -56,16 +66,23 @@ def open_fasta(path):
 
 
 def proteins(path, limits):
-    """Yield (ID, residues) with memory bounded by one record plus the set of IDs."""
+    """Yield validated (ID, residues) pairs."""
+    for query, residues, _ in _records(path, limits):
+        yield query, residues
+
+
+def _records(path, limits):
+    """Yield (ID, residues, nucleotide_like) and check the composition of the whole FASTA."""
     ids, residues, query = set(), bytearray(), None
+    nucleotide_like = 0
 
     def record():
+        nonlocal nucleotide_like
         if not residues:
             raise ProteomeError("empty_sequence", f"protein {query[:60]!r} has no residues")
-        if limits.min_length <= len(residues) <= limits.max_length:
-            if sum(1 for _ in NUCLEOTIDES.finditer(residues)) * 10 >= 9 * len(residues):
-                raise ProteomeError("nucleotide_sequence", f"protein {query[:60]!r} looks like a nucleotide sequence")
-        return query, residues.decode("ascii")
+        looks_like_nt = len(residues.translate(None, NUCLEOTIDES)) * 10 <= len(residues)
+        nucleotide_like += looks_like_nt
+        return query, residues.decode("ascii"), looks_like_nt
 
     remaining = limits.max_bytes
     with open_fasta(path) as stream:
@@ -105,6 +122,9 @@ def proteins(path, limits):
     if query is None:
         raise ProteomeError("no_sequences", "no FASTA proteins found")
     yield record()
+    if nucleotide_like * 2 > len(ids):
+        raise ProteomeError("nucleotide_sequence", "this looks like a genome or nucleotide FASTA. "
+                            "Submit a protein FASTA.")
 
 
 def scan(fasta, bundle, limits, *, threads, workdir, progress, **options):
@@ -113,7 +133,8 @@ def scan(fasta, bundle, limits, *, threads, workdir, progress, **options):
     import features_v140 as fx
 
     hmms = fx.load_hmms((bundle.scorer / "PF01036.25.hmm", bundle.scorer / "PF18761.8.hmm"))
-    summary = dict(total_proteins=0, with_domain=0, without_domain=0, too_short=0, too_long=0, novel_family_hits=[])
+    summary = dict(total_proteins=0, with_domain=0, without_domain=0, too_short=0, too_long=0,
+                   nucleotide_like=0, novel_family_hits=[])
     with TemporaryDirectory(prefix="mrdb_proteome_", dir=workdir) as tmp:
         tmp = Path(tmp)
         eligible, selected = tmp / "eligible.faa", tmp / "domains.faa"
@@ -142,8 +163,9 @@ def scan(fasta, bundle, limits, *, threads, workdir, progress, **options):
 
         update("scan")
         with selected.open("w", encoding="utf-8") as out:
-            for query, residues in proteins(fasta, limits):
+            for query, residues, nucleotide_like in _records(fasta, limits):
                 summary["total_proteins"] += 1
+                summary["nucleotide_like"] += nucleotide_like
                 if len(residues) < limits.min_length:
                     summary["too_short"] += 1
                 elif len(residues) > limits.max_length:
@@ -155,6 +177,10 @@ def scan(fasta, bundle, limits, *, threads, workdir, progress, **options):
                     update("scan")
             scan_batch(out)
             update("scan")
+        if limits.max_domain is not None and summary["with_domain"] > limits.max_domain:
+            if progress is not None:
+                progress("scan", 1, 1, proteins_scanned=summary["total_proteins"], with_domain=summary["with_domain"])
+            raise DomainLimitError(summary["with_domain"], limits.max_domain)
         result = run_identification(selected, bundle=bundle, threads=threads, workdir=workdir, progress=update,
                                     _allow_empty=True, **options)
     return result, summary

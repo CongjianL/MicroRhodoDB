@@ -50,7 +50,8 @@ $ curl https://microrhododb.org/api/health
   "queue_length": 0, "running": 0, "queue_limit": 20,
   "fasta_limits": {"max_sequences": 500, "min_length": 30, "max_length": 5000, "max_bytes": 1000000},
   "proteome_limits": {"max_proteins": 100000, "max_bytes": 50000000, "max_upload_bytes": 50500000,
-                      "min_length": 30, "max_length": 5000, "rate_limit": 3, "queue_limit": 20,
+                      "min_length": 30, "max_length": 5000, "max_domain": 2000, "rate_limit": 3,
+                      "failed_per_hour": 10, "upload_timeout_seconds": 120, "queue_limit": 20,
                       "queue_length": 0, "running": 0, "accepting_jobs": true}}
 ```
 
@@ -88,8 +89,9 @@ $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.
 
 Send one protein FASTA in the request body with `Content-Type: text/x-fasta`, `text/plain`,
 `application/octet-stream`, or `application/gzip` for a gzip file. The server streams the upload to disk and
-validates the FASTA, decompressed size and protein count before queueing it in the proteome queue. Only
-accepted submissions count toward the proteome rate limit.
+validates the FASTA, decompressed size and protein count before queueing it in the proteome queue.
+Uploads that fail while streaming or during FASTA validation count toward a separate hourly limit. The
+application applies a read deadline to the entire upload body.
 
 ```console
 $ curl --data-binary @organism.faa.gz -H 'Content-Type: application/gzip' https://microrhododb.org/api/proteome-jobs
@@ -99,9 +101,11 @@ The response is `202 Accepted` with the usual `Location` and job URLs under `/ap
 `kind` is `proteome` and `queries` counts all proteins in the upload. Request `?file_only=true` for
 downloadable results only. The response and status include `file_only`, which the website uses to skip
 the result views. `GET /api/jobs/{id}/summary.json` lists novel family pointers with
-`total_proteins`, `with_domain`, `without_domain`, `too_short` and `too_long`.
+`total_proteins`, `with_domain`, `without_domain`, `too_short`, `too_long` and `nucleotide_like`.
 The verdict files contain the proteins with a rhodopsin domain and use the same schema as sequence jobs.
 During the scan, the status stage includes `proteins_scanned` and `proteins_total`.
+If detection finds more domain-bearing proteins than the online limit, the job fails before downstream
+identification and reports the count, the limit and a command to run locally.
 The `queries.faa` endpoint is unavailable for proteome jobs.
 
 ### `GET /api/jobs/{id}`
@@ -112,8 +116,8 @@ $ curl https://microrhododb.org/api/jobs/Xb3…
  "queries": 5, "release": "v1.7.0", "position": null, "error": null, "options": {"tm": true, "nearest": true}, "urls": {…}}
 ```
 
-`status` is `queued`, `running`, `done` or `failed`. `position` is the place in the queue while queued (1 runs
-next). `error` says why a job failed. Poll every few seconds.
+`status` is `queued`, `running`, `done` or `failed`. `position` is the place within the job's queue (1 is
+at the front). `error` says why a job failed. Poll every few seconds.
 While the job is running, `stage` is the current progress object or `null` until it can be read. An example is
 `{"step":2,"of":5,"stage":"placement","label":"Placing on the reference tree"}`. The stages run in order as
 `scoring`, `placement`, `nearest`, `tm`, and `writing`. The total excludes the nearest-record search when disabled
@@ -169,7 +173,10 @@ If the alignment step fails, the job still publishes verdicts and records the re
 | Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Proteome size after decompression | 50 MB (50,000,000 bytes) | `MRDB_PROTEOME_MAX_BYTES` | `413 too_large` |
 | Proteins per proteome job | 100,000 | `MRDB_PROTEOME_MAX_PROTEINS` | `400 too_many_sequences` |
+| Domain-bearing proteins per proteome job | 2,000 (provisional) | `MRDB_PROTEOME_MAX_DOMAIN` | job `failed` after detection |
 | Proteome submissions per client address | 3 per hour | `MRDB_PROTEOME_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
+| Failed proteome uploads per client address | 10 per hour | `MRDB_PROTEOME_FAILED_PER_HOUR` | `429 rate_limited`, with `Retry-After` |
+| Time to read a proteome upload body | 120 seconds | `MRDB_PROTEOME_UPLOAD_TIMEOUT` (seconds) | `408 upload_timeout` |
 | Proteome jobs waiting | 20 | `MRDB_PROTEOME_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
 | TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
@@ -179,10 +186,13 @@ Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences
 (the same ID twice; IDs are the first word of the header), `empty_sequence`, `invalid_residues` (only the letters
 A-Z and `*` are accepted), `nucleotide_sequence` (submit protein sequences), `bad_request` (JSON without a `fasta`
 string); `415 unsupported_media_type`; `503 unavailable` (no identification bundle). Messages name the sequence
-ID, never its sequence. Only accepted jobs count towards the rate limit. For larger batches, use the local option.
+ID, never its sequence. Accepted jobs count towards the submission rate limits. For larger batches, use the local option.
 Proteome scans count proteins outside the configured length range and skip them. The upload limit also allows
 gzip overhead of 1% of the decompressed limit or 65,536 bytes, whichever is greater. An invalid or incomplete
 gzip file returns `400 invalid_gzip`. Setting `MRDB_PROTEOME_RATE_LIMIT=0` disables new proteome submissions.
+A proteome FASTA with more than half its records composed of at least 90% A, C, G, T, U or N returns
+`400 nucleotide_sequence`. In accepted proteomes those records are counted as `nucleotide_like` and scanned
+normally when their lengths qualify.
 
 ## Local identification with the image
 
@@ -222,7 +232,9 @@ Settings (environment variables):
 | `MRDB_CORS_ORIGINS` | `https://congjianl.github.io` | origins allowed to call the API cross-origin |
 | `MRDB_HOST`, `MRDB_PORT` | `0.0.0.0`, 8000 in the image | listen address |
 
-Jobs run one at a time across the sequence and proteome queues. Each job directory holds `status.json` and the
+One worker alternates between the sequence and proteome queues when both have jobs. Sequence jobs can wait for a
+proteome scan already in progress, up to the running job's timeout (30 minutes by default). The status of a waiting
+sequence job reports `waiting_for_proteome` while a proteome scan runs. Each job directory holds `status.json` and the
 verdicts. Sequence jobs also store `queries.faa`. Proteome jobs retain their summary and result files after the
 uploaded FASTA is deleted. Expired jobs are
 deleted on startup and every hour. After a restart, queued jobs are queued again, and a job that was running runs once
@@ -249,7 +261,7 @@ $ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-bui
   site from the verified Pages artifact in `MRDB_SITE_DIR`. Assets retain the `/MicroRhodoDB/site/` prefix.
   `MRDB_WWW_ADDRESS` redirects to the apex. Request
   bodies are limited at the proxy (1100 KB on `/api/jobs` and 4 KB on other API routes). The proteome endpoint
-  enforces its upload and decompressed sizes in the application. The proxy's own 413 is
+  enforces its read deadline and upload and decompressed sizes in the application. The proxy's own 413 is
   the server's JSON error `too_large`, with the CORS header for `MRDB_CORS_ORIGIN` (default the GitHub Pages
   mirror). The access log (`caddy_logs` volume) keeps time, client address, method, path (job IDs shortened) and
   status, rotated daily and deleted after 14 days. See `server/Caddyfile`.

@@ -79,11 +79,27 @@ def test_online_proteome_uses_the_cli_and_removes_the_upload(bundle_dir, tmp_pat
         assert client.get(f"{status['urls']['status']}/queries.faa").status_code == 404
     assert summary == {
         "total_proteins": 6, "with_domain": 4, "without_domain": 1, "too_short": 1, "too_long": 0,
+        "nucleotide_like": 0,
         "novel_family_hits": [{"query": "q_A0A0G4E9A8", "novel_family_hit": "bestrhodopsin"}],
     }
     assert online["alignment_faa"] == "alignment.faa"
     assert online["tm_prediction"]["mode"] == "none"
     assert len(online["verdicts"]) == summary["with_domain"]
+
+
+def test_online_domain_cap_reports_count_before_downstream_identification(bundle_dir, tmp_path):
+    from test_identify_server import wait_for
+
+    settings = Settings(data=tmp_path, release=str(bundle_dir), threads=2, tm="none", proteome_max_domain=2)
+    with TestClient(create_app(settings)) as client:
+        response = client.post("/api/proteome-jobs", content=QUERIES.read_bytes(),
+                               headers={"Content-Type": "text/x-fasta"})
+        assert response.status_code == 202, response.text
+        job = response.json()
+        failed = wait_for(client, job["id"], "failed")
+        assert "Found 4 proteins with a rhodopsin domain. The limit is 2." in failed["error"]
+        assert "mrdb-identify proteome INPUT.faa -o verdicts.tsv" in failed["error"]
+        assert {p.name for p in (tmp_path / "jobs" / job["id"]).iterdir()} == {"status.json"}
 
 
 def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monkeypatch):

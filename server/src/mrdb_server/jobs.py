@@ -109,9 +109,7 @@ class JobStore:
                   kind=kind, file_only=file_only)
         try:
             if kind == PROTEOME:
-                with (d / RAW_PROTEOME).open("wb") as raw:
-                    fasta.seek(0)
-                    shutil.copyfileobj(fasta, raw)
+                os.replace(fasta, d / RAW_PROTEOME)
             else:
                 (d / "queries.faa").write_text(fasta)
             self.save(job)

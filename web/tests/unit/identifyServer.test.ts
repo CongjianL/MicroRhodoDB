@@ -29,13 +29,31 @@ describe("identification API origin", () => {
 describe("identification API client", () => {
   it("uploads the original gzip file and reads the proteome progress and summary", async () => {
     const proteome_limits = { accepting_jobs: true, max_proteins: 100000, max_bytes: 50000000,
-      max_upload_bytes: 50500000, min_length: 30, max_length: 5000, rate_limit: 3 };
+      max_upload_bytes: 50500000, min_length: 30, max_length: 5000, rate_limit: 3, max_domain: 2000 };
     const file = new File([new Uint8Array([31, 139])], "organism.faa.gz");
     const summary = { total_proteins: 10, with_domain: 1, without_domain: 7, too_short: 1, too_long: 1,
-      novel_family_hits: [{ query: "q1", novel_family_hit: "bestrhodopsin" }] };
+      nucleotide_like: 1, novel_family_hits: [{ query: "q1", novel_family_hit: "bestrhodopsin" }] };
+    const open = vi.fn();
+    const setHeader = vi.fn();
+    const onProgress = vi.fn();
+    class TestUpload {
+      readonly upload = new EventTarget();
+      readonly status = 202;
+      readonly responseText = JSON.stringify({ id, queries: 10 });
+      readonly open = open;
+      readonly setRequestHeader = setHeader;
+      onload?: () => void;
+      onloadend?: () => void;
+      getResponseHeader() { return null; }
+      send(body: File) {
+        expect(body).toBe(file);
+        this.upload.dispatchEvent(Object.assign(new Event("progress"), { loaded: 1 }));
+        this.onload?.();
+        this.onloadend?.();
+      }
+    }
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(json({ ...healthy, proteome_limits }))
-      .mockResolvedValueOnce(json({ id, queries: 10 }, 202))
       .mockResolvedValueOnce(json({ id, queries: 10, kind: "proteome", file_only: true, status: "running",
         submitted: "2026-12-07T10:00:00Z", expires: "2026-12-14T10:00:00Z",
         stage: { step: 1, of: 1, stage: "scan", label: "Scanning proteins", proteins_scanned: 0, proteins_total: 10 } }))
@@ -43,11 +61,15 @@ describe("identification API client", () => {
       .mockResolvedValueOnce(json({ ...summary, total_proteins: 9 }));
     const api = createIdentifyApi(origin, fetcher);
     expect((await api.health()).proteome_limits).toEqual(proteome_limits);
-    expect(await api.submitProteome(file, true)).toEqual({ id, queries: 10 });
-    expect(fetcher.mock.calls[1][0]).toBe(`${origin}/api/proteome-jobs?file_only=true`);
-    expect(fetcher.mock.calls[1][1]).toMatchObject({
-      method: "POST", headers: { "Content-Type": "application/gzip" }, body: file,
-    });
+    vi.stubGlobal("XMLHttpRequest", TestUpload);
+    try {
+      expect(await api.submitProteome(file, true, undefined, onProgress)).toEqual({ id, queries: 10 });
+      expect(open).toHaveBeenCalledWith("POST", `${origin}/api/proteome-jobs?file_only=true`);
+      expect(setHeader).toHaveBeenCalledWith("Content-Type", "application/gzip");
+      expect(onProgress).toHaveBeenCalledWith(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(await api.status(id)).toMatchObject({ kind: "proteome", fileOnly: true,
       stage: { proteinsScanned: 0, proteinsTotal: 10 } });
     expect(await api.proteomeSummary(id)).toEqual(summary);

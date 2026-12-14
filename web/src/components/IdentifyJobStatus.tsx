@@ -3,11 +3,12 @@ import { fmtInt } from "../lib/format";
 
 export const JOB_STATUS_LABELS = { queued: "Queued", running: "Running", done: "Finished", failed: "Failed", expired: "Expired" };
 
-export function IdentifyJobStatus({ status, position, stage, error, live = false }: {
+export function IdentifyJobStatus({ status, position, stage, error, waitingForProteome, live = false }: {
   status: keyof typeof JOB_STATUS_LABELS;
   position?: number | null;
   stage?: JobStatus["stage"];
   error?: string | null;
+  waitingForProteome?: boolean;
   live?: boolean;
 }) {
   const tone = status === "done" ? "text-teal" : status === "running" ? "text-accent"
@@ -19,8 +20,9 @@ export function IdentifyJobStatus({ status, position, stage, error, live = false
           {status === "running" ? <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" /> : null}
           {JOB_STATUS_LABELS[status]}{status === "queued" && position != null ? ` · position ${position}` : ""}
         </p>
+        {status === "queued" && waitingForProteome ? <p>May wait for a proteome scan in progress.</p> : null}
         {status === "running" ? <>
-          {stage && stage.proteinsTotal !== undefined && stage.proteinsScanned !== undefined ? <>
+          {stage?.stage === "scan" && stage.proteinsTotal !== undefined && stage.proteinsScanned !== undefined ? <>
             <p>{stage.label} · {fmtInt(stage.proteinsScanned)} of {fmtInt(stage.proteinsTotal)} proteins scanned</p>
             <progress max={stage.proteinsTotal} value={stage.proteinsScanned} aria-label="Proteome scan progress"
               className="identify-progress block h-1.5 w-full" />

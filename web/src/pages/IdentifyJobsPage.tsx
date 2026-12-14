@@ -255,7 +255,8 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
         {dateLabel(job.created)} <span className="block text-xs text-ink-2">{TIME.format(new Date(job.created))} UTC</span>
       </time>
       <div className="min-w-0 space-y-1 wrap-anywhere">
-        <IdentifyJobStatus status={expired ? "expired" : job.status} position={position} stage={stage} error={job.error} />
+        <IdentifyJobStatus status={expired ? "expired" : job.status} position={position} stage={stage} error={job.error}
+          waitingForProteome={current?.waitingForProteome} />
         {finished && summaries.length ? <p>{summaries.join(" · ")}</p> : null}
         {expired ? <p>{job.kind ? "This scan’s results have expired." : "Queries and verdicts are gone. Resubmit to run the identification again."}</p>
           : <p className="text-xs text-ink-2">{settings}</p>}

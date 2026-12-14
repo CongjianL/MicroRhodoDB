@@ -14,17 +14,28 @@ def test_gzipped_proteome_counts_and_standalone_verdicts(tmp_path, monkeypatch):
     from mrdb_identify import proteome
 
     monkeypatch.setattr(proteome, "BATCH_SIZE", 3)
+    scanned = []
+    search = proteome.scoring.scan_domains
+
+    def record_queries(sequences, *args, **kwargs):
+        scanned.extend(sequences)
+        return search(sequences, *args, **kwargs)
+
+    monkeypatch.setattr(proteome.scoring, "scan_domains", record_queries)
     path = tmp_path / "proteins.faa.gz"
-    path.write_bytes(gzip.compress(QUERIES.read_bytes() + b">short\nMK\n>long\n" + b"K" * 5001 + b"\n"))
+    path.write_bytes(gzip.compress(QUERIES.read_bytes() + b">short\nMK\n>long\n" + b"K" * 5001
+                                   + b"\n>ala_gly\n" + b"AG" * 40 + b"\n"))
     out = tmp_path / "scan.tsv"
     flags = ["--tm", "none", "--db", str(DB), "--threads", "2"]
     progress = tmp_path / "progress.json"
     assert cli.main(["proteome", str(path), "-o", str(out), "--progress", str(progress), *flags]) == 0
     assert json.loads((tmp_path / "scan_summary.json").read_text()) == {
-        "total_proteins": 7, "with_domain": 4, "without_domain": 1, "too_short": 1, "too_long": 1,
+        "total_proteins": 8, "with_domain": 4, "without_domain": 2, "too_short": 1, "too_long": 1,
+        "nucleotide_like": 1,
         "novel_family_hits": [{"query": "q_A0A0G4E9A8", "novel_family_hit": "bestrhodopsin"}],
     }
-    assert json.loads(progress.read_text())["proteins_scanned"] == 7
+    assert json.loads(progress.read_text())["proteins_scanned"] == 8
+    assert "ala_gly" in scanned
     assert (tmp_path / "scan_nearest.tsv").is_file()
     assert (tmp_path / "scan_alignment.faa").is_file()
 
@@ -62,3 +73,50 @@ def test_proteome_without_eligible_proteins_writes_empty_verdicts(tmp_path):
     assert cli.main(["proteome", str(path), "-o", str(out), "--db", str(DB), "--tm", "none", "--no-nearest"]) == 0
     assert json.loads(out.with_suffix(".json").read_text())["verdicts"] == []
     assert json.loads((tmp_path / "empty_summary.json").read_text())["too_short"] == 1
+
+
+@requires_identification
+def test_proteome_cli_rejects_a_nucleotide_fasta(tmp_path):
+    path = tmp_path / "genome.fna"
+    path.write_text(">chromosome\n" + "AGCT" * 1500 + "\n")
+    with pytest.raises(SystemExit, match=r"genome or nucleotide FASTA.*protein FASTA"):
+        cli.main(["proteome", str(path), "-o", str(tmp_path / "scan.tsv"), "--db", str(DB), "--tm", "none"])
+    assert not (tmp_path / "scan.tsv").exists()
+
+
+@requires_identification
+def test_optional_domain_cap_stops_before_identification(tmp_path, monkeypatch, capsys):
+    from mrdb_identify import proteome
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("the domain cap must stop the scan before downstream identification")
+
+    monkeypatch.setattr(proteome, "run_identification", unexpected)
+    out = tmp_path / "scan.tsv"
+    assert cli.main(["proteome", str(QUERIES), "-o", str(out), "--db", str(DB), "--tm", "none",
+                     "--max-domain", "2"]) == proteome.DOMAIN_LIMIT_EXIT
+    err = capsys.readouterr().err
+    assert "Found 4 proteins with a rhodopsin domain. The limit is 2." in err
+    assert "mrdb-identify proteome INPUT.faa -o verdicts.tsv" in err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("mode", [[], ["proteome"]])
+@pytest.mark.parametrize("problem", ["missing", "unwritable"])
+def test_cli_checks_output_directories_before_tools(tmp_path, monkeypatch, capsys, mode, problem):
+    output = tmp_path / "outputs"
+    if problem == "unwritable":
+        output.mkdir()
+        temporary = cli.NamedTemporaryFile
+
+        def deny(**kwargs):
+            if kwargs["dir"] == output:
+                raise PermissionError
+            return temporary(**kwargs)
+
+        monkeypatch.setattr(cli, "NamedTemporaryFile", deny)
+    monkeypatch.setattr(cli, "check_tools", lambda: pytest.fail("tools ran before checking outputs"))
+    with pytest.raises(SystemExit) as exc:
+        cli.main([*mode, str(QUERIES), "-o", str(tmp_path / "scan.tsv"), "--json", str(output / "scan.json")])
+    assert exc.value.code == 2
+    assert f"output directory must exist and be writable: {output}" in capsys.readouterr().err

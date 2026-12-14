@@ -44,12 +44,17 @@ Submit one protein FASTA, plain or gzipped. The command reads it in batches and 
 `verdicts.json` with the standard identification schema for proteins with a rhodopsin domain. The default
 nearest-record search also writes `verdicts_nearest.tsv` and the query alignment FASTA when available.
 The `verdicts_summary.json` file counts all proteins, those with or without a domain, and those outside
-the supported length range. It lists any `novel_family_hit` pointers found among the scanned proteins.
+the supported length range. It also counts `nucleotide_like` proteins with at least 90% A, C, G, T, U or N,
+and lists any `novel_family_hit` pointers found among the scanned proteins. Proteins with nucleotide-like
+composition are scanned normally when their lengths qualify. If they make up more than half the records,
+the file is rejected as a likely genome or nucleotide FASTA.
 Use `--json` and `--summary` to choose the JSON paths.
 
 The scan allows 100,000 proteins and 50,000,000 decompressed bytes by default. Set
 `--max-proteins` and `--max-bytes` for larger local scans. Proteins outside 30–5,000 residues are counted
 separately and skipped by identification. Use `--min-length` or `--max-length` to set the length limits.
+`--max-domain` optionally caps the number of domain-bearing proteins before downstream identification.
+Local scans have no domain-count cap by default.
 `--progress FILE` reports the stage and the number of proteins scanned.
 
 Profile-HMM searches use a fixed search space of 5,466 proteins, so running individually, in a batch, or as

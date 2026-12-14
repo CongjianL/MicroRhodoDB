@@ -34,7 +34,10 @@ class Settings:
     queue_limit: int = 20                      # MRDB_QUEUE_LIMIT: jobs waiting
     proteome_max_proteins: int = ProteomeLimits.max_proteins
     proteome_max_bytes: int = ProteomeLimits.max_bytes
+    proteome_max_domain: int = 2000
     proteome_rate_limit: int = 3
+    proteome_failed_per_hour: int = 10
+    proteome_upload_timeout: int = 120
     proteome_queue_limit: int = 20
     retention_days: int = 7                    # MRDB_RETENTION_DAYS after submission
     trusted_proxies: tuple = ()                # MRDB_TRUSTED_PROXIES: addresses or networks whose X-Forwarded-For counts
@@ -50,9 +53,11 @@ class Settings:
             raise ValueError("MRDB_TM_MAX and MRDB_TM_MAX_LENGTH must be at least 1")
         object.__setattr__(self, "proteome_limits",
                            ProteomeLimits(self.proteome_max_proteins, self.proteome_max_bytes,
-                                          self.min_length, self.max_length))
+                                          self.min_length, self.max_length, self.proteome_max_domain))
         if self.proteome_rate_limit < 0 or self.proteome_queue_limit < 1:
             raise ValueError("the proteome rate limit must be nonnegative and the queue limit must be positive")
+        if self.proteome_failed_per_hour < 1 or self.proteome_upload_timeout <= 0:
+            raise ValueError("the proteome failed-upload limit and upload timeout must be positive")
         nets = tuple(ipaddress.ip_network(p, strict=False) for p in self.trusted_proxies)
         object.__setattr__(self, "proxy_networks", nets)
 
@@ -77,7 +82,10 @@ class Settings:
             queue_limit=_int(env, "MRDB_QUEUE_LIMIT", d["queue_limit"].default),
             proteome_max_proteins=_int(env, "MRDB_PROTEOME_MAX_PROTEINS", d["proteome_max_proteins"].default),
             proteome_max_bytes=_int(env, "MRDB_PROTEOME_MAX_BYTES", d["proteome_max_bytes"].default),
+            proteome_max_domain=_int(env, "MRDB_PROTEOME_MAX_DOMAIN", d["proteome_max_domain"].default),
             proteome_rate_limit=_int(env, "MRDB_PROTEOME_RATE_LIMIT", d["proteome_rate_limit"].default),
+            proteome_failed_per_hour=_int(env, "MRDB_PROTEOME_FAILED_PER_HOUR", d["proteome_failed_per_hour"].default),
+            proteome_upload_timeout=_int(env, "MRDB_PROTEOME_UPLOAD_TIMEOUT", d["proteome_upload_timeout"].default),
             proteome_queue_limit=_int(env, "MRDB_PROTEOME_QUEUE_LIMIT", d["proteome_queue_limit"].default),
             retention_days=_int(env, "MRDB_RETENTION_DAYS", d["retention_days"].default),
             trusted_proxies=_list(env, "MRDB_TRUSTED_PROXIES", ""),

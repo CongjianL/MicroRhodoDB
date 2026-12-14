@@ -3,17 +3,20 @@
 Privacy: request bodies, sequences and query IDs are never logged. Errors are JSON {"error": code, "detail": text};
 an unknown and an expired job ID get the same 404, so IDs cannot be probed. There is no endpoint that lists jobs.
 """
+import asyncio
 import ipaddress
 import json
 import logging
 import math
 import os
+import shutil
 import threading
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from functools import cache
-from tempfile import TemporaryFile
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qsl
 
 from fastapi import FastAPI, Request
@@ -24,6 +27,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartException, MultiPartParser
+from starlette.requests import ClientDisconnect
 
 from mrdb_identify import NearestSearch, __version__ as PACKAGE_VERSION, tm
 from mrdb_identify.cli import check_tools
@@ -186,13 +190,18 @@ def create_app(settings=None, runner=None, clock=utcnow):
     service = JobService(JobStore(settings.data), runner, settings, clock)
     limiter = RateLimiter(settings.rate_limit, clock)
     proteome_limiter = RateLimiter(settings.proteome_rate_limit, clock)
+    failed_proteome_limiter = RateLimiter(settings.proteome_failed_per_hour, clock)
     proteome_limits = settings.proteome_limits
+    uploads = Path(settings.data) / "proteome-uploads"
+    uploads.mkdir(mode=0o700, exist_ok=True)
     limits = Limits(settings.max_sequences, settings.min_length, settings.max_length, settings.max_fasta_bytes)
     # JSON escapes each newline as two characters: allow for that in the body, then check the FASTA itself
     max_body = settings.max_fasta_bytes + settings.max_fasta_bytes // 16 + 1024
 
     @asynccontextmanager
     async def lifespan(app):
+        for stale in uploads.glob("upload-*"):
+            shutil.rmtree(stale)
         try:
             info = runner.release()
             log.info("serving %s (bundle manifest %s)", info["release_tag"], info["manifest_sha256"][:12])
@@ -252,6 +261,8 @@ def create_app(settings=None, runner=None, clock=utcnow):
                                    "evalue": {"exclusive_min": 0, "max": 10}, "min_identity": {"min": 0, "max": 100}},
                 "queue_limit": settings.queue_limit, "fasta_limits": asdict(limits),
                 "proteome_limits": {**asdict(proteome_limits), "rate_limit": settings.proteome_rate_limit,
+                                    "failed_per_hour": settings.proteome_failed_per_hour,
+                                    "upload_timeout_seconds": settings.proteome_upload_timeout,
                                     "max_upload_bytes": proteome_limits.max_upload_bytes,
                                     "queue_limit": settings.proteome_queue_limit,
                                     "queue_length": service.waiting(PROTEOME), "running": service.running(PROTEOME),
@@ -369,25 +380,39 @@ def create_app(settings=None, runner=None, clock=utcnow):
         if wait:
             return error(429, "rate_limited", f"at most {settings.proteome_rate_limit} proteome jobs per hour "
                          "from one address", retry_after=wait)
+        # Reserve both possible outcomes while the body is in flight. Keep only the slot for its outcome.
+        wait, failure_stamp = failed_proteome_limiter.acquire(ip)
+        if wait:
+            proteome_limiter.release(ip, stamp)
+            return error(429, "rate_limited", f"at most {settings.proteome_failed_per_hour} failed proteome uploads "
+                         "per hour from one address", retry_after=wait)
         accepted = False
+        failed_upload = False
         try:
-            with TemporaryFile(dir=settings.data) as upload:
-                size = 0
-                async for chunk in request.stream():
-                    size += len(chunk)
-                    if size > proteome_limits.max_upload_bytes:
-                        raise ProteomeError("too_large", "the proteome upload exceeds the size limit", 413)
-                    upload.write(chunk)
-                upload.seek(0)
-                if media in ("application/gzip", "application/x-gzip") and not upload.peek(2).startswith(GZIP_MAGIC):
-                    raise ProteomeError("invalid_gzip", "expected a gzip FASTA")
-                count = await run_in_threadpool(lambda: sum(1 for _ in proteins(upload, proteome_limits)))
+            with TemporaryDirectory(dir=uploads, prefix="upload-") as staging:
+                path = Path(staging) / "proteome.faa"
+                with path.open("w+b") as upload:
+                    size = 0
+                    async with asyncio.timeout(settings.proteome_upload_timeout):
+                        async for chunk in request.stream():
+                            size += len(chunk)
+                            if size > proteome_limits.max_upload_bytes:
+                                raise ProteomeError("too_large", "the proteome upload exceeds the size limit", 413)
+                            upload.write(chunk)
+                    upload.seek(0)
+                    if media in ("application/gzip", "application/x-gzip") and not upload.peek(2).startswith(GZIP_MAGIC):
+                        raise ProteomeError("invalid_gzip", "expected a gzip FASTA")
+                    count = await run_in_threadpool(lambda: sum(1 for _ in proteins(upload, proteome_limits)))
                 job, position = await run_in_threadpool(
-                    service.submit, upload, count, info["release_tag"], info["manifest_sha256"],
+                    service.submit, path, count, info["release_tag"], info["manifest_sha256"],
                     kind=PROTEOME, file_only=file_only)
                 accepted = True
         except ProteomeError as exc:
+            failed_upload = True
             return error(exc.status, exc.code, str(exc))
+        except (TimeoutError, ClientDisconnect):
+            failed_upload = True
+            return error(408, "upload_timeout", f"send the proteome within {settings.proteome_upload_timeout} seconds")
         except Busy:
             return error(503, "busy", "the proteome queue is full", retry_after=BUSY_RETRY)
         except OSError as exc:
@@ -396,6 +421,8 @@ def create_app(settings=None, runner=None, clock=utcnow):
         finally:
             if not accepted:
                 proteome_limiter.release(ip, stamp)
+            if not failed_upload:
+                failed_proteome_limiter.release(ip, failure_stamp)
         urls = job_urls(job.id, proteome=True)
         body = {"id": job.id, "status": job.status, "submitted": job.submitted, "expires": job.expires,
                 "queries": job.queries, "release": job.release, "position": position, "urls": urls,
@@ -416,6 +443,8 @@ def create_app(settings=None, runner=None, clock=utcnow):
                 "options": asdict(job.options), "urls": job_urls(job.id, nearest, alignment, job.kind == PROTEOME)}
         if job.kind == PROTEOME:
             body.update(kind=job.kind, file_only=job.file_only)
+        elif job.status == QUEUED:
+            body["waiting_for_proteome"] = bool(service.running(PROTEOME))
         if job.status == RUNNING:
             body["stage"] = read_stage(directory)
             if job.kind == PROTEOME and body["stage"] is not None:

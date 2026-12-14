@@ -15,6 +15,7 @@ from contextlib import closing
 from collections import Counter
 
 from mrdb_identify import NearestSearch, bundle as B
+from mrdb_identify.proteome import DOMAIN_LIMIT_EXIT, DomainLimitError
 from mrdb_identify.reference_sets import LEVELS, members
 
 from .jobs import SUMMARY, Cancelled, JobOptions, RunFailed
@@ -141,6 +142,8 @@ class SubprocessRunner:
                     "--max-bytes", str(proteome_limits.max_bytes),
                     "--min-length", str(proteome_limits.min_length),
                     "--max-length", str(proteome_limits.max_length)]
+            if proteome_limits.max_domain is not None:
+                cmd += ["--max-domain", str(proteome_limits.max_domain)]
         with self._process:
             if self._cancelled or (cancel is not None and cancel.is_set()):
                 raise Cancelled()
@@ -169,6 +172,13 @@ class SubprocessRunner:
             code = p.returncode
         if self._cancelled or (cancel is not None and cancel.is_set()):
             raise Cancelled()
+        if code == DOMAIN_LIMIT_EXIT and proteome_limits is not None and proteome_limits.max_domain is not None:
+            try:
+                count = json.loads((Path(workdir) / PROGRESS_FILE).read_text())["with_domain"]
+            except (OSError, ValueError, KeyError, TypeError):
+                count = None
+            if type(count) is int and proteome_limits.max_domain < count <= proteome_limits.max_proteins:
+                raise RunFailed(str(DomainLimitError(count, proteome_limits.max_domain)))
         if code != 0:
             raise RunFailed(f"identification failed (exit status {code}); if this happens again, please report it "
                             f"on GitHub issues")

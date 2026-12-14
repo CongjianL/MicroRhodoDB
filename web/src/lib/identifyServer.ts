@@ -5,6 +5,7 @@ declare const __IDENTIFY_API_ORIGIN__: string | null;
 
 const READ_TIMEOUT_MS = 8_000;
 const SUBMIT_TIMEOUT_MS = 120_000;
+const PROTEOME_RESPONSE_TIMEOUT_MS = 180_000;
 
 export interface SearchParameters {
   reference_set: string;
@@ -26,6 +27,7 @@ export interface ProteomeLimits {
   min_length: number;
   max_length: number;
   rate_limit: number;
+  max_domain?: number;
 }
 
 export interface ProteomeSummary {
@@ -34,6 +36,7 @@ export interface ProteomeSummary {
   without_domain: number;
   too_short: number;
   too_long: number;
+  nucleotide_like?: number;
   novel_family_hits: { query: string; novel_family_hit: string }[];
 }
 
@@ -74,6 +77,7 @@ export interface JobStatus {
   hasAlignmentFaa?: boolean;
   kind?: "proteome";
   fileOnly?: boolean;
+  waitingForProteome?: boolean;
 }
 
 interface SubmittedJob {
@@ -138,6 +142,7 @@ async function responseError(response: Response): Promise<IdentifyApiError> {
   let message: string;
   switch (status) {
     case 400: message = detail ?? "The server could not accept this submission."; break;
+    case 408: message = detail ?? "The proteome upload took too long."; break;
     case 404: message = "This identification job has expired or its link is unknown."; break;
     case 405: message = "The identification server does not support this request."; break;
     case 409: message = "Verdicts are available after the job finishes successfully."; break;
@@ -155,6 +160,40 @@ async function responseError(response: Response): Promise<IdentifyApiError> {
 
 export function invalidIdentifyResponse(): IdentifyApiError {
   return new IdentifyApiError("The identification server returned an unexpected response. Try again later.");
+}
+
+function uploadProteome(url: string, file: File, signal?: AbortSignal, onProgress?: (bytes: number) => void) {
+  return new Promise<Response>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    const aborted = () => reject(new IdentifyApiError("The upload was cancelled."));
+    const networkError = () => reject(new IdentifyApiError("Could not reach the identification server. Check your connection and try again."));
+    if (signal?.aborted) {
+      aborted();
+      return;
+    }
+    xhr.open("POST", url);
+    xhr.timeout = PROTEOME_RESPONSE_TIMEOUT_MS;
+    xhr.setRequestHeader("Content-Type", /\.gz$/i.test(file.name) ? "application/gzip" : "application/octet-stream");
+    xhr.upload.addEventListener("progress", (event) => onProgress?.(event.loaded));
+    xhr.onload = () => {
+      if (!xhr.status) {
+        networkError();
+        return;
+      }
+      const headers = new Headers();
+      const retryAfter = xhr.getResponseHeader("Retry-After");
+      if (retryAfter !== null) headers.set("Retry-After", retryAfter);
+      resolve(new Response(xhr.responseText || null, { status: xhr.status, headers }));
+    };
+    xhr.onerror = networkError;
+    xhr.ontimeout = () => reject(new IdentifyApiError(
+      "The submission timed out. The server may have queued your job. The result link is unknown."));
+    xhr.onabort = aborted;
+    xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+    signal?.addEventListener("abort", abort, { once: true });
+    xhr.send(file);
+  });
 }
 
 export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch) {
@@ -224,11 +263,12 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
       const versions = Object.entries(object(tools)).filter((entry): entry is [string, string] => typeof entry[1] === "string");
       const { detection, member } = object(thresholds);
       const { accepting_jobs: scanReady, max_proteins, max_bytes: scanBytes, max_upload_bytes, min_length: scanMin,
-        max_length: scanMax, rate_limit } = object(proteome_limits);
+        max_length: scanMax, rate_limit, max_domain } = object(proteome_limits);
       const scan = typeof scanReady === "boolean" && positiveInteger(max_proteins) && positiveInteger(scanBytes)
         && positiveInteger(max_upload_bytes) && positiveInteger(scanMin) && positiveInteger(scanMax) && count(rate_limit)
         ? { accepting_jobs: scanReady, max_proteins, max_bytes: scanBytes, max_upload_bytes,
-          min_length: scanMin, max_length: scanMax, rate_limit } : undefined;
+          min_length: scanMin, max_length: scanMax, rate_limit,
+          ...(positiveInteger(max_domain) ? { max_domain } : {}) } : undefined;
       return {
         accepting_jobs, dataset_release, release_tag, fasta_limits: limits,
         ...(sets.length ? { reference_sets: Object.fromEntries(sets) } : {}),
@@ -246,16 +286,16 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
         body: settings ? JSON.stringify({ fasta, ...settings }) : fasta,
       }));
     },
-    async submitProteome(file: File, fileOnly: boolean, signal?: AbortSignal): Promise<SubmittedJob> {
-      return submittedJob(await request(fileOnly ? "/proteome-jobs?file_only=true" : "/proteome-jobs", readJson, {
-        method: "POST", signal,
-        headers: { "Content-Type": /\.gz$/i.test(file.name) ? "application/gzip" : "application/octet-stream" },
-        body: file,
-      }));
+    async submitProteome(file: File, fileOnly: boolean, signal?: AbortSignal,
+      onProgress?: (bytes: number) => void): Promise<SubmittedJob> {
+      const url = `${origin}/api/proteome-jobs${fileOnly ? "?file_only=true" : ""}`;
+      const response = await uploadProteome(url, file, signal, onProgress);
+      if (!response.ok) throw await responseError(response);
+      return submittedJob(await readJson(response));
     },
     async status(id: string, signal?: AbortSignal): Promise<JobStatus> {
       const { status, submitted, expires, position, error, stage, options, queries, release, urls, kind,
-        file_only } = await request(jobPath(id), readJson, { signal });
+        file_only, waiting_for_proteome } = await request(jobPath(id), readJson, { signal });
       if ((status !== "queued" && status !== "running" && status !== "done" && status !== "failed")
         || !date(submitted) || !date(expires)) throw invalidIdentifyResponse();
       const { step, of, stage: key, label, proteins_scanned, proteins_total } = object(stage);
@@ -269,6 +309,7 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
               ? { proteinsScanned: proteins_scanned, proteinsTotal: proteins_total } : {}),
           } } : {}),
         ...(kind === "proteome" ? { kind, fileOnly: file_only === true } : {}),
+        ...(status === "queued" && waiting_for_proteome === true ? { waitingForProteome: true } : {}),
         ...(typeof tm === "boolean" && typeof nearest === "boolean" ? { options: { tm, nearest } } : {}),
         ...(positiveInteger(queries) ? { queries } : {}),
         ...(typeof release === "string" && release ? { release } : {}),
@@ -290,17 +331,19 @@ export function createIdentifyApi(origin: string, fetcher: typeof fetch = fetch)
     alignmentUrl(id: string): string { return `${origin}/api${jobPath(id)}/alignment.faa`; },
     summaryUrl(id: string): string { return `${origin}/api${jobPath(id)}/summary.json`; },
     async proteomeSummary(id: string, signal?: AbortSignal): Promise<ProteomeSummary> {
-      const { total_proteins, with_domain, without_domain, too_short, too_long, novel_family_hits } =
+      const { total_proteins, with_domain, without_domain, too_short, too_long, nucleotide_like, novel_family_hits } =
         await request(`${jobPath(id)}/summary.json`, readJson, { signal });
       if (!positiveInteger(total_proteins) || !count(with_domain) || !count(without_domain) || !count(too_short)
         || !count(too_long) || total_proteins !== with_domain + without_domain + too_short + too_long
+        || (nucleotide_like !== undefined && (!count(nucleotide_like) || nucleotide_like > total_proteins))
         || !Array.isArray(novel_family_hits)) throw invalidIdentifyResponse();
       const hits = novel_family_hits.map((value: unknown) => {
         const { query, novel_family_hit } = object(value);
         if (typeof query !== "string" || typeof novel_family_hit !== "string") throw invalidIdentifyResponse();
         return { query, novel_family_hit };
       });
-      return { total_proteins, with_domain, without_domain, too_short, too_long, novel_family_hits: hits };
+      return { total_proteins, with_domain, without_domain, too_short, too_long,
+        ...(nucleotide_like === undefined ? {} : { nucleotide_like }), novel_family_hits: hits };
     },
     alignment(id: string, signal?: AbortSignal): Promise<string> {
       return request(`${jobPath(id)}/alignment.faa`, (response) => response.text(), { signal });

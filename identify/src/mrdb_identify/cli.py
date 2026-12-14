@@ -78,6 +78,7 @@ def build_parser(scan=False):
         limits = proteome.Limits()
         ap.add_argument("--max-proteins", type=int, default=limits.max_proteins)
         ap.add_argument("--max-bytes", type=int, default=limits.max_bytes, help="maximum decompressed FASTA bytes")
+        ap.add_argument("--max-domain", type=int, help="maximum proteins with a rhodopsin domain (default: unlimited)")
         ap.add_argument("--min-length", type=int, default=limits.min_length)
         ap.add_argument("--max-length", type=int, default=limits.max_length)
         ap.add_argument("--summary", type=Path, help="summary JSON path (default: <out>_summary.json)")
@@ -172,6 +173,21 @@ def reference_sets_main(argv):
     return 0
 
 
+def check_output_directories(parser, paths):
+    directories = set()
+    for path in paths:
+        path = Path(path)
+        if path.is_dir():
+            parser.error(f"output file is a directory: {path}")
+        directories.update((path.parent, path.resolve().parent))
+    for directory in sorted(directories):
+        try:
+            with NamedTemporaryFile(dir=directory, prefix=".mrdb-write-check-"):
+                pass
+        except OSError:
+            parser.error(f"output directory must exist and be writable: {directory}")
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["fetch"]:
@@ -213,6 +229,10 @@ def main(argv=None):
         overwrite_alignment = aligned.exists() or aligned.is_symlink()
         if overwrite_alignment and not all(path.is_file() for path in verdict_paths):
             parser.error(f"alignment output already exists: {aligned}; choose a new alignment path or overwrite all verdict outputs")
+    outputs = [a.out, a.json, summary_path, a.progress, aligned]
+    if not a.no_nearest:
+        outputs.append(nearest_table_path(a.out))
+    check_output_directories(parser, (path for path in outputs if path is not None))
     tools, warnings = check_tools()
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
@@ -222,7 +242,7 @@ def main(argv=None):
         options = dict(nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max, tm_max_length=a.tm_max_length,
                        include_alignment=True)
         if scan:
-            limits = proteome.Limits(a.max_proteins, a.max_bytes, a.min_length, a.max_length)
+            limits = proteome.Limits(a.max_proteins, a.max_bytes, a.min_length, a.max_length, a.max_domain)
             bundle = resolve(a.release, a.db)
             if a.workdir is not None:
                 Path(a.workdir).mkdir(parents=True, exist_ok=True)
@@ -231,6 +251,9 @@ def main(argv=None):
         else:
             res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
                                      threads=a.threads, progress=progress, **options)
+    except proteome.DomainLimitError as exc:
+        print(str(exc), file=sys.stderr)
+        return proteome.DOMAIN_LIMIT_EXIT
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
