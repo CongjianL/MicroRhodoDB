@@ -13,6 +13,7 @@ detail.
   `--alignment-out FILE` to choose its path. Online jobs serve the file at `alignment.faa`.
 - Standalone `mrdb-identify` 1.7.3 ships the identification CLI and Python API. The query package retains its
   `microrhododb[identify]` install alias and Python import.
+- Added a Bioconda recipe that installs `mrdb-identify` with the four pinned tools, and added `mrdb-identify --version`.
 - Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.
   Verdict schema 1.2.0 records search settings, and a separate TSV lists every rank. Downloads offers each set as FASTA.
 - Identification reports show the domain, TM helices, retinal Schiff-base lysine, key motif, clade, function hint
