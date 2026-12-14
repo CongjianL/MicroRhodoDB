@@ -1,4 +1,5 @@
 """Verify fixed-space identification and the owner review report."""
+import csv
 import json
 import subprocess
 import sys
@@ -73,11 +74,38 @@ def test_profile_evalues_use_the_same_search_space_for_one_or_many_targets():
 
 def test_gate_report_on_two_release_records(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "identify/scripts/z_pin_gate.py"), "--db", DB,
-                    "--out", str(tmp_path), "--threads", "2", "--accession", "P02945", "--accession", "A0A143YUX7"],
+                    "--out", str(tmp_path), "--threads", "2", "--accession", "P02945", "--accession", "A0ACD9JUT0"],
                    check=True)
-    assert "Rescored 2 records" in (tmp_path / "z-pin-gate.md").read_text()
+    report = (tmp_path / "z-pin-gate.md").read_text()
+    assert "Rescored 2 records" in report
+    for batch in ("UniProtKB_2026_02", "UniProtKB_2026_03"):
+        assert f"Pinned vs unpinned batch ({batch}) | 1 |" in report
+        assert f"Pinned vs unpinned singletons ({batch}) | 1 |" in report
     columns = (tmp_path / "z-pin-gate.tsv").read_text().splitlines()[0].split("\t")
-    assert {"release_detection", "pinned_verdict", "unpinned_score_class"} <= set(columns)
+    assert {"release_detection", "pinned_verdict", "unpinned_score_class", "single_score",
+            "pinned_minus_release", "unpinned_minus_release"} <= set(columns)
+
+
+def test_gate_includes_numeric_differences_without_a_class_change(tmp_path):
+    from identify.scripts.z_pin_gate import CORE, Call, compare, write_report
+
+    record = dict(source_acc="q1", source_release=CORE, membership_status="typeI_member_core",
+                  membership_score=0.8750, score_category_v14="high_confidence_type_I", hmm_cov=0.9)
+
+    def calls(score):
+        return {"q1": Call("type_I_rhodopsin", score, "high_confidence_type_I")}
+
+    rows = list(compare([record], calls(0.8751), calls(0.8748), calls(0.87506)))
+    write_report(rows, tmp_path)
+    with (tmp_path / "z-pin-gate.tsv").open() as stream:
+        row, = csv.DictReader(stream, delimiter="\t")
+    assert row["changes"] == "batch_score,pinned_release_score,unpinned_release_score"
+    assert row["pinned_minus_single"] == "0.0000"
+    assert row["pinned_minus_release"] == "0.0001"
+    assert row["unpinned_minus_release"] == "-0.0002"
+    report = (tmp_path / "z-pin-gate.md").read_text()
+    assert "| Pinned vs release DB | 1 | 0 | — | 0 | 1 | 0.0001 |" in report
+    assert "| Unpinned release batches vs release DB | 1 | 0 | — | 0 | 1 | 0.0002 |" in report
 
 
 def test_detection_first_matches_the_full_run(monkeypatch):
