@@ -19,13 +19,10 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from . import alignment, reference_sets, tm
+from . import alignment, domain_trim, reference_sets, scoring, tm
+from ._frozen import FROZEN
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
-
-FROZEN = Path(__file__).resolve().parent / "frozen"
-if str(FROZEN) not in sys.path:
-    sys.path.insert(0, str(FROZEN))   # the frozen modules import each other by bare name, as in the repository
 
 DEFAULT_TAG = "v1.7.0"
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
@@ -54,20 +51,40 @@ def release_db(release_dir, db_path):
     return dbs[0]
 
 
-def read_queries(path):
+def read_queries(path, *, strip_stops=True):
     """Query sequences by ID (first word of each header). Empty or duplicate IDs are refused, because the scorer
     keeps one sequence per ID while HMMER and DIAMOND keep all of them."""
-    from score_v150 import read_fasta
+    seqs, ids = {}, []
     with open(path) as f:
-        ids = [(l[1:].split() or [""])[0] for l in f if l.startswith(">")]
+        for line in f:
+            line = line.strip()
+            if line.startswith(">"):
+                fields = line[1:].split(maxsplit=1)
+                if not fields:
+                    raise ValueError(f"{path}: a FASTA header has no sequence ID")
+                ids.append(fields[0])
+                seqs[ids[-1]] = []
+            elif line:
+                if not ids:
+                    raise ValueError(f"{path}: the FASTA must start with a sequence header")
+                seqs[ids[-1]].append(line)
     if not ids:
         raise ValueError(f"no FASTA sequences in {path}")
-    if "" in ids:
-        raise ValueError(f"{path}: a FASTA header has no sequence ID")
     dup = sorted(i for i, n in Counter(ids).items() if n > 1)
     if dup:
         raise ValueError(f"{path}: duplicate sequence IDs: {', '.join(dup[:10])}")
-    return ids, read_fasta(path)
+    sequences = {q: "".join(parts).upper() for q, parts in seqs.items()}
+    return ids, {q: seq.replace("*", "") for q, seq in sequences.items()} if strip_stops else sequences
+
+
+def query_id(index):
+    return f"mrdb_query_{index:06d}"
+
+
+def prepare_queries(fasta):
+    ids, sequences = read_queries(fasta, strip_stops=False)
+    names = {query_id(i): q for i, q in enumerate(ids)}
+    return {key: sequences[q] for key, q in names.items()}, names
 
 
 def write_fasta(path, seqs):
@@ -142,22 +159,20 @@ def placement_branches(jplace):
     return result
 
 
-def place(seqs, refpkg, workdir, threads):
+def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE):
     """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
-    placement_assign.py. Queries get internal IDs so a user ID can never clash with a reference tip name."""
+    placement_assign.py. Query keys are internal and cannot clash with reference tips."""
     import pandas as pd
     from placement_assign import assign, edge_sets, parse_jplace
     if not seqs:
         return {}
     os.makedirs(workdir, exist_ok=True)
-    internal = {f"query{i:06d}": q for i, q in enumerate(seqs)}
-    write_fasta(os.path.join(workdir, "q.faa"), {k: seqs[q] for k, q in internal.items()})
+    write_fasta(os.path.join(workdir, "q.faa"), seqs)
     rp, src = Path(refpkg), FROZEN
     py = [sys.executable, "-I"]
     w = lambda f: os.path.join(workdir, f)
-    subprocess.run(py + [str(src / "domain_trim.py"), w("q.faa"), str(rp / "hmm/PF01036.25.hmm"),
-                         str(rp / "hmm/PF18761.8.hmm"), w("q.dom.faa"), w("q.dom_coords.tsv"), str(DOMAIN_FLANK)],
-                   check=True, stdout=subprocess.DEVNULL)
+    domain_trim.trim(w("q.faa"), (rp / "hmm/PF01036.25.hmm", rp / "hmm/PF18761.8.hmm"),
+                     w("q.dom.faa"), w("q.dom_coords.tsv"), DOMAIN_FLANK, threads, search_space=search_space)
     with open(w("ref_plus_q.msa.faa"), "w") as out, open(w("mafft.log"), "w") as log:
         subprocess.run(["mafft", "--thread", str(threads), "--addfragments", w("q.dom.faa"), "--keeplength",
                         str(rp / "alignment/MR_RT_003.msa.faa")], check=True, stdout=out, stderr=log)
@@ -180,9 +195,9 @@ def place(seqs, refpkg, workdir, threads):
     a2 = assign(P, es, L2, og).set_index("q")
     weighted_pendant = {q: float((g.lwr * g.pendant).sum() / g.lwr.sum()) for q, g in P.groupby("q")}
     branches = placement_branches(json.loads(Path(w("epa_result.jplace")).read_text()))
-    return {internal[k]: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
-                                   subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
-                                   lwr_weighted_pendant=weighted_pendant[k], branches=branches[k])
+    return {k: Placement(clade_id=a1.at[k, "group"], clade_lwr=float(a1.at[k, "group_lwr"]),
+                         subclade_id=a2.at[k, "group"], subclade_lwr=float(a2.at[k, "group_lwr"]),
+                         lwr_weighted_pendant=weighted_pendant[k], branches=branches[k])
             for k in a1.index}
 
 
@@ -247,11 +262,10 @@ def reported_clade_lwr(v, p):
     return None
 
 
-def domain_envelopes(seqs, hmms):
+def domain_envelopes(seqs, hits):
     """Read the best domain envelope for the same primary model selected by the frozen scorer."""
     import features_v140 as fx
 
-    hits = fx.scan_domains(seqs, fx.load_hmms(hmms))
     envelopes = {}
     for query, seq in seqs.items():
         features = fx.domain_features(query, seq, hits)
@@ -267,6 +281,8 @@ def motif_report(seqs, hmm, db, workdir):
     import helixc_motif as hc
     import pandas as pd
 
+    if not seqs:
+        return pd.DataFrame(columns=hc.COLUMNS), {}
     hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
     os.makedirs(workdir, exist_ok=True)
     alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
@@ -291,19 +307,41 @@ def motif_report(seqs, hmm, db, workdir):
 
 def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4,
                        bundle=None, nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None,
-                       tm_max_length=None, progress=None, include_alignment=False):
+                       tm_max_length=None, progress=None, include_alignment=False,
+                       _search_space=scoring.SEARCH_SPACE):
+    bundle = bundle or resolve(release_dir, db_path, refpkg_dir)
+    sequences, names = prepare_queries(fasta)
+    return _run_identification(
+        sequences, names, bundle, workdir=workdir, threads=threads,
+        nearest=nearest, tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max, tm_max_length=tm_max_length,
+        progress=progress, include_alignment=include_alignment, search_space=_search_space)
+
+
+def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, nearest=NearestSearch(),
+                        tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None, progress=None,
+                        include_alignment=False, search_space=scoring.SEARCH_SPACE):
+    """Identify sequences keyed by internal ID, then restore the user IDs in the result."""
     import pandas as pd
     import family_flag
-    import score_v150 as sc
-    b = bundle or resolve(release_dir, db_path, refpkg_dir)
+    import features_v140 as fx
+    b = bundle
     db, R, sd = str(b.db), str(b.scorer_root), str(b.scorer)
-    ids, seqs = read_queries(fasta)
-    hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
-    # The independent envelope scan also tells us whether the optional TM stage will run before reporting totals.
-    envelopes = domain_envelopes(seqs, hmms)
     tm_mode = tm_mode or os.getenv("MRDB_TM") or "auto"
     selection = tm.select(tm_mode, tmhmm)
     predictor, _ = selection
+    prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
+                      max_length=tm_max_length)
+    if not sequences:
+        if progress is not None:
+            progress("writing", 1, 1)
+        search = reference_sets.describe(b, nearest) if nearest is not None else None
+        return Identification(db, [], b, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), search, prediction)
+    seqs = {key: seq.replace("*", "") for key, seq in sequences.items()}
+    ids = list(seqs)
+    hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
+    hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=search_space)
+    envelopes = domain_envelopes(seqs, hits)
+    domain_seqs = {q: seqs[q] for q in envelopes}
     fitting = any(tm_max_length is None or len(seqs[q]) <= tm_max_length for q in envelopes)
     run_tm = predictor is not None and tm_max != 0 and fitting
     stages = ["scoring", "placement"]
@@ -321,15 +359,23 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
     with cm as wd:
         os.makedirs(wd, exist_ok=True)
         start("scoring")
-        scores = sc.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms, os.path.join(wd, "score"))
-        family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
-        motif, motif_positions = motif_report(seqs, hmms[0], db, os.path.join(wd, "motif"))
+        with tempfile.TemporaryDirectory(prefix="queries_", dir=wd) as stage:
+            fasta = Path(stage) / "queries.faa"
+            write_fasta(fasta, sequences)
+            scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
+                                     os.path.join(wd, "score"), search_space=search_space, hits=hits)
+            family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
+        motif, motif_positions = motif_report(domain_seqs, hmms[0], db, os.path.join(wd, "motif"))
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
         con = connect_ro(db)
         try:
             same = identical_records(con, seqs)
-            os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
-            e1 = e1_neighbours(con, fasta, os.path.join(wd, "e1"), threads)
+            e1 = {}
+            domain_fasta = Path(wd) / "domains.faa"
+            if domain_seqs:
+                write_fasta(domain_fasta, domain_seqs)
+                os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
+                e1 = e1_neighbours(con, domain_fasta, os.path.join(wd, "e1"), threads)
         finally:
             con.close()
 
@@ -351,12 +397,16 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         start("placement")
-        placed = place(to_place, b.refpkg, os.path.join(wd, "place"), threads)
+        placed = (place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=search_space)
+                  if to_place else {})
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
         records, search = {}, None
         if nearest is not None:
             start("nearest")
-            records, search = reference_sets.nearest(b, fasta, nearest, wd, threads)
+            if domain_seqs:
+                records, search = reference_sets.nearest(b, domain_fasta, nearest, wd, threads)
+            else:
+                search = reference_sets.describe(b, nearest)
         # Add the report only after all identification and nearest-record decisions have been made.
         report = []
         for v in verdicts:
@@ -381,8 +431,9 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         alignment_note = None
         if include_alignment and nearest is not None:
             try:
-                aligned = alignment.align_queries(report, seqs, db, nearest.reference_set,
-                                                  dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment")
+                aligned = (alignment.align_queries(report, domain_seqs, db, nearest.reference_set,
+                                                   dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment", names)
+                           if domain_seqs else "")
             except Exception as exc:
                 alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"
         if run_tm:
@@ -390,9 +441,10 @@ def run_identification(fasta, db_path=None, release_dir=None, refpkg_dir=None, w
         verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
                                max_length=tm_max_length)
     start("writing")
-    prediction = dict(predictor=predictor.name if predictor else None, mode=tm_mode, max_queries=tm_max,
-                      max_length=tm_max_length)
-    return Identification(db, verdicts, b, scores, family, motif, search, prediction, aligned, alignment_note)
+    return Identification(db, [replace(v, query=names[v.query]) for v in verdicts], b,
+                          scores.assign(source_acc=scores.source_acc.map(names)),
+                          family.assign(query=family["query"].map(names)),
+                          motif.assign(source_acc=motif.source_acc.map(names)), search, prediction, aligned, alignment_note)
 
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,

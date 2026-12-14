@@ -15,9 +15,10 @@ from contextlib import closing
 from collections import Counter
 
 from mrdb_identify import NearestSearch, bundle as B
+from mrdb_identify.proteome import DOMAIN_LIMIT_EXIT, DomainLimitError
 from mrdb_identify.reference_sets import LEVELS, members
 
-from .jobs import Cancelled, JobOptions, RunFailed
+from .jobs import SUMMARY, Cancelled, JobOptions, RunFailed
 
 PROGRESS_FILE = "progress.json"
 
@@ -129,10 +130,20 @@ class SubprocessRunner:
                 kill_group(self._proc)
                 self._process.notify_all()
 
-    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None):
+    def run(self, queries, out_tsv, out_json, workdir, search=NearestSearch(), *, options=JobOptions(), cancel=None,
+            proteome_limits=None):
         """Run mrdb-identify and discard tool diagnostics, which may contain private input or job paths."""
         Path(workdir).mkdir(parents=True, exist_ok=True)
         cmd = self.command(queries, out_tsv, out_json, workdir, search, options=options)
+        if proteome_limits is not None:
+            cmd.insert(3, "proteome")
+            cmd += ["--summary", str(Path(workdir) / SUMMARY),
+                    "--max-proteins", str(proteome_limits.max_proteins),
+                    "--max-bytes", str(proteome_limits.max_bytes),
+                    "--min-length", str(proteome_limits.min_length),
+                    "--max-length", str(proteome_limits.max_length)]
+            if proteome_limits.max_domain is not None:
+                cmd += ["--max-domain", str(proteome_limits.max_domain)]
         with self._process:
             if self._cancelled or (cancel is not None and cancel.is_set()):
                 raise Cancelled()
@@ -161,6 +172,13 @@ class SubprocessRunner:
             code = p.returncode
         if self._cancelled or (cancel is not None and cancel.is_set()):
             raise Cancelled()
+        if code == DOMAIN_LIMIT_EXIT and proteome_limits is not None and proteome_limits.max_domain is not None:
+            try:
+                count = json.loads((Path(workdir) / PROGRESS_FILE).read_text())["with_domain"]
+            except (OSError, ValueError, KeyError, TypeError):
+                count = None
+            if type(count) is int and proteome_limits.max_domain < count <= proteome_limits.max_proteins:
+                raise RunFailed(str(DomainLimitError(count, proteome_limits.max_domain)))
         if code != 0:
             raise RunFailed(f"identification failed (exit status {code}); if this happens again, please report it "
                             f"on GitHub issues")

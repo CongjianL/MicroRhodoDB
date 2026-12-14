@@ -43,14 +43,18 @@ function Job({ api, route }: { api: Api; route: IdentifyJobRoute }) {
   const completed = job?.status === "done";
 
   useEffect(() => {
-    if (job && job.status !== "done") rememberIdentifyResult(id, job);
+    if (job && (job.status !== "done" || job.fileOnly)) rememberIdentifyResult(id, job);
     if (error?.status === 404) expireIdentifyJob(id);
   }, [id, job, error?.status]);
 
-  if (completed) return <CompletedJob api={api} route={route} job={job} saved={saved} />;
+  if (completed && !job.fileOnly) return <CompletedJob api={api} route={route} job={job} saved={saved} />;
+  if (completed && job.fileOnly) return <>
+    <JobHeader api={api} route={route} job={job} saved={saved} nearestTsv={job.hasNearestTsv} />
+    <ProteomeCounts api={api} id={id} />
+  </>;
 
   return <>
-    <JobHeader api={api} route={route} job={job} saved={saved} />
+    <JobHeader api={api} route={route} job={job} saved={saved} nearestTsv={job?.hasNearestTsv} />
     {error ? <div className="card space-y-2 p-4">
       <p role="alert">{error.message}{error.retrying ? " This page will check again automatically." : ""}</p>
       {error.canRetry ? <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Check status again</button> : null}
@@ -64,7 +68,8 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
   const { id } = route;
   const alignment = useMemo(() => createQueryAlignmentResource(() => api.alignment(id)), [api, id]);
   const manifest = useResource(loadManifest);
-  const response = useResource(() => api.verdicts(id), [api, id]);
+  const proteome = job.kind === "proteome";
+  const response = useResource(() => api.verdicts(id, undefined, proteome), [api, id, proteome]);
   const release = manifest.state === "ready" ? manifest.data.dataset_release : undefined;
   const db = manifest.state === "ready" ? manifest.data.source_db.sha256 : undefined;
   const raw = response.state === "ready" ? response.data : undefined;
@@ -95,7 +100,7 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
 
   useEffect(() => {
     rememberIdentifyResult(id, job, file ? {
-      firstQueryId: firstQuery, queries: file.verdicts.length, search: file.nearest_search ?? undefined,
+      firstQueryId: firstQuery, queries: job.kind ? job.queries : file.verdicts.length, search: file.nearest_search ?? undefined,
       summary: summarizeVerdicts(file.verdicts),
       options: {
         ...(searched === undefined ? {} : { nearest: searched }),
@@ -121,14 +126,41 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
       {route.tab === "query" ? <QueryDetail {...props} index={route.index} alignment={alignment} tmDisabled={job.options?.tm === false}
         hasAlignment={job.hasAlignmentFaa || Boolean(result.file.alignment_faa)} /> : null}
       {route.tab === "nearest" ? <Nearest {...props} params={route.params} /> : null}
-      {route.tab === "parameters" ? <Parameters {...props} api={api} options={job.options} nearestTsv={nearestTsv} /> : null}
+      {route.tab === "parameters" ? <Parameters {...props} api={api} options={job.options}
+        nearestTsv={nearestTsv} proteome={job.kind === "proteome"} /> : null}
     </div>;
   }
 
   return <>
     <JobHeader api={api} route={route} job={job} saved={saved} file={file} raw={raw} nearestTsv={nearestTsv} expired={verdictExpired} />
+    {job.kind === "proteome" && !verdictExpired ? <ProteomeCounts api={api} id={id} /> : null}
     {view}
   </>;
+}
+
+function ProteomeCounts({ api, id }: { api: Api; id: string }) {
+  const summary = useResource(() => api.proteomeSummary(id), [api, id]);
+  if (summary.state === "error") return <ErrorState error={summary.error} retry={summary.retry} what="the proteome summary" />;
+  if (summary.state !== "ready") return <LoadingSkeleton label="Loading proteome summary" />;
+  const counts = [
+    ["Total proteins", summary.data.total_proteins],
+    ["With a rhodopsin domain", summary.data.with_domain],
+    ["Without a rhodopsin domain", summary.data.without_domain],
+    ["Too short", summary.data.too_short],
+    ["Too long", summary.data.too_long],
+    ...(summary.data.nucleotide_like === undefined ? [] : [["Nucleotide-like proteins", summary.data.nucleotide_like]] as const),
+  ] as const;
+  return <section className="card space-y-3 p-4" aria-labelledby="proteome-summary">
+    <h2 className="text-lg" id="proteome-summary">Proteome summary</h2>
+    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+      {counts.map(([label, value]) => <div key={label}>
+        <dt>{label}</dt><dd className="text-lg font-semibold tabular-nums">{fmtInt(value)}</dd>
+      </div>)}
+    </dl>
+    {summary.data.novel_family_hits.length > 0 ? <p className="text-sm">
+      {fmtInt(summary.data.novel_family_hits.length)} novel family {summary.data.novel_family_hits.length === 1 ? "pointer" : "pointers"} in the summary JSON
+    </p> : null}
+  </section>;
 }
 
 function tablePageChanged(previous: URLSearchParams, current: URLSearchParams) {
@@ -148,8 +180,10 @@ function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
 }) {
   const { id } = route;
   const first = file?.verdicts[0]?.query;
-  const queries = file?.verdicts.length ?? job?.queries ?? saved?.queries;
-  const name = saved && !saved.nameFromLink ? saved.name : first ? defaultJobName(first, queries ?? 1) : saved?.name ?? "Identification results";
+  const proteome = (job?.kind ?? saved?.kind) === "proteome";
+  const queries = (proteome ? job?.queries : file?.verdicts.length) ?? job?.queries ?? saved?.queries;
+  const name = saved && !saved.nameFromLink ? saved.name : proteome ? "Proteome scan"
+    : first ? defaultJobName(first, queries ?? 1) : saved?.name ?? "Identification results";
   const { resubmitting, resubmit } = useIdentifyResubmit();
   const [message, setMessage] = useState("");
   const status = expired ? "expired" : job?.status ?? saved?.status;
@@ -173,14 +207,16 @@ function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
       <PageTitle className="mb-2" docTitle={routeTitle(route)}
         badge={status ? <span className={`badge ${statusTone}`}>{JOB_STATUS_LABELS[status]}</span> : null}>{name}</PageTitle>
       <div className="mb-4 space-y-1 text-sm text-ink-2">
-        <p>Identify{queries != null ? ` · ${fmtInt(queries)} ${queries === 1 ? "sequence" : "sequences"}` : ""}
+        <p>{proteome ? "Proteome scan" : "Identify"}{queries != null ? ` · ${fmtInt(queries)} ${proteome
+          ? queries === 1 ? "protein" : "proteins" : queries === 1 ? "sequence" : "sequences"}` : ""}
           {submitted ? <> · submitted <JobTime value={submitted} /></> : null}
           {expires ? <> · expires <JobTime value={expires} /></> : null}
           {" · job "}<code>{id}</code>
         </p>
-        {job ? <p>{release ? `MicroRhodoDB ${release}` : `Release ${UNAVAILABLE.toLowerCase()}`}
-          {" · "}{file ? `${file.tool.package ?? "mrdb-identify"} ${file.tool.package_version}` : `Package ${UNAVAILABLE.toLowerCase()}`}
-          {" · "}{nearest}{" · "}{tmLabel}</p> : null}
+        {job?.fileOnly ? <p>{release ? `MicroRhodoDB ${release} · ` : ""}File-only results</p> : job ?
+          <p>{release ? `MicroRhodoDB ${release}` : `Release ${UNAVAILABLE.toLowerCase()}`}
+            {" · "}{file ? `${file.tool.package ?? "mrdb-identify"} ${file.tool.package_version}` : `Package ${UNAVAILABLE.toLowerCase()}`}
+            {" · "}{nearest}{" · "}{tmLabel}</p> : null}
       </div>
       {job || saved ? <div className="flex flex-wrap items-center gap-2">
         {job?.status === "done" && status === "done" ? <>
@@ -191,9 +227,12 @@ function JobHeader({ api, route, job, saved, file, raw, nearestTsv, expired }: {
             saveText(raw, "verdicts.json", "application/json");
           }}>Download JSON</a>
           {nearestTsv ? <a className={BUTTON} href={api.nearestUrl(id)} referrerPolicy="no-referrer">Nearest records TSV</a> : null}
+          {proteome ? <a className={BUTTON} href={api.summaryUrl(id)} referrerPolicy="no-referrer">Download summary JSON</a> : null}
+          {proteome && job.hasAlignmentFaa ? <a className={BUTTON} href={api.alignmentUrl(id)} referrerPolicy="no-referrer">Download alignment FASTA</a> : null}
         </> : null}
         {status !== "expired" ? <CopyAction label="Copy link" text={() => window.location.href} copied="Result link copied." fallbackLabel="Result link" /> : null}
-        {saved ? <button type="button" className={BUTTON} disabled={resubmitting} onClick={() => void resubmit(saved, setMessage)}>Resubmit</button> : null}
+        {saved && !proteome ? <button type="button" className={BUTTON} disabled={resubmitting}
+          onClick={() => void resubmit(saved, setMessage)}>Resubmit</button> : null}
       </div> : null}
       <p aria-live="polite" className={message ? "mt-2 text-sm text-ink-2" : "sr-only"}>{message}</p>
     </header>

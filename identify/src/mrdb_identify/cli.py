@@ -2,6 +2,7 @@
 
   mrdb-identify fetch [v1.7.0 ...] [--from PATH] [--list]      install identification bundles
   mrdb-identify reference-sets [--release v1.7.0] [--export DIR] [--build]
+  mrdb-identify proteome input.faa[.gz] -o verdicts.tsv
   mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
 
 One row per query: detection (gated 0.70 threshold), classification on MR_RT_003 (MR_CLD3 clade/subclade under the
@@ -25,7 +26,7 @@ from contextlib import closing
 from tempfile import NamedTemporaryFile
 
 from . import reference_sets as refs
-from . import tm
+from . import proteome, tm
 from .bundle import BundleError, connect_ro, dataset_release, sha256_file, tag_of
 from .run import DEFAULT_TAG, resolve, run_identification
 from .table import alignment_path, nearest_table_path, write_json, write_nearest_tsv, write_tsv
@@ -37,6 +38,7 @@ PINNED_TOOLS = {"hmmsearch": ("3.4", ["-h"], r"HMMER (\S+)"), "diamond": ("2.1.1
                 "mafft": ("7.526", ["--version"], r"v(\d[\d.]*)"), "epa-ng": ("0.3.8", ["--version"], r"v(\d[\d.]*)")}
 TOOL_NAMES = {"hmmsearch": "hmmer", "epa-ng": "epa_ng"}
 STAGE_LABELS = {
+    "scan": "Scanning proteins for rhodopsin domains",
     "scoring": "Detecting rhodopsin domains",
     "placement": "Placing on the reference tree",
     "nearest": "Searching nearest records",
@@ -45,8 +47,8 @@ STAGE_LABELS = {
 }
 
 
-def build_parser():
-    ap = argparse.ArgumentParser(prog="mrdb-identify", description=__doc__,
+def build_parser(scan=False):
+    ap = argparse.ArgumentParser(prog="mrdb-identify proteome" if scan else "mrdb-identify", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("query")
@@ -74,6 +76,14 @@ def build_parser():
                     help="query alignment FASTA path (default: <out>_alignment.faa when searching nearest records)")
     ap.add_argument("--progress", type=Path, metavar="FILE", help="write the current stage to FILE as JSON")
     ap.add_argument("--workdir", default=None)
+    if scan:
+        limits = proteome.Limits()
+        ap.add_argument("--max-proteins", type=int, default=limits.max_proteins)
+        ap.add_argument("--max-bytes", type=int, default=limits.max_bytes, help="maximum decompressed FASTA bytes")
+        ap.add_argument("--max-domain", type=int, help="maximum proteins with a rhodopsin domain (default: unlimited)")
+        ap.add_argument("--min-length", type=int, default=limits.min_length)
+        ap.add_argument("--max-length", type=int, default=limits.max_length)
+        ap.add_argument("--summary", type=Path, help="summary JSON path (default: <out>_summary.json)")
     return ap
 
 
@@ -106,13 +116,13 @@ def check_tools():
     return versions, warnings
 
 
-def write_progress(path, stage, step, total):
+def write_progress(path, stage, step, total, **counts):
     """Replace the previous stage atomically so a reader always sees a complete JSON document."""
     stream = NamedTemporaryFile(mode="w", dir=path.parent, prefix=f".{path.name}.", delete=False)
     temporary = Path(stream.name)
     try:
         with stream:
-            json.dump(dict(step=step, of=total, stage=stage, label=STAGE_LABELS[stage]), stream)
+            json.dump(dict(step=step, of=total, stage=stage, label=STAGE_LABELS[stage], **counts), stream)
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -165,14 +175,30 @@ def reference_sets_main(argv):
     return 0
 
 
+def check_output_directories(parser, paths):
+    directories = set()
+    for path in paths:
+        path = Path(path)
+        if path.is_dir():
+            parser.error(f"output file is a directory: {path}")
+        directories.update((path.parent, path.resolve().parent))
+    for directory in sorted(directories):
+        try:
+            with NamedTemporaryFile(dir=directory, prefix=".mrdb-write-check-"):
+                pass
+        except OSError:
+            parser.error(f"output directory must exist and be writable: {directory}")
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["fetch"]:
         return fetch_main(argv[1:])
     if argv[:1] == ["reference-sets"]:
         return reference_sets_main(argv[1:])
-    parser = build_parser()
-    a = parser.parse_args(argv)
+    scan = argv[:1] == ["proteome"]
+    parser = build_parser(scan)
+    a = parser.parse_args(argv[1:] if scan else argv)
     if a.tm not in tm.MODES:
         parser.error(f"invalid MRDB_TM value {a.tm!r}; choose {', '.join(tm.MODES)}")
     if a.tm_max is not None and a.tm_max < 1:
@@ -182,6 +208,17 @@ def main(argv=None):
     if a.no_nearest and a.alignment_out is not None:
         parser.error("--alignment-out requires the nearest-record search")
     aligned = None if a.no_nearest else a.alignment_out or alignment_path(a.out)
+    summary_path = None
+    if scan:
+        out = Path(a.out)
+        a.json = a.json or str(out.with_suffix(".json"))
+        summary_path = a.summary or out.with_name(f"{out.stem}_summary.json")
+        paths = [out, Path(a.json), summary_path, Path(a.query)]
+        paths += [p for p in (a.progress, aligned) if p is not None]
+        if not a.no_nearest:
+            paths.append(nearest_table_path(out))
+        if len({p.resolve() for p in paths}) != len(paths):
+            parser.error("the input, output and progress paths must be distinct")
     overwrite_alignment = False
     if aligned is not None:
         verdict_paths = [Path(path) for path in (a.out, a.json) if path is not None]
@@ -194,15 +231,31 @@ def main(argv=None):
         overwrite_alignment = aligned.exists() or aligned.is_symlink()
         if overwrite_alignment and not all(path.is_file() for path in verdict_paths):
             parser.error(f"alignment output already exists: {aligned}; choose a new alignment path or overwrite all verdict outputs")
+    outputs = [a.out, a.json, summary_path, a.progress, aligned]
+    if not a.no_nearest:
+        outputs.append(nearest_table_path(a.out))
+    check_output_directories(parser, (path for path in outputs if path is not None))
     tools, warnings = check_tools()
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
     try:
         params = None if a.no_nearest else refs.NearestSearch(a.reference_set, a.max_nearest, a.evalue, a.min_identity)
-        progress = None if a.progress is None else lambda *args: write_progress(a.progress, *args)
-        res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
-                                 threads=a.threads, nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max,
-                                 tm_max_length=a.tm_max_length, progress=progress, include_alignment=True)
+        progress = None if a.progress is None else lambda *args, **counts: write_progress(a.progress, *args, **counts)
+        options = dict(nearest=params, tm_mode=a.tm, tmhmm=a.tmhmm, tm_max=a.tm_max, tm_max_length=a.tm_max_length,
+                       include_alignment=True)
+        if scan:
+            limits = proteome.Limits(a.max_proteins, a.max_bytes, a.min_length, a.max_length, a.max_domain)
+            bundle = resolve(a.release, a.db)
+            if a.workdir is not None:
+                Path(a.workdir).mkdir(parents=True, exist_ok=True)
+            res, summary = proteome.scan(a.query, bundle, limits, threads=a.threads, workdir=a.workdir,
+                                         progress=progress, **options)
+        else:
+            res = run_identification(a.query, db_path=a.db, release_dir=a.release, workdir=a.workdir,
+                                     threads=a.threads, progress=progress, **options)
+    except proteome.DomainLimitError as exc:
+        print(str(exc), file=sys.stderr)
+        return proteome.DOMAIN_LIMIT_EXIT
     except (BundleError, FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     if any(v.tm_status == "not_run" and v.tm_note not in (tm.DISABLED, tm.capped_note(a.tm_max),
@@ -246,6 +299,9 @@ def main(argv=None):
         write_json(res.verdicts, res.db, a.json, res.bundle, res.nearest_search, tools=tools,
                    tm_prediction=res.tm_prediction, alignment_faa=alignment_file, alignment_note=alignment_note)
         print(f"verdict file -> {a.json}")
+    if summary_path is not None:
+        proteome.write_summary(summary_path, summary)
+        print(f"proteome summary -> {summary_path}")
     for k, n in sorted(Counter(v.detection for v in res.verdicts).items()):
         print(f"  {k}: {n}")
     return 0

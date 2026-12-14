@@ -71,6 +71,19 @@ def test_mrdb_search_keeps_its_columns_and_values_and_adds_the_verdict(tmp_path)
     assert header[len(before_header):] == VERDICT_COLUMNS
 
 
+def test_mrdb_search_preserves_numeric_ids_in_its_nearest_report(tmp_path):
+    from mrdb_identify.run import read_queries, write_fasta
+
+    path = tmp_path / "queries.faa"
+    write_fasta(path, {"123456": read_queries(QUERIES)[1]["q_P02945"]})
+    out = tmp_path / "hits.tsv"
+    run([os.path.join(REPO, "tools", "mrdb_search.py"), str(path), "-o", str(out), "--workdir", str(tmp_path / "w")],
+        tmp_path)
+    with out.open() as file:
+        row, = csv.DictReader(file, delimiter="\t")
+    assert (row["query"], row["membership_score"], row["nn_mrdb_acc"]) == ("123456", "0.9918", "MRDB000001")
+
+
 SCHEMA = os.path.join(REPO, "web", "src", "data", "schemas", "identify-verdict.schema.json")
 
 

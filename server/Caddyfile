@@ -65,14 +65,14 @@
 	}
 
 	# Request bodies on /api/: 1 MB of FASTA on /api/jobs (the server checks that exactly; the proxy allows a little
-	# more for the JSON form), and next to nothing elsewhere.
+	# more for the JSON form), and next to nothing elsewhere. The proteome endpoint streams and caps its own body.
 	@submit path /api/jobs
 	request_body @submit {
 		max_size 1100KB
 	}
 	@api_other {
 		path /api/*
-		not path /api/jobs
+		not path /api/jobs /api/proteome-jobs
 	}
 	request_body @api_other {
 		max_size 4KB

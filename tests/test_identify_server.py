@@ -6,6 +6,8 @@ CORS, and that no sequence or query ID reaches a log record. tests/test_identify
 
 Needs fastapi, uvicorn, httpx (server/pyproject.toml); skipped without them.
 """
+import asyncio
+import gzip
 import json
 import logging
 import os
@@ -17,6 +19,7 @@ import threading
 import time
 import tomllib
 import warnings
+from queue import Queue
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -147,6 +150,228 @@ def submit(client, text=None, **kw):
     return client.post("/api/jobs", content=fasta(("q1", SEQ)) if text is None else text, headers=kw.pop("headers", TEXT), **kw)
 
 
+class FakeProteomeRunner(FakeRunner):
+    def run(self, queries, out_tsv, out_json, workdir, search, *, proteome_limits=None, **options):
+        from mrdb_identify.proteome import proteins
+
+        if proteome_limits is not None:
+            records = dict(proteins(queries, proteome_limits))
+            workdir.mkdir()
+            (workdir / "progress.json").write_text(json.dumps(
+                dict(step=1, of=1, stage="scan", label="Scanning proteins", proteins_scanned=1)))
+            (workdir / J.SUMMARY).write_text(json.dumps({"total_proteins": len(records)}))
+            queries = workdir / "validated.faa"
+            queries.write_text(fasta(*records.items()))
+        super().run(queries, out_tsv, out_json, workdir, search, **options)
+
+
+def test_proteome_limits_rate_and_separate_queue(make, tmp_path, monkeypatch):
+    runner = FakeProteomeRunner()
+    runner.gate.clear()
+    client = make(runner=runner, proteome_max_proteins=2, proteome_max_bytes=250, proteome_rate_limit=2,
+                  proteome_queue_limit=1)
+    endpoint = "/api/proteome-jobs"
+    payload = gzip.compress(fasta(("q1", SEQ), ("q2", "MKW")).encode())
+    gzip_headers = {"Content-Type": "application/gzip"}
+    move = os.replace
+    staged = []
+
+    def track_move(source, target):
+        if Path(target).name == J.RAW_PROTEOME:
+            staged.append(Path(source).stat().st_ino)
+        return move(source, target)
+
+    monkeypatch.setattr(J.os, "replace", track_move)
+    try:
+        health = client.get("/api/health").json()["proteome_limits"]
+        assert (health["max_proteins"], health["max_bytes"], health["rate_limit"]) == (2, 250, 2)
+        assert client.post(endpoint, content=b"bad gzip", headers=gzip_headers).json()["error"] == "invalid_gzip"
+        too_big = gzip.compress(fasta(("q1", "K" * 250)).encode())
+        assert client.post(endpoint, content=too_big, headers=gzip_headers).status_code == 413
+        too_many = fasta(("q1", SEQ), ("q2", "MK"), ("q3", "AL"))
+        assert client.post(endpoint, content=too_many, headers=TEXT).json()["error"] == "too_many_sequences"
+
+        r = client.post(endpoint + "?file_only=true", content=iter([payload[:7], payload[7:]]), headers=gzip_headers)
+        assert r.status_code == 202, r.text
+        job = r.json()
+        url = job["urls"]["status"]
+        assert r.headers["location"] == url
+        assert job["kind"] == "proteome" and job["file_only"] is True
+        wait_for(client, job["id"], "running")
+        while not runner.workdirs:
+            time.sleep(0.01)
+        stage = client.get(url).json()["stage"]
+        assert stage["proteins_scanned"] == 1 and stage["proteins_total"] == 2
+        directory = tmp_path / "data/jobs" / job["id"]
+        assert (directory / J.RAW_PROTEOME).stat().st_ino == staged[0]
+        assert not list((tmp_path / "data/proteome-uploads").iterdir())
+        assert client.get(f"{url}/queries.faa").status_code == 404
+
+        assert client.post(endpoint, content=payload, headers=gzip_headers).json()["position"] == 1
+        assert client.post(endpoint, content=payload, headers=gzip_headers).status_code == 503
+        sequence_job = submit(client).json()
+        assert sequence_job["position"] == 1
+        assert client.get(sequence_job["urls"]["status"]).json()["waiting_for_proteome"] is True
+    finally:
+        runner.gate.set()
+
+    wait_for(client, job["id"], "done")
+    assert not (directory / J.RAW_PROTEOME).exists()
+    assert not (directory / "work").exists()
+    assert client.get(job["urls"]["summary_json"]).json() == {"total_proteins": 2}
+    assert client.get(f"{url}/verdicts.json").headers["content-disposition"] == 'attachment; filename="verdicts.json"'
+    assert client.get(f"{url}/queries.faa").status_code == 404
+    end = time.monotonic() + 5
+    while client.get("/api/health").json()["proteome_limits"]["queue_length"] and time.monotonic() < end:
+        time.sleep(0.02)
+    limited = client.post(endpoint, content=payload, headers=gzip_headers)
+    assert limited.status_code == 429 and limited.headers["retry-after"] == "3600"
+
+
+def test_failed_proteome_removes_input(tmp_path, make):
+    runner = FakeProteomeRunner()
+    runner.fail = "scan failed"
+    client = make(runner=runner)
+    job = client.post("/api/proteome-jobs", content=fasta(("q1", SEQ)), headers=TEXT).json()
+    wait_for(client, job["id"], "failed")
+    directory = tmp_path / "data/jobs" / job["id"]
+    assert {p.name for p in directory.iterdir()} == {"status.json"}
+
+
+def test_nucleotide_fasta_rejected_and_nucleotide_like_protein_accepted(make):
+    client = make(runner=FakeProteomeRunner())
+    endpoint = "/api/proteome-jobs"
+    r = client.post(endpoint, content=fasta(("chromosome", "ACGT" * 1500)), headers=TEXT)
+    assert r.status_code == 400 and r.json()["error"] == "nucleotide_sequence"
+    assert "genome or nucleotide FASTA" in r.json()["detail"] and "protein FASTA" in r.json()["detail"]
+    r = client.post(endpoint, content=fasta(("rich", "AG" * 40), ("q1", SEQ)), headers=TEXT)
+    assert r.status_code == 202
+    wait_for(client, r.json()["id"], "done")
+
+
+def test_failed_upload_rate_is_separate_from_accepted_jobs(make, clock):
+    client = make(runner=FakeProteomeRunner(), proteome_rate_limit=1, proteome_failed_per_hour=2)
+    for _ in range(2):
+        bad = client.post("/api/proteome-jobs", content="invalid FASTA", headers=TEXT)
+        assert bad.status_code == 400
+    blocked = client.post("/api/proteome-jobs", content=fasta(("q1", SEQ)), headers=TEXT)
+    assert blocked.status_code == 429 and blocked.headers["retry-after"] == "3600"
+    assert "failed proteome uploads" in blocked.json()["detail"]
+    clock.advance(hours=1)
+    assert client.post("/api/proteome-jobs", content=fasta(("q1", SEQ)), headers=TEXT).status_code == 202
+
+
+def test_slow_proteome_body_times_out_and_consumes_failed_slot(make, monkeypatch, tmp_path):
+    from fastapi import Request
+
+    async def stalled_stream(_):
+        yield b">q1\n"
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(Request, "stream", stalled_stream)
+    client = make(proteome_upload_timeout=0.03, proteome_failed_per_hour=1)
+    timed_out = client.post("/api/proteome-jobs", content=b"unused", headers=TEXT)
+    assert timed_out.status_code == 408 and timed_out.json()["error"] == "upload_timeout"
+    assert not list((tmp_path / "data/proteome-uploads").iterdir())
+    assert client.post("/api/proteome-jobs", content=b"unused", headers=TEXT).status_code == 429
+
+
+def test_proteome_checks_content_length_before_reading_body(make, monkeypatch):
+    from fastapi import Request
+
+    async def unreadable(_):
+        pytest.fail("an oversized declared body must not be read")
+        yield b""
+
+    monkeypatch.setattr(Request, "stream", unreadable)
+    client = make(proteome_max_bytes=100)
+    response = client.post("/api/proteome-jobs", content=b"unused",
+                           headers={**TEXT, "Content-Length": str(100 + 65_536 + 1)})
+    assert response.status_code == 413 and response.json()["error"] == "too_large"
+
+
+def test_concurrent_proteome_upload_limit_across_addresses(make, monkeypatch):
+    from mrdb_server import app
+
+    validate = app.validate_fasta
+    validating = Queue()
+    release = threading.Event()
+
+    def paused_validate(*args):
+        validating.put(None)
+        assert release.wait(10)
+        return validate(*args)
+
+    monkeypatch.setattr(app, "validate_fasta", paused_validate)
+    client = make(runner=FakeProteomeRunner(), proteome_uploads=2, trusted_proxies=("198.51.100.7",))
+    endpoint = "/api/proteome-jobs"
+
+    def upload(i):
+        return client.post(endpoint, content=fasta((f"p{i}", SEQ)),
+                           headers={**TEXT, "X-Forwarded-For": f"203.0.113.{i}"})
+
+    with ThreadPoolExecutor(2) as pool:
+        pending = [pool.submit(upload, i) for i in (1, 2)]
+        try:
+            for _ in pending:
+                validating.get(timeout=5)
+            busy = upload(3)
+            assert busy.status_code == 503 and "Retry-After" in busy.headers
+        finally:
+            release.set()
+        assert [response.result(timeout=5).status_code for response in pending] == [202, 202]
+    assert upload(3).status_code == 202
+
+
+def test_sequence_queue_gets_a_bounded_burst_after_each_proteome(make):
+    started = Queue()
+    advance = threading.Semaphore(0)
+
+    class ControlledRunner(FakeProteomeRunner):
+        def run(self, queries, *args, **options):
+            from mrdb_identify.proteome import proteins
+
+            limits = options.get("proteome_limits")
+            query = next(proteins(queries, limits))[0] if limits else queries.read_text().split()[0][1:]
+            started.put(query)
+            assert advance.acquire(timeout=10)
+            super().run(queries, *args, **options)
+
+    client = make(runner=ControlledRunner(), queue_limit=2)
+
+    def queue_proteome(name):
+        result = client.post("/api/proteome-jobs", content=fasta((name, SEQ)), headers=TEXT)
+        assert result.status_code == 202
+
+    def queue_sequence(name):
+        result = submit(client, fasta((name, SEQ)))
+        assert result.status_code == 202
+        return result.json()["urls"]["status"]
+
+    try:
+        queue_proteome("p1")
+        assert started.get(timeout=5) == "p1"
+        queue_proteome("p2")
+        queue_sequence("s1")
+        second = queue_sequence("s2")
+        assert client.get(second).json()["waiting_for_proteome"] is True
+        advance.release()
+        assert started.get(timeout=5) == "s1"
+        assert client.get(second).json()["waiting_for_proteome"] is False
+        queue_sequence("s3")
+        advance.release()
+        assert started.get(timeout=5) == "s2"
+        queue_sequence("s4")
+        advance.release()
+        assert started.get(timeout=5) == "s3"
+        advance.release()
+        assert started.get(timeout=5) == "p2"
+        advance.release()
+        assert started.get(timeout=5) == "s4"
+    finally:
+        advance.release(10)
+
+
 # ---------------------------------------------------------------------------------------------------------- health
 
 def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
@@ -172,6 +397,11 @@ def test_health_reports_release_bundle_and_queue(make, monkeypatch, tmp_path):
     assert h.pop("tools") == {**versions, "tm_predictor": "TMbed 1.0.2"}
     assert h.pop("thresholds") == {"detection": 0.70, "member": 0.86}
     assert h.pop("models") == ["PF01036.25", "PF18761.8"]
+    assert h.pop("proteome_limits") == {"max_proteins": 100_000, "max_bytes": 50_000_000, "max_upload_bytes": 50_500_000,
+                                         "min_length": 30, "max_length": 5000, "rate_limit": 3, "queue_limit": 20,
+                                         "max_domain": 2000, "failed_per_hour": 10, "upload_timeout_seconds": 120,
+                                         "concurrent_uploads": 2,
+                                         "queue_length": 0, "running": 0, "accepting_jobs": True}
     assert h == {"status": "ok", "accepting_jobs": True, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
                  "bundle_manifest_sha256": "ab" * 32, "package_version": __version__, "server_version": SERVER_VERSION,
                  "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
@@ -525,6 +755,10 @@ def test_limits_come_from_the_environment(tmp_path):
     assert (d.max_sequences, d.min_length, d.max_length, d.max_fasta_bytes, d.rate_limit, d.queue_limit,
             d.retention_days, d.job_timeout, d.tm_max, d.tm_max_length, d.release, d.trusted_proxies, d.cors_origins) == \
         (500, 30, 5000, 1_000_000, 10, 20, 7, 1800, 50, 1500, "v1.7.0", (), ("https://congjianl.github.io",))
+    proteome = Settings.from_env({"MRDB_PROTEOME_MAX_DOMAIN": "9", "MRDB_PROTEOME_FAILED_PER_HOUR": "12",
+                                  "MRDB_PROTEOME_UPLOAD_TIMEOUT": "75"})
+    assert (proteome.proteome_limits.max_domain, proteome.proteome_failed_per_hour,
+            proteome.proteome_upload_timeout) == (9, 12, 75)
 
 
 # ------------------------------------------------------------------------------------------------------ rate limit

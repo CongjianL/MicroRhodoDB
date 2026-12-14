@@ -14,7 +14,7 @@ def query_columns(sequence, start, end):
     return range(residues[start - 1], residues[end - 1] + 1)
 
 
-def align_queries(verdicts, queries, db, level, hmms, workdir):
+def align_queries(verdicts, queries, db, level, hmms, workdir, names):
     from features_v140 import run_hmmalign
     from helixc_motif import br_sequence
 
@@ -53,5 +53,5 @@ def align_queries(verdicts, queries, db, level, hmms, workdir):
             for label, sequence in block:
                 start = 1 + sum(residue.isalpha() for residue in sequence[:columns.start])
                 cropped = "".join(sequence[i] for i in keep)
-                blocks[verdict.query].append(f">{verdict.query}|{label} start={start}\n{cropped}\n")
+                blocks[verdict.query].append(f">{names[verdict.query]}|{label} start={start}\n{cropped}\n")
     return "".join(row for verdict in verdicts for row in blocks.get(verdict.query, ()))

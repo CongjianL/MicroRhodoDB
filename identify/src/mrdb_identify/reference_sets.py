@@ -124,6 +124,13 @@ def database(bundle, level):
     return writable / name
 
 
+def describe(bundle, params):
+    """Search parameters and release set size, even when no query has a domain."""
+    with closing(connect_ro(bundle.db)) as con:
+        size = len(members(con, params.reference_set))
+    return {**asdict(params), "reference_set_size": size, "diamond_version": diamond_version()}
+
+
 def nearest(bundle, query_fa, params, workdir, threads):
     """Return ranked records by query and the search provenance for the verdict file."""
     db = database(bundle, params.reference_set)

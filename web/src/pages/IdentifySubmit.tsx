@@ -11,6 +11,7 @@ import { decodeFasta, fastaTooLarge, inspectFasta } from "../lib/identifyFasta";
 import { DAY_MS, defaultJobName, identifyJobs } from "../lib/identifyJobs";
 import { IdentifyApiError, identifyApi, type IdentifyHealth } from "../lib/identifyServer";
 import { DEFAULT_JOB_OPTIONS, searchFields, submissionSettings } from "../lib/identifySubmission";
+import { ProteomeSubmit } from "./ProteomeSubmit";
 
 // Bacteriorhodopsin and ubiquitin from tests/data/identify/queries.faa.
 const EXAMPLE = `>P02945 bacteriorhodopsin
@@ -21,10 +22,12 @@ MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
 const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
+const MODE_BUTTON = "rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft";
 type Health = { state: "checking" } | { state: "ready"; response: IdentifyHealth } | { state: "unavailable"; reason: string };
 
 export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; draft?: IdentifyDraft }) {
   const [health, setHealth] = useState<Health>({ state: "checking" });
+  const [proteome, setProteome] = useState(false);
   useEffect(() => {
     function preventFileNavigation(event: DragEvent) {
       if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
@@ -49,7 +52,7 @@ export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; 
         });
         return;
       }
-      setHealth(response.accepting_jobs ? { state: "ready", response }
+      setHealth(response.accepting_jobs || response.proteome_limits?.accepting_jobs ? { state: "ready", response }
         : { state: "unavailable", reason: "The identification server is currently not accepting jobs." });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setHealth({
@@ -67,7 +70,20 @@ export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; 
     );
   }
   if (health.state === "checking") return <p role="status">Checking online submission availability…</p>;
-  return <SubmissionForm api={identifyApi} health={health.response} initialFasta={initialFasta} draft={draft} />;
+  const { proteome_limits: limits, accepting_jobs: ready } = health.response;
+  return <>
+    {limits ? <div role="group" aria-label="Job type" className="flex flex-wrap gap-2">
+      <button type="button" className={MODE_BUTTON}
+        aria-pressed={!proteome} onClick={() => setProteome(false)}>Sequences</button>
+      <button type="button" className={MODE_BUTTON}
+        aria-pressed={proteome} onClick={() => setProteome(true)}>Proteome scan</button>
+    </div> : null}
+    {proteome && limits
+      ? limits.accepting_jobs ? <ProteomeSubmit api={identifyApi} limits={limits} />
+        : <LocalOptions note="The server is currently unable to accept proteome scans." retry={() => setHealth({ state: "checking" })} />
+      : ready ? <SubmissionForm api={identifyApi} health={health.response} initialFasta={initialFasta} draft={draft} />
+        : <LocalOptions note="The server is currently unable to accept sequence jobs." retry={() => setHealth({ state: "checking" })} />}
+  </>;
 }
 
 function LocalOptions({ note, retry }: { note: string; retry?: () => void }) {
