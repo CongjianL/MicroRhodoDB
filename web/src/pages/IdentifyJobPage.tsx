@@ -13,7 +13,8 @@ import { QueryDetail } from "../components/identify/QueryDetail";
 import { createQueryAlignmentResource } from "../lib/queryAlignment";
 import { BUTTON, CopyAction, UNAVAILABLE } from "../components/identify/ResultUi";
 import type { VerdictFile } from "../data/identifyTypes";
-import { loadManifest, useResource } from "../data/loaders";
+import { useResource } from "../data/loaders";
+import { IDENTIFY_DATABASE } from "../data/release";
 import { saveText } from "../lib/exporters";
 import { parseVerdictFile } from "../lib/identify";
 import { defaultJobName, expireIdentifyJob, rememberIdentifyResult, summarizeVerdicts, type IdentifyJob } from "../lib/identifyJobs";
@@ -67,11 +68,10 @@ function Job({ api, route }: { api: Api; route: IdentifyJobRoute }) {
 function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJobRoute; job: JobStatus; saved?: IdentifyJob }) {
   const { id } = route;
   const alignment = useMemo(() => createQueryAlignmentResource(() => api.alignment(id)), [api, id]);
-  const manifest = useResource(loadManifest);
   const proteome = job.kind === "proteome";
   const response = useResource(() => api.verdicts(id, undefined, proteome), [api, id, proteome]);
-  const release = manifest.state === "ready" ? manifest.data.dataset_release : undefined;
-  const db = manifest.state === "ready" ? manifest.data.source_db.sha256 : undefined;
+  const release = IDENTIFY_DATABASE.dataset_release;
+  const db = IDENTIFY_DATABASE.sha256;
   const raw = response.state === "ready" ? response.data : undefined;
   const result = useMemo(() => raw !== undefined && release && db ? parseVerdictFile(raw, {
     dataset_release: release, sha256: db,
@@ -113,7 +113,6 @@ function CompletedJob({ api, route, job, saved }: { api: Api; route: IdentifyJob
 
   let view;
   if (response.state === "error") view = <ErrorState error={response.error} retry={verdictExpired ? undefined : response.retry} what="the verdict file" />;
-  else if (manifest.state === "error") view = <ErrorState error={manifest.error} retry={manifest.retry} what="the release manifest" />;
   else if (!result) view = <LoadingSkeleton label="Loading verdicts" />;
   else if (!result.ok) view = result.kind === "not_json"
     ? <ErrorState error={invalidIdentifyResponse()} what="the verdict file" />

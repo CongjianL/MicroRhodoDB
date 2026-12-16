@@ -1,10 +1,10 @@
 /**
  * Statistics -> Browse drilldowns (PR-5a).
  *
- * A drilldown link must reproduce exactly the source records counted by the statistic it originates
+ * A drilldown link must reproduce exactly the records counted by the statistic it originates
  * from: the same category filter AND the same population (denominator). The population is taken from
  * the distribution's own denominator id in summary.json, never chosen ad hoc per chart, so a chart
- * computed over the 4,468 members and candidates cannot open a Browse view over all 5,466 records.
+ * computed over the 4,335 members and candidates cannot open a Browse view over all 5,299 records.
  *
  * tests/unit/drilldown.test.ts checks every generated link against the per-record definition of the
  * distribution (accession sets, not only counts); tests/test_web_pr5a.py checks the same sets against
@@ -15,11 +15,11 @@ import { DEFAULT_STATE, filterQuery, inGroup, type BrowseState, type IndexRow } 
 
 /** Denominators that correspond to a Browse population. */
 export const POPULATIONS = {
-  /** All source records, engineered constructs included. */
+  /** All records, engineered constructs included. */
   all_records: { group: "all", eng: true },
   /** Counted records: engineered constructs excluded (counts_eligible = 1). */
   counted_records: { group: "all", eng: false },
-  /** Type-I members + candidates, engineered constructs included (members_candidates, n = 4,468). */
+  /** Type-I members + candidates, engineered constructs included (members_candidates, n = 4,335). */
   members_candidates: { group: "member_candidate", eng: true },
 } as const satisfies Record<string, Pick<BrowseState, "group" | "eng">>;
 export type PopulationId = keyof typeof POPULATIONS;
@@ -40,7 +40,7 @@ export function drilldownQuery(denominatorId: string, filters: Partial<BrowseSta
     }
     if (filters.eng !== undefined && filters.eng !== pop.eng) return undefined;
   }
-  return filterQuery({ ...DEFAULT_STATE, ...POPULATIONS[denominatorId], ...filters });
+  return filterQuery({ ...DEFAULT_STATE, ...POPULATIONS[denominatorId], ...filters, unique: true });
 }
 
 /** Hash link for drilldownQuery, or undefined (render no link) if there is no exact Browse equivalent. */
@@ -96,6 +96,7 @@ export const crosstabCellHref = (x: DistLike, row: Key, col: Key) => { const q =
  * so the two definitions check each other.
  */
 export function inPopulation(id: PopulationId, r: IndexRow): boolean {
+  if (!r.is_mrdb_representative) return false;
   switch (id) {
     case "all_records": return true;
     case "counted_records": return r.counts_eligible === true;

@@ -1,11 +1,11 @@
-import { RELEASE_LABEL } from "./release";
+import { IDENTIFY_LABEL, RELEASE_LABEL } from "./release";
 
 const REPO = "https://github.com/CongjianL/MicroRhodoDB";
-export const rawFile = (path: string) => `${REPO}/raw/${RELEASE_LABEL}/${path}`;
-export const releaseAsset = (name: string) => `${REPO}/releases/download/${RELEASE_LABEL}/${name}`;
-export const mirrorAsset = (name: string) => `https://microrhododb.org/downloads/${RELEASE_LABEL}/${name}`;
+export const rawFile = (path: string) => `${REPO}/raw/${IDENTIFY_LABEL}/${path}`;
+export const releaseAsset = (name: string, tag = IDENTIFY_LABEL) => `${REPO}/releases/download/${tag}/${name}`;
+export const mirrorAsset = (name: string, tag = IDENTIFY_LABEL) => `https://microrhododb.org/downloads/${tag}/${name}`;
 export const releasesPage = `${REPO}/releases`;
-export const RELEASE_DIR = `releases/${RELEASE_LABEL}`;
+export const databaseCommand = { label: "Python API", command: `pip install microrhododb==${RELEASE_LABEL.slice(1)}` };
 export const TREE_DIR = "refpkg/MR_RT_003";
 
 interface CatalogFile {
@@ -13,32 +13,21 @@ interface CatalogFile {
   label: string;
   description: string;
 }
-export const sqlite = {
-  path: "db/microrhododb_v1.7.0.sqlite",
-  asset: "microrhododb_v1.7.0.sqlite",
-  label: "Complete database (SQLite)",
-  description: "All release tables and views in one queryable database.",
-};
-const recordMetadata: ReleaseAsset = {
-  name: `mrdb-record-metadata_${RELEASE_LABEL}.tsv`, label: "Record metadata",
-  description: "Taxonomy, function, clade and structure annotations for each release record.",
-  bytes: 3074545, sha256: "1f8ac427d8bce9224a6f52ca64121d3b5a161d4eff9736cda8cedbfab85073df",
-};
-export const databaseFiles: (CatalogFile | ReleaseAsset)[] = [
-  { path: "tables/sequences_v170.fasta", label: "All sequences (FASTA)", description: "Protein sequences for all release records." },
-  recordMetadata,
-  { path: "tables/function_evidence_v170.tsv", label: "Function evidence", description: "Evidence supporting each record’s function call." },
-  { path: "tables/publication_links_v170.tsv", label: "Publication links", description: "Links between publications and protein records." },
-  { path: "tables/data_dictionary_v170.tsv", label: "Data dictionary", description: "Definitions of release tables and columns." },
+export const databaseFiles: CatalogFile[] = [
+  { path: "db/microrhododb_v2.0.0.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
+  { path: "db/microrhododb_v2.0.0_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
+  { path: "microrhododb_v2.0.0_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 45 tables and their checksums in one archive." },
+  { path: "data_dictionary_v200.tsv", label: "Core data dictionary", description: "Definitions of the core tables and columns." },
+  { path: "data_dictionary_audit_v200.tsv", label: "Audit data dictionary", description: "Definitions of the audit tables and columns." },
 ];
 export const structureAssets: ReleaseAsset[] = [
-  { name: `mrdb-structure-index_${RELEASE_LABEL}.tsv`, label: "Structure index",
+  { name: `mrdb-structure-index_${IDENTIFY_LABEL}.tsv`, label: "Structure index",
     description: "Links and quality metrics for experimental and predicted structures by record.",
     bytes: 627488, sha256: "de07c8d7032fe5838bf3a17b91e0f7e6193fa73f3f217c365b3447c9fc9c2fee" },
-  { name: `mrdb-experimental-structures_${RELEASE_LABEL}.tar.gz`, label: "Experimental structures archive",
+  { name: `mrdb-experimental-structures_${IDENTIFY_LABEL}.tar.gz`, label: "Experimental structures archive",
     description: "438 compressed mmCIF files from the Protein Data Bank, with the structure index.",
     bytes: 58180508, sha256: "e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10" },
-  { name: `mrdb-fetch-alphafold_${RELEASE_LABEL}.sh`, label: "AlphaFold fetch script",
+  { name: `mrdb-fetch-alphafold_${IDENTIFY_LABEL}.sh`, label: "AlphaFold fetch script",
     description: "Download models listed in the structure index with sh and curl.",
     bytes: 1568, sha256: "154246fd61c6565a774c515a83fd5179fe181dbc62874c1a793a415ea7d3eb61" },
 ];
@@ -78,7 +67,7 @@ export const referenceSets = [
   { level: "E4", records: 2308, bytes: 694262, sha256: "72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7" },
   { level: "E5", records: 5191, bytes: 1745761, sha256: "7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8" },
 ] as const;
-export const referenceSetAsset = (level: string) => `mrdb-reference-set_${RELEASE_LABEL}_${level}.faa`;
+export const referenceSetAsset = (level: string) => `mrdb-reference-set_${IDENTIFY_LABEL}_${level}.faa`;
 export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1–${level}`;
 
 export const IDENTIFY_VERSION = "1.7.3";
@@ -88,7 +77,7 @@ export const installCommands = [
 conda env create -f identify.yml
 conda activate mrdb-identify
 pip install mrdb-identify==${IDENTIFY_VERSION}` },
-  { label: "Fetch the identification bundle after a Conda or PyPI installation", command: `mrdb-identify fetch ${RELEASE_LABEL}` },
+  { label: "Fetch the identification bundle after a Conda or PyPI installation", command: `mrdb-identify fetch ${IDENTIFY_LABEL}` },
   { label: "Docker (includes the tools and bundle)", command: `docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \\
   ghcr.io/congjianl/mrdb-identify:${IDENTIFY_VERSION} my_proteins.faa -o verdicts.tsv --json verdicts.json` },
 ];

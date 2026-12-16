@@ -159,7 +159,7 @@ test.describe("PR-7c.2 representative records", () => {
   }
 });
 
-test.describe("PR-7c.2 multi-source records", () => {
+test.describe("PR-7c.2 multi-source entries", () => {
   test("lists every source with its grade; choosing one switches the whole page and keeps the sequence", async ({ page, watch }) => {
     await openHabitat(page, "B0R2U4");
     const table = page.getByTestId("habitat-sources");
@@ -173,22 +173,25 @@ test.describe("PR-7c.2 multi-source records", () => {
     await table.getByTestId("habitat-source-switch").click();
     await expect(page).toHaveURL(/#\/record\/P0DMH7\?section=habitat$/);
     await expect(page.getByTestId("record-page")).toHaveAttribute("data-focus", "P0DMH7");
-    await expect(page.getByTestId("record-eyebrow")).toContainText("source record P0DMH7");
+    await expect(page.getByTestId("record-eyebrow")).toContainText("source entry P0DMH7");
     await expect(body(page)).toHaveAttribute("data-source", "P0DMH7");
     await expect(body(page)).toHaveAttribute("data-grade", "NOT_REPORTED");
     await expect(page.getByTestId("habitat-sources").locator('tr[data-source="P0DMH7"]')).toHaveAttribute("aria-current", "true");
-    // identical MRDB sequence; organism, function and placement come from the selected source record
+    // identical MRDB sequence; organism, function and placement come from the selected source entry
     expect(await page.getByTestId("sequence").innerText()).toBe(seq);
     const rec = await dataJson<{ sources: { source_acc: string; organism: string; function: { func_class: string } }[] }>(page, "records/MRDB000004.json");
     const s = rec.sources.find((x) => x.source_acc === "P0DMH7")!;
     await expect(page.locator("h1").locator("..")).toContainText(s.organism);
-    // P0DMH7 is a reference-tree tip while B0R2U4 is placed: the placement block follows the selected source
-    await expect(page.getByTestId("placement-table")).toContainText("This record is a tip of the reference tree");
-    // the same habitat file serves both source records (fetched once)
+    // P0DMH7 is a reference-tree tip while B0R2U4 is placed. v2.0.0 makes the clade call once per record (ADR 0005),
+    // from the representative B0R2U4, so both source entries show the record's placement; the tip fact stays per entry.
+    await expect(page.getByTestId("ph-tip")).toContainText("Yes");
+    await expect(page.getByTestId("placement-table")).toContainText("E0667");
+    await expect(page.getByTestId("placement-record-level")).toContainText("representative source entry B0R2U4");
+    // the same habitat file serves both source entries (fetched once)
     expect(habitatFiles(watch)).toEqual(["habitat/records/MRDB000004.json"]);
   });
 
-  test("the overview source switcher and the habitat source table select the same source record", async ({ page, watch }) => {
+  test("the overview source switcher and the habitat source table select the same source entry", async ({ page, watch }) => {
     await openHabitat(page, "A0A411LJN5");
     await page.getByTestId("habitat-sources").getByTestId("habitat-source-switch").click();
     await expect(page.getByTestId("record-page")).toHaveAttribute("data-focus", "A0A0C9NB29");
@@ -235,7 +238,7 @@ test.describe("PR-7c.2 degradation", () => {
       j.mrdb_acc = "MRDB000003";
       await r.fulfill({ response: res, json: j });
     }],
-    ["merged source records", async (r) => {
+    ["merged source entries", async (r) => {
       const res = await r.fetch();
       const j = await res.json();
       j.sources = j.sources.slice(0, 1);
@@ -244,7 +247,7 @@ test.describe("PR-7c.2 degradation", () => {
   ];
   for (const [name, handler] of variants) {
     test(`habitat file ${name}: neutral message, rest of the record unaffected`, async ({ page, watch }) => {
-      await page.route("**/data/v1.7.0/habitat/records/MRDB000004.json", handler);
+      await page.route("**/data/v2.0.0/habitat/records/MRDB000004.json", handler);
       await page.goto("#/record/B0R2U4?section=habitat");
       await expect(page.getByTestId("habitat-unavailable")).toBeVisible();
       await expect(page.getByTestId("habitat-unavailable")).toHaveText("Habitat metadata unavailable in this build. The rest of this record is not affected.");

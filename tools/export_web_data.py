@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v1.7.0).
+"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.0.0).
 
 Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonschema for the habitat sidecar).
 
@@ -7,7 +7,7 @@ Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonsc
     python tools/export_web_data.py --db PATH --repo . --out web/public/data
 
 Inputs (all opened read-only, all checksum-verified before anything is written):
-    releases/v1.7.0/db/microrhododb_v1.7.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
+    releases/v2.0.0/db/microrhododb_v2.0.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
     refpkg/MR_RT_003/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_003/SHA256SUMS
     releases/*/structures/<acc>_esmfold.pdb            SHA-256 must equal PREDICTED_SHA256
 
@@ -34,10 +34,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SCHEMA_VERSION = "1.4.0"
-DATASET_RELEASE = "1.7.0"
+DATASET_RELEASE = "2.0.0"
 WEBSITE_VERSION = "2.0.0"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
-EXPECTED_DB_SHA256 = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
+EXPECTED_DB_SHA256 = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+AUDIT_REL = DB_REL.replace(".sqlite", "_audit.sqlite")
+EXPECTED_AUDIT_SHA256 = "dbcb1e8e86018307c607a3258473381e0a980a1a75e0145e297e5a8ec287c14d"
 TREE_ID = "MR_RT_003"
 REFPKG = "refpkg/MR_RT_003"
 TREE_REL = f"{REFPKG}/tree/MR_RT_003.rooted.treefile"
@@ -71,8 +73,8 @@ INDEX_COLS_V11 = ["membership_group", "retinal_site_residue", "function_basis", 
                   "tentative_clade_name", "gtdb_taxonomy", "afdb_model_id", "afdb_global_plddt", "e2_ref",
                   "e2_identity", "override_rule", "pocket_string_br", "status_reason", "lineage", "pdb_ids"]
 CLADE_STATE_DEFINITIONS = {
-    "confident": "Assigned to a level-1 clade or backbone group (v_master.clade_id).",
-    "tentative": "No confident clade; v_master.tentative_clade_id set: primary-model placement assigned a clade but "
+    "confident": "Assigned to a level-1 clade or backbone group (clade_assignment.clade_id).",
+    "tentative": "No confident clade; clade_assignment.tentative_clade_id set: primary-model placement assigned a clade but "
                  "pendant QC failed (distant placement, low confidence); not counted in clade coverage.",
     "reference_tip_unclustered": "Reference-tree tip on the backbone that belongs to no level-1 clade or backbone group.",
     "outgroup_reference_tip": "Heliorhodopsin outgroup tip of the reference tree (no clade_tip row).",
@@ -83,32 +85,30 @@ CLADE_STATE_DEFINITIONS = {
 EVIDENCE_LEVEL_RE = re.compile(r"(E[1-5]) ([^;]+?)(?=; E[1-5] |\.?$)")
 # Every (table, column) in which the DB stores '' and the explicit rule applied. Any other '' -> error.
 EMPTY_STRING_RULES = {
-    ("v_master", "clade_id"): "null (clade_state carries the meaning)",
-    ("v_master", "subclade_id"): "null",
+    ("clade_assignment", "clade_id"): "null (clade_state carries the meaning)",
+    ("clade_assignment", "subclade_id"): "null",
     ("pdb_structure", "ligands"): "[] (no ligand reported)",
     ("structure", "fusion_partner_domains"): "null",
     ("clade_function_consensus", "E1_classes"): "null",
 }
 CLADE_STATE_SQL = """
-SELECT v.source_acc,
+SELECT mrdb_acc,
   CASE
-    WHEN rc.source_acc IS NULL THEN 'outgroup_reference_tip'
-    WHEN COALESCE(v.clade_id, '') <> '' THEN 'confident'
-    WHEN COALESCE(v.tentative_clade_id, '') <> '' THEN 'tentative'
-    WHEN rc.source = 'reference_tip' THEN 'reference_tip_unclustered'
-    WHEN p.clade_call = 'outgroup_heliorhodopsin' THEN 'outgroup_placed'
-    WHEN p.clade_call = 'unassigned' THEN 'unassigned'
-    WHEN p.clade_call = 'tentative' THEN 'distant'
+    WHEN basis = 'outgroup_tip' THEN 'outgroup_reference_tip'
+    WHEN clade_id IS NOT NULL THEN 'confident'
+    WHEN clade_call_qc = 'distant_assigned' AND placement_clade_id IS NOT NULL THEN 'tentative'
+    WHEN basis = 'reference_tip' THEN 'reference_tip_unclustered'
+    WHEN clade_call = 'outgroup_heliorhodopsin' THEN 'outgroup_placed'
+    WHEN clade_call = 'unassigned' THEN 'unassigned'
+    WHEN clade_call = 'tentative' THEN 'distant'
     ELSE 'UNMAPPED'
   END AS clade_state
-FROM v_master v
-LEFT JOIN record_clade rc ON rc.source_acc = v.source_acc
-LEFT JOIN placement p ON p.source_acc = v.source_acc AND p.is_current = 1 AND p.tree_id = 'MR_RT_003'
+FROM clade_assignment WHERE is_current = 1 AND tree_id = 'MR_RT_003'
 """
 CLADE_STATES = ["confident", "tentative", "reference_tip_unclustered", "outgroup_reference_tip",
                 "outgroup_placed", "unassigned", "distant"]
-# v_master column -> path in records/<MRDB>.json SourceRecord (every v_master column is exported)
-V_MASTER_FIELD_MAP = {
+# clade_assignment column -> path in records/<MRDB>.json SourceRecord (every clade_assignment column is exported)
+SOURCE_FIELD_MAP = {
     "mrdb_acc": "@entry.mrdb_acc", "source_acc": "source_acc", "protein_name": "protein_name",
     "organism": "organism", "organism_id": "organism_id", "tax_domain": "tax_domain", "length": "length",
     "membership_status": "membership.status", "boundary_subtype": "membership.boundary_subtype",
@@ -127,7 +127,7 @@ V_MASTER_FIELD_MAP = {
     "afdb_model_id": "structures.afdb.model_id", "afdb_global_plddt": "structures.afdb.global_plddt",
     "placement_qc_flag": "phylogeny.placement_qc_flag",
 }
-BOOL_V_MASTER = {"call_conflict", "is_engineered", "counts_eligible"}
+BOOL_SOURCE_FIELDS = {"call_conflict", "is_engineered", "counts_eligible"}
 
 
 class ExportError(Exception):
@@ -401,81 +401,84 @@ def git_state(repo):
 # ----------------------------------------------------------------------------------------------- summary
 def metric_defs():
     """(id, label, sql, denominator_id, engineered inclusion). SQL returns one integer."""
-    C = "counts_eligible = 1"
+    C = "is_engineered = 0"
     return [
-        ("records_total", "Source records", "SELECT COUNT(*) FROM v_master", "all_records", "included"),
-        ("records_counted", "Counted source records (engineered constructs excluded)",
-         f"SELECT COUNT(*) FROM v_master WHERE {C}", "all_records", "excluded"),
-        ("records_engineered", "Engineered constructs", "SELECT COUNT(*) FROM v_master WHERE is_engineered = 1",
+        ("source_entries", "UniProtKB source entries", "SELECT COUNT(*) FROM source_entry", None, "included"),
+        ("source_entries_counted", "Source entries of counted records",
+         "SELECT COUNT(*) FROM source_entry JOIN record USING (mrdb_acc) WHERE is_engineered = 0", None, "excluded"),
+        ("records_total", "Records", "SELECT COUNT(*) FROM record", "all_records", "included"),
+        ("records_counted", "Counted records (engineered constructs excluded)",
+         f"SELECT COUNT(*) FROM record WHERE {C}", "all_records", "excluded"),
+        ("records_engineered", "Engineered constructs", "SELECT COUNT(*) FROM record WHERE is_engineered = 1",
          "all_records", "included"),
-        ("mrdb_accessions", "MRDB accessions (unique sequences)", "SELECT COUNT(*) FROM mrdb_accession",
+        ("mrdb_accessions", "MRDB accessions (unique sequences)", "SELECT COUNT(*) FROM record",
          "mrdb_accessions", "included"),
         ("mrdb_multi_source", "MRDB accessions with more than one source accession",
-         "SELECT COUNT(*) FROM mrdb_accession WHERE n_source_records > 1", "mrdb_accessions", "included"),
+         "SELECT COUNT(*) FROM (SELECT mrdb_acc FROM source_entry GROUP BY mrdb_acc HAVING COUNT(*) > 1)", "mrdb_accessions", "included"),
         ("typeI_members", "Type-I members (all member statuses)",
-         "SELECT COUNT(*) FROM v_master v JOIN status_definition s ON s.status = v.membership_status "
+         "SELECT COUNT(*) FROM membership v JOIN status_definition s ON s.status = v.membership_status "
          "WHERE s.status_group = 'member'", "all_records", "included"),
         ("typeI_candidates", "Type-I candidates",
-         "SELECT COUNT(*) FROM v_master v JOIN status_definition s ON s.status = v.membership_status "
+         "SELECT COUNT(*) FROM membership v JOIN status_definition s ON s.status = v.membership_status "
          "WHERE s.status_group = 'candidate'", "all_records", "included"),
-        ("e1_counted", "E1 (direct experimental) records, counted", f"SELECT COUNT(*) FROM v_master WHERE "
+        ("e1_counted", "E1 (direct experimental) records, counted", f"SELECT COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE "
          f"evidence_level = 'E1' AND {C}", "counted_records", "excluded"),
         ("e1_total", "E1 records including engineered constructs",
-         "SELECT COUNT(*) FROM v_master WHERE evidence_level = 'E1'", "all_records", "included"),
+         "SELECT COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE evidence_level = 'E1'", "all_records", "included"),
         ("e1_unique_sequences", "MRDB accessions with a counted E1 record",
-         f"SELECT COUNT(DISTINCT mrdb_acc) FROM v_master WHERE evidence_level = 'E1' AND {C}",
+         f"SELECT COUNT(DISTINCT mrdb_acc) FROM function_call JOIN record USING (mrdb_acc) WHERE evidence_level = 'E1' AND {C}",
          "mrdb_accessions", "excluded"),
         ("call_conflict", "Records with a function-call conflict flag",
-         "SELECT COUNT(*) FROM v_master WHERE call_conflict = 1", "all_records", "included"),
+         "SELECT COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE call_conflict = 1", "all_records", "included"),
         ("publications", "Publications", "SELECT COUNT(*) FROM publication", "publications", "included"),
-        ("publication_links_active", "Active record-publication links",
-         "SELECT COUNT(*) FROM assertion_publication WHERE is_active = 1", "active_links", "included"),
+        ("publication_links_active", "Active measurement-publication links",
+         "SELECT COUNT(*) FROM measurement_publication WHERE is_active = 1", "active_links", "included"),
         ("publication_links_support", "Active links that count as supporting evidence",
-         "SELECT COUNT(*) FROM assertion_publication WHERE is_active = 1 AND counts_as_support = 1",
+         "SELECT COUNT(*) FROM measurement_publication WHERE is_active = 1 AND counts_as_support = 1",
          "active_links", "included"),
-        ("records_with_publications", "Source records with at least one active publication link",
-         "SELECT COUNT(DISTINCT source_acc) FROM assertion_publication WHERE is_active = 1", "all_records",
+        ("records_with_publications", "Records with at least one active publication link",
+         "SELECT COUNT(DISTINCT mrdb_acc) FROM measurement_publication JOIN measurement USING (measurement_id) JOIN source_entry USING (source_acc) WHERE is_active = 1", "all_records",
          "included"),
-        ("pdb_links", "Record-PDB links", "SELECT COUNT(*) FROM protein_pdb", "pdb_links", "included"),
-        ("pdb_entries", "Distinct PDB entries", "SELECT COUNT(DISTINCT pdb_id) FROM protein_pdb", "pdb_entries",
+        ("pdb_links", "Source entry–PDB links", "SELECT COUNT(*) FROM source_entry_pdb", "pdb_links", "included"),
+        ("pdb_entries", "Distinct PDB entries", "SELECT COUNT(DISTINCT pdb_id) FROM source_entry_pdb", "pdb_entries",
          "included"),
-        ("records_with_pdb", "Source records with at least one PDB entry",
-         "SELECT COUNT(DISTINCT source_acc) FROM protein_pdb", "all_records", "included"),
-        ("mrdb_with_pdb", "MRDB accessions with at least one PDB entry (any source record)",
-         "SELECT COUNT(DISTINCT a.mrdb_acc) FROM protein_pdb p JOIN accession_map a USING (source_acc)",
+        ("records_with_pdb", "Records with at least one PDB entry",
+         "SELECT COUNT(DISTINCT mrdb_acc) FROM source_entry_pdb JOIN source_entry USING (source_acc)", "all_records", "included"),
+        ("mrdb_with_pdb", "MRDB accessions with at least one PDB entry (any source entry)",
+         "SELECT COUNT(DISTINCT a.mrdb_acc) FROM source_entry_pdb p JOIN source_entry a USING (source_acc)",
          "mrdb_accessions", "included"),
         ("pdb_entries_with_retinal", "PDB entries containing retinal (RET)",
-         "SELECT COUNT(*) FROM pdb_structure WHERE has_retinal = 1 AND pdb_id IN (SELECT pdb_id FROM protein_pdb)",
+         "SELECT COUNT(*) FROM pdb_structure WHERE has_retinal = 1 AND pdb_id IN (SELECT pdb_id FROM source_entry_pdb)",
          "pdb_entries", "included"),
-        ("records_with_afdb", "Source records with an AlphaFold DB model",
-         "SELECT COUNT(*) FROM afdb_model WHERE status = 'ok'", "all_records", "included"),
+        ("records_with_afdb", "Records with an AlphaFold DB model",
+         "SELECT COUNT(DISTINCT mrdb_acc) FROM afdb_model JOIN source_entry USING (source_acc) WHERE status = 'ok'", "all_records", "included"),
         ("predicted_models", "Other predicted models (ESMCFold2)", "SELECT COUNT(*) FROM predicted_structure",
          "all_records", "included"),
         ("tree_tips", "Reference tree tips (MR_RT_003)",
          "SELECT COUNT(*) FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'", "tree_tips", "included"),
         ("level1_clades", "Level-1 clades",
-         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_clade_id IS NULL",
+         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_clade_id IS NULL AND parent_label IS NULL",
          "clade_level1_rows", "included"),
         ("backbone_groups", "Backbone groups",
-         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_clade_id = 'backbone'",
+         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_label = 'backbone'",
          "clade_level1_rows", "included"),
         ("subclades", "Level-2 subclades", "SELECT COUNT(*) FROM clade WHERE level = 2 AND tree_id = 'MR_RT_003'",
          None, "included"),
         ("placements_current", "Current placements on MR_RT_003",
-         "SELECT COUNT(*) FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003'", "all_records", "included"),
+         "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'", "all_records", "included"),
         ("watchlist", "Novel-family watchlist entries (not part of the corpus)",
-         "SELECT COUNT(*) FROM novel_family_candidate", "watchlist", "included"),
+         "SELECT COUNT(*) FROM watchlist_candidate", "watchlist", "included"),
         # schema 1.4.0 (PR-5)
         ("members_candidates", "Type-I members and candidates",
-         "SELECT COUNT(*) FROM v_master v WHERE " + MEMBER_OR_CANDIDATE, "all_records", "included"),
+         "SELECT COUNT(*) FROM membership v WHERE " + MEMBER_OR_CANDIDATE, "all_records", "included"),
         ("clade_confident_members_candidates", "Type-I members and candidates with a confident clade",
-         "SELECT COUNT(*) FROM v_master v WHERE COALESCE(v.clade_id, '') <> '' AND " + MEMBER_OR_CANDIDATE,
+         "SELECT COUNT(*) FROM membership v JOIN clade_assignment USING (mrdb_acc) WHERE is_current = 1 AND clade_id IS NOT NULL AND " + MEMBER_OR_CANDIDATE,
          "members_candidates", "included"),
-        ("records_with_afdb_counted", "Counted source records with an AlphaFold DB model",
-         "SELECT COUNT(*) FROM afdb_model a JOIN v_master v USING (source_acc) WHERE a.status = 'ok' AND "
-         "v.counts_eligible = 1", "counted_records", "excluded"),
-        ("records_with_pdb_counted", "Counted source records with at least one PDB entry",
-         "SELECT COUNT(*) FROM v_master WHERE counts_eligible = 1 AND source_acc IN (SELECT source_acc FROM protein_pdb)",
+        ("records_with_afdb_counted", "Counted records with an AlphaFold DB model",
+         "SELECT COUNT(DISTINCT mrdb_acc) FROM afdb_model a JOIN source_entry USING (source_acc) JOIN record v USING (mrdb_acc) WHERE a.status = 'ok' AND "
+         "v.is_engineered = 0", "counted_records", "excluded"),
+        ("records_with_pdb_counted", "Counted records with at least one PDB entry",
+         "SELECT COUNT(*) FROM record WHERE is_engineered = 0 AND mrdb_acc IN (SELECT mrdb_acc FROM source_entry_pdb JOIN source_entry USING (source_acc))",
          "counted_records", "excluded"),
         ("novel_family_flag", "Records with a family-HMM flag (novel_family_flag; flag only)",
          "SELECT COUNT(*) FROM novel_family_flag WHERE novel_family_hit IS NOT NULL", "all_records", "included"),
@@ -486,43 +489,43 @@ def metric_defs():
 
 def distribution_defs():
     """(id, label, sql returning (key, count) rows, denominator_id). Totals must equal the denominator."""
-    C = "counts_eligible = 1"
+    C = "is_engineered = 0"
     return [
         ("membership_status", "Membership status (all records)",
-         "SELECT membership_status, COUNT(*) FROM v_master GROUP BY 1 ORDER BY 1", "all_records"),
+         "SELECT membership_status, COUNT(*) FROM membership JOIN record USING (mrdb_acc) GROUP BY 1 ORDER BY 1", "all_records"),
         ("membership_group", "Membership group (all records)",
-         "SELECT s.status_group, COUNT(*) FROM v_master v JOIN status_definition s ON s.status = v.membership_status "
+         "SELECT s.status_group, COUNT(*) FROM membership v JOIN status_definition s ON s.status = v.membership_status "
          "GROUP BY 1 ORDER BY 1", "all_records"),
         ("evidence_level_counted", "Evidence type (counted records)",
-         f"SELECT evidence_level, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
+         f"SELECT evidence_level, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
         ("evidence_level_all", "Evidence type (all records)",
-         "SELECT evidence_level, COUNT(*) FROM v_master GROUP BY 1 ORDER BY 1", "all_records"),
+         "SELECT evidence_level, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) GROUP BY 1 ORDER BY 1", "all_records"),
         ("func_class_counted", "Function class (counted records)",
-         f"SELECT func_class, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
+         f"SELECT func_class, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
         ("tax_domain_counted", "Taxonomic domain (counted records)",
-         f"SELECT tax_domain, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
+         f"SELECT tax_domain, COUNT(*) FROM record JOIN source_entry ON source_acc = representative_source_acc LEFT JOIN taxon USING (taxid) WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
         ("structure_coverage", "Structure coverage (all records)",
-         "SELECT CASE WHEN v.source_acc IN (SELECT source_acc FROM protein_pdb) THEN 'pdb' "
-         "WHEN a.status = 'ok' THEN 'afdb_only' ELSE 'none' END, COUNT(*) "
-         "FROM v_master v JOIN afdb_model a USING (source_acc) GROUP BY 1 ORDER BY 1", "all_records"),
+         "SELECT CASE WHEN mrdb_acc IN (SELECT mrdb_acc FROM source_entry_pdb JOIN source_entry USING (source_acc)) THEN 'pdb' "
+         "WHEN mrdb_acc IN (SELECT mrdb_acc FROM afdb_model JOIN source_entry USING (source_acc) WHERE status = 'ok') THEN 'afdb_only' ELSE 'none' END, COUNT(*) "
+         "FROM record GROUP BY 1 ORDER BY 1", "all_records"),
         ("afdb_status", "AlphaFold DB status (all records)",
-         "SELECT status, COUNT(*) FROM afdb_model GROUP BY 1 ORDER BY 1", "all_records"),
+         "SELECT status, COUNT(*) FROM (SELECT mrdb_acc, MAX(status) AS status FROM afdb_model JOIN source_entry USING (source_acc) GROUP BY mrdb_acc) GROUP BY 1 ORDER BY 1", "all_records"),
         ("pdb_method", "Experimental method (distinct PDB entries)",
-         "SELECT method, COUNT(*) FROM pdb_structure WHERE pdb_id IN (SELECT pdb_id FROM protein_pdb) "
+         "SELECT method, COUNT(*) FROM pdb_structure WHERE pdb_id IN (SELECT pdb_id FROM source_entry_pdb) "
          "GROUP BY 1 ORDER BY 1", "pdb_entries"),
         ("link_role", "Publication link role (active links)",
-         "SELECT link_role, COUNT(*) FROM assertion_publication WHERE is_active = 1 GROUP BY 1 ORDER BY 1",
+         "SELECT link_role, COUNT(*) FROM measurement_publication WHERE is_active = 1 GROUP BY 1 ORDER BY 1",
          "active_links"),
         ("clade_state", "Phylogenetic placement state (all records)",
          f"SELECT clade_state, COUNT(*) FROM ({CLADE_STATE_SQL}) GROUP BY 1 ORDER BY 1", "all_records"),
         ("placement_clade_call", "Current placement call",
-         "SELECT clade_call, COUNT(*) FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003' "
+         "SELECT clade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
          "GROUP BY 1 ORDER BY 1", "placements_current"),
         ("clade_consensus_status", "Function consensus status (level-1 clades and backbone groups)",
-         "SELECT consensus_status, COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' GROUP BY 1 ORDER BY 1",
+         "SELECT consensus_status, COUNT(*) FROM clade JOIN clade_function_consensus ON clade_id = group_id WHERE clade.level = 1 AND tree_id = 'MR_RT_003' GROUP BY 1 ORDER BY 1",
          "clade_level1_rows"),
         ("tip_role", "Reference tree tip role", None, "tree_tips"),
-        ("watchlist_family", "Watchlist family", "SELECT family, COUNT(*) FROM novel_family_candidate GROUP BY 1 "
+        ("watchlist_family", "Watchlist family", "SELECT family, COUNT(*) FROM watchlist_candidate GROUP BY 1 "
          "ORDER BY 1", "watchlist"),
     ] + distribution_defs_v14()
 
@@ -541,7 +544,7 @@ def length_bin_sql():
 
 
 # v1.6.1: a basis "identical_sequence:<twin>|<twin basis>" is categorised by the twin's basis.
-_EFFECTIVE_BASIS = "(CASE WHEN function_basis LIKE 'identical_sequence:%|%' THEN substr(function_basis, instr(function_basis, '|') + 1) ELSE function_basis END)"
+_EFFECTIVE_BASIS = "(CASE WHEN basis LIKE 'identical_sequence:%|%' THEN substr(basis, instr(basis, '|') + 1) ELSE basis END)"
 BASIS_CATEGORY_SQL = (
     "CASE WHEN {B} = 'experimental:this_protein' THEN 'experimental:this_protein' "
     "WHEN {B} LIKE 'experimental_ortholog:%' THEN 'experimental_ortholog' "
@@ -561,29 +564,29 @@ NCBI_PHYLUM_RE = re.compile(r"(?:^|, )([^,]+?) \(phylum\)")
 
 
 def distribution_defs_v14():
-    C = "counts_eligible = 1"
+    C = "is_engineered = 0"
     return [
         ("membership_status_counted", "Membership status (counted records)",
-         f"SELECT membership_status, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
+         f"SELECT membership_status, COUNT(*) FROM membership JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
         ("ncbi_phylum_counted", "NCBI phylum (counted records)", "PYTHON:ncbi_phylum", "counted_records"),
         ("motif_class_counted", "Function class implied by the helix-C motif (counted records)",
-         f"SELECT motif_class, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
+         f"SELECT motif_class, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 1", "counted_records"),
         ("helixC_motif_counted", "Helix-C motif, BR positions 85/89/96 (counted records)",
-         f"SELECT helixC_motif, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 2 DESC, 1", "counted_records"),
+         f"SELECT helixc_motif, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 2 DESC, 1", "counted_records"),
         ("length_bin_counted", "Sequence length, 25-residue bins (counted records)",
-         f"SELECT {length_bin_sql()} AS bin, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY MIN(length)",
+         f"SELECT {length_bin_sql()} AS bin, COUNT(*) FROM record WHERE {C} GROUP BY 1 ORDER BY MIN(length)",
          "counted_records"),
         ("function_basis_category_counted", "Function-call basis category (counted records)",
-         f"SELECT {BASIS_CATEGORY_SQL} AS basis, COUNT(*) FROM v_master WHERE {C} GROUP BY 1 ORDER BY 1",
+         f"SELECT {BASIS_CATEGORY_SQL} AS basis, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} GROUP BY 1 ORDER BY 1",
          "counted_records"),
         ("clade_state_members_candidates", "Phylogenetic placement state (Type-I members and candidates)",
-         f"SELECT s.clade_state, COUNT(*) FROM ({CLADE_STATE_SQL}) s JOIN v_master v USING (source_acc) "
+         f"SELECT s.clade_state, COUNT(*) FROM ({CLADE_STATE_SQL}) s JOIN membership v USING (mrdb_acc) "
          f"WHERE {MEMBER_OR_CANDIDATE} GROUP BY 1 ORDER BY 1", "members_candidates"),
     ]
 
 
-NCBI_PHYLUM_SQL = ("SELECT p.lineage FROM v_master v JOIN protein p USING (source_acc) WHERE v.counts_eligible = 1")
-NCBI_PHYLUM_DERIVATION = ("protein.lineage of each counted record; phylum = the name tagged '(phylum)' in the NCBI "
+NCBI_PHYLUM_SQL = ("SELECT COALESCE(lineage_override, lineage) FROM record JOIN source_entry ON source_acc = representative_source_acc LEFT JOIN taxon USING (taxid) WHERE is_engineered = 0")
+NCBI_PHYLUM_DERIVATION = ("Lineage of the representative source entry of each counted record; phylum = the name tagged '(phylum)' in the NCBI "
                           "lineage string (regex '(?:^|, )([^,]+?) \\(phylum\\)'); null = no phylum-ranked taxon "
                           "in the lineage (e.g. viruses, unclassified or unranked eukaryotic lineages). GTDB taxonomy "
                           "is not used here because it is available only for mapped prokaryotic records.")
@@ -600,41 +603,41 @@ def ncbi_phylum_items(con):
 
 def crosstab_defs():
     """(id, label, row field, column field, sql returning (row, col, count), denominator_id)."""
-    C = "counts_eligible = 1"
+    C = "is_engineered = 0"
     return [
         ("evidence_by_membership_group_counted", "Evidence type by membership group (counted records)",
          "membership_group", "evidence_level",
-         "SELECT s.status_group, v.evidence_level, COUNT(*) FROM v_master v JOIN status_definition s "
-         f"ON s.status = v.membership_status WHERE v.{C} GROUP BY 1, 2 ORDER BY 1, 2", "counted_records"),
+         "SELECT s.status_group, evidence_level, COUNT(*) FROM membership v JOIN function_call USING (mrdb_acc) JOIN record USING (mrdb_acc) JOIN status_definition s "
+         f"ON s.status = v.membership_status WHERE {C} GROUP BY 1, 2 ORDER BY 1, 2", "counted_records"),
         ("evidence_by_basis_category_counted", "Evidence type by function-call basis category (counted records)",
          "function_basis_category", "evidence_level",
-         f"SELECT {BASIS_CATEGORY_SQL} AS basis, evidence_level, COUNT(*) FROM v_master WHERE {C} "
+         f"SELECT {BASIS_CATEGORY_SQL} AS basis, evidence_level, COUNT(*) FROM function_call JOIN record USING (mrdb_acc) WHERE {C} "
          "GROUP BY 1, 2 ORDER BY 1, 2", "counted_records"),
     ]
 
 
-AUDIT_SQL = "SELECT * FROM audit_agreement ORDER BY rowid"
+AUDIT_SQL = "SELECT * FROM audit.audit_agreement ORDER BY rowid"
 # The LOCO benchmark was run in v1.6.0 and is carried unchanged by later releases (loco_validation.release_set).
 LOCO_RELEASE_SET = "1.6.0"
-LOCO_SQL = (f"SELECT * FROM loco_validation WHERE release_set = '{LOCO_RELEASE_SET}' ORDER BY rowid")
+LOCO_SQL = (f"SELECT release_set, variant, n_e1 AS n_E1, n_clades, subset, holdout, policy, n, n_assigned, coverage, cov_lo, cov_hi, n_correct, precision, prec_lo, prec_hi, ci_method FROM audit.loco_validation WHERE release_set = '{LOCO_RELEASE_SET}' ORDER BY rowid")
 
 DENOMINATORS = {
-    "all_records": ("All source records", "SELECT COUNT(*) FROM v_master"),
-    "counted_records": ("Counted source records", "SELECT COUNT(*) FROM v_master WHERE counts_eligible = 1"),
-    "mrdb_accessions": ("MRDB accessions", "SELECT COUNT(*) FROM mrdb_accession"),
+    "all_records": ("All records", "SELECT COUNT(*) FROM function_call JOIN record USING (mrdb_acc)"),
+    "counted_records": ("Counted records", "SELECT COUNT(*) FROM record WHERE is_engineered = 0"),
+    "mrdb_accessions": ("MRDB accessions", "SELECT COUNT(*) FROM record"),
     "tree_tips": ("Reference tree tips", "SELECT COUNT(*) FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'"),
-    "pdb_entries": ("Distinct PDB entries", "SELECT COUNT(DISTINCT pdb_id) FROM protein_pdb"),
-    "pdb_links": ("Record-PDB links", "SELECT COUNT(*) FROM protein_pdb"),
+    "pdb_entries": ("Distinct PDB entries", "SELECT COUNT(DISTINCT pdb_id) FROM source_entry_pdb"),
+    "pdb_links": ("Source entry–PDB links", "SELECT COUNT(*) FROM source_entry_pdb"),
     "publications": ("Publications", "SELECT COUNT(*) FROM publication"),
-    "active_links": ("Active publication links", "SELECT COUNT(*) FROM assertion_publication WHERE is_active = 1"),
+    "active_links": ("Active publication links", "SELECT COUNT(*) FROM measurement_publication WHERE is_active = 1"),
     "placements_current": ("Current placements",
-                           "SELECT COUNT(*) FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003'"),
+                           "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'"),
     "clade_level1_rows": ("Level-1 clade rows (17 clades + 2 backbone groups)",
                           "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003'"),
-    "watchlist": ("Watchlist entries", "SELECT COUNT(*) FROM novel_family_candidate"),
+    "watchlist": ("Watchlist entries", "SELECT COUNT(*) FROM watchlist_candidate"),
     # schema 1.4.0
     "members_candidates": ("Type-I members and candidates (all records)",
-                           "SELECT COUNT(*) FROM v_master v WHERE " + MEMBER_OR_CANDIDATE),
+                           "SELECT COUNT(*) FROM membership v WHERE " + MEMBER_OR_CANDIDATE),
 }
 
 
@@ -685,9 +688,6 @@ def build_summary(con, tip_roles):
 REPO_URL = "https://github.com/CongjianL/MicroRhodoDB"
 RELEASE_TAG = f"v{DATASET_RELEASE}"
 RELEASE_DIR = f"releases/v{DATASET_RELEASE}"
-# Files listed in releases/v<release>/SHA256SUMS that are distributed as GitHub Release assets, not git blobs.
-RELEASE_DB_FILE = f"db/microrhododb_v{DATASET_RELEASE}.sqlite"
-RELEASE_ASSETS_NOT_IN_GIT = {RELEASE_DB_FILE}
 REPO_DOCUMENTS = [
     ("CITATION.cff", "Citation metadata (Citation File Format)"),
     ("LICENSE", "Licence text"),
@@ -696,11 +696,10 @@ REPO_DOCUMENTS = [
     ("CHANGELOG.md", "Change log"),
     ("docs/RELEASE_HISTORY.md", "Release history"),
     ("tools/mrdb_search.py", "Command-line sequence search against a release database"),
-    (f"{RELEASE_DIR}/tables/data_dictionary_v{DATASET_RELEASE.replace('.', '')}.tsv", "Data dictionary for every table and column"),
 ]
 WEBSITE_DERIVED = [
     ("summary.json", "Headline metrics, distributions and cross-tabulations with their SQL"),
-    ("records-index.json", "One row per source record (browse index)"),
+    ("records-index.json", "One row per source entry (browse index)"),
     ("sequences/corpus.fasta", "All corpus sequences, in records-index order"),
     ("evidence-index.json", "E1 set, curated overrides, engineered constructs, call conflicts, validation"),
     ("structures-index.json", "PDB entries, AlphaFold DB template and predicted models"),
@@ -777,27 +776,20 @@ def parse_cff(text):
 
 
 def build_downloads(repo, md, db, db_sha):
-    sums = read_sums(repo / RELEASE_DIR / "SHA256SUMS")
-    rel_paths = [f"{RELEASE_DIR}/{p}" for p, _ in sums]
-    tracked = git_tracked(repo, rel_paths + [d for d, _ in REPO_DOCUMENTS])
     release_files = []
-    for p, h in sums:
-        full = db if p == RELEASE_DB_FILE else repo / RELEASE_DIR / p
-        in_git = p not in RELEASE_ASSETS_NOT_IN_GIT
-        if tracked is not None:
-            require((f"{RELEASE_DIR}/{p}" in tracked) == in_git,
-                    f"{p}: git tracking disagrees with RELEASE_ASSETS_NOT_IN_GIT")
-        require(full.is_file(), f"release file missing: {full}", "BLOCKED_DATA_SOURCE")
-        size = full.stat().st_size
-        if p == RELEASE_DB_FILE:
-            require(h == db_sha, "SHA256SUMS database hash differs from the verified database")
-        release_files.append({
-            "path": p, "sha256": h, "bytes": size, "in_git_at_tag": in_git,
-            "url": f"{REPO_URL}/blob/{RELEASE_TAG}/{RELEASE_DIR}/{p}" if in_git else f"{REPO_URL}/releases/tag/{RELEASE_TAG}",
-            "distribution": "git (repository file at the release tag)" if in_git else
-                            "GitHub Release asset (asset file name not verified by the exporter)"})
+    # Release assets are staged outside git. Publish the same size and digest pins used by the fetcher.
+    pins = re.findall(r"^\| `" + re.escape(RELEASE_DIR) + r"/([^`]+)` \| (\d+) \| `([0-9a-f]{64})` \|$",
+                      (repo / "BINARIES.md").read_text(), re.M)
+    for path, size, digest in pins:
+        release_files.append({"path": path, "sha256": digest, "bytes": int(size), "in_git_at_tag": False,
+                              "url": f"{REPO_URL}/releases/download/{RELEASE_TAG}/{Path(path).name}",
+                              "distribution": "GitHub Release asset"})
+    require(len(pins) == 6 and len({p for p, _, _ in pins}) == 6, "incomplete release assets in BINARIES.md")
+    for rel, sha in ((DB_REL, db_sha), (AUDIT_REL, EXPECTED_AUDIT_SHA256)):
+        require(any(f"{RELEASE_DIR}/{p}" == rel and h == sha for p, _, h in pins),
+                f"BINARIES.md disagrees with verified database {rel}")
     refpkg_files = [{"path": p, "sha256": h,
-                     "url": f"{REPO_URL}/blob/{RELEASE_TAG}/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
+                     "url": f"{REPO_URL}/blob/v2.0.0/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
     # PR-7: repository documents are hashed from the checkout being exported, so their links must point at that
     # same commit (not at the release tag, whose copies may differ). Falls back to the tag when git is unavailable.
     head = git_state(repo)[0]
@@ -820,19 +812,21 @@ def build_downloads(repo, md, db, db_sha):
     history = []
     for d in sorted((repo / "releases").iterdir(), key=lambda x: [int(t) if t.isdigit() else t
                                                                   for t in re.split(r"[.v]", x.name) if t]):
-        if d.is_dir():
+        if d.is_dir() and d.name != RELEASE_TAG:
             notes = sorted(x.name for x in d.glob("RELEASE_NOTES*"))
             history.append({"release": d.name, "has_sha256sums": (d / "SHA256SUMS").is_file(),
                             "release_notes": notes[0] if notes else None,
                             "url": f"{REPO_URL}/tree/{RELEASE_TAG}/releases/{d.name}",
                             "current": d.name == RELEASE_TAG})
+    history.append({"release": RELEASE_TAG, "has_sha256sums": False, "release_notes": None,
+                    "url": f"{REPO_URL}/releases/tag/{RELEASE_TAG}", "current": True})
     return {
         "dataset_release": DATASET_RELEASE, "website_version": WEBSITE_VERSION,
         "version_note": "The website version identifies the browser software only; the data release is "
                         f"{DATASET_RELEASE}.",
         "release": {"tag": RELEASE_TAG, "url": f"{REPO_URL}/releases/tag/{RELEASE_TAG}",
                     "release_date": md.get("release_date"), "license": md.get("license"),
-                    "sha256sums_url": f"{REPO_URL}/blob/{RELEASE_TAG}/{RELEASE_DIR}/SHA256SUMS"},
+                    "sha256sums_url": f"{REPO_URL}/blob/{RELEASE_TAG}/BINARIES.md"},
         "release_files": release_files, "refpkg_files": refpkg_files, "repository_documents": docs,
         "website_derived": [{"path": p, "description": d} for p, d in WEBSITE_DERIVED],
         "website_derived_note": "Website files are derived from the release database by tools/export_web_data.py; "
@@ -871,20 +865,17 @@ def build_habitat(repo, by_source, representative):
 
 
 
-def release_meta(con, release):
-    """release_metadata of a release; keys it does not restate are inherited from its base release (base_release)."""
-    md = dict(con.execute("SELECT key, value FROM release_metadata WHERE release = ?", (release,)).fetchall())
-    base = (md.get("base_release") or "").split(" ")[0]
-    if base and base != release:
-        for k, v in release_meta(con, base).items():
-            md.setdefault(k, v)
-    return md
-
-def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
+def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_db=None):
     repo, db, out = Path(repo).resolve(), Path(db).resolve(), Path(out).resolve()
     db_sha, refpkg_sha = verify_inputs(repo, db, expected_sha)
     commit, dirty = git_state(repo)
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    audit_db = Path(audit_db or os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or repo / AUDIT_REL).resolve()
+    require(audit_db.is_file() and sha256_file(audit_db) == EXPECTED_AUDIT_SHA256,
+            f"missing audit database or SHA-256 mismatch: {audit_db}", "BLOCKED_DATA_SOURCE")
+    con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+    con.execute("ATTACH DATABASE ? AS audit", (audit_db.as_uri() + "?mode=ro",))
+    audit_md = dict(con.execute("SELECT key, value FROM audit.release_metadata"))
+    require(audit_md["core_sha256"] == db_sha, "audit file does not match core", "BLOCKED_DATA_SOURCE")
     con.execute("PRAGMA query_only = 1")
     files = {}  # relative path (to out) -> bytes
 
@@ -893,7 +884,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         files[rel] = (data.encode("utf-8") if isinstance(data, str) else data, n_records)
 
     R = f"v{DATASET_RELEASE}/"
-    md = release_meta(con, DATASET_RELEASE)
+    md = dict(con.execute("SELECT key, value FROM release_metadata"))
+    md["license"] = "CC BY 4.0 (data); MIT (code); GTDB-derived tables CC BY-SA 4.0"
     require(md.get("version") == DATASET_RELEASE, "release_metadata version mismatch", "BLOCKED_DATA_SOURCE")
 
     # ---------------- tree
@@ -912,7 +904,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     tips_tsv = [l.split("\t") for l in (repo / REFPKG / "tips.tsv").read_text().splitlines()[1:] if l.strip()]
     tip_roles = {t[0]: t[1] for t in tips_tsv}
     require(set(tip_roles) == set(tip_names), "tips.tsv and treefile tip sets differ")
-    db_tips = {r[0] for r in con.execute("SELECT source_acc FROM tree_node WHERE tree_id = ? AND kind = 'tip'", (TREE_ID,))}
+    db_tips = {r[0] for r in con.execute("SELECT tip_accession FROM tree_node WHERE tree_id = ? AND kind = 'tip'", (TREE_ID,))}
     require(db_tips == set(tip_names), "DB tree_node tips differ from treefile tips")
     db_internal = [r[0] for r in con.execute("SELECT label FROM tree_node WHERE tree_id = ? AND kind != 'tip'", (TREE_ID,))]
     db_support = sorted(l for l in db_internal if l and SUPPORT_RE.match(l))
@@ -921,16 +913,16 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     run1_md5 = hashlib.md5(run1_bytes).hexdigest()
     audit, run1_lab, split_ref, all_tips = support_audit(root, parse_newick(run1_bytes.decode("utf-8")))
     n_disagree = sum(1 for a in audit if not a["is_root"] and not a["agrees"])
-    ref_tree = rows(con, "SELECT * FROM reference_tree WHERE tree_id = ?", TREE_ID)[0]
+    ref_tree = rows(con, "SELECT *, checksum AS treefile_md5, role AS status FROM tree WHERE tree_id = ?", TREE_ID)[0]
     require(ref_tree["treefile_md5"] == run1_md5, "reference_tree.treefile_md5 is not the md5 of run1.treefile")
-    clade_tip = rows(con, "SELECT source_acc, clade_id, subclade_id, tree_id FROM clade_tip WHERE tree_id = ? ORDER BY source_acc",
+    clade_tip = rows(con, "SELECT source_acc, COALESCE(clade_id, clade_label) AS clade_id, subclade_id, tree_id FROM clade_tip WHERE tree_id = ? ORDER BY source_acc",
                      TREE_ID)
     refpkg_ct = sorted(tuple(l.split("\t")) for l in
                        (repo / REFPKG / "clades/MR_CLD3_tips.tsv").read_text().splitlines()[1:] if l.strip())
     require(sorted((r["clade_id"], r["source_acc"], r["subclade_id"] or "") for r in clade_tip) ==
             [(a, s_, (c[0] if c else "")) for a, s_, *c in refpkg_ct], "clade_tip differs from refpkg MR_CLD3_tips.tsv")
     ct_by_tip = {r["source_acc"]: r for r in clade_tip}
-    corpus_mrdb = dict(con.execute("SELECT source_acc, mrdb_acc FROM v_master").fetchall())
+    corpus_mrdb = dict(con.execute("SELECT source_acc, mrdb_acc FROM source_entry").fetchall())
     tips_json, tip_level1 = [], {}
     for name in sorted(tip_names):
         ct = ct_by_tip.get(name)
@@ -991,7 +983,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     require(len(root.children) == 2 and len(og) == 1, "heliorhodopsin outgroup is not one root child")
     og = og[0]
     ing = next(c for c in root.children if c is not og)
-    tn = dict(con.execute("SELECT node_id, source_acc FROM tree_node WHERE tree_id = ? AND kind = 'tip'", (TREE_ID,)))
+    tn = dict(con.execute("SELECT node_id, tip_accession FROM tree_node WHERE tree_id = ? AND kind = 'tip'", (TREE_ID,)))
     te = rows(con, "SELECT edge_id, parent_node, child_node, length FROM tree_edge WHERE tree_id = ? ORDER BY edge_id",
               TREE_ID)
     kids = defaultdict(list)
@@ -1021,7 +1013,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
             "expected exactly one DB edge for the root split")
     require(sorted(i for v in edge_map.values() for i in v) == list(range(1, len(nodes))),
             "edge_map does not cover every rooted branch exactly once")
-    plc_edges = {r[0] for r in con.execute("SELECT DISTINCT best_edge FROM placement WHERE tree_id = ? AND is_current = 1",
+    plc_edges = {r[0] for r in con.execute("SELECT DISTINCT best_edge FROM clade_assignment WHERE basis = 'placement' AND tree_id = ? AND is_current = 1",
                                            (TREE_ID,))}
     require(plc_edges <= set(edge_map), "placement best_edge not in tree_edge")
     run1_sha = hashlib.sha256(run1_bytes).hexdigest()
@@ -1067,40 +1059,88 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     put(R + "phylogeny/" + DERIVED_README, readme, len(changed))
 
     # ---------------- per-record tables
-    V = rows(con, "SELECT * FROM v_master ORDER BY mrdb_acc, source_acc")
+    # Keep source-specific links and taxonomy in the index. Every source of a
+    # record shares the same membership, function and current assignment.
+    V = rows(con, """
+        SELECT e.*, r.*, m.*, f.*, t.tax_domain, e.taxid AS organism_id,
+               coalesce(e.lineage_override, t.lineage) AS lineage, g.gtdb_taxonomy,
+               f.basis AS function_basis, f.helixc_motif AS helixC_motif, NOT r.is_engineered AS counts_eligible,
+               a.clade_id, a.subclade_id, a.clade_lwr, a.clade_call_qc AS placement_call, a.placement_qc_flag,
+               CASE WHEN a.basis <> 'outgroup_tip' THEN a.basis END AS clade_source,
+               c.name AS clade_name, tc.clade_id AS tentative_clade_id, tc.name AS tentative_clade_name,
+               af.model_id AS afdb_model_id, af.global_plddt AS afdb_global_plddt,
+               reg.release_added, reg.status = 'current' AS is_current,
+               CASE WHEN e.source_acc <> r.representative_source_acc THEN r.representative_source_acc END AS exact_duplicate_of
+        FROM source_entry e JOIN record r USING (mrdb_acc)
+        JOIN accession_registry reg ON reg.accession = e.source_acc
+        JOIN membership m USING (mrdb_acc) JOIN function_call f USING (mrdb_acc)
+        JOIN clade_assignment a USING (mrdb_acc)
+        LEFT JOIN taxon t ON t.taxid = e.taxid LEFT JOIN taxon_gtdb g ON g.taxid = e.taxid
+        JOIN afdb_model af USING (source_acc)
+        LEFT JOIN clade c ON c.clade_id = a.clade_id
+        LEFT JOIN clade tc ON tc.clade_id = a.placement_clade_id AND a.clade_call_qc = 'distant_assigned'
+        WHERE a.is_current = 1 AND a.tree_id = 'MR_RT_003'
+        ORDER BY e.mrdb_acc, e.source_acc
+    """)
     accs = [v["source_acc"] for v in V]
-    require(len(set(accs)) == len(accs), "duplicate source_acc in v_master")
+    require(len(set(accs)) == len(accs) and set(accs) == set(corpus_mrdb), "source entry join is not one to one")
+    amap = prot = {v["source_acc"]: v for v in V}
+    representatives = [v for v in V if v["source_acc"] == v["representative_source_acc"]]
+    mrdb = {r["mrdb_acc"]: r for r in rows(con, "SELECT * FROM record ORDER BY mrdb_acc")}
+    require(len(representatives) == len(mrdb), "missing representative")
     by = lambda sql: {r["source_acc"]: r for r in rows(con, sql)}
-    prot = by("SELECT source_acc, sequence, sequence_sha256, reviewed, lineage, length FROM protein")
-    memb = by("SELECT * FROM membership")
-    fe = by("SELECT * FROM function_evidence")
-    amap = by("SELECT * FROM accession_map")
     afdb = by("SELECT * FROM afdb_model")
-    struct = by("SELECT * FROM structure")
-    gtdb = by("SELECT * FROM gtdb_taxonomy")
-    pocket = by("SELECT * FROM retinal_pocket_summary")
-    nff = by("SELECT * FROM novel_family_flag")
-    rc = by("SELECT * FROM record_clade")
-    plc = by(f"SELECT * FROM placement WHERE is_current = 1 AND tree_id = '{TREE_ID}'")
-    cstate = dict(con.execute(CLADE_STATE_SQL).fetchall())
+    struct = by("""SELECT s.*, representative_pdb_id AS rep_pdb_id, arch_primary
+                   FROM source_entry_structure s JOIN source_entry USING (source_acc) JOIN record_qc USING (mrdb_acc)""")
+    gtdb = by("""SELECT source_acc, gtdb_release, agreement AS gtdb_agreement, match_level AS gtdb_match_level,
+                 n_genomes AS gtdb_n_genomes FROM source_entry JOIN taxon_gtdb USING (taxid)""")
+    pockets = defaultdict(str)
+    for ma, residue in con.execute("SELECT mrdb_acc, residue FROM residue_feature WHERE ref_system='BR' ORDER BY mrdb_acc, ref_position"):
+        pockets[ma] += residue
+    scores = defaultdict(list)
+    for acc, value in con.execute("SELECT source_acc, plddt FROM afdb_residue_plddt ORDER BY source_acc, ref_position"):
+        scores[acc].append(value)
+    nff = by("SELECT * FROM source_entry JOIN novel_family_flag USING (mrdb_acc)")
+    plc = by("""SELECT representative_source_acc AS source_acc, tree_id, model AS model_tag, best_edge, best_lwr,
+                best_pendant, coalesce(placement_clade_id, placement_clade_label) AS clade_id, clade_lwr,
+                placement_subclade_id AS subclade_id, subclade_lwr, n_credible95, lwr_weighted_pendant,
+                clade_call, subclade_call, placement_qc, clade_call_qc, NULL AS track
+                FROM clade_assignment JOIN record USING (mrdb_acc)
+                WHERE is_current = 1 AND basis = 'placement' AND tree_id = 'MR_RT_003'""")
+    states = dict(con.execute(CLADE_STATE_SQL))
+    cstate = {a: states[ma] for a, ma in corpus_mrdb.items()}
     require(set(cstate.values()) <= set(CLADE_STATES), "UNMAPPED clade_state")
-    status_group = dict(con.execute("SELECT status, status_group FROM status_definition").fetchall())
-    mrdb = {r["mrdb_acc"]: r for r in rows(con, "SELECT * FROM mrdb_accession ORDER BY mrdb_acc")}
+    status_group = dict(con.execute("SELECT status, status_group FROM status_definition"))
     flags = defaultdict(list)
-    for a, f in con.execute("SELECT source_acc, flag FROM protein_architecture_flag ORDER BY source_acc, flag"):
-        flags[a].append(f)
-    for name, tab in [("protein", prot), ("membership", memb), ("function_evidence", fe), ("accession_map", amap),
-                      ("afdb_model", afdb), ("retinal_pocket_summary", pocket), ("novel_family_flag", nff)]:
-        require(set(tab) == set(accs), f"{name} source_acc set differs from v_master")
+    for ma, flag in con.execute("SELECT mrdb_acc, flag FROM record_architecture_flag ORDER BY mrdb_acc, flag"):
+        flags[ma].append(flag)
+    require(set(nff) == set(accs) and set(pockets) == set(mrdb), "incomplete flags or pocket data")
+    history = defaultdict(dict)
+    for table, key, field, value in con.execute("""
+            SELECT table_name, key, field, value FROM audit.value_history
+            WHERE table_name IN ('function_evidence', 'clade', 'status_definition')"""):
+        history[table, json.loads(key)[0]][field] = value
+    # Prefer the representative if assayed, otherwise link to the assayed sibling.
+    assays = dict(con.execute("""
+        SELECT mrdb_acc, coalesce(max(CASE WHEN source_acc = representative_source_acc THEN source_acc END),
+                                  min(source_acc))
+        FROM source_entry JOIN record USING (mrdb_acc) JOIN measurement USING (source_acc)
+        JOIN function_call USING (mrdb_acc) WHERE evidence_level = 'E1' GROUP BY mrdb_acc"""))
+    for v in V:
+        # value_history fields are release-suffixed (func_class_v14, basis_v150, ...); never overwrite a current value
+        require(not (set(history["function_evidence", v["source_acc"]]) & set(v)), "value_history field shadows a current field")
+        v.update(history["function_evidence", v["source_acc"]])
+        v["e1_representative"] = assays.get(v["mrdb_acc"])
+        require((v["evidence_level"] == "E1") == bool(v["e1_representative"]), "E1 without a measurement")
     # PDB
     pdbmeta = {r["pdb_id"]: r for r in rows(con, "SELECT * FROM pdb_structure ORDER BY pdb_id")}
-    links = rows(con, "SELECT source_acc, pdb_id FROM protein_pdb ORDER BY source_acc, pdb_id")
-    require(len({(l["source_acc"], l["pdb_id"]) for l in links}) == len(links), "duplicate protein_pdb rows")
+    links = rows(con, "SELECT source_acc, pdb_id FROM source_entry_pdb ORDER BY source_acc, pdb_id")
+    require(len({(l["source_acc"], l["pdb_id"]) for l in links}) == len(links), "duplicate source_entry_pdb rows")
     pdb_by_acc, accs_by_pdb = defaultdict(list), defaultdict(list)
     for l in links:
-        require(l["pdb_id"] in pdbmeta, f"protein_pdb {l['pdb_id']} has no pdb_structure row", "STRUCTURE_SOURCE_ANOMALY")
+        require(l["pdb_id"] in pdbmeta, f"source_entry_pdb {l['pdb_id']} has no pdb_structure row", "STRUCTURE_SOURCE_ANOMALY")
         require(re.fullmatch(r"[0-9A-Z]{4}", l["pdb_id"]) is not None, f"bad PDB ID {l['pdb_id']}")
-        require(l["source_acc"] in amap, f"protein_pdb accession {l['source_acc']} not in corpus")
+        require(l["source_acc"] in amap, f"source_entry_pdb accession {l['source_acc']} not in corpus")
         pdb_by_acc[l["source_acc"]].append(l["pdb_id"]); accs_by_pdb[l["pdb_id"]].append(l["source_acc"])
 
     def pdb_meta(pid):
@@ -1115,13 +1155,14 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
 
     for acc, s in struct.items():
         linked = set(pdb_by_acc.get(acc, []))
-        for k in ("rep_pdb_id", "highest_res_pdb_id"):
-            require(s[k] is None or s[k] in linked, f"structure.{k}={s[k]} not linked for {acc}", "STRUCTURE_SOURCE_ANOMALY")
-        require((s["n_pdb_structures"] or 0) == len(linked), f"structure.n_pdb_structures mismatch for {acc}",
-                "STRUCTURE_SOURCE_ANOMALY")
+        require(s["rep_pdb_id"] is None or s["rep_pdb_id"] in linked,
+                f"representative PDB not linked for {acc}", "STRUCTURE_SOURCE_ANOMALY")
+        s["highest_res_pdb_id"] = min((pid for pid in linked if pdbmeta[pid]["resolution"] is not None),
+                                      key=lambda pid: (pdbmeta[pid]["resolution"], pid != s["rep_pdb_id"], pid),
+                                      default=None)
     # predicted
     predicted = defaultdict(list)
-    for p in rows(con, "SELECT * FROM predicted_structure ORDER BY source_acc"):
+    for p in rows(con, "SELECT p.*, representative_source_acc AS source_acc FROM predicted_structure p JOIN record USING (mrdb_acc) ORDER BY source_acc"):
         src, h = resolve_predicted(repo, p["pdb_file"])
         data = src.read_bytes()
         rel = f"structures/predicted/{src.name}"
@@ -1131,9 +1172,12 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
             "source_path": str(src.relative_to(repo)), "db_pdb_file": p["pdb_file"], "sha256": h,
             "bytes": len(data), "bfactor_scale": "fraction_0_1", "subfamily": p["subfamily"], "note": p["note"]})
     # publications
-    pubs = {r["publication_id"]: r for r in rows(con, "SELECT * FROM publication ORDER BY publication_id")}
-    alinks = rows(con, """SELECT a.*, p.year AS _year FROM assertion_publication a JOIN publication p USING (publication_id)
-                          ORDER BY a.source_acc, a.counts_as_support DESC, p.year, a.publication_id, a.assertion_id""")
+    pubs = {r["publication_id"]: r for r in rows(con, "SELECT p.*, doi_corrected, verdict_summary FROM publication p JOIN audit.publication_check USING (publication_id) ORDER BY publication_id")}
+    alinks = rows(con, """SELECT a.*, m.source_acc, m.measurement_id AS assertion_id,
+                                 coalesce(a.assertion_override, m.value_text) AS assertion
+                          FROM measurement_publication a JOIN measurement m USING (measurement_id)
+                          JOIN publication p USING (publication_id)
+                          ORDER BY m.source_acc, a.counts_as_support DESC, p.year, a.publication_id, m.measurement_id""")
     pmid = lambda x: None if x is None else str(int(x))
 
     def publink(a):
@@ -1156,8 +1200,17 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     index_rows = []
     for v in V:
         acc = v["source_acc"]
-        p, m, f, g, pk, nf, s = prot[acc], memb[acc], fe[acc], gtdb.get(acc), pocket[acc], nff[acc], struct.get(acc)
-        r_c, pl = rc.get(acc), plc.get(acc)
+        p = m = f = v
+        ma = v["mrdb_acc"]
+        g, nf, s = gtdb.get(acc), nff[acc], struct.get(acc)
+        pl = plc.get(v["representative_source_acc"])
+        values = scores[acc]
+        total = 0.0
+        for value in values:  # Preserve the historical left-to-right floating-point sum.
+            total += value
+        pk = {"pocket_string_br": pockets[ma], "n_pocket_observed": len(pockets[ma].replace("-", "")),
+              "pocket_mean_plddt": round(total / len(values), 2) if values else None,
+              "pocket_min_plddt": min(values, default=None)}
         require(p["length"] == v["length"] and len(p["sequence"]) == v["length"], f"length mismatch for {acc}")
         exp = []
         for pid in pdb_by_acc.get(acc, []):
@@ -1181,7 +1234,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
             "membership": {"status": v["membership_status"], "group": status_group[v["membership_status"]],
                            "score": v["membership_score"], "status_reason": m["status_reason"],
                            "boundary_subtype": v["boundary_subtype"], "architecture_class": m["architecture_class"],
-                           "arch_route": m["arch_route"], "covers_TM7": b(m["covers_TM7"]),
+                           "arch_route": m["arch_route"], "covers_TM7": b(m["covers_tm7"]),
                            "nearest_fulllength_homolog": m["nearest_fulllength_homolog"],
                            "homolog_identity": m["homolog_identity"], "provisional_inference": m["provisional_inference"],
                            "curated_override": ({"rationale": m["status_reason"], "source": "membership.status_reason"}
@@ -1206,14 +1259,14 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
                              "fusion_type": s and s["fusion_type"],
                              "fusion_partner_domains": s and ne(s["fusion_partner_domains"], "structure",
                                                                 "fusion_partner_domains"),
-                             "flags": flags.get(acc, [])},
-            "phylogeny": {"clade_state": cs, "clade_id": ne(v["clade_id"], "v_master", "clade_id"),
-                          "subclade_id": ne(v["subclade_id"], "v_master", "subclade_id"),
+                             "flags": flags.get(ma, [])},
+            "phylogeny": {"clade_state": cs, "clade_id": ne(v["clade_id"], "clade_assignment", "clade_id"),
+                          "subclade_id": ne(v["subclade_id"], "clade_assignment", "subclade_id"),
                           "clade_name": v["clade_name"], "tentative_clade_id": v["tentative_clade_id"],
                           "tentative_clade_name": v["tentative_clade_name"], "clade_source": v["clade_source"],
                           "clade_lwr": v["clade_lwr"], "placement_call": v["placement_call"],
                           "placement_qc_flag": v["placement_qc_flag"],
-                          "clade_function_source": r_c and r_c["clade_function_source"],
+                          "clade_function_source": v["subclade_id"] or v["clade_id"],
                           "is_reference_tip": acc in tip_roles, "tip_role": tip_roles.get(acc),
                           "placement": None if pl is None else {
                               k: pl[k] for k in ("tree_id", "model_tag", "best_edge", "best_lwr", "best_pendant",
@@ -1252,7 +1305,6 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     by_mrdb = {}
     for ma, srcs in sorted(sources_by_mrdb.items()):
         m = mrdb[ma]
-        require(m["n_source_records"] == len(srcs), f"{ma} n_source_records mismatch")
         rep = m["representative_source_acc"]
         srcs.sort(key=lambda r: (r["source_acc"] != rep, r["source_acc"]))
         require(srcs[0]["source_acc"] == rep, f"{ma} representative not among sources")
@@ -1291,12 +1343,12 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         len(pdb_index))
 
     # ---------------- evidence index
-    recs = [r for srcs in sources_by_mrdb.values() for r in srcs]
+    recs = [srcs[0] for srcs in sources_by_mrdb.values()]
     recs.sort(key=lambda r: r["source_acc"])
-    e1 = [{"source_acc": r["source_acc"], "mrdb_acc": amap[r["source_acc"]]["mrdb_acc"],
+    e1 = [{"source_acc": r["function"]["e1_representative"], "mrdb_acc": amap[r["source_acc"]]["mrdb_acc"],
            "func_class": r["function"]["func_class"], "function_basis": r["function"]["function_basis"],
            "counts_eligible": r["engineering"]["counts_eligible"],
-           "n_support_links": sum(1 for x in r["publications"] if x["counts_as_support"])}
+           "n_support_links": sum(1 for x in pub_by_acc[r["function"]["e1_representative"]] if x["counts_as_support"])}
           for r in recs if r["function"]["evidence_level"] == "E1"]
     override = defaultdict(list)
     for r in recs:
@@ -1310,7 +1362,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
                        for r in recs if r["engineering"]["is_engineered"]],
         "call_conflict": [r["source_acc"] for r in recs if r["function"]["call_conflict"]],
         "override_rules": dict(sorted(override.items())),
-        "function_conflict_rule": md.get("function_conflict_rule"), "engineered_policy": md.get("engineered_policy"),
+        "function_conflict_rule": "Conflicts are flagged for E1, E2 and curated calls. Other conflicting E3 and E4 calls become E5.", "engineered_policy": "Engineered constructs are excluded from counts, coverage, E2 references and benchmarks.",
         "validation": {  # schema 1.4.0 (PR-5)
             "audit_agreement": rows(con, AUDIT_SQL), "audit_sql": AUDIT_SQL,
             "loco": rows(con, LOCO_SQL), "loco_sql": LOCO_SQL,
@@ -1321,10 +1373,10 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     }), len(e1))
 
     # ---------------- clades
-    cfc = {r["group_id"]: r for r in rows(con, "SELECT * FROM clade_function_consensus")}
+    cfc = {r["group_id"]: r for r in rows(con, "SELECT *, n_e1 AS n_E1, e1_classes AS E1_classes FROM clade_function_consensus")}
     conf_n, tent_n = Counter(), Counter()
-    for v in V:
-        if ne(v["clade_id"], "v_master", "clade_id"):
+    for v in representatives:
+        if ne(v["clade_id"], "clade_assignment", "clade_id"):
             conf_n[v["clade_id"]] += 1
         elif v["tentative_clade_id"]:
             tent_n[v["tentative_clade_id"]] += 1
@@ -1343,6 +1395,16 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     mrca_of = defaultdict(list)
     vm_by_acc = {v["source_acc"]: v for v in V}
     for c in rows(con, "SELECT * FROM clade WHERE tree_id = ? ORDER BY level, clade_id", TREE_ID):
+        cid = c["clade_id"]
+        f = cfc[cid]
+        c["parent_clade_id"] = c.pop("parent_label") or c["parent_clade_id"]
+        c["n_tips"] = len(clade_tipset[cid])
+        c["consensus_status"] = f["consensus_status"]
+        c["e1_function_consensus"] = f["clade_function"]
+        c["top_frac"] = f["top_frac"]
+        for field in ("dominant_domain", "dominant_helixC_motif", "dominant_phylum", "dominant_subfamily_v14",
+                      "e1_classes_records", "e1_classes_tips"):
+            c[field] = history["clade", cid].get(field)
         k = split_key(frozenset(clade_tipset[c["clade_id"]]), all_tips, split_ref)
         require(len(clade_tipset[c["clade_id"]]) == c["n_tips"] and k in run1_lab, f"clade {c['clade_id']} tip set "
                 "is not a bipartition of the tree")
@@ -1374,23 +1436,25 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
             elif (c["level"] == 2 or is_bb) and pl["subclade_id"] == c["clade_id"]:
                 pc[pl["subclade_call"]] += 1
         d["placement_counts"] = {
-            "basis": ("current placements with placement.subclade_id = this group, by placement.subclade_call"
+            "basis": ("current placements with clade_assignment.placement_subclade_id = this group, by clade_assignment.subclade_call"
                       if c["level"] == 2 or is_bb else
-                      "current placements with placement.clade_id = this clade, by placement.clade_call_qc"),
+                      "current placements with clade_assignment.placement_clade_id = this clade, by clade_assignment.clade_call_qc"),
             "counts": dict(sorted(pc.items()))}
         d["n_reference_tips_in_corpus"] = sum(1 for t in clade_tipset[c["clade_id"]] if t in corpus_mrdb)
-        # schema 1.3.0 (PR-4a): formal assignments (record_clade, via v_master) kept apart from EPA-ng placements.
+        # schema 1.3.0 (PR-4a): formal assignments (record_clade, via clade_assignment) kept apart from EPA-ng placements.
         # Rule (pipeline/v150/record_clades.py): record clade/subclade = reference-tip membership, or a primary
         # placement with call 'assigned' AND placement_qc 'ok' (LWR-weighted pendant <= 1.0); a backbone subclade
         # call without a level-1 clade becomes the record's level-1 group (B01/B02).
         cid = c["clade_id"]
         sub_level = c["level"] == 2 or is_bb
         call_f = "subclade_call" if sub_level else "clade_call"
-        formal = [v for v in V if (v["subclade_id"] if c["level"] == 2 else v["clade_id"]) == cid]
+        formal = [v for v in representatives if (v["subclade_id"] if c["level"] == 2 else v["clade_id"]) == cid]
+        d["n_records_assigned"] = len(formal)
+        d["n_E1"] = sum(v["evidence_level"] == "E1" for v in formal)
         f_tip = sum(1 for v in formal if v["clade_source"] == "reference_tip")
         f_plc = sum(1 for v in formal if v["clade_source"] == "placement")
         require(f_tip + f_plc == len(formal), f"{cid}: unknown clade_source")
-        require(f_tip == d["n_reference_tips_in_corpus"], f"{cid}: formal tip count != reference tips in corpus")
+        require(f_tip <= d["n_reference_tips_in_corpus"], f"{cid}: more assigned records than reference tips")
         gpl = [pl for pl in plc.values() if pl["subclade_id" if sub_level else "clade_id"] == cid]
         by_qc = defaultdict(Counter)
         for pl in gpl:
@@ -1400,7 +1464,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         d["placement_counts"]["call_field"] = call_f
         d["placement_counts"]["by_call_and_qc"] = {k: dict(sorted(v.items())) for k, v in sorted(by_qc.items())}
         d["assignment_counts"] = {
-            "basis": (f"formal v{DATASET_RELEASE} record assignments (v_master." + ("subclade_id" if c["level"] == 2 else "clade_id")
+            "basis": (f"formal v{DATASET_RELEASE} record assignments (clade_assignment." + ("subclade_id" if c["level"] == 2 else "clade_id")
                       + " = this group): reference tips in the corpus plus placements with " + call_f
                       + " = assigned and placement_qc = ok (pipeline/v150/record_clades.py)"),
             "reference_tips": f_tip, "placements": f_plc, "total": len(formal),
@@ -1417,7 +1481,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         else:
             d["placement_only_records"] = None
         if c["level"] == 1:
-            e1 = sorted((v for v in V if v["clade_id"] == c["clade_id"] and v["evidence_level"] == "E1"),
+            e1 = sorted((v for v in representatives if v["clade_id"] == c["clade_id"] and v["evidence_level"] == "E1"),
                         key=lambda v: (v["source_acc"] not in tip_roles, v["mrdb_acc"], v["source_acc"]))
             d["e1_anchors"] = [{"source_acc": v["source_acc"], "mrdb_acc": v["mrdb_acc"], "func_class": v["func_class"],
                                 "protein_name": v["protein_name"], "organism": v["organism"],
@@ -1491,7 +1555,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
             "func_class": v["func_class"] if v else None, "evidence_level": v["evidence_level"] if v else None,
             "clade_state": cstate.get(t.name), "func_class_v14": a["func_class_v14"],
             "subfamily_v14": a["subfamily_v14"],
-            "annotation_source": f"v{DATASET_RELEASE} v_master (phylum, *_v14: refpkg tips_annot.tsv)" if v else
+            "annotation_source": f"v{DATASET_RELEASE} clade_assignment (phylum, *_v14: refpkg tips_annot.tsv)" if v else
                                  f"refpkg tips_annot.tsv only (tip not in the v{DATASET_RELEASE} corpus)"}
     ex_nodes = []
     for x, a in zip(internal, audit):
@@ -1535,8 +1599,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         "root_split": {"edge_id": shared_edges[0], "nodes": edge_map[shared_edges[0]],
                        "displayed_on": pre[id(og)], "run1_label": audit[internal.index(og)]["iqtree_run1_label"]},
         "nodes": ex_nodes, "tips": dict(sorted(ex_tips.items())), "edge_map": edge_map}), len(nodes))
-    # MR_RT_003 grid only: v1.7.0 adds the supplementary MR_RT_004 grid, stored with tree = 'MR_RT_004/run<n>.treefile'
-    rob = rows(con, "SELECT * FROM clade_robustness WHERE tree NOT LIKE '%/%' "
+    # MR_RT_003 grid only: v2.0.0 adds the supplementary MR_RT_004 grid, stored with tree = 'MR_RT_004/run<n>.treefile'
+    rob = rows(con, "SELECT * FROM audit.clade_robustness WHERE tree NOT LIKE '%/%' "
                     "ORDER BY tree, rooting, min_size, max_size, ufb, alrt")
     put(R + "phylogeny/robustness.json", dumps({
         "dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "grid": rob,
@@ -1554,38 +1618,39 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
         "inactive_links": [dict(publink(a), source_acc=a["source_acc"], is_active=False,
                                 display="audit only; never shown as support") for a in alinks if a["is_active"] != 1],
     }), len(pubs))
-    wl = rows(con, "SELECT * FROM novel_family_candidate ORDER BY family, source_db, query_accession, resolved_accession, identifier")
+    wl = rows(con, "SELECT family, source_db, query_accession, resolved_accession, identifier, description, species, taxonomy_id, architecture, score, evalue, seq_length, has_retinal_k AS has_retinalK, mapali_window FROM watchlist_candidate ORDER BY family, source_db, query_accession, resolved_accession, identifier")
     wl_ids = {w[k] for w in wl for k in ("query_accession", "resolved_accession") if w[k]}
     require(not (wl_ids & set(accs)), "watchlist accession found in corpus")
     put(R + "watchlist.json", dumps({
         "dataset_release": DATASET_RELEASE, "candidates": wl,
-        "funnel": rows(con, "SELECT * FROM novel_family_funnel ORDER BY family"),
-        "caveat": md.get("foldseek_watchlist"),
+        "funnel": rows(con, "SELECT family, ebi_n_total_hits, ebi_n_included, ebi_n_has_pf01036 AS ebi_n_has_PF01036, "
+                            "ebi_n_evalue_pass, ebi_n_excl_known, ebi_n_resolved_live, ebi_n_length_pass, "
+                            "ebi_n_retinalk_pass AS ebi_n_retinalK_pass, sprot_n_raw_hits_ele10 AS sprot_n_raw_hits_Ele10, "
+                            "sprot_n_excl_known, sprot_n_length_pass, sprot_n_retinalk_pass AS sprot_n_retinalK_pass, "
+                            "removed_resolved_acc_in_corpus, final_combined_candidates FROM audit.novel_family_funnel ORDER BY family"),
+        "caveat": "Foldseek web-server hit lists were capped at 1,000 per query and database. Nine of ten queries reached the cap.",
         "isolation": "Watchlist entries are not corpus records: no membership, evidence or function is assigned."}),
         len(wl))
 
     # ---------------- vocabulary (schema 1.1.0, PR-2): DB definitions for display labels and legends
-    ev_def = con.execute("SELECT definition FROM data_dictionary WHERE object_name = 'function_evidence' "
-                         "AND column_name = 'evidence_level'").fetchone()
-    require(ev_def is not None, "data_dictionary lacks function_evidence.evidence_level")
-    ev = EVIDENCE_LEVEL_RE.findall(ev_def[0].split(":", 1)[1].strip())
+    ev = list(con.execute("SELECT evidence_level, definition FROM evidence_level_definition ORDER BY evidence_level"))
     require([e for e, _ in ev] == ["E1", "E2", "E3", "E4", "E5"], "cannot parse E1-E5 definitions")
     put(R + "vocabulary.json", dumps({
         "dataset_release": DATASET_RELEASE,
         "membership_status": [{"status": r["status"], "group": r["status_group"], "is_member": b(r["is_member"]),
-                               "is_candidate": b(r["is_candidate"]), "label_v14": r["status_label_v14"],
+                               "is_candidate": b(r["is_candidate"]), "label_v14": history["status_definition", r["status"]]["status_label_v14"],
                                "definition": r["definition"]}
                               for r in rows(con, "SELECT * FROM status_definition ORDER BY rowid")],
         "func_class": [{"func_class": r["func_class"], "definition": r["definition"]}
                        for r in rows(con, "SELECT * FROM func_class_definition ORDER BY rowid")],
         "evidence_level": [{"level": e, "definition": d.strip()} for e, d in ev],
-        "evidence_level_source": {"table": "data_dictionary", "object": "function_evidence.evidence_level",
-                                  "text": ev_def[0]},
+        "evidence_level_source": {"table": "evidence_level_definition", "object": "function_call.evidence_level",
+                                  "text": " ".join(f"{level} {definition}" for level, definition in ev)},
         "evidence_note": "E1-E5 are evidence types, not probabilities; membership status and evidence level are "
                          "separate axes.",
         "clade_state": [{"state": k, "definition": CLADE_STATE_DEFINITIONS[k]} for k in CLADE_STATES],
-        "sources": {"membership_status": "status_definition (n_records_v150 omitted: v1.5.0 counts)",
-                    "func_class": "func_class_definition (counts omitted; see summary.json)",
+        "sources": {"membership_status": "status_definition",
+                    "func_class": "func_class_definition",
                     "clade_state": "exporter CLADE_STATE_SQL rules (WEB_DATA_CONTRACT.md section 7.3)"},
     }), 9 + 11 + 5)
 
@@ -1617,7 +1682,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
     put("current.json", dumps({"dataset_release": DATASET_RELEASE, "path": f"data/v{DATASET_RELEASE}/",
                                "schema_version": SCHEMA_VERSION}), 1)
     con.close()
-    require(sha256_file(db) == db_sha, "database changed during export", "BLOCKED_DATA_SOURCE")
+    require(sha256_file(db) == db_sha and sha256_file(audit_db) == EXPECTED_AUDIT_SHA256, "database changed during export", "BLOCKED_DATA_SOURCE")
     em = {"schema_version": SCHEMA_VERSION, "dataset_release": DATASET_RELEASE, "source_db_sha256": db_sha,
           "exporter_git_commit": commit, "exporter_git_dirty": dirty,
           "files": [{"path": k, "sha256": hashlib.sha256(d).hexdigest(), "bytes": len(d), "records": n}
@@ -1648,7 +1713,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--repo", default=".")
-    ap.add_argument("--db", default=None, help=f"default: <repo>/{DB_REL}")
+    ap.add_argument("--audit", help="v2 audit SQLite (or set MRDB_AUDIT200)")
+    ap.add_argument("--db", default=os.getenv("MRDB_DB200") or os.getenv("MRDB_DB"), help=f"default: <repo>/{DB_REL}")
     ap.add_argument("--out", default=None, help="default: <repo>/web/public/data")
     ap.add_argument("--expected-sha256", default=EXPECTED_DB_SHA256)
     ap.add_argument("--no-habitat", action="store_true",
@@ -1657,7 +1723,7 @@ def main(argv=None):
     repo = Path(a.repo)
     try:
         em = export(repo, Path(a.db) if a.db else repo / DB_REL, Path(a.out) if a.out else repo / "web/public/data",
-                    a.expected_sha256, habitat=not a.no_habitat)
+                    a.expected_sha256, habitat=not a.no_habitat, audit_db=a.audit)
     except ExportError as e:
         print(str(e), file=sys.stderr)
         return ExportError.CODES[e.code]

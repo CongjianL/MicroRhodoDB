@@ -2,13 +2,13 @@
  * PR-7c.2 Ecology and habitat: pure view model for the Protein Entry habitat section. No React, no fetches.
  *
  * Principle: display observed environmental metadata, not inferred habitats. Every value shown comes verbatim from
- * one item of the habitat sidecar (data/v1.7.0/habitat/records/<MRDB>.json), which copies the PR-7c.1a audit tables.
+ * one item of the habitat sidecar (data/v2.0.0/habitat/records/<MRDB>.json), which copies the PR-7c.1a audit tables.
  * The view model never merges, normalises, ranks or resolves values; it only groups them for display and attaches
  * neutral wording keyed on the audit's own states (grade, scope, ambiguity class, flags).
  *
  * Defence in depth (the sidecar is schema-validated at export time; these checks guard the browser against a
  * malformed or tampered file): items in the wrong group, with an unknown role or a malformed evidence ID are dropped
- * and counted; a file whose MRDB accession or source records differ from the record file is rejected.
+ * and counted; a file whose MRDB accession or source entries differ from the record file is rejected.
  */
 import type {
   AmbiguityClass, HabitatGrade, HabitatItem, HabitatRecordFile, HabitatSourceEntry, HostStatus,
@@ -292,7 +292,7 @@ export interface SourceRow {
   sampleLink: string;
 }
 
-/** One row per source record of the MRDB accession; the current source is marked (aria-current). */
+/** One row per source entry of the MRDB accession; the current source is marked (aria-current). */
 export function sourceRows(file: HabitatRecordFile, focus: string): SourceRow[] {
   return file.sources.map((s) => ({
     source_acc: s.source_acc,
@@ -307,8 +307,8 @@ export function sourceRows(file: HabitatRecordFile, focus: string): SourceRow[] 
 export type HabitatCheck = { ok: true; entry: HabitatSourceEntry } | { ok: false; reason: string };
 
 /**
- * Accept a habitat file only if it belongs to this MRDB accession and lists exactly the record's source records,
- * each once. Any mismatch (wrong file, merged or missing source records) makes the section show "unavailable".
+ * Accept a habitat file only if it belongs to this MRDB accession and lists exactly the record's source entries,
+ * each once. Any mismatch (wrong file, merged or missing source entries) makes the section show "unavailable".
  */
 export function checkHabitatFile(file: HabitatRecordFile | null, mrdbAcc: string, sourceAccs: string[], focus: string): HabitatCheck {
   if (!file) return { ok: false, reason: "missing" };

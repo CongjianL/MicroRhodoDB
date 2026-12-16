@@ -80,8 +80,8 @@ export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest }: {
       <Disclosure label={<>Download</>} buttonClass="btn btn-primary btn-sm">
         {(close) => (
           <ul data-testid="export-menu">
-            <Item close={close} k="tsv" title="Filtered source records (TSV)" detail={`${fmtInt(rows.length)} rows; legacy v1.6.0 columns first, then added columns`} />
-            <Item close={close} k="fasta" title="Filtered source records (FASTA)" detail={`${fmtInt(rows.length)} sequences, one per source accession`} />
+            <Item close={close} k="tsv" title="Filtered source entries (TSV)" detail={`${fmtInt(rows.length)} rows; legacy v1.6.0 columns first, then added columns`} />
+            <Item close={close} k="fasta" title="Filtered source entries (FASTA)" detail={`${fmtInt(rows.length)} sequences, one per source accession`} />
             <Item close={close} k="mrdb" title="Unique MRDB sequences (FASTA)" detail={`${fmtInt(nMrdb)} sequences, one per MRDB accession in the selection`} />
             <Item close={close} k="manifest" title="Selection manifest (JSON)" detail="Release, date, filters, counts and file names" />
           </ul>

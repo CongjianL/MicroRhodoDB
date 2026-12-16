@@ -5,7 +5,7 @@
  * predicted structures, phylogenetic placement, functional evidence, publications) and an on-demand
  * Mol* viewer. An MRDB accession opens its MRDB representative source; a source accession opens that
  * source within its MRDB entry. Section navigation and viewer selection replace the URL (no history
- * entry); switching source record is a normal link (new history entry).
+ * entry); switching source entry is a normal link (new history entry).
  *
  * Loads one per-MRDB record file (records/<MRDB>.json) plus accessions.json for resolution;
  * malformed accessions are rejected without any request.
@@ -73,7 +73,7 @@ function RecordNotFound({ accession, malformed = false }: { accession: string; m
         <code className="break-all text-ink">{accession}</code>{" "}
         {malformed
           ? "is not a valid accession. MRDB accessions look like MRDB000001; source (UniProt) accessions look like P02945 or A0A135LS53."
-          : "is not an MRDB accession or a source (UniProt) accession in release v1.7.0."}{" "}
+          : "is not an MRDB accession or a source (UniProt) accession in release v2.0.0."}{" "}
         Watchlist candidates are not database records.
       </p>
       <div className="mt-5 max-w-2xl">
@@ -179,7 +179,7 @@ function RecordView({ entry, focus, via, routeAcc, params, clades, vocab }: {
       <Breadcrumbs items={[{ label: "Home", href: href.home() }, { label: "Browse", href: href.browse() }, { label: entry.mrdb_acc }]} />
       <PageTitle
         docTitle={`${entry.mrdb_acc} (${src.source_acc}) ${name} - MicroRhodoDB`}
-        eyebrow={<span className="font-mono" data-testid="record-eyebrow">{entry.mrdb_acc} · source record {src.source_acc}{pos && pos.total > 1 ? <span data-testid="source-position" data-index={pos.index} data-total={pos.total}>{` (${pos.index} of ${pos.total})`}</span> : null}</span>}
+        eyebrow={<span className="font-mono" data-testid="record-eyebrow">{entry.mrdb_acc} · source entry {src.source_acc}{pos && pos.total > 1 ? <span data-testid="source-position" data-index={pos.index} data-total={pos.total}>{` (${pos.index} of ${pos.total})`}</span> : null}</span>}
         lead={<>{src.organism ?? "Organism not reported"} · {fmtInt(src.length)} aa</>}
       >
         {name}
@@ -200,7 +200,7 @@ function RecordView({ entry, focus, via, routeAcc, params, clades, vocab }: {
 
       {via === "source" && !src.is_mrdb_representative ? (
         <p className="mb-4 max-w-4xl text-sm text-ink-2" data-testid="source-note">
-          Opened from source accession <code>{src.source_acc}</code>, one of {entry.n_source_records} source records of <code>{entry.mrdb_acc}</code>. The MRDB representative is{" "}
+          Opened from source accession <code>{src.source_acc}</code>, one of {entry.n_source_records} source entries of <code>{entry.mrdb_acc}</code>. The MRDB representative is{" "}
           <a className="font-mono" href={href.record(entry.representative_source_acc)}>{entry.representative_source_acc}</a>.
         </p>
       ) : null}
@@ -273,7 +273,7 @@ function SectionNav({ active, onNav, routeAcc }: { active: SectionId; onNav: (id
 function HeaderActions({ entry, src, routeAcc }: { entry: MrdbEntry; src: SourceRecord; routeAcc: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [jsonUrl, setJsonUrl] = useState<string | null>(null);
-  // The record file exactly as served (all source records of the MRDB entry).
+  // The record file exactly as served (all source entries of the MRDB entry).
   useEffect(() => {
     releaseFileUrl(`records/${entry.mrdb_acc}.json`).then(setJsonUrl, () => setJsonUrl(null));
   }, [entry.mrdb_acc]);
@@ -300,11 +300,11 @@ function HeaderActions({ entry, src, routeAcc }: { entry: MrdbEntry; src: Source
         {(close) => (
           <div className="flex min-w-[14rem] flex-col p-1">
             <button type="button" className="rounded px-3 py-2 text-left text-sm hover:bg-subtle" onClick={() => { downloadText(`${src.source_acc}.fasta`, fasta(entry, [src])); close(); }}>
-              This source record ({src.source_acc})
+              This source entry ({src.source_acc})
             </button>
             {entry.sources.length > 1 ? (
               <button type="button" className="rounded px-3 py-2 text-left text-sm hover:bg-subtle" onClick={() => { downloadText(`${entry.mrdb_acc}_all_sources.fasta`, fasta(entry, entry.sources)); close(); }}>
-                All {entry.sources.length} source records
+                All {entry.sources.length} source entries
               </button>
             ) : null}
           </div>

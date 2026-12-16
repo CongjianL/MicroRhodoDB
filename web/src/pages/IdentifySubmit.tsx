@@ -4,8 +4,7 @@ import { href } from "../app/routes";
 import { IdentifyAnalyses } from "../components/IdentifyAnalyses";
 import { LocalIdentification } from "../components/LocalIdentification";
 import { Callout } from "../components/common";
-import { loadManifest } from "../data/loaders";
-import { RELEASE_LABEL } from "../data/release";
+import { IDENTIFY_LABEL, IDENTIFY_RELEASE } from "../data/release";
 import type { IdentifyDraft } from "../lib/identifyDraft";
 import { decodeFasta, fastaTooLarge, inspectFasta } from "../lib/identifyFasta";
 import { DAY_MS, defaultJobName, identifyJobs } from "../lib/identifyJobs";
@@ -21,7 +20,7 @@ MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
 `;
 
 const IMAGE_DOCS = "https://github.com/CongjianL/MicroRhodoDB/blob/main/server/README.md#local-identification-with-the-image";
-const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${RELEASE_LABEL} -o verdicts.tsv --json verdicts.json`;
+const LOCAL_COMMAND = `mrdb-identify my_proteins.faa --release ${IDENTIFY_LABEL} -o verdicts.tsv --json verdicts.json`;
 const MODE_BUTTON = "rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft";
 type Health = { state: "checking" } | { state: "ready"; response: IdentifyHealth } | { state: "unavailable"; reason: string };
 
@@ -42,13 +41,13 @@ export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; 
   useEffect(() => {
     if (!identifyApi || health.state !== "checking") return;
     const controller = new AbortController();
-    Promise.all([identifyApi.health(controller.signal), loadManifest()]).then(([response, manifest]) => {
+    identifyApi.health(controller.signal).then((response) => {
       if (controller.signal.aborted) return;
-      // Check the same release manifest the verdict reader uses before sending any sequences.
-      if (response.dataset_release !== manifest.dataset_release) {
+      // Check the same identification release the verdict reader uses before sending any sequences.
+      if (response.dataset_release !== IDENTIFY_RELEASE) {
         setHealth({
           state: "unavailable",
-          reason: `The identification server uses MicroRhodoDB v${response.dataset_release}. This website serves v${manifest.dataset_release}.`,
+          reason: `The identification server uses MicroRhodoDB v${response.dataset_release}. Identification requires v${IDENTIFY_RELEASE}.`,
         });
         return;
       }
@@ -57,7 +56,7 @@ export function IdentifySubmit({ initialFasta, draft }: { initialFasta: string; 
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setHealth({
         state: "unavailable",
-        reason: error instanceof IdentifyApiError ? error.message : "Could not verify the release this website serves.",
+        reason: error instanceof IdentifyApiError ? error.message : "Could not verify the identification release.",
       });
     });
     return () => controller.abort();

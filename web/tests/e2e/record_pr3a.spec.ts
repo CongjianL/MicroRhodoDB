@@ -55,15 +55,15 @@ test.describe("1. source position in multi-accession entries", () => {
   test("MRDB000001: P02945 is (1 of 2), B0R5N9 is (2 of 2); switching updates the label", async ({ page, watch }) => {
     await page.goto("#/record/B0R5N9");
     const pos = page.getByTestId("source-position");
-    await expect(page.getByTestId("record-eyebrow")).toContainText("MRDB000001 · source record B0R5N9 (2 of 2)");
+    await expect(page.getByTestId("record-eyebrow")).toContainText("MRDB000001 · source entry B0R5N9 (2 of 2)");
     await expect(pos).toHaveAttribute("data-index", "2");
     await expect(pos).toHaveAttribute("data-total", "2");
     mkdirSync(OUT, { recursive: true });
     await page.screenshot({ path: resolve(OUT, "pr3a_eyebrow_B0R5N9_2of2_1440.png"), clip: { x: 0, y: 0, width: 1440, height: 360 } });
     await page.getByTestId("sources-table").locator('[data-source="P02945"]').getByTestId("source-switch").click();
-    await expect(page.getByTestId("record-eyebrow")).toContainText("source record P02945 (1 of 2)");
+    await expect(page.getByTestId("record-eyebrow")).toContainText("source entry P02945 (1 of 2)");
     await page.goto("#/record/MRDB000001");
-    await expect(page.getByTestId("record-eyebrow")).toContainText("source record P02945 (1 of 2)");
+    await expect(page.getByTestId("record-eyebrow")).toContainText("source entry P02945 (1 of 2)");
     expect(watch.errors).toEqual([]);
   });
 
@@ -85,7 +85,7 @@ test.describe("1. source position in multi-accession entries", () => {
 
   test("single-source entry shows no position", async ({ page, watch }) => {
     await page.goto("#/record/MRDB000009");
-    await expect(page.getByTestId("record-eyebrow")).toContainText("source record Q5V4H7");
+    await expect(page.getByTestId("record-eyebrow")).toContainText("source entry Q5V4H7");
     await expect(page.getByTestId("source-position")).toHaveCount(0);
     expect(watch.errors).toEqual([]);
   });

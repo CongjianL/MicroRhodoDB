@@ -209,7 +209,7 @@ test("refuses an online verdict file made against another release", async ({ pag
   await page.route(`${JOB}/verdicts.json`, (route) => json(route, old));
   await page.goto(JOB_HASH);
   await expect(page.getByTestId("identify-refusal")).toContainText("was made against MicroRhodoDB v1.6.2");
-  await expect(page.getByTestId("identify-refusal")).toContainText("this site serves v1.7.0");
+  await expect(page.getByTestId("identify-refusal")).toContainText("identification on this site uses v1.7.0");
   await expect(page.getByRole("table", { name: "Identification overview" })).toHaveCount(0);
 });
 
@@ -248,7 +248,7 @@ test("offers local identification when the server serves a different release", a
   await health(page, true, 200, "1.6.2");
   await page.goto("#/identify");
   await expect(page.getByRole("status")).toHaveText(
-    "The identification server uses MicroRhodoDB v1.6.2. This website serves v1.7.0.",
+    "The identification server uses MicroRhodoDB v1.6.2. Identification requires v1.7.0.",
   );
   await expect(page.getByLabel("Protein FASTA")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Run identification", exact: true })).toHaveCount(0);

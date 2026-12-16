@@ -27,7 +27,7 @@ export function toRows(ri: RecordsIndex): IndexRow[] {
 
 /**
  * Record population of the Browse view. "member_candidate" (PR-5a) is the union of the member and
- * candidate groups: the official members_candidates denominator (4,468 source records, engineered
+ * candidate groups: the official members_candidates denominator (4,335 records with unique=1, engineered
  * constructs included when eng=1) used by the clade-state statistics.
  */
 export type GroupFilter = MembershipGroup | "member_candidate" | "all";
@@ -74,6 +74,7 @@ export interface BrowseState {
   afdb: "" | "1" | "0";
   conflict: boolean;
   curated: boolean;
+  unique: boolean;
   eng: boolean;
   pub: boolean;
   lin: string;
@@ -88,13 +89,13 @@ export interface BrowseState {
 export const DEFAULT_STATE: BrowseState = {
   group: "member", status: "", q: "", func: "", evidence: "", clade: "", tent: false, sub: "", state: "",
   domain: "", motif: "", residue: "", pdb: false, pdbid: "", afdb: "", conflict: false, curated: false,
-  eng: false, pub: false, lin: "", lmin: null, lmax: null, sort: "", dir: "asc", page: 1, size: 50,
+  unique: false, eng: false, pub: false, lin: "", lmin: null, lmax: null, sort: "", dir: "asc", page: 1, size: 50,
 };
 
 /** Canonical URL parameter order (also used for the export filter hash). */
 const KEYS: (keyof BrowseState)[] = [
   "group", "status", "q", "func", "evidence", "clade", "tent", "sub", "state", "domain", "motif", "residue",
-  "pdb", "pdbid", "afdb", "conflict", "curated", "eng", "pub", "lin", "lmin", "lmax", "sort", "dir", "page", "size",
+  "pdb", "pdbid", "afdb", "conflict", "curated", "unique", "eng", "pub", "lin", "lmin", "lmax", "sort", "dir", "page", "size",
 ];
 export const FILTER_KEYS = KEYS.filter((k) => !["sort", "dir", "page", "size"].includes(k));
 
@@ -140,7 +141,7 @@ export function parseBrowse(params: URLSearchParams): ParseResult {
       case "residue": /^([A-Z\-]|none)$/.test(v) ? (s.residue = v) : bad(k, v); break;
       case "pdbid": /^[0-9][A-Z0-9]{3}$/i.test(v) ? (s.pdbid = v.toUpperCase()) : bad(k, v); break;
       case "afdb": v === "1" || v === "0" ? (s.afdb = v) : bad(k, v); break;
-      case "tent": case "pdb": case "conflict": case "curated": case "eng": case "pub": flag(k, v); break;
+      case "tent": case "pdb": case "conflict": case "curated": case "unique": case "eng": case "pub": flag(k, v); break;
       case "lin": s.lin = raw.slice(0, 200); break;
       case "lmin": case "lmax": intOrNull(k, v); break;
       case "sort": (SORT_KEYS as readonly string[]).includes(v) ? (s.sort = v as SortKey) : bad(k, v); break;
@@ -179,6 +180,7 @@ export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
     (!s.func || r.func_class === s.func) &&
     (!s.domain || (s.domain === "none" ? r.tax_domain === null : r.tax_domain === s.domain)) &&
     (!s.conflict || r.call_conflict === true) &&
+    (!s.unique || r.is_mrdb_representative) &&
     (s.eng || r.is_engineered !== true) &&
     (!q || [r.mrdb_acc, r.source_acc, r.organism, r.protein_name, r.helixC_motif, r.clade_name]
       .some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))) &&
@@ -237,5 +239,5 @@ export function statusesForGroup(g: GroupFilter): MembershipStatus[] {
 
 /** Filters differing from the defaults, excluding the population controls (group tabs, engineered toggle). */
 export function activeFilterKeys(s: BrowseState): (keyof BrowseState)[] {
-  return FILTER_KEYS.filter((k) => s[k] !== DEFAULT_STATE[k] && k !== "group" && k !== "eng");
+  return FILTER_KEYS.filter((k) => s[k] !== DEFAULT_STATE[k] && k !== "group" && k !== "eng" && k !== "unique");
 }

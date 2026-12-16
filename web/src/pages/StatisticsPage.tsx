@@ -30,7 +30,7 @@ export default function StatisticsPage() {
     <div className="container-page pt-6">
       <PageTitle
         docTitle="Statistics - MicroRhodoDB"
-        lead="Composition and annotation coverage of the v1.7.0 release. Each chart states its denominator; open “How this is counted” for the exact query and inclusion policy."
+        lead="Composition and annotation coverage of the v2.0.0 release. Each chart states its denominator; open “How this is counted” for the exact query and inclusion policy."
       >
         Statistics
       </PageTitle>
@@ -182,12 +182,12 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
       <section aria-labelledby="st-core" className="mb-8">
         <h2 id="st-core" className="mb-3 text-xl">Corpus size</h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          <StatCard testId="stat-records-total" value={mv(summary, "records_total")} label="Source records" detail={`All UniProt source records, including ${S("records_engineered")} engineered constructs.`} />
-          <StatCard testId="stat-records-counted" value={mv(summary, "records_counted")} label="Counted records" detail="Engineered constructs excluded; the default denominator for evidence, function, taxonomy and motif statistics." />
-          <StatCard testId="stat-mrdb" value={mv(summary, "mrdb_accessions")} label="MRDB accessions" detail={`One per unique sequence; ${S("mrdb_multi_source")} accessions group more than one source record.`} />
+          <StatCard testId="stat-records-total" value={mv(summary, "records_total")} label="Records" detail={`Unique sequences, including ${S("records_engineered")} engineered constructs; they represent ${S("source_entries")} UniProtKB source entries.`} />
+          <StatCard testId="stat-records-counted" value={mv(summary, "records_counted")} label="Counted records" detail={`Engineered constructs excluded (${S("source_entries_counted")} source entries); the default denominator for evidence, function, taxonomy and motif statistics.`} />
+          <StatCard testId="stat-mrdb" value={mv(summary, "mrdb_accessions")} label="MRDB accessions" detail={`One per unique sequence; ${S("mrdb_multi_source")} accessions group more than one source entry.`} />
         </div>
         <p className="mt-3 text-sm text-ink-2">
-          Reconciliation: {S("records_total")} source records = {S("records_counted")} counted + {S("records_engineered")} engineered constructs; these collapse to {S("mrdb_accessions")} unique sequences.
+          Reconciliation: {S("records_total")} records = {S("records_counted")} counted + {S("records_engineered")} engineered constructs. Each record is one unique sequence with one MRDB accession; the {S("source_entries")} UniProtKB source entries ({S("source_entries_counted")} of counted records) carry organism, cross-references and structure links.
           The {S("watchlist")} watchlist entries are not part of any of these numbers.
         </p>
       </section>
@@ -199,11 +199,11 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
         </p>
         <div className="grid gap-4 lg:grid-cols-2">
           <DistChart summary={summary} dist={memberDist} items={memberItems} testId="chart-membership-status" title="Membership status"
-            footer={<ScopeToggle label="Membership denominator" value={memberScope} onChange={setMemberScope} options={[{ v: "all", label: "All source records" }, { v: "counted", label: "Counted records" }]} />} />
+            footer={<ScopeToggle label="Membership denominator" value={memberScope} onChange={setMemberScope} options={[{ v: "all", label: "All records" }, { v: "counted", label: "Counted records" }]} />} />
           <DistChart summary={summary} dist={evDist} items={evItems} testId="chart-evidence-level" title="Functional evidence level (E1–E5)"
             footer={
               <>
-                <ScopeToggle label="Evidence denominator" value={evScope} onChange={setEvScope} options={[{ v: "counted", label: "Counted records" }, { v: "all", label: "All source records" }]} />
+                <ScopeToggle label="Evidence denominator" value={evScope} onChange={setEvScope} options={[{ v: "counted", label: "Counted records" }, { v: "all", label: "All records" }]} />
                 <p className="mt-1.5">E1 counted: {S("e1_counted")} of {fmtInt(metric(summary, "e1_counted").denominator!.value)}; E1 total including engineered constructs: {S("e1_total")} of {fmtInt(metric(summary, "e1_total").denominator!.value)}. Evidence levels are evidence types, not calibrated probabilities.</p>
               </>
             } />
@@ -236,7 +236,7 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
           <DistChart summary={summary} dist={cladeDist} items={cladeItems} testId="chart-clade-state" title="Clade assignment state"
             footer={
               <>
-                <ScopeToggle label="Clade denominator" value={cladeScope} onChange={setCladeScope} options={[{ v: "mc", label: "Members and candidates" }, { v: "all", label: "All source records" }]} />
+                <ScopeToggle label="Clade denominator" value={cladeScope} onChange={setCladeScope} options={[{ v: "mc", label: "Members and candidates" }, { v: "all", label: "All records" }]} />
                 <p className="mt-1.5">
                   Confident clade for {S("clade_confident_members_candidates")} of {S("members_candidates")} Type-I members and candidates ({fmtPct(mv(summary, "clade_confident_members_candidates"), mv(summary, "members_candidates"))}).
                   Tentative placements are not clade assignments. <a href={href.phylogeny()}>Open the phylogeny</a>
@@ -248,7 +248,7 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
             <ul className="mt-2 space-y-1">
               <li><span className="tabular font-semibold">{S("tree_tips")}</span> reference-tree tips</li>
               <li><span className="tabular font-semibold">{S("level1_clades")}</span> level-1 clades, {S("backbone_groups")} backbone groups, {S("subclades")} subclades</li>
-              <li><span className="tabular font-semibold">{S("placements_current")}</span> current EPA-ng placements (of {S("records_total")} source records)</li>
+              <li><span className="tabular font-semibold">{S("placements_current")}</span> current EPA-ng placements (of {S("records_total")} records)</li>
             </ul>
             <p className="mt-2 text-ink-2">The reference tree was built once from the reference tips; corpus records are placed onto it, not used to rebuild it.</p>
           </div>
@@ -259,14 +259,14 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
         <h2 id="st-struct" className="mb-3 text-xl">Structures</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard testId="stat-pdb-entries" value={mv(summary, "pdb_entries")} label="Distinct PDB entries" detail={`${S("pdb_entries_with_retinal")} contain retinal (RET).`} href={href.section("structures")} />
-          <StatCard testId="stat-records-pdb" value={mv(summary, "records_with_pdb")} label="Source records with a PDB entry" detail={`${S("records_with_pdb_counted")} of them counted; ${S("mrdb_with_pdb")} MRDB accessions.`} />
-          <StatCard testId="stat-pdb-links" value={mv(summary, "pdb_links")} label="Record–PDB links" detail="One entry can be linked to several records, and one record to several entries." />
+          <StatCard testId="stat-records-pdb" value={mv(summary, "records_with_pdb")} label="Records with a PDB entry" detail={`${S("records_with_pdb_counted")} of them counted; a record has a PDB entry when any of its source entries is linked.`} />
+          <StatCard testId="stat-pdb-links" value={mv(summary, "pdb_links")} label="Source entry–PDB links" detail="PDB links belong to UniProtKB source entries. One PDB entry can be linked to several source entries, and one source entry to several PDB entries." />
           <StatCard testId="stat-afdb" value={mv(summary, "records_with_afdb")} label="Records with an AlphaFold DB model" detail={`${S("records_with_afdb_counted")} counted; plus ${S("predicted_models")} release models.`} />
         </div>
         <p className="mt-2 text-sm text-ink-2">These four numbers have different denominators and are not directly comparable.</p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <DistChart summary={summary} dist={pdbMethod} items={pdbItems} testId="chart-pdb-method" title="Experimental method (distinct PDB entries)" />
-          <DistChart summary={summary} dist={cov} items={covItems} testId="chart-structure-coverage" title="Structure coverage per source record" />
+          <DistChart summary={summary} dist={cov} items={covItems} testId="chart-structure-coverage" title="Structure coverage per record" />
         </div>
       </section>
 
@@ -367,7 +367,8 @@ function RecountBody({ summary }: { summary: Summary }) {
   if (ri.state === "error") return <ErrorState error={ri.error} retry={ri.retry} what="the records index" />;
   if (!rows) return null;
   const ok = recon.filter((r) => r.ok).length;
-  const subset = rows.filter((r) =>
+  // One representative row per record: every call is made once per record (v2.0.0).
+  const subset = rows.filter((r) => r.is_mrdb_representative &&
     (scope === "all" || r.counts_eligible) &&
     (!group || r.membership_group === group) &&
     (!domain || (domain === "none" ? r.tax_domain === null : r.tax_domain === domain)) &&
@@ -380,6 +381,7 @@ function RecountBody({ summary }: { summary: Summary }) {
     evidence: evidence as typeof DEFAULT_STATE.evidence,
     func: func as typeof DEFAULT_STATE.func,
     eng: scope === "all",
+    unique: true,
   });
   const breakdown = (f: (r: IndexRow) => string | null, label: (k: string | null) => string) =>
     [...countBy(subset, f).entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, label: label(k), v }));
@@ -388,7 +390,7 @@ function RecountBody({ summary }: { summary: Summary }) {
       <Callout tone={ok === recon.length ? "info" : "warn"} title={`Runtime reconciliation: ${ok} of ${recon.length} distributions match summary.json exactly`} testId="recon-status">
         <div className="relative overflow-x-auto" role="region" aria-label="Reconciliation table" tabIndex={0}>
           <table className="data-table mt-2">
-            <thead><tr><th scope="col">Distribution</th><th scope="col" className="num">Denominator</th><th scope="col" className="num">Recounted rows</th><th scope="col">Result</th></tr></thead>
+            <thead><tr><th scope="col">Distribution</th><th scope="col" className="num">Denominator</th><th scope="col" className="num">Recounted records</th><th scope="col">Result</th></tr></thead>
             <tbody>
               {recon.map((r) => (
                 <tr key={r.id} data-testid={`recon-${r.id}`}>
@@ -406,14 +408,14 @@ function RecountBody({ summary }: { summary: Summary }) {
       <div className="card p-4">
         <h3 className="text-base">Break down a subset</h3>
         <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-sm">Records<select className="field mt-1 w-full" value={scope} onChange={(e) => setScope(e.target.value as "counted" | "all")}><option value="counted">Counted records</option><option value="all">All source records</option></select></label>
+          <label className="text-sm">Records<select className="field mt-1 w-full" value={scope} onChange={(e) => setScope(e.target.value as "counted" | "all")}><option value="counted">Counted records</option><option value="all">All records</option></select></label>
           <label className="text-sm">Membership group<select className="field mt-1 w-full" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Any</option>{Object.entries(GROUP_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="text-sm">Domain<select className="field mt-1 w-full" value={domain} onChange={(e) => setDomain(e.target.value)}><option value="">Any</option>{["Archaea", "Bacteria", "Eukaryota"].map((d) => <option key={d} value={d}>{d}</option>)}<option value="none">No domain assigned</option></select></label>
           <label className="text-sm">Evidence level<select className="field mt-1 w-full" value={evidence} onChange={(e) => setEvidence(e.target.value)}><option value="">Any</option>{EVIDENCE_LEVELS.map((e) => <option key={e} value={e}>{e}</option>)}</select></label>
           <label className="text-sm">Function<select className="field mt-1 w-full" value={func} onChange={(e) => setFunc(e.target.value)}><option value="">Any</option>{FUNC_ORDER.map((f) => <option key={f} value={f}>{FUNC_LABEL[f]}</option>)}</select></label>
         </div>
         <p className="mt-3 text-sm" aria-live="polite" data-testid="subset-count">
-          <span className="tabular font-semibold">{fmtInt(subset.length)}</span> {scope === "counted" ? "counted" : "source"} records match. <a href={href.browse(browseQ)}>Open them in Browse</a>
+          <span className="tabular font-semibold">{fmtInt(subset.length)}</span> {scope === "counted" ? "counted records" : "records"} match. <a href={href.browse(browseQ)}>Open them in Browse</a>
         </p>
         <div className="mt-3 grid gap-4 md:grid-cols-3">
           <MiniTable title="By evidence level" n={subset.length} rows={breakdown((r) => r.evidence_level, (k) => String(k))} />

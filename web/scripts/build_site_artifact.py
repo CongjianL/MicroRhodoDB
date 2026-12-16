@@ -76,12 +76,11 @@ def provenance() -> dict:
 
 
 def check_inputs(contract: dict) -> None:
-    db = REPO / contract["source_db"]["path"]
-    if not db.is_file():
-        raise BuildError(f"BLOCKED_DATA_SOURCE: {contract['source_db']['path']} is missing "
-                         "(python web/scripts/fetch_release_db.py downloads and verifies it)")
-    if db.stat().st_size != contract["source_db"]["bytes"] or V.sha256(db) != contract["source_db"]["sha256"]:
-        raise BuildError("BLOCKED_DATA_SOURCE: the SQLite database differs from the release contract")
+    for key, env in (("source_db", "MRDB_DB200"), ("audit_db", "MRDB_AUDIT200")):
+        pin = contract[key]
+        db = Path(os.environ.get(env) or REPO / pin["path"])
+        if not db.is_file() or db.stat().st_size != pin["bytes"] or V.sha256(db) != pin["sha256"]:
+            raise BuildError(f"BLOCKED_DATA_SOURCE: missing or incorrect {key} at {db}")
     tree = REPO / contract["reference_tree"]["path"]
     if not tree.is_file() or V.sha256(tree) != contract["reference_tree"]["sha256"]:
         raise BuildError("frozen reference tree differs from the release contract")

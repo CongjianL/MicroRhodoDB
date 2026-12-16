@@ -7,7 +7,7 @@
  *     e2_identity to 3 decimals and afdb_global_plddt to 1; contract deviation T1);
  *   - clade_confidence is derived from clade_state (contract mapping T4);
  *   - tab/CR/LF inside text are replaced by a space so every record stays on one line.
- * FASTA (source records): exact legacy header, sequence wrapped at 60 columns.
+ * FASTA (source entries): exact legacy header, sequence wrapped at 60 columns.
  * FASTA (unique MRDB sequences): one entry per MRDB accession present in the selection.
  */
 import type { IndexRow } from "./browse";
@@ -191,7 +191,7 @@ export function selectionManifest(args: {
     },
     tsv_columns: [...TSV_COLUMNS],
     notes: [
-      "Rows are source records (UniProt accessions); several source records can share one MRDB accession (identical sequence).",
+      "Rows are source entries (UniProt accessions); several source entries can share one MRDB accession (identical sequence).",
       "Empty filter_query = default Browse filters: group=member (Type-I members), engineered constructs hidden.",
       "selection_id identifies the filter set only (same rows in any order); export_id also encodes the sort order (sort_token), which fixes the row order in the files. File names contain both.",
       "TSV: legacy v1.6.0 columns first (same order), PR-2 columns appended; booleans 1/0; numbers at full exported precision.",

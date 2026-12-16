@@ -29,7 +29,7 @@ export function EvidenceSection({ entry, src, vocab }: { entry: MrdbEntry; src: 
             {fn.exp_class ? (
               <Row k="Experimental class (E1)">
                 <code>{fn.exp_class}</code>
-                <span className="mt-1 block text-xs text-ink-2">Class recorded from experimental characterization, as stored in v1.7.0.</span>
+                <span className="mt-1 block text-xs text-ink-2">Class recorded from experimental characterization, as stored in v2.0.0.</span>
               </Row>
             ) : null}
             <Row k="E1 representative">
@@ -54,7 +54,7 @@ export function EvidenceSection({ entry, src, vocab }: { entry: MrdbEntry; src: 
             {fn.call_conflict ? (
               <p className="mt-1 text-sm"><FlagBadge tone="warn">conflict</FlagBadge> {na(fn.call_conflict_detail, "Detail not recorded")}</p>
             ) : (
-              <p className="mt-1 text-sm">No call conflict recorded for this source record.</p>
+              <p className="mt-1 text-sm">No call conflict recorded for this source entry.</p>
             )}
             {idx?.function_conflict_rule ? <p className="mt-2 text-xs text-ink-2">Rule: {idx.function_conflict_rule}</p> : null}
           </div>

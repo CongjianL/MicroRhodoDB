@@ -23,8 +23,9 @@ export default function AboutPage() {
             <h2>Scope</h2>
             <p>
               MicroRhodoDB is a curated knowledgebase of microbial (type-I) rhodopsins and related families. Release v{m.dataset_release} ({m.release_date})
-              contains <strong>{S("records_total")}</strong> UniProt source records ({S("records_counted")} counted; {S("records_engineered")} engineered constructs are kept
-              but excluded from counts), grouped into <strong>{S("mrdb_accessions")}</strong> MRDB accessions (one per unique sequence). Membership status
+              contains <strong>{S("records_total")} records</strong> from {S("source_entries")} UniProtKB source entries.
+              Each MRDB accession represents one unique sequence. Excluding {S("records_engineered")} engineered constructs
+              leaves {S("records_counted")} counted records from {S("source_entries_counted")} source entries. Membership status
               separates {S("typeI_members")} Type-I members from candidates, boundary families, heliorhodopsins and decoys, all of which remain browsable and exportable.
             </p>
             <p>

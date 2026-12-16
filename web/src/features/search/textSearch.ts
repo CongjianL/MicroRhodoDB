@@ -141,7 +141,7 @@ export interface BrowseOption {
   query: string;
   /** What the Browse filter selects. */
   label: string;
-  /** Number of source records Browse returns for `query`. */
+  /** Number of source entries Browse returns for `query`. */
   n: number;
   /** True only when the Browse accession set equals the full text-search hit set. */
   same: boolean;

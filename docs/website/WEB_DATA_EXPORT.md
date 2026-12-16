@@ -1,9 +1,28 @@
 # Web data export (PR-1; schema 1.1.0 since PR-2, 1.2.0 since PR-4, 1.3.0 since PR-4a)
 
-`tools/export_web_data.py` turns the official v1.6.0 SQLite database plus the frozen reference package into the
+`tools/export_web_data.py` turns the official v2.0.0 core and audit SQLite files plus the frozen reference package into the
 static JSON/FASTA/Newick/PDB files the website reads. It uses the Python standard library only and opens the
 database read-only. The contract is `WEB_DATA_CONTRACT.md`; normative shapes are
 `web/src/data/schemas/web-data.schema.json` (TypeScript: `web/src/data/types.ts`, generated).
+
+## Dataset v2.0.0
+
+Since dataset v2.0.0 the exporter reads the v2 core and audit SQLite files (see `WEB_DATA_CONTRACT.md` section 17).
+CI fetches both from the GitHub Release `v2.0.0`; until those assets are uploaded the fetch step reports
+`BLOCKED_DATA_SOURCE`. Every check also runs against a local build, for example `work/v200_rebuild`:
+
+```bash
+export MRDB_DB200=$PWD/work/v200_rebuild/db/microrhododb_v2.0.0.sqlite
+export MRDB_AUDIT200=$PWD/work/v200_rebuild/db/microrhododb_v2.0.0_audit.sqlite
+export MRDB_DB170=/path/to/releases/v1.7.0/db/microrhododb_v1.7.0.sqlite    # optional: v1.7.0 -> v2.0.0 change check
+python web/scripts/fetch_release_db.py --db "$MRDB_DB200"                   # verifies size + SHA-256 against BINARIES.md
+python web/scripts/fetch_release_db.py --audit --db "$MRDB_AUDIT200"
+python tools/export_web_data.py --db "$MRDB_DB200" --audit "$MRDB_AUDIT200" --out web/public/data
+python -m pytest -q tests/test_web_*.py tests/test_fetch_release_db.py      # read MRDB_DB200 / MRDB_AUDIT200
+python web/scripts/pr6_scientific_audit.py --out /tmp/pr6 && python web/scripts/pr6_audit_mutations.py --out /tmp/pr6
+python web/scripts/build_site_artifact.py --out /tmp/pages-artifact          # reads MRDB_DB200 / MRDB_AUDIT200
+python web/scripts/verify_site_artifact.py /tmp/pages-artifact --repo .     # V1-V11
+```
 
 ## Commands
 

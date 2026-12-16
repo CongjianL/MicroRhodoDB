@@ -1,0 +1,696 @@
+{
+  "A0A0A2GU31": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A075VQ34",
+    "placement_call": null
+  },
+  "A0A0C3TEH9": {
+    "exact_duplicate_of": null
+  },
+  "A0A0C3UE61": {
+    "e1_representative": "L1K1K8",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "L1K1K8",
+    "function_basis": "experimental:this_protein",
+    "override_rule": null,
+    "status_reason": "curated_override: E1 primary evidence (PMID:29078348); scored status typeI_candidate_architecture_supported"
+  },
+  "A0A0C9NB29": {
+    "e1_representative": "A0A411LJN5",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein"
+  },
+  "A0A0D0V2T0": {
+    "exact_duplicate_of": "A0A095D4L5"
+  },
+  "A0A133UKC1": {
+    "exact_duplicate_of": "A0A133UK53"
+  },
+  "A0A133UU61": {
+    "exact_duplicate_of": "A0A133UK53"
+  },
+  "A0A135SPI6": {
+    "exact_duplicate_of": "A0A135S2Q9"
+  },
+  "A0A146FEW9": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0A166BLB6": {
+    "exact_duplicate_of": "A0A164NZ31",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0A177E306": {
+    "exact_duplicate_of": "A0A4Q4P102"
+  },
+  "A0A177FFC0": {
+    "exact_duplicate_of": "A0A0D2H7D9"
+  },
+  "A0A178F9M5": {
+    "exact_duplicate_of": "A0A022XWS4"
+  },
+  "A0A1E1MPL9": {
+    "exact_duplicate_of": "A0A1E1L307"
+  },
+  "A0A1I6G6Y6": {
+    "e1_representative": "P96787",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "P96787",
+    "function_basis": "experimental:this_protein"
+  },
+  "A0A1L7VZA4": {
+    "exact_duplicate_of": "A0A1L7TZJ2"
+  },
+  "A0A1M7DE95": {
+    "exact_duplicate_of": "A0A1G8FDB2"
+  },
+  "A0A256IUW2": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "e1_representative": "P69051",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "P69051",
+    "function_basis": "experimental:this_protein",
+    "placement_call": null
+  },
+  "A0A256IYT1": {
+    "exact_duplicate_of": "P33743"
+  },
+  "A0A2K3E0X5": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "e1_representative": "Q8RUT8",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "Q8RUT8",
+    "function_basis": "experimental:this_protein",
+    "placement_call": null
+  },
+  "A0A317VDT6": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0A318Y512": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0A319B642": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0A370PJY5": {
+    "exact_duplicate_of": "A0A3F3Q9H7"
+  },
+  "A0A401KPD9": {
+    "exact_duplicate_of": "A0A3F3Q9H7"
+  },
+  "A0A411LJN5": {
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E2",
+    "clade_lwr": 1.0,
+    "clade_source": "placement",
+    "exact_duplicate_of": "A0A0C9NB29",
+    "placement_call": "assigned"
+  },
+  "A0A428UJE9": {
+    "exact_duplicate_of": "A0A3M2SL57"
+  },
+  "A0A430M339": {
+    "exact_duplicate_of": "A0A3M2S861"
+  },
+  "A0A430M4Q2": {
+    "exact_duplicate_of": "A0A3M2SL57"
+  },
+  "A0A495R3K8": {
+    "e1_representative": "Q5V0R5",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "Q5V0R5",
+    "function_basis": "experimental:this_protein"
+  },
+  "A0A495RAM9": {
+    "e1_representative": "Q5UXY6"
+  },
+  "A0A4Q4MIR8": {
+    "exact_duplicate_of": "A0A177E1U0"
+  },
+  "A0A4S4KAE8": {
+    "exact_duplicate_of": "A0A2R6NZ75"
+  },
+  "A0A4S4KIL4": {
+    "exact_duplicate_of": "A0A2R6NZ57"
+  },
+  "A0A4S4KXB6": {
+    "exact_duplicate_of": "A0A2R6RVH1"
+  },
+  "A0A4V2Z2A6": {
+    "exact_duplicate_of": "A0A1G8FDB2"
+  },
+  "A0A5C3FSG0": {
+    "exact_duplicate_of": "A0A081CPB0"
+  },
+  "A0A678XA55": {
+    "exact_duplicate_of": "A0A401GF39"
+  },
+  "A0A678XAV2": {
+    "exact_duplicate_of": "A0A401GI95"
+  },
+  "A0A6C1DPQ8": {
+    "exact_duplicate_of": "Q12117",
+    "retinal_site_residue": null,
+    "status_reason": "possible_family_false_positive"
+  },
+  "A0A6C1E4N1": {
+    "exact_duplicate_of": "A0ABN8VSF7"
+  },
+  "A0A6C1E5T2": {
+    "exact_duplicate_of": "A0ABN8VQQ7"
+  },
+  "A0A8G1QXK3": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0A8H5MXS7": {
+    "exact_duplicate_of": "A0A1L7U6V8"
+  },
+  "A0A8H5NR05": {
+    "exact_duplicate_of": "A0A8H4NG21"
+  },
+  "A0A8H5QC73": {
+    "exact_duplicate_of": "A0A8H4NG21"
+  },
+  "A0A8H5U2Y6": {
+    "exact_duplicate_of": "A0A8H4NG21"
+  },
+  "A0A8H5U761": {
+    "exact_duplicate_of": "A0A8H5JDQ4"
+  },
+  "A0A8H5VIY0": {
+    "exact_duplicate_of": "A0A8H5J920"
+  },
+  "A0A8H6NGA1": {
+    "exact_duplicate_of": "A0A8H6KVH7"
+  },
+  "A0A8J2T6J8": {
+    "exact_duplicate_of": "A0A1Q1NHY4"
+  },
+  "A0A8T8WPV7": {
+    "exact_duplicate_of": "A0A2V5IK19"
+  },
+  "A0A8X6EH36": {
+    "e1_representative": "A0A8X6EH36"
+  },
+  "A0A8X7MVD5": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A177VAV2",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null,
+    "placement_call": null
+  },
+  "A0A9N8KQU5": {
+    "exact_duplicate_of": "A0A9N8JJ55"
+  },
+  "A0A9N8LW45": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A177VAV2",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null,
+    "placement_call": null
+  },
+  "A0A9P5IMG5": {
+    "exact_duplicate_of": "A0A4Z1IPJ6"
+  },
+  "A0A9P8DQM0": {
+    "exact_duplicate_of": "A0A8H5RH39"
+  },
+  "A0A9Q8WJV6": {
+    "exact_duplicate_of": "A0A9Q0B880"
+  },
+  "A0AA38XTS8": {
+    "exact_duplicate_of": "A0A0D2DJD7"
+  },
+  "A0AA39XUD5": {
+    "exact_duplicate_of": "A0A5N5D088",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0AAW1SWJ4": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0AAW1QLK9",
+    "placement_call": null
+  },
+  "A0ABF7PQ05": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0ABF7PQ03",
+    "placement_call": null
+  },
+  "A0ABF7PQ84": {
+    "e1_representative": "A0ABF7PQ84"
+  },
+  "A0ABF7PQA2": {
+    "e1_representative": "A0ABF7PQA2"
+  },
+  "A0ABP0K7U0": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0ABP0IP57",
+    "placement_call": null
+  },
+  "A0ABP0LC44": {
+    "exact_duplicate_of": "A0ABP0IEL7"
+  },
+  "A0ABP0NHB0": {
+    "exact_duplicate_of": "A0ABP0LVQ9"
+  },
+  "A0ABP0S658": {
+    "exact_duplicate_of": "A0ABP0HHM1",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0ABP2F5Z9": {
+    "exact_duplicate_of": "A0A179V0J8"
+  },
+  "A0ABP7W183": {
+    "exact_duplicate_of": "A0ABP7UJK0"
+  },
+  "A0ABQ7J2Q8": {
+    "exact_duplicate_of": "A0A4Z1IPJ6"
+  },
+  "A0ABQ9PZV5": {
+    "exact_duplicate_of": "A0AAI9XHR6"
+  },
+  "A0ABQ9SSU7": {
+    "exact_duplicate_of": "A0AAI9XHR6"
+  },
+  "A0ABR0GJN6": {
+    "exact_duplicate_of": "A0ABR0FLU7"
+  },
+  "A0ABR0IE01": {
+    "exact_duplicate_of": "A0ABR0HGM9"
+  },
+  "A0ABR0LDQ6": {
+    "exact_duplicate_of": "A0A4U0UGA9"
+  },
+  "A0ABR0R9K2": {
+    "exact_duplicate_of": "A0AAN8I6F8",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0ABR0RPA5": {
+    "exact_duplicate_of": "A0AAN8I8N8"
+  },
+  "A0ABR1N0T6": {
+    "exact_duplicate_of": "A0ABR1MIV4"
+  },
+  "A0ABR1NK63": {
+    "exact_duplicate_of": "A0ABR1MKF1"
+  },
+  "A0ABR5BPB1": {
+    "exact_duplicate_of": "A0ABR3BQI5"
+  },
+  "A0ABR7ZCQ4": {
+    "exact_duplicate_of": null
+  },
+  "A0ABU4D370": {
+    "clade_lwr": null,
+    "clade_source": null,
+    "exact_duplicate_of": "A0ABU4B2X0",
+    "placement_call": null
+  },
+  "A0ABU5LT17": {
+    "exact_duplicate_of": "A0ABR6K4I3"
+  },
+  "A0ABU7IHW6": {
+    "exact_duplicate_of": "A0A5R8M166"
+  },
+  "A0ABV0A173": {
+    "exact_duplicate_of": "A0A0C6F7V1"
+  },
+  "A0ABW4U9L8": {
+    "exact_duplicate_of": "A0ABV7MHQ6"
+  },
+  "A0ABW4WND5": {
+    "exact_duplicate_of": "A0ABV7MHQ6"
+  },
+  "A0ABW8WH70": {
+    "exact_duplicate_of": "A0A0C1N3L3",
+    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "override_rule": null
+  },
+  "A0ABW8WY98": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A8S9SVI8",
+    "placement_call": null
+  },
+  "A0ABW8X568": {
+    "exact_duplicate_of": "A0A0C1N3L3",
+    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "override_rule": null
+  },
+  "A0ABW8X909": {
+    "exact_duplicate_of": "A0A8S9SVI8"
+  },
+  "A0ABX2VZ75": {
+    "exact_duplicate_of": "A0A179V2D8"
+  },
+  "A0ABY1EHF9": {
+    "e1_representative": "A0A1I3DJQ0",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "A0A1I3DJQ0",
+    "function_basis": "experimental:this_protein",
+    "override_rule": null,
+    "status_reason": "curated_override: E1 primary evidence (PMID:40614199); scored status typeI_candidate_architecture_supported"
+  },
+  "A0ABY6S6T0": {
+    "exact_duplicate_of": "A0ABR0FLU7"
+  },
+  "A0ABY6SC77": {
+    "exact_duplicate_of": "A0ABR0GAJ2"
+  },
+  "A0ABZ2WXN1": {
+    "exact_duplicate_of": "A0A8K0S0U4",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0ABZ2WXR9": {
+    "exact_duplicate_of": "A0A8K0WEF5"
+  },
+  "A0AC62AE26": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0ABF7PQ03",
+    "placement_call": null
+  },
+  "A0ACB5PUE3": {
+    "exact_duplicate_of": "A0A7H0GTQ2"
+  },
+  "A0ACB6FST4": {
+    "exact_duplicate_of": "A0A4Q4P102"
+  },
+  "A0ACC1SLK2": {
+    "exact_duplicate_of": "A0A8H4L493"
+  },
+  "A0ACC2Z9W4": {
+    "exact_duplicate_of": "A0ABQ9NLJ2"
+  },
+  "A0ACD1GJW6": {
+    "exact_duplicate_of": "A0A8G1RT62"
+  },
+  "A0ACD1H9I2": {
+    "exact_duplicate_of": "A0A8G1RT62"
+  },
+  "A0ACD1IKA6": {
+    "exact_duplicate_of": "A0A1L9NH58"
+  },
+  "A0ACD6B968": {
+    "clade_lwr": 1.0,
+    "clade_source": "placement",
+    "exact_duplicate_of": "A0ABR7ZCQ4",
+    "placement_call": "assigned"
+  },
+  "A0ACF4ZNF3": {
+    "exact_duplicate_of": "A0AAV9JE34",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0ACF4ZYZ8": {
+    "exact_duplicate_of": "A0AAV9JNI4",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "A0ACF7G0N5": {
+    "exact_duplicate_of": "A0ACF7F6C8"
+  },
+  "A0ACG2JT88": {
+    "exact_duplicate_of": "A0A2Z3S0A5"
+  },
+  "A0ACG4GYS4": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A8S9SVI8",
+    "function_basis": "legacy_v14_concordant_motif:DTE",
+    "override_rule": null,
+    "placement_call": null
+  },
+  "A0ACG4GZA6": {
+    "exact_duplicate_of": "A0A0C1N3L3",
+    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "override_rule": null
+  },
+  "A2QYJ4": {
+    "exact_duplicate_of": "A0A3F3Q9H7"
+  },
+  "A6YQL7": {
+    "exact_duplicate_of": "A6YQL4"
+  },
+  "B0R5N9": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "e1_representative": "P02945",
+    "placement_call": null
+  },
+  "B2B0P5": {
+    "exact_duplicate_of": "A0ABR0FLU7"
+  },
+  "B3LGN3": {
+    "exact_duplicate_of": "Q12117",
+    "retinal_site_residue": null,
+    "status_reason": "possible_family_false_positive"
+  },
+  "B3LU93": {
+    "exact_duplicate_of": "P25619",
+    "retinal_site_residue": null,
+    "status_reason": "possible_family_false_positive"
+  },
+  "B6BVP9": {
+    "exact_duplicate_of": "A0A0H4J240"
+  },
+  "C0K2L3": {
+    "exact_duplicate_of": "A0A060JDQ1"
+  },
+  "C7P2T2": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "e1_representative": "Q53496",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "exact_duplicate_of": "Q53496",
+    "function_basis": "experimental:this_protein",
+    "placement_call": null
+  },
+  "D9PXH0": {
+    "exact_duplicate_of": "A0A371ND26",
+    "status_reason": null
+  },
+  "E3KMU3": {
+    "exact_duplicate_of": "A0A5B0NEN6"
+  },
+  "E6RA33": {
+    "exact_duplicate_of": "A0ABR3BQI5"
+  },
+  "F2RZM7": {
+    "exact_duplicate_of": "F2Q4A1"
+  },
+  "F2SB07": {
+    "exact_duplicate_of": "F2Q3V0"
+  },
+  "F2SHC6": {
+    "exact_duplicate_of": "A0A022XLX9"
+  },
+  "F2STS0": {
+    "exact_duplicate_of": "A0A022XWS4"
+  },
+  "F6LYH6": {
+    "exact_duplicate_of": "B2D002"
+  },
+  "F8MQ95": {
+    "exact_duplicate_of": "A0AAJ0I5S1"
+  },
+  "F9XQI4": {
+    "exact_duplicate_of": "A0A1X7S9J3",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "G0LFX8": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "e1_representative": "Q18DH8",
+    "placement_call": null
+  },
+  "H0GSK5": {
+    "exact_duplicate_of": "A0AA35JDD2"
+  },
+  "H2F487": {
+    "e1_representative": "I0YUS5",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein"
+  },
+  "H3JSA4": {
+    "exact_duplicate_of": "H3JSA1"
+  },
+  "H3JSA6": {
+    "exact_duplicate_of": "H3JSA1"
+  },
+  "H3JSA9": {
+    "exact_duplicate_of": "H3JSA7"
+  },
+  "H3JSB0": {
+    "exact_duplicate_of": "H3JSA1"
+  },
+  "H3JSB1": {
+    "exact_duplicate_of": "H3JSA1"
+  },
+  "H3JSB5": {
+    "exact_duplicate_of": "H3JSB4"
+  },
+  "H3JSC5": {
+    "exact_duplicate_of": "H3JSA1"
+  },
+  "H3JSD5": {
+    "exact_duplicate_of": "H3JSD0"
+  },
+  "H3JSD6": {
+    "exact_duplicate_of": "H3JSD0"
+  },
+  "I0YUS5": {
+    "exact_duplicate_of": "H2F487"
+  },
+  "J5PU34": {
+    "exact_duplicate_of": "A0AA35JDD2"
+  },
+  "J6EKU6": {
+    "exact_duplicate_of": "A0AA35JDT7"
+  },
+  "K9U0A8": {
+    "exact_duplicate_of": "A0AB37UA01"
+  },
+  "L1J207": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "A0A0C3TEH9",
+    "placement_call": null
+  },
+  "L1JUU4": {
+    "exact_duplicate_of": "A0A7D3SUK4"
+  },
+  "L9ZKN9": {
+    "exact_duplicate_of": "A0A1S6LXF4"
+  },
+  "M0IXQ5": {
+    "exact_duplicate_of": "Q48334"
+  },
+  "M0JG49": {
+    "exact_duplicate_of": "P94853"
+  },
+  "M0JSR0": {
+    "e1_representative": "Q5V0R5"
+  },
+  "N1RG29": {
+    "exact_duplicate_of": "A0A8H4NG21"
+  },
+  "N4VTK9": {
+    "exact_duplicate_of": "A0A4R8TJH5"
+  },
+  "N4XM32": {
+    "exact_duplicate_of": "M2UQ65",
+    "function_basis": "conflict: v14=sensory; motif=proton_pump",
+    "override_rule": null
+  },
+  "N4XMU2": {
+    "exact_duplicate_of": "M2TTL8"
+  },
+  "P02945": {
+    "e1_representative": "P02945"
+  },
+  "P0DMH7": {
+    "clade_lwr": 1.0,
+    "clade_source": "placement",
+    "exact_duplicate_of": "B0R2U4",
+    "placement_call": "assigned"
+  },
+  "P0DMH8": {
+    "clade_lwr": 1.0,
+    "clade_source": "placement",
+    "exact_duplicate_of": "B0R633",
+    "placement_call": "assigned"
+  },
+  "P69052": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "P69051",
+    "placement_call": null
+  },
+  "Q18DH8": {
+    "e1_representative": "Q18DH8"
+  },
+  "Q2QCJ3": {
+    "clade_lwr": 1.0,
+    "clade_source": "placement",
+    "exact_duplicate_of": "L1JMR9",
+    "placement_call": "assigned"
+  },
+  "Q2TXA5": {
+    "exact_duplicate_of": "B8NW50"
+  },
+  "Q4WAI5": {
+    "exact_duplicate_of": "B0YBV9"
+  },
+  "Q59TA5": {
+    "exact_duplicate_of": "C5K445"
+  },
+  "Q5KEJ2": {
+    "exact_duplicate_of": "Q5EGP9"
+  },
+  "Q5UXY6": {
+    "e1_representative": "Q5UXY6"
+  },
+  "Q5V0R5": {
+    "e1_representative": "Q5V0R5"
+  },
+  "Q5V5V3": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "P42197",
+    "placement_call": null
+  },
+  "S0DY73": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "B6ETT0",
+    "placement_call": null
+  },
+  "S0ELR6": {
+    "clade_lwr": null,
+    "clade_source": "reference_tip",
+    "exact_duplicate_of": "Q70LL3",
+    "placement_call": null
+  },
+  "S3E669": {
+    "exact_duplicate_of": "H0EPK5"
+  },
+  "U5BWZ0": {
+    "exact_duplicate_of": "A0A1H3SD91"
+  },
+  "W7ELU5": {
+    "exact_duplicate_of": "W6YU18"
+  },
+  "W7NDZ5": {
+    "exact_duplicate_of": "A0A8H5RH39"
+  }
+}

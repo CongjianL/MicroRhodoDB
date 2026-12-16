@@ -4,7 +4,7 @@ import { PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import {
   bundle, databaseFiles, detection, installCommands, mirrorAsset, rawFile, reference,
-  referenceSets, referenceSetAsset, referenceSetLabel, releaseAsset, releasesPage, RELEASE_DIR, sqlite,
+  referenceSets, referenceSetAsset, referenceSetLabel, releaseAsset, releasesPage, databaseCommand,
   structureAssets, treeFiles, TREE_DIR, type ReleaseAsset,
 } from "../data/downloadCatalog";
 import { loadDownloads, useResource } from "../data/loaders";
@@ -36,8 +36,8 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function FileRow({ label, description, url, bytes, asset }: {
-  label: string; description: string; url: string; bytes?: number; asset?: string;
+function FileRow({ label, description, url, bytes, asset, tag }: {
+  label: string; description: string; url: string; bytes?: number; asset?: string; tag?: string;
 }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-line py-2">
@@ -47,7 +47,7 @@ function FileRow({ label, description, url, bytes, asset }: {
       </div>
       <div className="link-row flex flex-col items-end text-ink-2 sm:flex-row sm:items-baseline sm:gap-3">
         {bytes !== undefined ? <span>{fmtBytes(bytes)}</span> : null}
-        {asset ? <a href={mirrorAsset(asset)} aria-label={`Mirror for ${label}`}>mirror</a> : null}
+        {asset ? <a href={mirrorAsset(asset, tag)} aria-label={`Mirror for ${label}`}>mirror</a> : null}
       </div>
     </li>
   );
@@ -73,16 +73,18 @@ function Command({ label, command }: typeof installCommands[number]) {
 }
 
 function Body({ data }: { data: Downloads }) {
-  const sizes = new Map(data.release_files.map((file) => [file.path, file.bytes]));
+  const assets = new Map(data.release_files.map((file) => [file.path, file]));
   return (
     <>
       <Section id="dl-database" title="Database">
         <ul>
-          <FileRow {...sqlite} url={releaseAsset(sqlite.asset)} bytes={sizes.get(sqlite.path)} />
-          {databaseFiles.map((file) => "name" in file
-            ? <AssetRow key={file.name} file={file} />
-            : <FileRow key={file.path} {...file} url={rawFile(`${RELEASE_DIR}/${file.path}`)} bytes={sizes.get(file.path)} />)}
+          {databaseFiles.map((file) => {
+            const asset = assets.get(file.path)!;
+            return <FileRow key={file.path} {...file} url={asset.url} bytes={asset.bytes}
+              asset={file.path.split("/").pop()} tag={RELEASE_LABEL} />;
+          })}
         </ul>
+        <Command {...databaseCommand} />
       </Section>
       <Section id="dl-identify" title="Discovery kit">
         <p><a href={href.section("identify")}>Identify sequences online</a>, or run <code>mrdb-identify</code> locally with HMMER, DIAMOND, MAFFT and EPA-ng.</p>
@@ -115,8 +117,8 @@ function Body({ data }: { data: Downloads }) {
         </ul>
       </Section>
       <div className="mb-8 max-w-4xl space-y-3 text-sm" data-testid="dl-checksums">
-        <p>Checksums and older releases · <a href={rawFile(`${RELEASE_DIR}/SHA256SUMS`)}>SHA256SUMS</a> · <a href={releasesPage}>GitHub releases</a></p>
-        <p data-testid="dl-license">Licence: {data.release.license ?? "not recorded"} (as stored in the release metadata). The repository{" "}
+        <p>Checksums and older releases · <a href={data.release.sha256sums_url}>BINARIES.md</a> · <a href={releasesPage}>GitHub releases</a></p>
+        <p data-testid="dl-license">Licence: {data.release.license ?? "not recorded"}. The repository{" "}
           <Ext href={data.repository_documents.find((file) => file.path === "LICENSE")?.url ?? data.release.url}>LICENSE</Ext> file contains the CC BY 4.0 text. CITATION.cff declares {data.citation.license ?? "no licence"}.</p>
       </div>
     </>

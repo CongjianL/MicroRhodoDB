@@ -155,12 +155,15 @@ export interface ReconRow {
   ok: boolean;
 }
 
-/** Recount each RECOUNTABLE distribution from the index rows and compare every category with summary.json. */
+/** Recount each RECOUNTABLE distribution from the index (one representative row per record) and compare every category with summary.json. */
 export function reconcile(summary: Summary, rows: readonly IndexRow[]): ReconRow[] {
+  // v2.0.0: statistics count records (unique sequences). Every call is made once per record, so the record's
+  // representative source entry carries the record's values.
+  const records = rows.filter((r) => r.is_mrdb_representative);
   const scoped: Record<Scope, readonly IndexRow[]> = {
-    all: rows,
-    counted: rows.filter((r) => r.counts_eligible),
-    members_candidates: rows.filter((r) => r.membership_group === "member" || r.membership_group === "candidate"),
+    all: records,
+    counted: records.filter((r) => r.counts_eligible),
+    members_candidates: records.filter((r) => r.membership_group === "member" || r.membership_group === "candidate"),
   };
   return RECOUNTABLE.map((spec) => {
     const d = summary.distributions.find((x) => x.id === spec.id);

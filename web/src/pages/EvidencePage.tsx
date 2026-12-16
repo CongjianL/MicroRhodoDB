@@ -132,8 +132,8 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
         <h2 id="ev-e1-h" className="mb-1 text-xl">E1: direct experimental evidence</h2>
         <p className="mb-3 text-sm text-ink-2" data-testid="e1-denominators">
           <strong className="text-ink">{S("e1_counted")}</strong> counted E1 records (of {fmtInt(metric(summary, "e1_counted").denominator!.value)} counted records);{" "}
-          <strong className="text-ink">{S("e1_total")}</strong> E1 records in total including engineered constructs (of {fmtInt(metric(summary, "e1_total").denominator!.value)} source records);{" "}
-          {S("e1_unique_sequences")} unique sequences.
+          <strong className="text-ink">{S("e1_total")}</strong> E1 records in total including engineered constructs (of {fmtInt(metric(summary, "e1_total").denominator!.value)} records).
+          Each record is one unique sequence; the evidence level is a record call (ADR 0005), and the assayed source entry is named in the table.
         </p>
         <E1Table ev={ev} refs={refs} bySource={bySource} />
       </section>
@@ -146,7 +146,7 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
         </p>
         <TableRegion label="Curated membership overrides" testId="curated-table">
           <table className="data-table">
-            <thead><tr><th scope="col">Source record</th><th scope="col">Current status</th><th scope="col">Evidence</th><th scope="col">Rationale (as stored)</th></tr></thead>
+            <thead><tr><th scope="col">Source entry</th><th scope="col">Current status</th><th scope="col">Evidence</th><th scope="col">Rationale (as stored)</th></tr></thead>
             <tbody>
               {ev.curated_overrides.map((c) => {
                 const r = bySource.get(c.source_acc);
@@ -342,7 +342,7 @@ function E1Table({ ev, refs, bySource }: { ev: EvidenceIndex; refs: Map<string, 
       <p className="mb-2 text-sm" aria-live="polite" data-testid="e1-row-count">Showing {fmtInt(list.length)} E1 records.</p>
       <TableRegion label="E1 records" testId="e1-table">
         <table className="data-table">
-          <thead><tr><th scope="col">Source record</th><th scope="col">MRDB</th><th scope="col">Function</th><th scope="col">Basis</th><th scope="col">Publications</th><th scope="col">Counted</th></tr></thead>
+          <thead><tr><th scope="col">Source entry</th><th scope="col">MRDB</th><th scope="col">Function</th><th scope="col">Basis</th><th scope="col">Publications</th><th scope="col">Counted</th></tr></thead>
           <tbody>
             {slice.map((r) => (
               <tr key={r.source_acc}>

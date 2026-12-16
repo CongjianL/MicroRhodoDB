@@ -7,6 +7,26 @@ detail.
 
 ## [2.0.0] - Unreleased
 
+### Website
+
+- The website serves dataset v2.0.0 (`data/v2.0.0/`). The exporter reads the v2.0.0 core tables and, for
+  superseded values and validation results, the audit file; it reads no compatibility view.
+- Statistics count records (unique sequences): 5,299 records and 5,293 counted records, with the 5,466 and
+  5,460 UniProtKB source entries shown beside them. Every number that differs from the v1.7.0 site follows
+  from that unit or from the record-level E1 call of MRDB001659 and MRDB001838 (ADR 0005).
+- Browse and record pages keep every source entry. Statistics, Home and clade links open Browse with
+  `unique=1`, one representative source entry per record, so a link opens exactly the counted records.
+- Clade pages count E1 records; the frozen function consensus still counts E1 source entries and is labelled so.
+- Downloads offer the core and audit SQLite files, the Parquet archive and both data dictionaries from the
+  v2.0.0 Release and its mirror, and `pip install microrhododb==2.0.0`. `tools/pack_parquet_archive.py`
+  packs the Parquet export reproducibly. BINARIES.md pins MicroRhodoDB-Env v0.3.0 in place of v0.2.0.
+- Identification, its bundle, reference sets and HMMs stay on v1.7.0 and `mrdb-identify` 1.7.3; the Identify
+  page says so.
+- `web/scripts/fetch_release_db.py` defaults to the v2.0.0 Release (`--audit` for the audit file, `--db` to
+  verify a local file). CI reports `BLOCKED_DATA_SOURCE` until the v2.0.0 assets are uploaded.
+
+### Python API
+
 The read-only Python API uses the v2.0.0 core file (schema `v200.1`).
 A record is one unique sequence with an MRDB accession. A source entry is one
 UniProtKB protein. There are 5,299 records, 5,293 counted records and 5,466 source entries.

@@ -14,18 +14,21 @@ test.describe("Home", () => {
       ["stat-tips", "tree_tips"], ["stat-pubs", "publications"], ["stat-watchlist", "watchlist"],
     ];
     for (const [tid, id] of cards) await expect(page.getByTestId(`${tid}-value`)).toHaveText(fmt(metric(S, id)));
-    for (const id of ["records_counted", "mrdb_accessions", "typeI_candidates", "records_with_pdb", "records_with_afdb", "call_conflict"]) {
+    for (const id of ["records_counted", "source_entries", "typeI_candidates", "records_with_pdb", "records_with_afdb", "call_conflict"]) {
       await expect(page.getByTestId(`ctx-${id}`)).toHaveText(fmt(metric(S, id)));
     }
-    // frozen v1.7.0 headline values
-    await expect(page.getByTestId("stat-records-value")).toHaveText("5,466");
-    await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,460");
-    await expect(page.getByTestId("ctx-mrdb_accessions")).toHaveText("5,299");
+    // frozen v2.0.0 headline values: records (unique sequences) with their source entries beside them
+    await expect(page.getByTestId("stat-records-value")).toHaveText("5,299");
+    await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,293");
+    await expect(page.getByTestId("ctx-source_entries")).toHaveText("5,466");
+    await expect(page.getByTestId("context-metrics")).toContainText("5,460 source entries");
+    await expect(page.getByTestId("release-line")).toContainText("5,299 records");
+    await expect(page.getByTestId("release-line")).toContainText("5,466 UniProtKB source entries");
     await expect(page.getByTestId("stat-tips")).toContainText("17 level-1 clades + 2 backbone groups");
-    await expect(page.getByTestId("stat-e1")).toContainText("of 5,460 counted records");
-    await expect(page.getByTestId("stat-members")).toContainText("of 5,466 source records");
-    await expect(page.getByTestId("release-line")).toContainText("v1.7.0");
-    await expect(page.getByTestId("footer-release")).toContainText("1.7.0");
+    await expect(page.getByTestId("stat-e1")).toContainText("of 5,293 counted records");
+    await expect(page.getByTestId("stat-members")).toContainText("of 5,299 records");
+    await expect(page.getByTestId("release-line")).toContainText("v2.0.0");
+    await expect(page.getByTestId("footer-release")).toContainText("2.0.0");
     expect(watch.errors).toEqual([]);
   });
 
@@ -36,8 +39,8 @@ test.describe("Home", () => {
     const ev = page.getByTestId("chart-evidence");
     await expect(mem.locator("svg").first()).toBeVisible();
     await expect(ev.locator("svg").first()).toBeVisible();
-    await expect(mem).toContainText("5,466");
-    await expect(ev).toContainText("5,460");
+    await expect(mem).toContainText("5,299");
+    await expect(ev).toContainText("5,293");
     // data tables (accessible alternative to the charts)
     await mem.locator("summary").first().click();
     await ev.locator("summary").first().click();
@@ -101,7 +104,7 @@ test.describe("Home", () => {
     await page.goto("#/");
     const n = (await page.getByTestId("func-count-sensory").innerText()).trim();
     await page.locator('[data-func="sensory"]').click();
-    await expect(page).toHaveURL(/#\/browse\?group=all&func=sensory$/);
+    await expect(page).toHaveURL(/#\/browse\?group=all&func=sensory&unique=1$/);
     await expect(page.getByTestId("browse-count")).toHaveText(n);
     expect(watch.errors).toEqual([]);
   });
@@ -110,7 +113,7 @@ test.describe("Home", () => {
 test("About does not download the full database and states provenance", async ({ page, watch }) => {
   await page.goto("#/about");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("About");
-  await expect(page.locator("main")).toContainText("06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974");
+  await expect(page.locator("main")).toContainText("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
   await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   for (const f of watch.dataFiles()) for (const re of HEAVY) expect(f, `About requested ${f}`).not.toMatch(re);

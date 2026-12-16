@@ -49,16 +49,16 @@ export function Provenance({ summary, sql, denominatorId, sourceFile, derivation
 /** Inclusion-policy sentence for a denominator id. */
 export function inclusionText(denominatorId: string | null): string {
   switch (denominatorId) {
-    case "all_records": return "All source records in the corpus: engineered constructs included; watchlist excluded.";
-    case "counted_records": return "Counted records only (counts_eligible = 1): engineered constructs excluded; watchlist excluded.";
-    case "members_candidates": return "Type-I members and candidates (all member and candidate statuses), engineered constructs included; watchlist excluded.";
+    case "all_records": return "All records (unique sequences) in the corpus: engineered constructs included; watchlist excluded.";
+    case "counted_records": return "Counted records only (record.is_engineered = 0): engineered constructs excluded; watchlist excluded.";
+    case "members_candidates": return "Type-I member and candidate records (all member and candidate statuses), engineered constructs included; watchlist excluded.";
     case "mrdb_accessions": return "Unique sequences (MRDB accessions); watchlist excluded.";
     case "watchlist": return "Watchlist rows only; these are not corpus records and are never added to corpus totals.";
-    case "pdb_entries": return "Distinct PDB entries linked to any source record.";
-    case "pdb_links": return "Record-PDB link rows (one record may link many entries, one entry many records).";
-    case "active_links": return "Active record-publication links.";
+    case "pdb_entries": return "Distinct PDB entries linked to any source entry.";
+    case "pdb_links": return "Source entry–PDB link rows (one source entry may link many PDB entries, one PDB entry many source entries).";
+    case "active_links": return "Active measurement–publication links.";
     case "tree_tips": return "Tips of the MR_RT_003 reference tree.";
-    case "placements_current": return "Current EPA-ng placements on MR_RT_003.";
+    case "placements_current": return "Current EPA-ng placements on MR_RT_003, one per placed record.";
     case "clade_level1_rows": return "Level-1 clades plus the two backbone groups.";
     default: return "";
   }

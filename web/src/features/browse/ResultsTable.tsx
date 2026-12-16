@@ -40,7 +40,7 @@ export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
         <span className="flex flex-col items-start gap-0.5">
           <a href={href.record(r.mrdb_acc)} className="font-mono text-[0.8125rem] font-medium">{r.mrdb_acc}</a>
           {n > 1 ? (
-            <span className="text-xs text-ink-2" title={`${n} source records share this MRDB accession (identical sequence)`}>
+            <span className="text-xs text-ink-2" title={`${n} source entries share this MRDB accession (identical sequence)`}>
               {r.is_mrdb_representative ? "representative" : "member"} of {n}
             </span>
           ) : null}

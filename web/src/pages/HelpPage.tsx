@@ -16,13 +16,13 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   },
   {
     id: "counted",
-    q: "Why are there 5,466 records but statistics use 5,460?",
-    a: <>The engineered constructs are kept as records but excluded from counts (counts_eligible = 0). Every chart on <a href={href.section("statistics")}>Statistics</a> states which denominator it uses; some charts let you switch between counted and all records.</>,
+    q: "Why are there 5,299 records but statistics use 5,293?",
+    a: <>The 5,299 records represent 5,466 UniProtKB source entries. Excluding six engineered constructs leaves 5,293 counted records and 5,460 source entries. Every chart on <a href={href.section("statistics")}>Statistics</a> states which denominator it uses; some charts let you switch between counted and all records.</>,
   },
   {
     id: "mrdb-vs-source",
     q: "What is the difference between an MRDB accession and a source accession?",
-    a: <>Source records are UniProtKB entries. Records with identical sequences share one MRDB accession (MRDB000001 …), so there are fewer MRDB accessions than source records. Both work in search and in record links (<code>#/record/MRDB000001</code> or <code>#/record/P02945</code>).</>,
+    a: <>Each record has a unique sequence and an MRDB accession. Each UniProtKB protein with that sequence is a source entry. Both work in search and in record links (<code>#/record/MRDB000001</code> or <code>#/record/P02945</code>).</>,
   },
   {
     id: "tentative",
@@ -47,13 +47,13 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   {
     id: "cite",
     q: "How do I cite the data?",
-    a: <>Cite the data release (v1.7.0), not the website version. Copy-ready text is on <a href={href.section("citation")}>Citation</a>; checksummed files are on <a href={href.section("downloads")}>Downloads</a>.</>,
+    a: <>Cite the data release (v2.0.0), not the website version. Copy-ready text is on <a href={href.section("citation")}>Citation</a>; checksummed files are on <a href={href.section("downloads")}>Downloads</a>.</>,
   },
 ];
 
 const PAGES: [string, string, React.ReactNode][] = [
   ["Browse", href.browse(), "Filter all records by membership, function, evidence, clade, taxonomy, motif, structure and flags; export TSV or FASTA. Filters are kept in the URL, so a filtered view can be bookmarked or shared."],
-  ["Record pages", href.record("MRDB000001"), "Everything stored for one MRDB accession and its source records: classification, evidence and publications, phylogeny, sequence and structures."],
+  ["Record pages", href.record("MRDB000001"), "Everything stored for one MRDB accession and its source entries: classification, evidence and publications, phylogeny, sequence and structures."],
   ["Phylogeny and clades", href.phylogeny(), "The MR_RT_003 reference tree, clade support and clade summary pages."],
   ["Statistics", href.section("statistics"), "Charts with their denominators and SQL; the recount button re-derives the charts from the record index."],
   ["Evidence Explorer", href.section("evidence"), "E1–E5 records by basis, E1 publications, curated overrides, conflicts, rules and validation."],

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import type { Verdict } from "../../data/identifyTypes";
-import { DATASET_RELEASE, RELEASE_LABEL } from "../../data/release";
+import { IDENTIFY_RELEASE, IDENTIFY_LABEL } from "../../data/release";
 import { referenceTip } from "../../lib/identifyResults";
 
 const PlacementTree = lazy(() => import("./PlacementTree"));
@@ -17,7 +17,7 @@ export function QueryPlacement({ verdict, release }: { verdict: Verdict; release
   }[verdict.detection];
   return <section aria-labelledby="query-placement" className="card space-y-3 p-4">
     <h3 id="query-placement" className="text-lg">Placement on the reference tree</h3>
-    {release !== DATASET_RELEASE ? <p className="text-sm text-ink-2">This verdict uses v{release}. The reference tree is for {RELEASE_LABEL}.</p>
+    {release !== IDENTIFY_RELEASE ? <p className="text-sm text-ink-2">This verdict uses v{release}. The reference tree is for {IDENTIFY_LABEL}.</p>
       : tip || branches?.length ? <Suspense fallback={<p role="status" className="text-sm text-ink-2">Loading reference tree…</p>}>
       <PlacementTree verdict={verdict} tip={tip} branches={branches ?? []} />
     </Suspense> : <p className="text-sm text-ink-2">{absent}</p>}

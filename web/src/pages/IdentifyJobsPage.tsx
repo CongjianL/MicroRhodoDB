@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { pushHash } from "../app/navigation";
 import { href } from "../app/routes";
 import { IdentifyLayout, IDENTIFY_JOBS_TITLE, useIdentifyJobs } from "../components/IdentifyLayout";
-import { loadManifest } from "../data/loaders";
+import { IDENTIFY_DATABASE } from "../data/release";
 import { copyText } from "../features/entry/ui";
 import { parseVerdictFile } from "../lib/identify";
 import {
@@ -182,9 +182,9 @@ function JobCard({ job, highlighted }: { job: IdentifyJob; highlighted: boolean 
     const timer = setTimeout(async () => {
       if (Date.parse(job.expires) <= Date.now()) return;
       try {
-        const [text, manifest] = await Promise.all([api.verdicts(job.id, controller.signal), loadManifest()]);
+        const text = await api.verdicts(job.id, controller.signal);
         if (controller.signal.aborted) return;
-        const result = parseVerdictFile(text, { dataset_release: manifest.dataset_release, sha256: manifest.source_db.sha256 });
+        const result = parseVerdictFile(text, IDENTIFY_DATABASE);
         if (result.ok) {
           const summary = summarizeVerdicts(result.file.verdicts);
           identifyJobs.update(job.id, (saved) => ({ ...saved, summary }));

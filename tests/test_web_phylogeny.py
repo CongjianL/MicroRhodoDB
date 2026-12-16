@@ -4,7 +4,7 @@ Run from the repository root:
     pytest -q tests/test_web_phylogeny.py
 
 The exporter is run once into a temporary directory. Every expected value is recomputed here from
-refpkg/MR_RT_003 and the read-only v1.7.0 database with a Newick parser and bipartition code written
+refpkg/MR_RT_003 and the read-only v2.0.0 database with a Newick parser and bipartition code written
 independently of tools/export_web_data.py. Includes the regression tests for the 17 rooted-file support-label
 discrepancies and for MR_CLD3_017 (legacy assignment, corrected run1 support 50.3/72).
 """
@@ -21,11 +21,11 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
 REFPKG = REPO / "refpkg/MR_RT_003"
 TREE = REFPKG / "tree/MR_RT_003.rooted.treefile"
 RUN1 = REFPKG / "tree/run1.treefile"
-REL = "v1.7.0"
+REL = "v2.0.0"
 LABEL_RE = re.compile(r"^(\d+(?:\.\d+)?)/(\d+(?:\.\d+)?)$")
 
 # (internal preorder index, n_tips, frozen rooted-file label, IQ-TREE run1 label of the same bipartition).
@@ -162,14 +162,14 @@ def test_472_unique_tips_reconcile(ex, rooted, run1_support):
 
 
 def test_absent_and_outgroup_tips(ex, con):
-    corpus = {r[0]: r[1] for r in con.execute("SELECT source_acc, mrdb_acc FROM v_master")}
+    corpus = {r[0]: r[1] for r in con.execute("SELECT source_acc, mrdb_acc FROM source_entry")}
     absent = sorted(t for t, v in ex["tips"].items() if not v["in_corpus"])
     assert absent == ["QBQ84355", "QBQ84358"]
     for t in absent:
         v = ex["tips"][t]
         assert t not in corpus and v["mrdb_acc"] is None and v["tip_role"] == "boundary_schizorhodopsin"
         assert v["func_class"] is None and v["evidence_level"] is None and v["clade_state"] is None
-        assert "not in the v1.7.0 corpus" in v["annotation_source"]
+        assert "not in the v2.0.0 corpus" in v["annotation_source"]
     for t, v in ex["tips"].items():
         if v["in_corpus"]:
             assert v["mrdb_acc"] == corpus[t]
@@ -183,7 +183,7 @@ def test_absent_and_outgroup_tips(ex, con):
 
 def test_tip_annotations_match_db(ex, con):
     con.row_factory = sqlite3.Row
-    vm = {r["source_acc"]: r for r in con.execute("SELECT * FROM v_master")}
+    vm = {r["source_acc"]: r for r in con.execute("SELECT * FROM source_entry JOIN function_call USING (mrdb_acc) LEFT JOIN taxon USING (taxid)")}
     con.row_factory = None
     annot = {r["source_acc"]: r for r in tsv(REFPKG / "tips_annot.tsv")}
     for t, v in ex["tips"].items():
@@ -305,10 +305,10 @@ def test_mr_cld3_017_legacy_assignment(ex, clades, con, rooted):
     node = next(x for i, x in enumerate(order) if i == c["mrca_node"])
     assert len(tsv_tips) == 100 and tsv_tips == db_tips == ex_tips == ts[id(node)]
     # frozen DB values unchanged; record assignments unchanged
-    assert con.execute("SELECT sh_alrt, ufboot, n_tips FROM clade WHERE clade_id = 'MR_CLD3_017'").fetchone() == \
+    assert con.execute("SELECT sh_alrt, ufboot, (SELECT COUNT(*) FROM clade_tip WHERE clade_id=clade.clade_id) FROM clade WHERE clade_id = 'MR_CLD3_017'").fetchone() == \
         (100.0, 100.0, 100)
-    n_conf = con.execute("SELECT COUNT(*) FROM v_master WHERE clade_id = 'MR_CLD3_017'").fetchone()[0]
-    assert c["n_records_confident"] == n_conf == 1646
+    n_conf = con.execute("SELECT COUNT(*) FROM clade_assignment WHERE is_current=1 AND clade_id = 'MR_CLD3_017'").fetchone()[0]
+    assert c["n_records_confident"] == n_conf == 1583
     assert c["jaccard_run2"] == 0.52 and c["robustness_caveat"] is True
     # it is the only level-1 group failing the rule on corrected support
     assert [x["clade_id"] for x in clades["level1"]
@@ -367,14 +367,16 @@ def test_function_consensus_is_official_v160(clades, con):
 
 def test_e1_anchors_and_representatives(clades, con):
     for x in clades["level1"]:
-        want = {r[0] for r in con.execute("SELECT source_acc FROM v_master WHERE clade_id = ? AND evidence_level = 'E1'",
+        want = {r[0] for r in con.execute("SELECT source_acc FROM (SELECT representative_source_acc AS source_acc, clade_id, evidence_level FROM record JOIN clade_assignment USING (mrdb_acc) JOIN function_call USING (mrdb_acc) WHERE is_current) WHERE clade_id = ? AND evidence_level = 'E1'",
                                           (x["clade_id"],))}
         assert {a["source_acc"] for a in x["e1_anchors"]} == want
-        # the official consensus counts counts-eligible E1 records only (e.g. MR_CLD3_009: 12 listed, 11 counted)
-        assert x["function_consensus"]["n_E1"] == sum(1 for a in x["e1_anchors"] if a["counts_eligible"])
+        # The frozen consensus retains its original source-entry inputs.
+        assert x["n_E1"] == len(want)
+        assert x["function_consensus"]["n_E1"] == con.execute(
+            "SELECT n_e1 FROM clade_function_consensus WHERE group_id=?", (x["clade_id"],)).fetchone()[0]
         reps = x["representatives"]
         ref_in_corpus = {r[0] for r in con.execute(
-            "SELECT ct.source_acc FROM clade_tip ct JOIN v_master v USING (source_acc) "
+            "SELECT ct.source_acc FROM clade_tip ct JOIN source_entry v USING (source_acc) "
             "WHERE ct.clade_id = ? OR ct.subclade_id = ?", (x["clade_id"], x["clade_id"]))}
         assert len(ref_in_corpus) == x["n_reference_tips_in_corpus"]
         assert len(reps) == min(12, len(want | ref_in_corpus))
@@ -385,16 +387,16 @@ def test_e1_anchors_and_representatives(clades, con):
 
 def test_placement_counts_match_db(clades, ex, con):
     q = lambda sql, *a: dict(con.execute(sql, a).fetchall())
-    assert ex["meta"]["placement_status_counts"] == {"assigned": 3617, "distant_assigned": 720,
-                                                     "distant_tentative": 4, "outgroup_heliorhodopsin": 456,
-                                                     "unassigned": 199}
+    assert ex["meta"]["placement_status_counts"] == {"assigned": 3513, "distant_assigned": 682,
+                                                     "distant_tentative": 4, "outgroup_heliorhodopsin": 448,
+                                                     "unassigned": 190}
     for x in clades["level1"] + clades["subclades"]:
         if x["level"] == 1 and x["kind"] == "clade":
-            want = q("SELECT clade_call_qc, COUNT(*) FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003' "
-                     "AND clade_id = ? GROUP BY 1", x["clade_id"])
+            want = q("SELECT clade_call_qc, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
+                     "AND placement_clade_id = ? GROUP BY 1", x["clade_id"])
         else:
-            want = q("SELECT subclade_call, COUNT(*) FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003' "
-                     "AND subclade_id = ? GROUP BY 1", x["clade_id"])
+            want = q("SELECT subclade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
+                     "AND placement_subclade_id = ? GROUP BY 1", x["clade_id"])
         assert x["placement_counts"]["counts"] == want, x["clade_id"]
 
 
@@ -402,7 +404,7 @@ def test_placement_counts_match_db(clades, ex, con):
 def test_edge_map_matches_db_tree_edge_bipartitions(ex, rooted, con):
     order, ts = rooted
     universe = ts[id(order[0])]
-    tip_acc = dict(con.execute("SELECT node_id, source_acc FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'"))
+    tip_acc = dict(con.execute("SELECT node_id, tip_accession FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'"))
     edges = con.execute("SELECT edge_id, parent_node, child_node FROM tree_edge WHERE tree_id = 'MR_RT_003'").fetchall()
     kids = collections.defaultdict(list)
     for _, p, c in edges:
@@ -430,13 +432,13 @@ def test_edge_map_matches_db_tree_edge_bipartitions(ex, rooted, con):
         assert ex["edge_map"][e] == sorted(by_split[bip(below(c), universe)])
     shared = [e for e, v in ex["edge_map"].items() if len(v) == 2]
     assert shared == [ex["root_split"]["edge_id"]]
-    best = {r[0] for r in con.execute("SELECT best_edge FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003'")}
+    best = {r[0] for r in con.execute("SELECT best_edge FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'")}
     assert best <= set(ex["edge_map"])
 
 
 def test_placements_are_not_tips(ex, con):
-    placed = {r[0] for r in con.execute("SELECT source_acc FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003'")}
-    assert len(placed) == 4996 and not (placed & set(ex["tips"]))
+    placed = {r[0] for r in con.execute("SELECT representative_source_acc FROM record JOIN clade_assignment USING (mrdb_acc) WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'")}
+    assert len(placed) == 4837 and not (placed & set(ex["tips"]))
 
 
 # ----------------------------------------------------------------------------------------------- files

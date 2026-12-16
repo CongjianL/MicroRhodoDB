@@ -2,7 +2,7 @@
  * PR-7c.2 Ecology and habitat section of the Protein Entry page.
  *
  * Displays observed environmental metadata, not inferred habitats: values are shown verbatim with their provenance
- * (evidence ID, source record, field). Physical habitat, host association, collection metadata and organism-level
+ * (evidence ID, source entry, field). Physical habitat, host association, collection metadata and organism-level
  * literature context are separate blocks; a host is never shown as a habitat and organism context is never shown as
  * the sampling habitat. Loads one habitat file per MRDB accession, lazily; failures degrade to a neutral message.
  */
@@ -21,7 +21,7 @@ import {
 } from "../../lib/habitat";
 import { Ext, Row, Section } from "./ui";
 
-const LEAD = "Observed environmental metadata from the sample records and literature linked to this source record, shown verbatim with provenance. No value is inferred, normalised or mapped to an ontology; the evidence grades, statuses and linkage labels come from an audit of the sample metadata linked to every record in this release (see About these data).";
+const LEAD = "Observed environmental metadata from the sample records and literature linked to this source entry, shown verbatim with provenance. No value is inferred, normalised or mapped to an ontology; the evidence grades, statuses and linkage labels come from an audit of the sample metadata linked to every record in this release (see About these data).";
 
 export function HabitatSection({ entry, src }: { entry: MrdbEntry; src: SourceRecord }) {
   const res = useResource(() => loadHabitat(entry.mrdb_acc), [entry.mrdb_acc]);
@@ -74,15 +74,15 @@ function SourceTable({ file, focus }: { file: HabitatRecordFile; focus: string }
   return (
     <div data-testid="habitat-sources">
       <p className="max-w-4xl text-sm">
-        This MRDB accession has {rows.length} source records. Habitat metadata belong to each source record, not to the
+        This MRDB accession has {rows.length} source entries. Habitat metadata belong to each source entry, not to the
         MRDB sequence.{" "}
         {file.source_grades_differ ? (
           <strong data-testid="habitat-grades-differ">Their habitat evidence differs, so no MRDB-level habitat is asserted.</strong>
         ) : (
-          "Choosing a source record opens the whole page for that record."
+          "Choosing a source entry opens the whole page for that record."
         )}
       </p>
-      <div className="card relative mt-2 overflow-x-auto" role="region" aria-label="Habitat evidence by source record" tabIndex={0}>
+      <div className="card relative mt-2 overflow-x-auto" role="region" aria-label="Habitat evidence by source entry" tabIndex={0}>
         <table className="data-table">
           <thead>
             <tr>
@@ -386,7 +386,7 @@ const ABOUT_METRICS: [string, string][] = [
   ["not_reported_scope:database_and_literature", "Not reported in sample records or reviewed literature"],
   ["no_traceable_sample_link", "No traceable INSDC or sample link"],
   ["literature_status:LOOKUP_FAILED", "Literature lookup failed"],
-  ["multi_source_mrdb:grades_differ", "MRDB accessions whose source records differ in habitat evidence"],
+  ["multi_source_mrdb:grades_differ", "MRDB accessions whose source entries differ in habitat evidence"],
 ];
 
 function AboutData() {
@@ -430,7 +430,7 @@ function AboutBody() {
           })}
         </tbody>
       </table>
-      <p className="text-xs text-ink-2">Denominator: {fmtInt(s.denominators.source_records)} source records ({fmtInt(s.denominators.mrdb_accessions)} MRDB accessions) unless stated. Counts describe metadata availability only.</p>
+      <p className="text-xs text-ink-2">Denominator: {fmtInt(s.denominators.source_records)} source entries ({fmtInt(s.denominators.mrdb_accessions)} MRDB accessions) unless stated. Counts describe metadata availability only.</p>
     </div>
   );
 }

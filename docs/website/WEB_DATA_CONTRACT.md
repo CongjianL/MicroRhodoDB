@@ -604,3 +604,33 @@ and the commit-pinned URLs in `downloads.json`.) The sidecar has its own schema,
 - **Evidence IDs.** All HE and HL identifiers are recomputed during export (rules in `habitat/manifest.json` and
   `docs/website/pr7c1/habitat_field_dictionary.md` section 3, including the literal `None` rule for null fields).
 - **Loading.** The website fetches one habitat file per record view, lazily; no other page requests `habitat/`.
+
+## 17. Dataset v2.0.0 (PR C part 2; no payload shape change, schema stays 1.4.0)
+
+The website moves to dataset release v2.0.0 (`data/v2.0.0/`). Payload shapes are unchanged; `const` values move
+from `1.7.0` to `2.0.0`, and `vocabulary.json` `evidence_level_source.table` is now `evidence_level_definition`.
+
+- **Inputs.** The core file `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite` (SHA-256 `ba05fcac...6cca`) and the
+  audit file `microrhododb_v2.0.0_audit.sqlite` (`dbcb1e8e...c14d`), both read-only and checksum-verified; the audit
+  file is passed explicitly (`--audit`, `MRDB_AUDIT200` or `MRDB_AUDIT`, default beside the core file) and must name
+  the core file's SHA-256 in its `release_metadata`. The exporter reads core tables directly (`record`,
+  `source_entry`, `membership`, `function_call`, `clade_assignment`, `measurement_publication`, `source_entry_pdb`,
+  ...); it reads no compatibility view or table (`v_master`, `v_counted`, `v_typeI_*`, `compat_entry_v1`, ...).
+  Audit-only data shown on the site: superseded per-entry values (`value_history`, e.g. `func_class_v14`), the blind
+  audit and LOCO tables, clade robustness and the novel-family funnel.
+- **Counting unit.** A record is one unique sequence (MRDB accession). Every statistic in `summary.json` counts
+  records: 5,299 records, 5,293 counted. The metrics `source_entries` (5,466) and `source_entries_counted` (5,460)
+  give the UniProtKB source-entry counts beside them. `records-index.json` keeps one row per source entry (5,466);
+  all rows of a record carry the record's calls, and `is_mrdb_representative` marks the one row per record that the
+  record-level recounts use.
+- **Drilldowns.** Statistics, Home and clade links open Browse with `unique=1` (representative source entry of each
+  record), so a link opens exactly the counted records. Without `unique=1`, Browse lists source entries.
+- **Per-entry pointers.** `exact_duplicate_of` (the representative, for non-representative entries) and
+  `e1_representative` (the representative if it was assayed, otherwise the first assayed source entry) are derived
+  from the record; v1.7.0 stored them per entry.
+- **Frozen computations.** `clade_function_consensus.n_E1` counts E1 source entries (v1.6.0 computation); the clade
+  page shows it as "E1 source entries (consensus)" next to the record count.
+- **Identification** stays on v1.7.0 (bundle, reference sets, HMMs, server health and verdict files).
+- **Crosswalk.** Every value that differs from the v1.7.0 site is explained by the record unit or by the record-level
+  E1 call of MRDB001659 and MRDB001838 (ADR 0005). Per-entry differences are listed in
+  `tests/data/web_record_changes_v200.json`, recomputed by `web/scripts/record_changes_v200.py`.
