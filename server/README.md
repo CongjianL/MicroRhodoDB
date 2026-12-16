@@ -173,7 +173,7 @@ If the alignment step fails, the job still publishes verdicts and records the re
 | Jobs waiting | 20 | `MRDB_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Proteome size after decompression | 50 MB (50,000,000 bytes) | `MRDB_PROTEOME_MAX_BYTES` | `413 too_large` |
 | Proteins per proteome job | 100,000 | `MRDB_PROTEOME_MAX_PROTEINS` | `400 too_many_sequences` |
-| Domain-bearing proteins per proteome job | 2,000 (provisional) | `MRDB_PROTEOME_MAX_DOMAIN` | job `failed` after detection |
+| Domain-bearing proteins per proteome job | 2,000 | `MRDB_PROTEOME_MAX_DOMAIN` | job `failed` after detection |
 | Proteome submissions per client address | 3 per hour | `MRDB_PROTEOME_RATE_LIMIT` | `429 rate_limited`, with `Retry-After` |
 | Failed proteome uploads per client address | 10 per hour | `MRDB_PROTEOME_FAILED_PER_HOUR` | `429 rate_limited`, with `Retry-After` |
 | Time to read a proteome upload body | 120 seconds | `MRDB_PROTEOME_UPLOAD_TIMEOUT` (seconds) | `408 upload_timeout` |
@@ -194,6 +194,22 @@ gzip file returns `400 invalid_gzip`. Setting `MRDB_PROTEOME_RATE_LIMIT=0` disab
 A proteome FASTA with more than half its records composed of at least 90% A, C, G, T, U or N returns
 `400 nucleotide_sequence`. In accepted proteomes those records are counted as `nucleotide_like` and scanned
 normally when their lengths qualify.
+
+The proteome limits were benchmarked on the v1.7.0 VPS (3 vCPU, 7.4 GB RAM) with the 1.7.3 image under the
+service's allocation (2 CPUs, 6 GB), without TM-helix prediction. Inputs were 100,000 random 400-residue decoys
+and E5 reference-set rhodopsins with 3% of residues mutated, so every one is aligned and placed.
+
+| Input | Run time | Peak memory | `verdicts.json` |
+|---|---|---|---|
+| 100,000 proteins, 10 rhodopsins | 18 s | 1.1 GB | 0.05 MB |
+| 500 rhodopsins | 85 s | 1.2 GB | 2.3 MB |
+| 1,000 rhodopsins | 167 s | 1.3 GB | 4.7 MB |
+| 2,000 rhodopsins | 325 s | 1.3 GB | 9.4 MB |
+| 100,000 proteins, 2,000 rhodopsins | 351 s | 1.3 GB | 9.4 MB |
+
+Each protein with a rhodopsin domain adds about 0.16 s. With TMbed for 50 proteins (about 700 s) the largest
+accepted proteome job takes about 18 minutes, 58% of the 30-minute job limit. Because one worker serves both
+queues, `microrhododb.org` sets `MRDB_PROTEOME_RATE_LIMIT=2`.
 
 ## Local identification with the image
 
