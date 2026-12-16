@@ -6,12 +6,41 @@ sequences against a frozen release of it.
 ## Release content
 
 **Record**:
-A UniProtKB protein curated into a release, with an MRDB accession, a membership status and a function-evidence level.
-_Avoid_: entry, hit (for release content)
+One unique protein sequence curated into a release, with its MRDB accession, membership status and function-evidence
+level. Before v2.0.0 a record was one UniProtKB protein, so identical sequences were separate records.
+_Avoid_: entry, hit, sequence (for release content)
+
+**Source entry**:
+One UniProtKB protein whose sequence is a record's sequence. A record has one or more source entries; organism,
+cross-references and structure links belong to the source entry.
+_Avoid_: record (for a UniProtKB protein), member, duplicate
+
+**Counted record**:
+A record that enters the release's statistics: every record except engineered constructs.
+_Avoid_: active record, eligible record
 
 **Evidence level**:
 E1-E5, the strength of evidence behind a record's function call. Only records have evidence levels.
 _Avoid_: confidence, accuracy tier
+
+**Measurement**:
+One experimentally determined property of one source entry (a function class, transported ion, direction, λmax or
+photocycle), with its conditions and publications. Measurements are what E1 calls rest on.
+_Avoid_: trait, annotation, assertion
+
+**Occurrence**:
+One gene in one sequenced genome that encodes a record's or an environmental record's sequence.
+_Avoid_: locus, hit, genome match
+
+**Environmental record**:
+A rhodopsin-family sequence in MicroRhodoDB-Env, with an MRDBE accession and a score from the frozen scorer. It has
+no membership status or evidence level and is never counted as a record.
+_Avoid_: record (unqualified), candidate
+
+**Audit file**:
+The part of a release that keeps superseded values, legacy tables, curation decisions and validation results beside
+the current facts.
+_Avoid_: archive, history database, legacy file
 
 ## Identification
 

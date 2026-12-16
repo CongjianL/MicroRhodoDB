@@ -3,12 +3,12 @@
 > **v1.6.0 note (2026-10-10).** This document describes the v1.2/v1.3 layer architecture. v1.5.0 and v1.6.0 keep
 > the same layers and add a re-executable v1.6.0 build (`pipeline/v160/`, `workflow/Snakefile`), a function-evidence
 > layer with conflict flags, LOCO and blind-audit validation, a curated membership override for 4 E1 records, a
-> family-HMM flag and a Foldseek watchlist. See `docs/DATA_MODEL.md` (v1.6.0 delta), `workflow/README.md` and
+> family-HMM flag and a Foldseek watchlist. See `docs/DATA_MODEL_v1.md` (v1.6.0 delta), `workflow/README.md` and
 > `releases/v1.6.0/report_microrhododb_v1.6.0.md`.
 
 Read time: ~10 minutes. This document explains how the system works as a
 scientific flow, layer by layer. For where files live, see `PROJECT_MAP.md`;
-for table-level detail, `DATA_MODEL.md`; for the build mechanics,
+for table-level detail, `DATA_MODEL_v1.md` (v1.x) and `DATA_MODEL.md` (v2); for the build mechanics,
 `BUILD_PIPELINE.md`.
 
 ## The system in one paragraph

@@ -1,183 +1,187 @@
-# MicroRhodoDB Data Model (v1.3.0, schema `v130.1`; v1.4.0 and v1.6.0 deltas at end)
+# MicroRhodoDB Data Model, v2 (schema `v200.1`)
 
-> For v1.6.0 every table and column is described in the `data_dictionary` table
-> (`releases/v1.6.0/tables/data_dictionary_v160.tsv`); the delta below lists what is new.
+> **Status: design for v2.0.0, not yet built.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
-The v1.3.0 database contains **39 tables + 7 views**. They are grouped here by
-scientific responsibility, not alphabetically. Authoritative DDL:
-`schema/current/schema_v130.sql` (convenience copy; the immutable original is
-`releases/v1.3.0/meta/schema_v130.sql`). The current release is **v1.4.0**
-(schema `v140.1`), a strict superset — see the v1.4.0 delta section at the end
-of this file.
+## 1. Principles
 
-Row counts below are from the shipped v1.3.0 artifact.
+- **A record is one unique sequence.** It has one MRDB accession (`mrdb_acc`, `MRDB` + 6 digits, unchanged from v1.x)
+  and every call is made once per record. A **source entry** is one UniProtKB protein whose sequence is a record's
+  sequence; it carries what differs between proteins: organism, cross-references, PDB and AlphaFold DB links, tree
+  tips.
+- **Two files per release.** `microrhododb_v2.0.0.sqlite` (core) holds current facts. `microrhododb_v2.0.0_audit.sqlite`
+  (audit) holds superseded values, legacy tables, curation decisions and validation results, with the same keys, so
+  `ATTACH 'microrhododb_v2.0.0_audit.sqlite' AS audit` joins them.
+- **Declared structure.** Every table is `STRICT`, has a primary key, and declares its foreign keys. Flags are
+  `INTEGER` 0/1 with a `CHECK`. Names are `snake_case`; no column carries a release suffix.
+- **Controlled values are listed.** Membership status, function class and evidence level have definition tables that
+  are foreign-key targets. Every other controlled column lists its values in `vocabulary`.
+- **Base facts are tables, aggregates are views.** A count or summary of other tables is a view. A frozen computed
+  result that a call depends on (membership score, clade-function consensus, family-HMM flag) is a table, with its
+  parameters in `build_provenance`.
+- **Parquet exports** of the core tables ship beside the SQLite files; they are derived and never authoritative.
 
-## 1. Core sequence / source tables
+## 2. How v2.0.0 is derived from v1.7.0
 
-| Table | Rows | Responsibility |
+v2.0.0 changes no science. `pipeline/v200/` reads the v1.7.0 database (and any signed curation file) and writes both
+files deterministically.
+
+- **Record-level value rule.** Where the source entries of one record carry different values for a record-level
+  field in v1.7.0, the record takes the value of its representative source entry
+  (`mrdb_accession.representative_source_acc`). Fields affected in v1.7.0: membership `status_reason` (5 records),
+  `retinal_site_residue`, `covers_TM7`, `nearest_fulllength_homolog`, `homolog_identity`, `provisional_inference`
+  (2 each), function `basis` (21), `override_rule` and `call_conflict_exact` (14), clade source and LWR (20),
+  redundancy clusters (1-2 per level).
+- **Evidence-level exception.** In 9 records one entry is E1 (`experimental:this_protein`) and another E2 by identical
+  transfer. The record takes the E1 call (`evidence_level`, `basis`, `exp_class`, `e2_ref`, `e2_identity` of the E1
+  entry), whichever entry is the representative.
+- **Nothing is dropped.** Per-entry values that differ from the record's go to `compat_entry_v1` (core) when a
+  compatibility view needs them, otherwise to `entry_divergence` (audit).
+
+## 3. Core file
+
+### 3.1 Records and source entries
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `record` | `mrdb_acc` | `sequence_sha256` (unique), `sequence`, `length`, `representative_source_acc` → `source_entry`, `first_release`, `is_engineered`, `wild_type_acc` → `source_entry` | `mrdb_accession`, `protein`, `function_evidence` |
+| `source_entry` | `source_acc` | `mrdb_acc` → `record`, `source_database`, `source_release`, `protein_name`, `organism`, `taxid` → `taxon`, `reviewed`, `is_seed`, `pfam`, `kegg`, `refseq`, `is_partial`, `provenance_note` | `protein`, `sequence_source`, `accession_map` |
+| `accession_registry` | (`accession`, `release_added`) | every accession ever issued (MRDB and source), `kind`, `status` (current / retired), `replaced_by` | `accession_map`, `mrdb_accession` |
+| `taxon` | `taxid` | `tax_domain`, `lineage` (NCBI) | `protein` |
+| `taxon_gtdb` | `taxid` | GTDB release, ranks d-s, `gtdb_taxonomy`, `agreement`, `n_genomes`, `match_level` (the mapping depends only on the NCBI taxid) | `gtdb_taxonomy` |
+
+### 3.2 Calls (one row per record)
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `membership` | `mrdb_acc` | `membership_status` → `status_definition`, `boundary_subtype`, `status_reason`, `membership_score`, `architecture_class`, `arch_route`, `retinal_site_residue`, `covers_tm7`, `nearest_fulllength_homolog`, `homolog_identity`, `provisional_inference` | `membership` |
+| `function_call` | `mrdb_acc` | `func_class` → `func_class_definition`, `evidence_level` → `evidence_level_definition`, `basis`, `helixc_motif`, `motif_class`, `exp_class`, `e2_ref`, `e2_identity`, `clade_function`, `override_rule`, `call_conflict`, `call_conflict_exact`, `call_conflict_detail` | `function_evidence` |
+| `record_qc` | `mrdb_acc` | `hmm_cov`, `has_retinal_lysine`, `complete_core`, `arch_primary` | `qc_feature` |
+| `record_architecture_flag` | (`mrdb_acc`, `flag`) | one row per architecture flag | `protein_architecture_flag` |
+| `cluster_membership` | (`mrdb_acc`, `level`) | `level` in `std_90`, `intermediate`, `backbone`; `cluster_id`, `is_representative`. The v1 `exact_nr` level is the record itself and is not repeated. | `redundancy` |
+| `novel_family_flag` | `mrdb_acc` | `novel_family_hit`, `family_evalue`, `family_bits`, `pf01036_bits` | `novel_family_flag` |
+
+The helix-C motif stays a stored attribute of the function call in v2.0.0: the stored residues (3.4) do not include
+bR position 96, so it cannot yet be derived from them.
+
+### 3.3 Experimental evidence
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `characterized_entry` | `source_acc` | the source entry that was assayed: `protein_label`, `exp_class`, `exp_class_basis`, `mapping_identity`, `e1_eligible`, `e1_exclusion_reason`, `curation_note` | `characterized_protein`, `tier_a_evidence` |
+| `measurement` | `measurement_id` | `source_acc` → `characterized_entry`, `property` (function class, transported ion, transport direction, λmax, photocycle, structure-function assay), `value_text`, `value_num`, `unit`, `conditions`, `assay_type`, `evidence_basis`, `snippet` | `characterized_protein`, `tier_a_evidence`, `tier_a_assertion` |
+| `publication` | `publication_id` | `doi`, `pmid`, `title`, `journal`, `year` (current, checked values only) | `publication` |
+| `measurement_publication` | (`measurement_id`, `publication_id`) | `link_role`, `verdict`, `snippet`, `snippet_verified`, `is_active`, `counts_as_support`, `curator_decision`, `curator_note`, `decided_by`, `decided_at`, `caveat` | `assertion_publication` |
+| `seed` | `source_acc` | the 15 seed entries with `subfamily`, `func_class` | `seed` |
+
+### 3.4 Residues and structures
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `residue_feature` | (`mrdb_acc`, `ref_system`, `ref_position`) | `ref_system` = `BR`; `residue`, `seq_position`, `pf01036_match_state`; the 20 retinal-pocket positions | `retinal_pocket` |
+| `afdb_model` | `source_acc` | `model_id`, `status`, `version`, `global_plddt`, `seq_match`, `seq_start`, `seq_end`, `model_url`, `model_created` (AlphaFold DB models are per UniProtKB protein) | `afdb_model` |
+| `afdb_residue_plddt` | (`source_acc`, `ref_position`) | pLDDT of the pocket residues in that entry's model | `retinal_pocket` |
+| `pdb_structure` | `pdb_id` | `method`, `resolution`, `title`, `ligands`, `has_retinal`, `year` | `pdb_structure` |
+| `source_entry_pdb` | (`source_acc`, `pdb_id`) | PDB links | `protein_pdb` |
+| `predicted_structure` | (`mrdb_acc`, `method`) | `mean_plddt`, `pdb_file`, `note` | `predicted_structure` |
+
+### 3.5 Phylogeny
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `tree` | `tree_id` | MR_RT_003 (canonical) and MR_RT_004 (supplementary): method, model, log-likelihood, checksum, role | `reference_tree` |
+| `tree_node`, `tree_edge` | `node_id` / `edge_id` | nodes and edges of both trees; a tip node names its `source_acc` | `tree_node`, `tree_edge` |
+| `clade` | `clade_id` | `tree_id`, `scheme` (MR_CLD3, MR_CLD4), `level`, `parent_clade_id`, `name`, `naming_basis`, `name_basis_type`, `ufboot`, `sh_alrt`, stability (`jaccard_run2`, `jaccard_run3`, `jaccard_midpoint_rooting`, `min_cross_replicate_jaccard`) | `clade` |
+| `clade_tip` | (`tree_id`, `source_acc`) | `clade_id`, `subclade_id` | `clade_tip` |
+| `clade_assignment` | (`mrdb_acc`, `tree_id`, `model`) | `basis` (`reference_tip`, `placement`, `outgroup_tip`), `clade_id`, `subclade_id`, `clade_lwr`, `subclade_lwr`, `best_edge`, `best_lwr`, `best_pendant`, `n_credible95`, `lwr_weighted_pendant`, `clade_call`, `subclade_call`, `placement_qc`, `clade_call_qc`, `placement_qc_flag`, `is_current` | `placement`, `record_clade` |
+| `clade_function_consensus` | (`level`, `group_id`) | E1 consensus per clade and subclade | `clade_function_consensus` |
+| `clade_crosswalk` | (`clade_id`, `scheme`, `other_id`) | overlap between clade schemes | `clade_crosswalk` |
+
+MR_RT_001 and MR_RT_002, their placements and MR_CLD/MR_CLD2 clades go to the audit file.
+
+### 3.6 Novel-family watchlist
+
+Sequences outside the corpus; they are not records and never enter counts.
+
+| Table | Key | From v1.7.0 |
 |---|---|---|
-| `protein` | 6,713 | One row per sequence record: accession, sequence, organism/lineage, cross-refs (Pfam, PDB, KEGG, RefSeq), seed flag. 5,361 UniProt + 1,352 MGnify pilot. |
-| `sequence_source` | 6,713 | Per-record provenance: source database/release, study/sample/assembly/contig coordinates, biome, lat/lon, collection date, `sequence_sha256`, partial flag. |
+| `watchlist_candidate` | (`family`, `source_db`, `query_accession`) | `novel_family_candidate` |
+| `foldseek_query` | `query_id` | `foldseek_query` |
+| `foldseek_hit` | `target_id` | `foldseek_hit` |
 
-## 2. QC / admission tables
+### 3.7 Genome context
 
-| Table | Rows | Responsibility |
+Same layout as MicroRhodoDB-Env v0.3.0 (section 7).
+
+| Table | Key | Content | From v1.7.0 |
+|---|---|---|---|
+| `occurrence` | (`genome_collection`, `protein_id`) | `mrdb_acc` → `record`, `genome_accession` → `genome`, contig, gene number, start, end, strand, partial flag, edge distance, `match_basis` | `genome_occurrence` |
+| `genome` | (`genome_collection`, `genome_accession`) | GTDB taxonomy and ranks, genome type, CheckM2 completeness and contamination, `is_high_quality`, habitat keyword, `n_typeI`, `n_helio`, `n_other` | `species_rhodopsin_profile`, `genome_occurrence` |
+| `scan_parameter` | (`genome_collection`, `key`) | scan settings | `env_scan_parameter` |
+
+### 3.8 Definitions and provenance
+
+| Table | Key | Content |
 |---|---|---|
-| `qc_feature` | 5,361 | HMM coverage, retinal-lysine presence, complete-core flag, primary architecture, raw architecture flags (UniProt proteins only). |
-| `protein_architecture_flag` | 2,840 | Normalized one-row-per-flag split of `qc_feature.arch_flags`. |
-| `environmental_admission` | 1,352 | MGnify pilot admission decisions: `admission_state` (501 `environmental_candidate` / 851 `environmental_unresolved`), frozen classifier score + release, score band. **Isolated from membership by design.** |
+| `status_definition` | `status` | group, member/candidate flags, definition |
+| `func_class_definition` | `func_class` | definition |
+| `evidence_level_definition` | `evidence_level` | E1-E5 definitions |
+| `vocabulary` | (`table_name`, `column_name`, `value`) | every other controlled value with its definition |
+| `release_metadata` | `key` | release identity, schema revision, base release, source releases |
+| `build_provenance` | `table_name` | v2.0.0 build record per table (v1.x rows go to audit) |
+| `data_dictionary` | (`object_name`, `column_name`) | every table, view and column of both files |
+| `compat_entry_v1` | `source_acc` | per-entry v1.7.0 values the compatibility views need and v2 tables do not hold: `func_class_v14`, `e1_representative`, `exact_duplicate_of`, and the entry's own value wherever it differs from its record's. Deprecated with the compatibility views. |
 
-## 3. Membership / population tables
+## 4. Views
 
-| Table | Rows | Responsibility |
+**Derived views** (current): `structure` (per source entry, from `source_entry_pdb` and `pdb_structure`),
+`retinal_pocket_summary` (from `residue_feature` and `afdb_residue_plddt`), `v_prevalence_phylum` (from `genome`),
+`v_record_counts` (records and source entries, counted and engineered), clade tip and record counts.
+
+**Compatibility views** (deprecated): `v_master`, `v_counted`, `v_typeI_member`, `v_typeI_candidate`,
+`v_boundary_family`, `v_heliorhodopsin`, `v_engineered`, `v_call_conflict`, `v_record_clade_mr_cld4`. Each has the
+v1.7.0 columns and one row per source entry and returns exactly the v1.7.0 rows. They read `compat_entry_v1` for
+per-entry values, so the 9 E1/E2 records still show E2 for the entry that was not assayed.
+
+## 5. Audit file
+
+| Table | Content | From v1.7.0 |
 |---|---|---|
-| `membership` | 5,361 | **Authoritative membership.** `membership_status` (7 controlled values), score, category, architecture class/route, reason code. Byte-identical to v1.2.0. |
-| `active_population` | 5,361 | Policy classification derived from membership: `is_active` / `is_core` / `is_candidate` (4,881 active Type-I). |
+| `value_history` | (`table_name`, `key`, `field`, `release`, `value`): every superseded value, including the 37 release-suffixed columns (`func_class_v14`, `basis_v150`, `v160_change` ...) and `membership.module` | columns across tables |
+| `entry_divergence` | (`source_acc`, `table_name`, `field`, `value`): per-entry v1.7.0 values that differ from the record's and are not in `compat_entry_v1` | per-entry tables |
+| `curation_decision` | one table for all signed decisions with `release`, `decision_id`, `object`, `field`, `old_value`, `new_value`, `rule`, `rationale`, `decided_by`, `decided_at` | `curation_v160_decision` ... `curation_v170_decision`, `curator_spotcheck_decision` |
+| `publication_check` | Crossref verification of each publication and its v1.5 values | `publication` |
+| legacy tables | the 17 `legacy_*` tables, `citation`, MR_RT_001/002 trees, placements and MR_CLD/MR_CLD2 clades, v1.x `build_provenance` rows, the v1 `exact_nr` cluster ids | as named |
+| validation | `benchmark_v2`, `external_validation*`, `holdout*`, `loco_validation`, `loco_validation_record`, `audit_blind`, `audit_agreement`, `motif_benchmark`, `spectral_audit`, `tier_a_holdout` | as named |
+| analysis outputs | `route3_candidate_support`, `placement_model_sensitivity`, `clade_robustness`, `extension_delta`, `qc_feature_tool`, `foldseek_funnel`, `novel_family_funnel` | as named |
 
-Membership statuses: `typeI_core` (2,656), `typeI_core_architecture_supported`
-(377), `typeI_candidate` (207), `typeI_candidate_architecture_supported`
-(276), `typeI_candidate_unresolved` (1,365), `heliorhodopsin` (377),
-`decoy_or_rejected` (103).
+The LOCO and blind-audit results that explain the evidence levels are in the audit file; the README points there.
 
-## 4. Redundancy tables
+## 6. Release checks
 
-| Table | Rows | Responsibility |
+1. **Lossless:** every v1.7.0 table and view is rebuilt as a query over core and audit, and its row hashes equal
+   v1.7.0's.
+2. **Compatibility:** each compatibility view equals its v1.7.0 view row for row.
+3. **Structure:** `PRAGMA foreign_key_check` and `integrity_check` are clean in both files, every table is `STRICT`,
+   and every controlled value is in its definition table or `vocabulary`.
+4. **Counts:** 5,299 records (5,293 counted, 6 engineered) and 5,466 source entries (5,460 counted); every count
+   in the release notes is a query on `v_record_counts`.
+5. **Dictionary:** `data_dictionary` describes 100% of tables, views and columns in both files.
+6. **Deterministic:** two builds give byte-identical files and SHA-256.
+
+## 7. MicroRhodoDB-Env v0.3.0
+
+Content identical to v0.2.0, released together with v2.0.0. `env_sequence` becomes `env_record` (key `env_acc`,
+`MRDBE` accessions, unique `seq_sha256`), `env_protein` becomes `occurrence` and `env_genome` becomes `genome`, with
+declared keys and the same column conventions as the core file. Environmental records are not records: they have no
+membership status or evidence level and never enter MicroRhodoDB counts. Attaching both files joins them on
+`sequence_sha256` / `seq_sha256`. The same lossless check runs against v0.2.0.
+
+## 8. Counts crosswalk (v1.7.0 → v2.0.0)
+
+| | v1.7.0 wording | v2.0.0 |
 |---|---|---|
-| `redundancy` | 5,361 | Four dereplication levels with representative flags: `exact_nr` (SHA-256 of normalized sequence), `std_90`, `intermediate` (65% id), `backbone` (40% id) — MMseqs2 cov-mode 0. |
-
-## 5. Phylogenetic tables
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `reference_backbone` | 186 | Backbone representatives with diversity statistics and anchor flags. |
-| `reference_tree` | 2 | Tree registry: MR_RT_001 (auditable IQ-TREE2 Q.PFAM+F+R6 backbone, 185 tips) and MR_RT_002 (registered orphan, not promoted). |
-| `tree_node` | 368 | Nodes with kind, label, SH-aLRT/UFBoot supports, branch length. |
-| `tree_edge` | 367 | Edges with parent/child nodes and lengths (jplace-numbered). |
-| `placement` | 4,326 | Per-protein epa-ng placements: track (`primary`/`exploratory`), best edge, LWR, credible set, `can_generate_active_label`, clade. |
-| `reference_clade` | 60 | Named clades linked to `tree_node`/`tree_edge`, with anchor counts and parent clade. |
-| `reference_clade_member` | 161 | Anchor (Tier-A) membership per clade. |
-| `reference_clade_tip` | 986 | Full tip membership per clade (subtree traversal). |
-
-## 6. Annotation tables (subfamily / function / structure)
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `subfamily_assignment` | 2,990 | Evidence-gated subfamily labels; `is_active=1` only via an allowed path (primary track + active protein). |
-| `function_assignment` | 4,119 | Rule-based function calls with motif/phylogenetic/structural/experimental support flags, discordance, confidence. |
-| `structure` | 4,886 | Per-protein structure summary: architecture, fusions, experimental-structure counts, representative PDB + resolution, retinal presence. |
-| `pdb_structure` | 438 | PDB entry metadata (method, resolution, ligands, retinal, year). |
-| `protein_pdb` | 472 | Protein↔PDB links. |
-| `predicted_structure` | 2 | ESMFold models (B0R633, A0A9X2L7U0) with mean pLDDT; PDB files in `releases/v1.0/structures/`. |
-| `seed` | 15 | Seed set registry (12 Type-I + 3 heliorhodopsin) with subfamily/function class. |
-| `subfamily` | 2,990 | **Legacy** v1.1-carried subfamily calls (superseded by `subfamily_assignment`; retained for audit). |
-| `function` | 5,361 | **Legacy** v1.1-carried function/motif/spectral columns (superseded by `function_assignment`; retained for audit). |
-
-## 7. Evidence / publication tables
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `tier_a_evidence` | 63 | Curated Tier-A evidence records (assay, ion, direction, evidence ref, curator). |
-| `tier_a_assertion` | 63 | Structured assertions parsed from evidence (assay type, transported ion, direction, strength). |
-| `tier_a_holdout` | 34 | Designated Tier-A holdout positives with rationale (used in WS2 regimes). |
-| `publication` | 69 | Publications, all DOI/PMID-resolved; `ingestion` flags `manual_verified` (11) vs `parsed_heuristic` (58). |
-| `assertion_publication` | 81 | Assertion↔publication links. |
-| `citation` | 10 | **Legacy** free-text citations (retained for audit). |
-
-## 8. External-validation / benchmark tables
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `benchmark_v2` | 261 | WS5 benchmark with hard negatives; full/LOCO/LOSO scores per record. |
-| `external_validation` | 106 | Independent external set (E1 temporal + E2 novel-family positives, 100 negatives); exposure-audited, `ever_exposed_flag=0`; frozen scores. |
-| `external_validation_metric` | 18 | Sensitivity/specificity at frozen thresholds with Wilson CIs. |
-| `holdout_assignment` | 15,110 | Per-fold scores across 6 leakage-controlled regimes (random5, std_90, intermediate_65, taxonomic_phylum, reference_clade_msc, reference_clade_root). |
-| `holdout_metric` | 264 | Fold + pooled metrics with Wilson CIs and adequacy gates. |
-
-## 9. Provenance / release tables
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `release_metadata` | 10 | Release keys: `database_release=1.3.0`, `schema_revision=v130.1`, `base_release=1.2.0`, status vocabularies, membership authority, deprecated column, environmental pilot summary. |
-| `build_provenance` | 37 | Per-table build record: source data, script, algorithm, parameters, upstream deps, release, timestamp. **The authoritative record of the (currently missing) builder code.** |
-| `sqlite_sequence` | 6 | SQLite-internal AUTOINCREMENT bookkeeping (not scientific data). |
-
-## Views (public query surface)
-
-| View | Rows | Definition |
-|---|---|---|
-| `v_typeI_active` | 4,881 | All active Type-I (core + candidate statuses). Never includes decoys. |
-| `v_typeI_core` | 3,033 | `typeI_core` + `typeI_core_architecture_supported`. |
-| `v_typeI_candidates` | 1,848 | The three candidate statuses. |
-| `v_rejected_or_decoy` | 103 | Decoy/rejected records (incl. 5 HSP30) for benchmark/audit only. |
-| `v_active_subfamily` | 1,813 | Subfamily labels with `is_active=1`. |
-| `v_active_function` | 4,096 | Function assignments with `is_active=1`. |
-| `v_master` | 6,713 | Backward-compatible wide join (ALL proteins; filter by `membership_status`, never `module`). |
-
-## Legacy / deprecated elements (documented, NOT deleted)
-
-- **`membership.module`** — deprecated since v1.2.0; never controls membership
-  (`release_metadata.deprecated_column`). Retained for backward compatibility.
-- **`subfamily`, `function`** — v1.1-era flat annotation tables, superseded by
-  the evidence-gated `*_assignment` tables. Retained for audit.
-- **`citation`** — superseded by `publication` + `assertion_publication`.
-- **v1.1 redundancy cluster IDs** — invalidated by the v1.2.0 exact-NR
-  correction; not comparable across releases.
-
-Schema cleanup of these elements belongs to a future database version, not to
-repository maintenance.
-
-## v1.4.0 delta (schema `v140.1`)
-
-v1.4.0 is a strict superset of v1.3.0: every v1.3.0 table is carried
-content-identical (verified by 35 frozen-table row-hash checks in
-`tests/release_v140.py`). Documented exceptions: the
-`reference_tree.MR_RT_002.status` lifecycle flip (`registered_orphan` →
-`canonical_release`) and `release_metadata` identity keys. Authoritative DDL:
-`releases/v1.4.0/meta/schema_v140.sql`.
-
-Changed row counts:
-
-| Table | v1.3.0 → v1.4.0 | Change |
-|---|---|---|
-| `protein` | 6,713 → 6,818 | +105 UniProtKB 2026_03 extension records |
-| `sequence_source` | 6,713 → 6,818 | +105 source rows |
-| `membership` / `active_population` / `qc_feature` / `redundancy` | 5,361 → 5,466 | +105 extension rows scored by the reconstructed frozen scorer |
-| `tree_node` / `tree_edge` | 368/367 → 922/920 | +554/+553 MR_RT_002 promotion |
-| `reference_clade` | 60 → 115 | +55 MR_CLD2_* clades (MR_RT_002) |
-| `reference_clade_tip` | 986 → 1,882 | +896 MR_RT_002 tip rows |
-| `release_metadata` | 10 → 13 | +`canonical_tree_id`, `extension`, `mr_rt_002_promotion` |
-| `build_provenance` | 37 → 49 | +12 v1.4.0 build records |
-
-New tables:
-
-| Table | Rows | Responsibility |
-|---|---|---|
-| `extension_delta` | 111 | Per-accession extension log: 105 admitted + 6 `demoted_or_merged`. |
-| `placement_v140` | 4,335 | epa-ng 0.3.8 (LG+G) placements on MR_RT_002; frozen `placement` (MR_RT_001) untouched. |
-| `qc_feature_tool` | 105 | Tool/version record for extension QC feature derivation. |
-
-Population effects: active Type-I 4,881 → 4,977; core 3,033 → 3,085;
-candidates 1,848 → 1,892. Clade namespaces: MR_CLD_* anchors to MR_RT_001;
-MR_CLD2_* anchors to MR_RT_002 (now the canonical tree; MR_RT_001 remains
-canonical for frozen v1.2/v1.3 placement content).
-
-## v1.6.0 delta (schema `v160.1`)
-
-Full column definitions: `data_dictionary` (1,232 rows, 91 tables and views, 100% coverage).
-
-| Table / view | Rows | Content |
-|---|---|---|
-| `curation_v160_decision` | 622 | Every signed v1.6.0 decision (round 1 and R2) with item_id, action, recommendation, signed_by, signed_date |
-| `loco_validation` / `loco_validation_record` | 126 / 76 | Leave-one-out, -subfamily-out and -clade-out estimates on the 76 unique non-engineered E1 sequences |
-| `clade_function_consensus` | 49 | Per clade/subclade E1 consensus used for `clade_function` (16 consensus, 8 mixed, 19 no_E1, 6 single_E1) |
-| `audit_blind` / `audit_agreement` | 120 / 8 | Blind re-annotation of the 120-record E2-E4 sample and agreement with Wilson CIs |
-| `novel_family_flag` | 5,466 | Per-record family-HMM flag (139 flagged): best family HMM vs PF01036 |
-| `novel_family_candidate` / `novel_family_funnel` | 181 / 5 | Watchlist of rhodopsin-like sequences outside the corpus (sequence search + Foldseek); counts unaffected |
-| `foldseek_query` / `foldseek_hit` / `foldseek_funnel` | 11 / 786 / 23 | Foldseek AFDB50/MGnify queries, filtered hits (3 tiers) and per-query funnel |
-| `data_dictionary` | 1,232 | Table and column definitions |
-| `v_counted`, `v_call_conflict`, `v_engineered` | views | Counted records (engineered excluded), call conflicts, engineered constructs |
-
-Changed: `membership.membership_status` gains `typeI_member_curated` (4 records, with `override_rule` and
-`status_reason`); `function_evidence` gains `call_conflict`, `call_conflict_detail`, `override_rule` and new basis
-labels; `record_clade.clade_function` is recomputed; `is_engineered` / `wild_type_acc` added. Removed:
-`membership.alias_v14` and views `v_typeI_core`, `v_typeI_candidates`, `v_typeI_active`, `v_rejected_or_decoy`.
+| All | 5,466 records | 5,299 records; 5,466 source entries |
+| Counted | 5,460 records | 5,293 records; 5,460 source entries |
+| Engineered | 6 records | 6 records; 6 source entries |
+| E1 | per UniProtKB entry | per record; 9 records gain E1 at record level, the entry-level view is unchanged |

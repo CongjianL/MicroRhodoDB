@@ -1,7 +1,7 @@
 """Shared rules for the MicroRhodoDB v1.6.0 build (conflict rule, agreement, E-ladder, LOCO evaluation).
 
 These functions are the single source of truth for v1.6.0; build_v160.py, loco_final_v160.py and the tests
-import them so the rule documented in docs/DATA_MODEL.md is the rule that was executed.
+import them so the rule documented in docs/DATA_MODEL_v1.md is the rule that was executed.
 """
 import os
 import subprocess
