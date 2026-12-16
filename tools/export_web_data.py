@@ -865,11 +865,17 @@ def build_habitat(repo, by_source, representative):
 
 
 
+def default_audit(repo: Path, db: Path) -> Path:
+    """The audit file beside the core file (<stem>_audit.sqlite) when it exists, else the repository default."""
+    beside = db.with_name(f"{db.stem}_audit{db.suffix}")
+    return beside if beside.is_file() else repo / AUDIT_REL
+
+
 def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_db=None):
     repo, db, out = Path(repo).resolve(), Path(db).resolve(), Path(out).resolve()
     db_sha, refpkg_sha = verify_inputs(repo, db, expected_sha)
     commit, dirty = git_state(repo)
-    audit_db = Path(audit_db or os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or repo / AUDIT_REL).resolve()
+    audit_db = Path(audit_db or os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or default_audit(repo, db)).resolve()
     require(audit_db.is_file() and sha256_file(audit_db) == EXPECTED_AUDIT_SHA256,
             f"missing audit database or SHA-256 mismatch: {audit_db}", "BLOCKED_DATA_SOURCE")
     con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
@@ -1450,7 +1456,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         call_f = "subclade_call" if sub_level else "clade_call"
         formal = [v for v in representatives if (v["subclade_id"] if c["level"] == 2 else v["clade_id"]) == cid]
         d["n_records_assigned"] = len(formal)
-        d["n_E1"] = sum(v["evidence_level"] == "E1" for v in formal)
+        # Counted E1 records: engineered constructs are excluded (WEB_DATA_CONTRACT, GLOSSARY).
+        d["n_E1"] = sum(v["evidence_level"] == "E1" and bool(v["counts_eligible"]) for v in formal)
         f_tip = sum(1 for v in formal if v["clade_source"] == "reference_tip")
         f_plc = sum(1 for v in formal if v["clade_source"] == "placement")
         require(f_tip + f_plc == len(formal), f"{cid}: unknown clade_source")
@@ -1489,14 +1496,16 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                                 "is_reference_tip": v["source_acc"] in tip_roles}
                                for v in e1]
             reps = [dict(a, reason="E1 record assigned to this group") for a in d["e1_anchors"]][:12]
-            seen = {r["source_acc"] for r in reps}
+            # One card per record: a reference tip that is another source entry of a record already shown is skipped.
+            seen = {r["mrdb_acc"] for r in reps}
             role_rank = {"anchor_characterized": 0, "seed": 1, "cl0.6_representative": 2}
             for t in sorted(clade_tipset[c["clade_id"]], key=lambda t: (role_rank.get(tip_roles[t], 3), t)):
                 if len(reps) >= 12:
                     break
-                if t in seen or t not in vm_by_acc:
+                if t not in vm_by_acc or vm_by_acc[t]["mrdb_acc"] in seen:
                     continue
                 v = vm_by_acc[t]
+                seen.add(v["mrdb_acc"])
                 reps.append({"source_acc": t, "mrdb_acc": v["mrdb_acc"], "func_class": v["func_class"],
                              "protein_name": v["protein_name"], "organism": v["organism"],
                              "counts_eligible": b(v["counts_eligible"]), "is_engineered": b(v["is_engineered"]),

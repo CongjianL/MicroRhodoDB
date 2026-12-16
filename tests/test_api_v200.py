@@ -208,3 +208,25 @@ def test_core_and_audit_files_are_distinct(core, audit):
         mrdb.MicroRhodoDB(audit)
     with pytest.raises(ValueError, match="audit file"):
         mrdb.MicroRhodoDB(core, audit_path=core)
+
+
+def test_empty_mrdb_audit_counts_as_unset(core, monkeypatch):
+    monkeypatch.setenv("MRDB_AUDIT", "")
+    with mrdb.MicroRhodoDB(core) as db:
+        assert db.audit_path is None
+        with pytest.raises(RuntimeError, match="audit_path.*MRDB_AUDIT"):
+            db.loco_validation()
+
+
+def test_audit_file_of_another_core_or_release_is_refused(core, audit, tmp_path):
+    for key, value, message in (("core_sha256", "0" * 64, "different core file"), ("version", "2.0.1", "release 2.0.1")):
+        other = tmp_path / f"{key}_audit.sqlite"
+        shutil.copy(audit, other)
+        con = sqlite3.connect(other)
+        con.execute("UPDATE release_metadata SET value = ? WHERE key = ?", (value, key))
+        con.commit()
+        con.close()
+        with pytest.raises(ValueError, match=message):
+            mrdb.MicroRhodoDB(core, audit_path=other)
+    with mrdb.MicroRhodoDB(core, audit_path=audit) as db:
+        assert len(db.novel_family_funnel()) == 5

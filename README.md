@@ -59,15 +59,15 @@ Membership needs a score of at least 0.86, while the command-line scorer's recom
 
 ## Getting the data
 
-The SQLite databases are not in git. They are attached to the GitHub Release
-[v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0); `BINARIES.md` lists every file with its
-size and SHA-256.
+The SQLite databases are not in git. The v2.0.0 files are attached to the GitHub Release v2.0.0 and the v1.x
+databases to the GitHub Release [v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0);
+`BINARIES.md` lists every file with its size and SHA-256.
 
-The website’s Downloads page also provides record metadata, a discovery kit with reference-set FASTAs,
+The website’s Downloads page also provides a sequences FASTA, a discovery kit with reference-set FASTAs,
 and a structure index with experimental mmCIF files and a script for fetching AlphaFold DB models.
 
 ```bash
-python web/scripts/fetch_release_db.py    # downloads releases/v1.7.0/db/microrhododb_v1.7.0.sqlite and verifies it
+python web/scripts/fetch_release_db.py    # downloads releases/v2.0.0/db/microrhododb_v2.0.0.sqlite and verifies it
 ```
 
 ## Quick start

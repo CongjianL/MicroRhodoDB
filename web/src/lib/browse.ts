@@ -169,8 +169,31 @@ export function serializeBrowse(s: BrowseState, keys: (keyof BrowseState)[] = KE
 /** Query string of the filters only (no sort/paging): defines the selection for exports. */
 export const filterQuery = (s: BrowseState) => serializeBrowse(s, FILTER_KEYS);
 
+/** Structure and publication links of a record: the union over all its source entries. */
+interface RecordLinks { pdb: boolean; pdbIds: Set<string>; afdb: boolean; pub: boolean }
+const recordLinkCache = new WeakMap<IndexRow[], Map<string, RecordLinks>>();
+export function recordLinks(rows: IndexRow[]): Map<string, RecordLinks> {
+  let m = recordLinkCache.get(rows);
+  if (m) return m;
+  m = new Map();
+  for (const r of rows) {
+    const x = m.get(r.mrdb_acc) ?? { pdb: false, pdbIds: new Set<string>(), afdb: false, pub: false };
+    x.pdb ||= r.n_pdb > 0;
+    for (const id of r.pdb_ids) x.pdbIds.add(id);
+    x.afdb ||= r.has_afdb;
+    x.pub ||= r.n_support_links > 0;
+    m.set(r.mrdb_acc, x);
+  }
+  recordLinkCache.set(rows, m);
+  return m;
+}
+
 export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
   const q = s.q.toLowerCase().trim();
+  // With unique=1 a row stands for its record, so the structure and publication filters look at every source entry
+  // of the record (as Statistics and Structures count records with a PDB entry, a model or a publication).
+  const links = s.unique && (s.pdb || s.pdbid || s.afdb || s.pub) ? recordLinks(rows) : null;
+  const rec = (r: IndexRow) => links!.get(r.mrdb_acc)!;
   const lin = s.lin.toLowerCase().trim();
   return rows.filter((r) =>
     // ---- legacy semantics (site/app.js apply()) ----
@@ -190,11 +213,11 @@ export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
     (!s.state || r.clade_state === s.state) &&
     (!s.motif || r.helixC_motif === s.motif) &&
     (!s.residue || (s.residue === "none" ? r.retinal_site_residue === null : r.retinal_site_residue === s.residue)) &&
-    (!s.pdb || r.n_pdb > 0) &&
-    (!s.pdbid || r.pdb_ids.includes(s.pdbid)) &&
-    (!s.afdb || r.has_afdb === (s.afdb === "1")) &&
+    (!s.pdb || (links ? rec(r).pdb : r.n_pdb > 0)) &&
+    (!s.pdbid || (links ? rec(r).pdbIds.has(s.pdbid) : r.pdb_ids.includes(s.pdbid))) &&
+    (!s.afdb || (links ? rec(r).afdb : r.has_afdb) === (s.afdb === "1")) &&
     (!s.curated || r.membership_status === "typeI_member_curated") &&
-    (!s.pub || r.n_support_links > 0) &&
+    (!s.pub || (links ? rec(r).pub : r.n_support_links > 0)) &&
     (!lin || (r.lineage !== null && r.lineage.toLowerCase().includes(lin))) &&
     (s.lmin === null || r.length >= s.lmin) &&
     (s.lmax === null || r.length <= s.lmax),

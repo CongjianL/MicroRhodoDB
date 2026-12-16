@@ -968,3 +968,15 @@ def test_refuses_to_replace_foreign_directory(tmp_path):
     r = run_exporter(tmp_path)
     assert r.returncode == 4 and "CONTRACT_VIOLATION" in r.stderr
     assert (tmp_path / REL / "keep.txt").read_text() == "not an export"
+
+
+def test_default_audit_is_beside_the_core_file(tmp_path):
+    """Without --audit / MRDB_AUDIT200 / MRDB_AUDIT the audit file beside --db is used (WEB_DATA_CONTRACT section 17),
+    then the repository default."""
+    db = tmp_path / "db" / "microrhododb_v2.0.0.sqlite"
+    db.parent.mkdir()
+    db.write_bytes(b"")
+    assert ex.default_audit(REPO, db) == REPO / ex.AUDIT_REL
+    beside = db.parent / "microrhododb_v2.0.0_audit.sqlite"
+    beside.write_bytes(b"")
+    assert ex.default_audit(REPO, db) == beside

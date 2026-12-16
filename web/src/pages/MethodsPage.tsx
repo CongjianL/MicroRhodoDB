@@ -61,6 +61,8 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
   const [m, s, v, c, ev, st, wl, dl] = d;
   const repo = dl.citation["repository-code"] ?? "https://github.com/CongjianL/MicroRhodoDB";
   const doc = (p: string) => `${repo}/blob/${dl.release.tag}/${p}`;
+  // v2.0.0 has no releases/v2.0.0/ directory in git: its notes are on the GitHub Release page.
+  const notes = dl.release_history.find((h) => h.release === dl.release.tag)?.release_notes ?? null;
   const den = s.denominators;
   const val = ev.validation;
   return (
@@ -121,7 +123,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
 
       <Sec id="structures" title="Structures">
         <ul className="list-disc pl-5">
-          <li>Experimental structures: {fmtInt(den.pdb_entries.value)} PDB entries in {fmtInt(den.pdb_links.value)} record–PDB links, as stored in the release (protein_pdb).</li>
+          <li>Experimental structures: {fmtInt(den.pdb_entries.value)} PDB entries in {fmtInt(den.pdb_links.value)} source entry–PDB links, as stored in the release (source_entry_pdb).</li>
           <li>Chain mapping: {st.chain_mapping}.</li>
           <li>AlphaFold DB models are linked by accession using <code>{st.afdb_url_template}</code>; the model is fetched from AlphaFold DB only when you open it.</li>
           <li>Predicted models distributed with the release: {st.predicted.map((p) => `${p.source_acc} (${p.method}; stored note: “${p.note}”)`).join("; ")}. Where the stored method and note disagree, the record page shows a provenance warning instead of choosing one.</li>
@@ -175,7 +177,10 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
           <li><Ext href={doc("docs/SCIENTIFIC_SCOPE.md")}>Scientific scope</Ext> (design history and current-state notes)</li>
           <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.0.0/data_dictionary_v200.tsv"}>data dictionary</Ext></li>
           <li><Ext href={doc("docs/BUILD_PIPELINE.md")}>Build pipeline</Ext> and <Ext href={doc("docs/LEGACY_AND_MISSING_COMPONENTS.md")}>legacy and missing components</Ext></li>
-          <li><Ext href={doc(`releases/${dl.release.tag}/RELEASE_NOTES_${dl.release.tag}.md`)}>Release notes {dl.release.tag}</Ext></li>
+          <li>{notes
+            ? <Ext href={doc(`releases/${dl.release.tag}/${notes}`)}>Release notes {dl.release.tag}</Ext>
+            : <Ext href={dl.release.url}>GitHub Release {dl.release.tag}</Ext>}{" "}
+            <span className="text-ink-2" data-testid="methods-release-notes">(release notes and assets)</span></li>
           <li><Ext href={doc("refpkg/MR_RT_003/README.md")}>Reference package MR_RT_003</Ext></li>
         </ul>
       </Sec>

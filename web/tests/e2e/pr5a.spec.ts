@@ -100,11 +100,11 @@ test.describe("PR-5a Search -> Browse", () => {
     await expect(formal).toHaveAttribute("data-n", "1646");
     await expect(formal).toContainText("not the same set");
     await expect(tent).toHaveAttribute("data-same", "1");
-    await expect(tent).toContainText("the same records as this search");
+    await expect(tent).toContainText("the same source entries as this search");
     for (const opt of await page.getByTestId("browse-option").all()) {
       const same = await opt.getAttribute("data-same");
       if (same === "1") await expect(opt).not.toContainText("not the same");
-      else await expect(opt).not.toContainText("the same records as this search");
+      else await expect(opt).not.toContainText("the same source entries as this search");
     }
     await formal.locator("a").click();
     await expect(page.getByTestId("browse-count")).toHaveText("1,646", { timeout: 30_000 });

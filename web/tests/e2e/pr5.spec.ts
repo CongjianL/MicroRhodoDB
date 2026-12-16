@@ -44,6 +44,22 @@ test.describe("PR-5 section pages", () => {
     await expect(page.getByTestId("e1-row-count")).toContainText("79");
   });
 
+  test("Evidence: explorer and conflicts count records (76 = crosstab cell, 5,293 counted, 466 conflicts)", async ({ page }) => {
+    await page.goto("#/evidence?level=E1&basis=experimental%3Athis_protein");
+    await expect(page.getByTestId("ev-records-count")).toContainText("76 counted records at E1");
+    const table = page.getByTestId("ev-records-table");
+    // Records whose representative has no publication links show those of the assayed sibling (I0YUS5, A0A411LJN5).
+    for (const [acc, entry] of [["MRDB001659", "H2F487"], ["MRDB001838", "A0A0C9NB29"]]) {
+      const row = table.locator("tr", { hasText: acc });
+      await expect(row).toContainText(entry);
+      await expect(row.getByRole("link", { name: /^PMID|^DOI/ }).first()).toBeVisible();
+    }
+    await page.goto("#/evidence");
+    await expect(page.getByTestId("ev-records-count")).toContainText("5,293 counted records");
+    await expect(page.getByTestId("crosstab-basis")).toContainText("5,293");
+    await expect(page.getByTestId("conflict-all")).toHaveText("All (466)");
+  });
+
   test("Structures: release provenance warning; Mol* loads only on click", async ({ page, watch }) => {
     const log = await mockStructures(page);
     await page.goto("#/structures");

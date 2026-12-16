@@ -11,6 +11,7 @@ import { test as raw, expect as rawExpect, type Page } from "@playwright/test";
 import { expect, expectNoHorizontalOverflow, IDENTIFY_HEALTH_URL, mockIdentifyHealth, test } from "../e2e/fixtures";
 import { ROUTES } from "../e2e/pr6Routes";
 import { mockStructures } from "../e2e/structureMocks";
+import contract from "../../release/release_contract.json" with { type: "json" };
 
 const EXPECT_COMMIT = process.env.SMOKE_EXPECT_COMMIT;
 const viewer = (p: Page) => p.getByTestId("structure-viewer");
@@ -38,11 +39,11 @@ test.describe("deployment artifact: entry, base path and provenance", () => {
     const bi = (await r.json()) as BuildInfo;
     expect(bi.source_commit).toMatch(/^[0-9a-f]{40}$/);
     if (EXPECT_COMMIT) expect(bi.source_commit).toBe(EXPECT_COMMIT);
-    expect(bi.dataset_release).toBe("2.0.0");
-    expect(bi.base_path).toBe("/MicroRhodoDB/site/");
-    expect(bi.schema_version).toBe("1.4.0");
-    expect(bi.source_db.sha256).toBe("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
-    expect(bi.source_db.bytes).toBe(107_900_928);
+    expect(bi.dataset_release).toBe(contract.dataset_release);
+    expect(bi.base_path).toBe(contract.base_path);
+    expect(bi.schema_version).toBe(contract.schema_version);
+    expect(bi.source_db.sha256).toBe(contract.source_db.sha256);
+    expect(bi.source_db.bytes).toBe(contract.source_db.bytes);
     await page.goto("#/");
     const build = page.getByTestId("footer-build");
     await expect(build).toContainText(bi.source_commit.slice(0, 7));

@@ -595,6 +595,30 @@ def test_binaries_assets_are_compared_with_the_release(tmp_path):
     assert G.check_ra1_release_assets(empty, {**ctx, "release": {"assets": []}})[0] is False
 
 
+def test_ra1_and_md2_use_the_real_binaries_for_the_dataset_release():
+    """The v2.0.0 Release carries exactly the seven releases/v2.0.0/ rows of BINARIES.md (v1.x rows stay on their
+    own Releases), and MD-2 asks for no in-repo release notes because releases/v2.0.0/ is not in git."""
+    rel = G.dataset_release(REPO)
+    assert rel == CONTRACT["dataset_release"] == "2.0.0"
+    dbs, archives = G.binaries_assets(REPO)
+    want = re.findall(r"^\| `releases/v2\.0\.0/([^`]+)` \| (\d+) \| `[0-9a-f]{64}` \|$", (REPO / "BINARIES.md").read_text(), re.M)
+    assert len(want) == 7 and archives == []
+    assert [(d["path"], d["size"]) for d in dbs] == [(f"releases/v2.0.0/{p}", int(n)) for p, n in want]
+    assert {d["name"] for d in dbs} == {"microrhododb_v2.0.0_sequences.fasta", "microrhododb_v2.0.0.sqlite",
+                                        "microrhododb_v2.0.0_audit.sqlite", "microrhododb_v2.0.0_parquet.tar.gz",
+                                        "data_dictionary_v200.tsv", "data_dictionary_audit_v200.tsv",
+                                        "microrhododb_env_v0.3.0.sqlite"}
+    release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]}
+    ctx = {"online": True, "blocker": {}}
+    ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": release})
+    assert ok is True, detail
+    ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": release["assets"][1:]}})
+    assert ok is False and "microrhododb_v2.0.0_sequences.fasta" in detail
+    assert not G.release_dir_in_git(REPO, "2.0.0") and G.release_dir_in_git(REPO, "1.7.0")
+    detail = G.check_md2_dates(REPO, {"online": False, "blocker": {}})[1]
+    assert "RELEASE_NOTES" not in detail and "CHANGELOG.md" in detail and ".zenodo.json" in detail
+
+
 # ---------------------------------------------------------------------------------- contract / exporter
 def test_release_contract_matches_frozen_inputs():
     assert CONTRACT["dataset_release"] == "2.0.0" and CONTRACT["schema_version"] == "1.4.0"

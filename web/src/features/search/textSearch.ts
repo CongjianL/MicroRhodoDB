@@ -2,7 +2,7 @@
  * Unified text search over records-index.json (spec section 9.1). Pure and deterministic.
  *
  * Every result reports which field matched. Identifiers match exactly (or by prefix for accessions);
- * PDB IDs match only the stored protein_pdb links (pdb_ids column), never protein names; free text
+ * PDB IDs match only the stored source_entry_pdb links (pdb_ids column), never protein names; free text
  * (protein name, organism, lineage, GTDB taxonomy, clade name) matches case-insensitive substrings.
  * Ranking: exact identifier > exact PDB/clade/motif/function code > accession prefix > word-start
  * text match > other substring; ties keep records-index order (stable).
@@ -17,7 +17,7 @@ export type MatchField =
 export const FIELD_LABEL: Record<MatchField, string> = {
   mrdb_acc: "MRDB accession",
   source_acc: "Source accession",
-  pdb_id: "PDB entry (protein_pdb)",
+  pdb_id: "PDB entry (source_entry_pdb)",
   clade_id: "Clade",
   subclade_id: "Subclade",
   tentative_clade_id: "Tentative placement",

@@ -121,7 +121,7 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
             <Stat k="E1 source entries (consensus)" testId="clade-consensus-ne1">{fc.n_E1} <span className="text-xs text-ink-2">counted UniProtKB source entries used by the function consensus</span></Stat>
             <Stat k="E1 classes">{nr(fc.E1_classes)}</Stat>
             <Stat k="Top-class fraction">{fc.top_frac === null ? nr(null) : fc.top_frac.toFixed(2)}</Stat>
-            <Stat k="Records considered">{fmtInt(fc.n_records)}</Stat>
+            <Stat k="Source entries considered (consensus)" testId="clade-consensus-n">{fmtInt(fc.n_records)} <span className="text-xs text-ink-2">UniProtKB source entries considered by the function consensus</span></Stat>
             <Stat k="E1 classes among tips">{nr(c.e1_classes_tips)}</Stat>
           </dl>
         </section>

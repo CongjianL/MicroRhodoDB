@@ -25,6 +25,7 @@ Arguments take precedence. A missing file raises FileNotFoundError.
 | `close()` | `close()` or use a context manager |
 """
 
+import hashlib
 import os
 import sqlite3
 from pathlib import Path
@@ -54,7 +55,8 @@ _RECORDS = """
 
 def _resolve(path, argument, variable, default=None):
     if path is None:
-        path, argument = os.getenv(variable), variable
+        # An empty variable (MRDB_AUDIT="") counts as unset.
+        path, argument = os.getenv(variable) or None, variable
     if path is None:
         if default is None:
             return None
@@ -81,6 +83,7 @@ class MicroRhodoDB:
             if self.audit_path:
                 self.con.execute("ATTACH DATABASE ? AS audit", (_read_only(self.audit_path),))
                 self._check_schema("audit", "loco_validation")
+                self._check_audit_matches_core()
         except Exception:
             self.close()
             raise
@@ -100,6 +103,22 @@ class MicroRhodoDB:
         kind = "core" if schema == "main" else "audit"
         raise ValueError(f"Expected a MicroRhodoDB {SCHEMA_REVISION} {kind} file. "
                          "Read v1.x databases with microrhododb==1.7.3.")
+
+    def _check_audit_matches_core(self):
+        # The audit file names the release and the SHA-256 of the core file it was built with.
+        meta = dict(self.con.execute("SELECT key, value FROM audit.release_metadata"))
+        version = self.con.execute("SELECT value FROM main.release_metadata WHERE key = 'version'").fetchone()
+        if version is None or meta.get("version") != version[0]:
+            raise ValueError(f"The audit file is for release {meta.get('version')}, "
+                             f"the core file for {version[0] if version else None}.")
+        if meta.get("core_sha256") is not None:
+            digest = hashlib.sha256()
+            with open(self.db_path, "rb") as fh:
+                for block in iter(lambda: fh.read(1 << 20), b""):
+                    digest.update(block)
+            if digest.hexdigest() != meta["core_sha256"]:
+                raise ValueError("The audit file was built from a different core file "
+                                 f"(core_sha256 {meta['core_sha256'][:12]}..., core file {digest.hexdigest()[:12]}...).")
 
     def __enter__(self):
         return self

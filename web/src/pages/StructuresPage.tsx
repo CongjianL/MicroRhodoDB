@@ -1,6 +1,6 @@
 /**
  * Structure explorer (#/structures), spec section 10.1. Three separate tabs: experimental PDB entries
- * (structures-index.json, from protein_pdb + pdb_structure), AlphaFold DB models (records index) and the
+ * (structures-index.json, from source_entry_pdb + pdb_structure), AlphaFold DB models (records index) and the
  * predicted models distributed with the release. The three PDB statistics (distinct entries, records with
  * an entry, record-PDB links) are kept distinct. The shared Mol* StructureViewer is a separate chunk and
  * Mol* itself is downloaded only when the user asks for a 3D view.
@@ -265,7 +265,7 @@ function AfdbTab({ rows, onView }: { rows: IndexRow[]; onView: (acc: string) => 
       <p className="mb-2 text-sm" aria-live="polite" data-testid="afdb-count"><span className="tabular font-semibold">{fmtInt(filtered.length)}</span> of {fmtInt(withModel.length)} source entries with an AlphaFold DB model</p>
       <TableRegion label="AlphaFold DB models" testId="afdb-table">
         <table className="data-table">
-          <thead><tr><th scope="col">Record</th><th scope="col">Organism</th><th scope="col">Function</th><th scope="col">Evidence</th><th scope="col">Model</th><th scope="col" className="num">Global pLDDT</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Source entry</th><th scope="col">Organism</th><th scope="col">Function</th><th scope="col">Evidence</th><th scope="col">Model</th><th scope="col" className="num">Global pLDDT</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {slice.map((r) => (
               <tr key={r.source_acc}>

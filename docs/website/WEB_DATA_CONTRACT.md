@@ -625,6 +625,13 @@ from `1.7.0` to `2.0.0`, and `vocabulary.json` `evidence_level_source.table` is 
   record-level recounts use.
 - **Drilldowns.** Statistics, Home and clade links open Browse with `unique=1` (representative source entry of each
   record), so a link opens exactly the counted records. Without `unique=1`, Browse lists source entries.
+- **Record filters in Browse.** With `unique=1` each row stands for its record, so the PDB, PDB-ID, AlphaFold DB
+  and publication filters match when any source entry of the record has the link (58 records with a PDB entry,
+  4,293 with an AlphaFold DB model, as on Statistics). Without `unique=1` they test the source entry itself. The
+  Evidence page explorer and conflict list likewise show one row per record (representative source entry), with
+  the publications of all its source entries.
+- **Clades.** `clades.json` `n_E1` counts counted E1 records formally assigned to the group (engineered constructs
+  excluded; MR_CLD3_009 = 10, MR_CLD3_009.02 = 5). `representatives` lists each record at most once.
 - **Per-entry pointers.** `exact_duplicate_of` (the representative, for non-representative entries) and
   `e1_representative` (the representative if it was assayed, otherwise the first assayed source entry) are derived
   from the record; v1.7.0 stored them per entry.

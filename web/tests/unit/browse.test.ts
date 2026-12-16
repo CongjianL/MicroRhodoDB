@@ -140,3 +140,32 @@ describe("sorting", () => {
     expect(sortRows(all, "", "asc")).toBe(all);
   });
 });
+
+describe("unique=1 structure and publication filters look at every source entry of the record", () => {
+  const all = rows();
+  const P1 = (q: string) => applyFilters(all, parseBrowse(new URLSearchParams(q)).state);
+  const accs = (q: string) => new Set(P1(q).map((r) => r.mrdb_acc));
+  it("pdb=1 gives the 58 records with a PDB entry (Statistics, Structures)", () => {
+    expect(P1("group=all&eng=1&unique=1&pdb=1").length).toBe(58);
+    expect(P1("group=all&eng=1&unique=1&pdb=1").length).toBe(mv(summary(), "records_with_pdb"));
+    expect(P1("group=all&unique=1&pdb=1").length).toBe(mv(summary(), "records_with_pdb_counted"));
+    expect(accs("group=all&eng=1&unique=1&pdb=1")).toContain("MRDB001659");
+    expect(accs("group=all&eng=1&unique=1&pdbid=8ANQ")).toContain("MRDB001838");
+  });
+  it("afdb=1 gives the 4,293 records with an AlphaFold DB model; afdb=0 the rest", () => {
+    expect(P1("group=all&eng=1&unique=1&afdb=1").length).toBe(4293);
+    expect(P1("group=all&eng=1&unique=1&afdb=1").length).toBe(mv(summary(), "records_with_afdb"));
+    expect(P1("group=all&unique=1&afdb=1").length).toBe(mv(summary(), "records_with_afdb_counted"));
+    expect(P1("group=all&eng=1&unique=1&afdb=0").length).toBe(5299 - 4293);
+  });
+  it("pub=1 includes records whose supporting links are on an assayed sibling", () => {
+    const want = new Set(all.filter((r) => r.n_support_links > 0).map((r) => r.mrdb_acc));
+    const got = accs("group=all&eng=1&unique=1&pub=1");
+    expect(got).toEqual(want);
+    expect(got).toContain("MRDB001659");
+    expect(got).toContain("MRDB001838");
+  });
+  it("without unique=1 the filters stay per source entry", () => {
+    expect(P1("group=all&eng=1&pdb=1").length).toBe(all.filter((r) => r.n_pdb > 0).length);
+  });
+});

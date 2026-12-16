@@ -191,6 +191,7 @@ def test_mr_cld3_009_e1_excluded_engineered(con, clades):
     assert len(rows) == len(c["e1_anchors"]) == 11
     eligible = [r for r in rows if r["counts_eligible"] == 1]
     assert len(eligible) == 10
+    assert c["n_E1"] == 10 and clades["MR_CLD3_009.02"]["n_E1"] == 5  # counted E1 records only
     assert c["function_consensus"]["n_E1"] == 11  # frozen source-entry consensus
     excl = [r for r in rows if r["counts_eligible"] != 1]
     assert [(r["source_acc"], r["mrdb_acc"], r["is_engineered"]) for r in excl] == [("A0A8X6EH36", "MRDB003178", 1)]
@@ -199,5 +200,5 @@ def test_mr_cld3_009_e1_excluded_engineered(con, clades):
     # every other level-1 group: anchors == counted E1
     for cid, x in clades.items():
         if x["level"] == 1 and cid != "MR_CLD3_009":
-            assert len(x["e1_anchors"]) == x["n_E1"], cid
+            assert len(x["e1_anchors"]) == x["n_E1"] == sum(e["counts_eligible"] for e in x["e1_anchors"]), cid
             assert all(e["is_engineered"] is False for e in x["e1_anchors"]), cid

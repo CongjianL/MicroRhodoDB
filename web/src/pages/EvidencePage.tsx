@@ -21,10 +21,9 @@ import type { EvidenceIndex, EvidenceLevel, FuncClass, Publications, RecordsInde
 import { Ext } from "../features/entry/ui";
 import { toRows, type IndexRow } from "../lib/browse";
 import { EVIDENCE_LEVELS, FUNC_LABEL, GROUP_LABEL, fmtInt } from "../lib/format";
-import { BASIS_ORDER, actionLabel, basisCategory, basisLabel, matrix, parseConflictDetail } from "../lib/stats";
+import { conflictRows, explorerRows, pubMap, recordPubMap, type PubRef } from "../lib/evidence";
+import { BASIS_ORDER, actionLabel, basisLabel, matrix, parseConflictDetail } from "../lib/stats";
 import { metric, mv } from "../lib/summary";
-
-type PubRef = { pmid: string | null; doi: string | null; role: string; support: boolean };
 
 export default function EvidencePage({ params }: { params: URLSearchParams }) {
   const light = useResource(() => Promise.all([loadSummary(), loadVocabulary(), loadEvidenceIndex(), loadPublications()]));
@@ -44,18 +43,6 @@ export default function EvidencePage({ params }: { params: URLSearchParams }) {
       ) : null}
     </div>
   );
-}
-
-function pubMap(p: Publications): Map<string, PubRef[]> {
-  const m = new Map<string, PubRef[]>();
-  for (const l of p.links) {
-    const acc = (l as { source_acc?: string }).source_acc;
-    if (!acc) continue;
-    const arr = m.get(acc) ?? [];
-    arr.push({ pmid: l.pmid, doi: l.doi, role: l.link_role, support: l.counts_as_support });
-    m.set(acc, arr);
-  }
-  return m;
 }
 
 function PubRefs({ refs }: { refs: PubRef[] | undefined }) {
@@ -89,6 +76,7 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
   useSectionScroll(params, "ev-");
   const rows = useMemo(() => (index.state === "ready" ? toRows(index.data) : null), [index]);
   const bySource = useMemo(() => new Map((rows ?? []).map((r) => [r.source_acc, r])), [rows]);
+  const recordRefs = useMemo(() => recordPubMap(rows ?? [], refs), [rows, refs]);
   const evDef = new Map(vocab.evidence_level.map((e) => [e.level, e.definition]));
   const S = (id: string) => fmtInt(mv(summary, id));
   const basisX = summary.crosstabs.find((x) => x.id === "evidence_by_basis_category_counted");
@@ -126,7 +114,7 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
         {basisX ? <BasisCrosstab summary={summary} x={basisX} /> : null}
       </section>
 
-      <RecordExplorer rows={rows} index={index} refs={refs} params={params} evDef={evDef} />
+      <RecordExplorer rows={rows} index={index} refs={recordRefs} params={params} evDef={evDef} />
 
       <section id="ev-e1" aria-labelledby="ev-e1-h" className="mb-8 scroll-mt-20">
         <h2 id="ev-e1-h" className="mb-1 text-xl">E1: direct experimental evidence</h2>
@@ -134,6 +122,7 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
           <strong className="text-ink">{S("e1_counted")}</strong> counted E1 records (of {fmtInt(metric(summary, "e1_counted").denominator!.value)} counted records);{" "}
           <strong className="text-ink">{S("e1_total")}</strong> E1 records in total including engineered constructs (of {fmtInt(metric(summary, "e1_total").denominator!.value)} records).
           Each record is one unique sequence; the evidence level is a record call (ADR 0005), and the assayed source entry is named in the table.
+          Publications and the supporting-link count are those of that named source entry; other assayed source entries of the same record are listed on the record page.
         </p>
         <E1Table ev={ev} refs={refs} bySource={bySource} />
       </section>
@@ -265,16 +254,14 @@ function RecordExplorer({ rows, index, refs, params, evDef }: {
     replaceHash(href.section("evidence", p.toString()));
   };
   const filtered = useMemo(
-    () => (rows ?? []).filter((r) =>
-      (eng || r.counts_eligible) && (!level || r.evidence_level === level) && (!basis || basisCategory(r.function_basis) === basis) &&
-      (!group || r.membership_group === group) && (!conflict || r.call_conflict)),
+    () => explorerRows(rows ?? [], { level, basis, group, conflict, eng }),
     [rows, level, basis, group, conflict, eng],
   );
   const { slice, pager } = usePaged(filtered, 50, `${level}|${basis}|${group}|${conflict}|${eng}`);
   return (
     <section id="ev-records" aria-labelledby="ev-records-h" className="mb-8 scroll-mt-20">
       <h2 id="ev-records-h" className="mb-1 text-xl">Record explorer</h2>
-      <p className="mb-3 max-w-3xl text-sm text-ink-2">Filter records by evidence level and call basis; each row shows the stored basis, any E2 transfer reference and linked publications.</p>
+      <p className="mb-3 max-w-3xl text-sm text-ink-2">Filter records by evidence level and call basis; each row is one record, shown by its representative source entry, with the stored basis, any E2 transfer reference and the publications linked to any of its source entries.</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="text-sm">Evidence level
           <select className="field mt-1 w-full" value={level} onChange={(e) => set("level", e.target.value)} data-testid="ev-filter-level">
@@ -299,7 +286,7 @@ function RecordExplorer({ rows, index, refs, params, evDef }: {
       {rows ? (
         <>
           <p className="mb-2 text-sm" aria-live="polite" data-testid="ev-records-count">
-            <span className="tabular font-semibold">{fmtInt(filtered.length)}</span> {eng ? "source" : "counted"} records{level ? ` at ${level}` : ""}{basis ? ` with basis “${basisLabel(basis)}”` : ""}.
+            <span className="tabular font-semibold">{fmtInt(filtered.length)}</span> {eng ? "records" : "counted records"}{level ? ` at ${level}` : ""}{basis ? ` with basis “${basisLabel(basis)}”` : ""}.
             {level ? <span className="text-ink-2"> {evDef.get(level)}</span> : null}
           </p>
           <TableRegion label="Records by evidence" testId="ev-records-table">
@@ -313,7 +300,7 @@ function RecordExplorer({ rows, index, refs, params, evDef }: {
                     <td><EvidenceBadge level={r.evidence_level} /></td>
                     <td><code className="break-all text-xs">{r.function_basis ?? "—"}</code></td>
                     <td>{r.e2_ref ? <><a className="font-mono" href={href.record(r.e2_ref)}>{r.e2_ref}</a>{r.e2_identity !== null ? <span className="block text-xs text-ink-2">identity {(r.e2_identity * 100).toFixed(0)}%</span> : null}</> : <span className="text-ink-2">—</span>}</td>
-                    <td><PubRefs refs={refs.get(r.source_acc)} /></td>
+                    <td><PubRefs refs={refs.get(r.mrdb_acc)} /></td>
                     <td className="space-x-1">
                       {r.call_conflict ? <FlagBadge tone="warn">conflict</FlagBadge> : null}
                       {r.membership_status === "typeI_member_curated" ? <FlagBadge tone="info">curated membership</FlagBadge> : null}
@@ -342,7 +329,7 @@ function E1Table({ ev, refs, bySource }: { ev: EvidenceIndex; refs: Map<string, 
       <p className="mb-2 text-sm" aria-live="polite" data-testid="e1-row-count">Showing {fmtInt(list.length)} E1 records.</p>
       <TableRegion label="E1 records" testId="e1-table">
         <table className="data-table">
-          <thead><tr><th scope="col">Source entry</th><th scope="col">MRDB</th><th scope="col">Function</th><th scope="col">Basis</th><th scope="col">Publications</th><th scope="col">Counted</th></tr></thead>
+          <thead><tr><th scope="col">Source entry</th><th scope="col">MRDB</th><th scope="col">Function</th><th scope="col">Basis</th><th scope="col">Publications of the assayed source entry</th><th scope="col">Counted</th></tr></thead>
           <tbody>
             {slice.map((r) => (
               <tr key={r.source_acc}>
@@ -350,7 +337,7 @@ function E1Table({ ev, refs, bySource }: { ev: EvidenceIndex; refs: Map<string, 
                 <td className="font-mono">{r.mrdb_acc}</td>
                 <td>{FUNC_LABEL[r.func_class as FuncClass] ?? r.func_class}</td>
                 <td><code className="text-xs">{r.function_basis ?? "—"}</code></td>
-                <td><PubRefs refs={refs.get(r.source_acc)} /> <span className="text-xs text-ink-2">({r.n_support_links} supporting)</span></td>
+                <td><PubRefs refs={refs.get(r.source_acc)} /> <span className="text-xs text-ink-2" title={`Supporting links of ${r.source_acc}; other assayed source entries of ${r.mrdb_acc} have their own links`}>({r.n_support_links} supporting, {r.source_acc})</span></td>
                 <td>{r.counts_eligible ? "Yes" : "No (engineered)"}</td>
               </tr>
             ))}
@@ -366,7 +353,7 @@ function E1Table({ ev, refs, bySource }: { ev: EvidenceIndex; refs: Map<string, 
 
 function ConflictSection({ ev, rows, index, summary }: { ev: EvidenceIndex; rows: IndexRow[] | null; index: Resource<RecordsIndex>; summary: Summary }) {
   const [action, setAction] = useState("");
-  const all = useMemo(() => (rows ?? []).filter((r) => r.call_conflict).map((r) => ({ r, d: parseConflictDetail(r.call_conflict_detail) })), [rows]);
+  const all = useMemo(() => conflictRows(rows ?? []).map((r) => ({ r, d: parseConflictDetail(r.call_conflict_detail) })), [rows]);
   const actions = useMemo(() => [...new Set(all.map((x) => x.d?.action ?? null))], [all]);
   const list = all.filter((x) => !action || (x.d?.action ?? "") === action);
   const { slice, pager } = usePaged(list, 25, action);
@@ -382,7 +369,7 @@ function ConflictSection({ ev, rows, index, summary }: { ev: EvidenceIndex; rows
       {rows ? (
         <>
           <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Conflict decision">
-            <button type="button" className={`btn btn-sm ${!action ? "btn-primary" : "btn-secondary"}`} aria-pressed={!action} onClick={() => setAction("")}>All ({fmtInt(all.length)})</button>
+            <button type="button" className={`btn btn-sm ${!action ? "btn-primary" : "btn-secondary"}`} aria-pressed={!action} onClick={() => setAction("")} data-testid="conflict-all">All ({fmtInt(all.length)})</button>
             {actions.map((a) => (
               <button key={String(a)} type="button" className={`btn btn-sm ${action === a ? "btn-primary" : "btn-secondary"}`} aria-pressed={action === a} onClick={() => setAction(a ?? "")}>
                 {actionLabel(a)} ({fmtInt(all.filter((x) => (x.d?.action ?? null) === a).length)})
@@ -430,7 +417,7 @@ function PublicationsSection({ pubs, summary }: { pubs: Publications; summary: S
     <section id="ev-pubs" aria-labelledby="ev-pubs-h" className="mb-8 scroll-mt-20">
       <h2 id="ev-pubs-h" className="mb-1 text-xl">Publications</h2>
       <p className="mb-3 text-sm text-ink-2">
-        {fmtInt(mv(summary, "publications"))} publications; {fmtInt(mv(summary, "publication_links_active"))} active record–publication links, of which {fmtInt(mv(summary, "publication_links_support"))} count as supporting evidence.
+        {fmtInt(mv(summary, "publications"))} publications; {fmtInt(mv(summary, "publication_links_active"))} active measurement–publication links, of which {fmtInt(mv(summary, "publication_links_support"))} count as supporting evidence.
       </p>
       <label className="mb-3 block max-w-md text-sm">Filter publications<input type="search" className="field mt-1 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, journal, PMID, DOI or year" /></label>
       <TableRegion label="Publications" testId="pubs-table">

@@ -365,21 +365,41 @@ def test_function_consensus_is_official_v160(clades, con):
             (r["clade_function"], r["consensus_status"], r["n_E1"], r["n_records"], r["top_frac"])
 
 
+def test_n_e1_counts_counted_e1_records_by_independent_sql(clades, con):
+    """clades.json n_E1 = E1 records formally assigned to the group, engineered constructs excluded
+    (WEB_DATA_CONTRACT), recomputed from the v2 tables."""
+    def counted_e1(cid, level):
+        col = "coalesce(a.subclade_id, a.subclade_label)" if level == 2 else "coalesce(a.clade_id, a.clade_label)"
+        return con.execute(
+            f"SELECT COUNT(*) FROM record r JOIN function_call f USING (mrdb_acc) JOIN clade_assignment a USING (mrdb_acc) "
+            f"WHERE a.is_current = 1 AND a.basis <> 'outgroup_tip' AND {col} = ? AND f.evidence_level = 'E1' "
+            f"AND r.is_engineered = 0", (cid,)).fetchone()[0]
+    got = {x["clade_id"]: x["n_E1"] for x in clades["level1"] + clades["subclades"]}
+    for x in clades["level1"] + clades["subclades"]:
+        assert x["n_E1"] == counted_e1(x["clade_id"], x["level"]), x["clade_id"]
+    assert got["MR_CLD3_009"] == 10 and got["MR_CLD3_009.02"] == 5
+
+
 def test_e1_anchors_and_representatives(clades, con):
     for x in clades["level1"]:
         want = {r[0] for r in con.execute("SELECT source_acc FROM (SELECT representative_source_acc AS source_acc, clade_id, evidence_level FROM record JOIN clade_assignment USING (mrdb_acc) JOIN function_call USING (mrdb_acc) WHERE is_current) WHERE clade_id = ? AND evidence_level = 'E1'",
                                           (x["clade_id"],))}
         assert {a["source_acc"] for a in x["e1_anchors"]} == want
-        # The frozen consensus retains its original source-entry inputs.
-        assert x["n_E1"] == len(want)
+        # n_E1 counts counted E1 records (engineered constructs excluded); the frozen consensus keeps its original
+        # source-entry inputs.
+        assert x["n_E1"] == sum(1 for a in x["e1_anchors"] if a["counts_eligible"])
         assert x["function_consensus"]["n_E1"] == con.execute(
             "SELECT n_e1 FROM clade_function_consensus WHERE group_id=?", (x["clade_id"],)).fetchone()[0]
         reps = x["representatives"]
-        ref_in_corpus = {r[0] for r in con.execute(
-            "SELECT ct.source_acc FROM clade_tip ct JOIN source_entry v USING (source_acc) "
-            "WHERE ct.clade_id = ? OR ct.subclade_id = ?", (x["clade_id"], x["clade_id"]))}
+        ref_in_corpus = dict(con.execute(
+            "SELECT ct.source_acc, v.mrdb_acc FROM clade_tip ct JOIN source_entry v USING (source_acc) "
+            "WHERE ct.clade_id = ? OR ct.subclade_id = ?", (x["clade_id"], x["clade_id"])).fetchall())
         assert len(ref_in_corpus) == x["n_reference_tips_in_corpus"]
-        assert len(reps) == min(12, len(want | ref_in_corpus))
+        want_records = {a["mrdb_acc"] for a in x["e1_anchors"]} | set(ref_in_corpus.values())
+        # One card per record: a record whose E1 representative and reference tip are different source entries
+        # appears once.
+        assert len({r["mrdb_acc"] for r in reps}) == len(reps), x["clade_id"]
+        assert len(reps) == min(12, len(want_records))
         assert len({r["source_acc"] for r in reps}) == len(reps)
         assert reps[:min(12, len(want))] == [dict(a, reason="E1 record assigned to this group")
                                              for a in x["e1_anchors"]][:12]
