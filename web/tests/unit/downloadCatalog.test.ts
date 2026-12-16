@@ -15,10 +15,11 @@ const read = (path: string) => readFileSync(resolve(repo, path), "utf8");
 it("publishes checksummed release paths and tracked direct downloads", () => {
   const pins = read("BINARIES.md");
   const data = JSON.parse(read(`web/public/data/${RELEASE_LABEL}/downloads.json`));
-  // The Database section offers the core and audit files, the Parquet archive and both dictionaries. BINARIES.md
-  // also pins MicroRhodoDB-Env v0.3.0, a separate database that the website does not offer or read.
+  // The Database section offers the sequences FASTA, the core and audit files, the Parquet archive and both
+  // dictionaries. BINARIES.md also pins MicroRhodoDB-Env v0.3.0, a separate database that the website does not offer
+  // or read.
   expect(databaseFiles.map((file) => file.path)).toEqual([
-    "db/microrhododb_v2.0.0.sqlite", "db/microrhododb_v2.0.0_audit.sqlite", "microrhododb_v2.0.0_parquet.tar.gz",
+    "microrhododb_v2.0.0_sequences.fasta", "db/microrhododb_v2.0.0.sqlite", "db/microrhododb_v2.0.0_audit.sqlite", "microrhododb_v2.0.0_parquet.tar.gz",
     "data_dictionary_v200.tsv", "data_dictionary_audit_v200.tsv",
   ]);
   expect(data.release_files.map((file: {path: string}) => file.path)).toEqual([...databaseFiles.map((file) => file.path), "db/microrhododb_env_v0.3.0.sqlite"]);

@@ -784,7 +784,7 @@ def build_downloads(repo, md, db, db_sha):
         release_files.append({"path": path, "sha256": digest, "bytes": int(size), "in_git_at_tag": False,
                               "url": f"{REPO_URL}/releases/download/{RELEASE_TAG}/{Path(path).name}",
                               "distribution": "GitHub Release asset"})
-    require(len(pins) == 6 and len({p for p, _, _ in pins}) == 6, "incomplete release assets in BINARIES.md")
+    require(len(pins) == 7 and len({p for p, _, _ in pins}) == 7, "incomplete release assets in BINARIES.md")
     for rel, sha in ((DB_REL, db_sha), (AUDIT_REL, EXPECTED_AUDIT_SHA256)):
         require(any(f"{RELEASE_DIR}/{p}" == rel and h == sha for p, _, h in pins),
                 f"BINARIES.md disagrees with verified database {rel}")

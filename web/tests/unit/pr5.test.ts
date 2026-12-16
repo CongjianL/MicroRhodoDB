@@ -248,17 +248,18 @@ describe("citation", () => {
     expect(fmtBytes(12379)).toBe("12 kB");
     expect(fmtBytes(1500)).toBe("1.5 kB");
   });
-  it("downloads list the six v2.0.0 release assets pinned in BINARIES.md, none of them in git", () => {
+  it("downloads list the seven v2.0.0 release assets pinned in BINARIES.md, none of them in git", () => {
     const x = d();
     expect(x.release_files.map((f) => f.path)).toEqual([
-      "db/microrhododb_v2.0.0.sqlite", "db/microrhododb_v2.0.0_audit.sqlite", "microrhododb_v2.0.0_parquet.tar.gz",
+      "microrhododb_v2.0.0_sequences.fasta", "db/microrhododb_v2.0.0.sqlite", "db/microrhododb_v2.0.0_audit.sqlite", "microrhododb_v2.0.0_parquet.tar.gz",
       "data_dictionary_v200.tsv", "data_dictionary_audit_v200.tsv", "db/microrhododb_env_v0.3.0.sqlite",
     ]);
     expect(x.release_files.every((f) => !f.in_git_at_tag && f.distribution === "GitHub Release asset")).toBe(true);
     for (const f of x.release_files) expect(f.url).toBe(`https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.0.0/${f.path.split("/").pop()}`);
-    expect(x.release_files[0].sha256).toBe("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
-    expect(x.release_files[1].sha256).toBe("dbcb1e8e86018307c607a3258473381e0a980a1a75e0145e297e5a8ec287c14d");
-    expect(x.release_files[5].sha256).toBe("e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3");
+    expect(x.release_files[0].sha256).toBe("20408d9ab0ce45f6b4050225d2e0acb1d2788fbbec28a7a320974a4c6fdcfdce");
+    expect(x.release_files[1].sha256).toBe("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
+    expect(x.release_files[2].sha256).toBe("dbcb1e8e86018307c607a3258473381e0a980a1a75e0145e297e5a8ec287c14d");
+    expect(x.release_files[6].sha256).toBe("e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3");
     expect(x.maintenance_placeholders.every((m) => /not supplied/.test(m.status))).toBe(true);
   });
 });

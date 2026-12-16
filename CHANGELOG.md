@@ -17,9 +17,11 @@ detail.
 - Browse and record pages keep every source entry. Statistics, Home and clade links open Browse with
   `unique=1`, one representative source entry per record, so a link opens exactly the counted records.
 - Clade pages count E1 records; the frozen function consensus still counts E1 source entries and is labelled so.
-- Downloads offer the core and audit SQLite files, the Parquet archive and both data dictionaries from the
-  v2.0.0 Release and its mirror, and `pip install microrhododb==2.0.0`. `tools/pack_parquet_archive.py`
-  packs the Parquet export reproducibly. BINARIES.md pins MicroRhodoDB-Env v0.3.0 in place of v0.2.0.
+- Downloads offer a sequences FASTA (one entry per record, with its source entries in the header), the core and
+  audit SQLite files, the Parquet archive and both data dictionaries from the v2.0.0 Release and its mirror, and
+  `pip install microrhododb==2.0.0`. `tools/export_sequences_fasta.py` writes the FASTA from the core file and
+  `tools/pack_parquet_archive.py` packs the Parquet export, both reproducibly. BINARIES.md pins
+  MicroRhodoDB-Env v0.3.0 in place of v0.2.0.
 - Identification, its bundle, reference sets and HMMs stay on v1.7.0 and `mrdb-identify` 1.7.3; the Identify
   page says so.
 - `web/scripts/fetch_release_db.py` defaults to the v2.0.0 Release (`--audit` for the audit file, `--db` to

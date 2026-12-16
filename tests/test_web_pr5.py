@@ -131,7 +131,7 @@ def test_watchlist_is_isolated(con):
 def test_downloads_checksums_match_files_on_disk():
     d = load("downloads.json")
     assets = d["release_files"]
-    assert len(assets) == len({f["path"] for f in assets}) == 6
+    assert len(assets) == len({f["path"] for f in assets}) == 7
     pins = (REPO / "BINARIES.md").read_text()
     audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.0_audit.sqlite"))
     for f in assets:

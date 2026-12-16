@@ -14,6 +14,7 @@ interface CatalogFile {
   description: string;
 }
 export const databaseFiles: CatalogFile[] = [
+  { path: "microrhododb_v2.0.0_sequences.fasta", label: "All sequences (FASTA)", description: "Protein sequence of every record, with its UniProtKB source entries." },
   { path: "db/microrhododb_v2.0.0.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
   { path: "db/microrhododb_v2.0.0_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
   { path: "microrhododb_v2.0.0_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 45 tables and their checksums in one archive." },
