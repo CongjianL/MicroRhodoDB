@@ -1,61 +1,105 @@
-"""MicroRhodoDB v1.7.0 Python API (read-only access to a release SQLite database).
+"""Read-only Python API for MicroRhodoDB v2.0.0.
 
-Database location, in order of precedence:
-  1. the db_path argument;
-  2. the MRDB_DB environment variable;
-  3. releases/v1.7.0/db/microrhododb_v1.7.0.sqlite relative to the repository / extracted archive that contains
-     this package (works for `pip install -e .` and for running from the archive).
-A db_path or MRDB_DB that does not exist raises FileNotFoundError (no fallback to the default). The database is opened read-only (SQLite URI mode=ro). Release databases are immutable.
+A record is one unique sequence with an MRDB accession. Each UniProtKB protein
+with that sequence is a source entry. Queries return pandas DataFrames unless
+the method specifies a different result.
 
-Changes from the v1.4.0 API (kept unchanged at releases/v1.4.0/meta/microrhododb_api_v14.py):
-  - v1.5.0 membership vocabulary (typeI_member_core, ..., boundary_family) plus typeI_member_curated (v1.6.0
-    curated override of 4 E1 records) and the v1.6.0 views
-    (v_master, v_counted, v_typeI_member, v_typeI_candidate, v_boundary_family, v_heliorhodopsin,
-    v_call_conflict, v_engineered); the v1.4 compatibility views and membership.alias_v14 were removed in v1.6.0.
-  - new accessors for function evidence, call conflicts, engineered constructs, publications, the data
-    dictionary, LOCO validation and the novel-family candidate layer.
+Pass db_path, set MRDB_DB, or put the core file at
+releases/v2.0.0/db/microrhododb_v2.0.0.sqlite in the checkout.
+Pass audit_path or set MRDB_AUDIT to use the optional audit file.
+Arguments take precedence. A missing file raises FileNotFoundError.
 
-The API reads v1.6.0, v1.6.1, v1.6.2 and v1.7.0 databases (each later release adds tables and columns and removes none);
-open an earlier release with db_path or MRDB_DB.
+| v1.7 | v2.0 |
+| --- | --- |
+| `version()`, `release_metadata(release)` | `version()`, `release_metadata()` for the open release |
+| `master()` | `records()` for unique sequences, `source_entries()` for UniProtKB proteins |
+| `master(include_engineered=False)`, `counted()` | `records(counted=True)` or `counted()` |
+| `members()`, `candidates()` | Same names, one row per record |
+| `boundary_family()`, `heliorhodopsins()`, `engineered()` | Same names, one row per record |
+| `get(acc)` | `get(acc)` returns one record with all its source entries |
+| `fasta(accs)` | `fasta(accs)` returns one sequence per MRDB accession |
+| `function_evidence()`, `call_conflicts()` | Same names, one row per record |
+| `publications(acc)` | `publications(acc)` for active links, `measurements(acc)` for measured properties |
+| `data_dictionary()`, `novel_family_candidates()` | Same names, read from the core file |
+| `loco_validation()`, `novel_family_funnel()` | Same names, require the audit file |
+| `close()` | `close()` or use a context manager |
 """
+
 import os
 import sqlite3
 from pathlib import Path
 
 import pandas as pd
 
-__version__ = "1.7.3"   # package = dataset release v1.7.0 + identification (mrdb_identify)
-SCHEMA_REVISION = "v170.1"
+__version__ = "2.0.0"
+SCHEMA_REVISION = "v200.1"
 
-DEFAULT_DB_PATH = (Path(__file__).resolve().parents[2] / "releases" / "v1.7.0" / "db" / "microrhododb_v1.7.0.sqlite")
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
 
 MEMBER_STATUSES = ("typeI_member_core", "typeI_member_architecture_supported", "typeI_member_curated")
 CANDIDATE_STATUSES = ("typeI_candidate", "typeI_candidate_architecture_supported", "typeI_candidate_unresolved")
 OTHER_STATUSES = ("boundary_family", "heliorhodopsin", "decoy_or_rejected")
 EVIDENCE_LEVELS = ("E1", "E2", "E3", "E4", "E5")
 
+_RECORDS = """
+    SELECT *
+    FROM record JOIN membership USING (mrdb_acc) JOIN function_call USING (mrdb_acc)
+    LEFT JOIN (
+        SELECT mrdb_acc, clade_id, subclade_id, placement_qc_flag
+        FROM clade_assignment WHERE is_current = 1
+    ) USING (mrdb_acc)
+    WHERE 1=1
+"""
 
-def _resolve(db_path):
-    # an explicit path (argument or MRDB_DB) must exist: never fall back silently to a different database
-    for src, p in (("db_path", db_path), ("MRDB_DB", os.environ.get("MRDB_DB"))):
-        if p:
-            if not Path(p).is_file():
-                raise FileNotFoundError(f"MicroRhodoDB database not found: {src}={p}")
-            return str(Path(p).resolve())
-    if DEFAULT_DB_PATH.is_file():
-        return str(DEFAULT_DB_PATH)
-    raise FileNotFoundError(
-        "MicroRhodoDB database not found. Pass db_path=..., set MRDB_DB, or run from the release archive "
-        f"(expected {DEFAULT_DB_PATH}).")
+
+def _resolve(path, argument, variable, default=None):
+    if path is None:
+        path, argument = os.getenv(variable), variable
+    if path is None:
+        if default is None:
+            return None
+        path, argument = default, f"default (pass db_path or set {variable})"
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"MicroRhodoDB database not found: {argument}={path}")
+    return str(Path(path).resolve())
+
+
+def _read_only(path):
+    # Escape URI characters in filenames before adding SQLite's mode parameter.
+    return Path(path).as_uri() + "?mode=ro"
 
 
 class MicroRhodoDB:
-    """Read-only handle on a MicroRhodoDB release database."""
+    """Open a core file and optionally attach its audit file, both read-only."""
 
-    def __init__(self, db_path=None):
-        self.db_path = _resolve(db_path)
-        # as_uri() percent-encodes '#', '?', '%' and spaces, which would otherwise end or alter the SQLite URI path
-        self.con = sqlite3.connect(Path(self.db_path).as_uri() + "?mode=ro", uri=True)
+    def __init__(self, db_path=None, audit_path=None):
+        self.db_path = _resolve(db_path, "db_path", "MRDB_DB", DEFAULT_DB_PATH)
+        self.audit_path = _resolve(audit_path, "audit_path", "MRDB_AUDIT")
+        self.con = sqlite3.connect(_read_only(self.db_path), uri=True)
+        try:
+            self._check_schema("main", "record")
+            if self.audit_path:
+                self.con.execute("ATTACH DATABASE ? AS audit", (_read_only(self.audit_path),))
+                self._check_schema("audit", "loco_validation")
+        except Exception:
+            self.close()
+            raise
+
+    def _check_schema(self, schema, required_table):
+        # The two files share a revision. Check their roles before reading metadata.
+        table_count = self.con.execute(
+            f"SELECT count(*) FROM {schema}.sqlite_schema WHERE type = 'table' AND name IN ('release_metadata', ?)",
+            (required_table,),
+        ).fetchone()[0]
+        if table_count == 2:
+            revision = self.con.execute(
+                f"SELECT value FROM {schema}.release_metadata WHERE key = 'schema_revision'"
+            ).fetchone()
+            if revision == (SCHEMA_REVISION,):
+                return
+        kind = "core" if schema == "main" else "audit"
+        raise ValueError(f"Expected a MicroRhodoDB {SCHEMA_REVISION} {kind} file. "
+                         "Read v1.x databases with microrhododb==1.7.3.")
 
     def __enter__(self):
         return self
@@ -64,69 +108,109 @@ class MicroRhodoDB:
         self.close()
 
     def close(self):
+        """Close both files."""
         self.con.close()
 
     def _q(self, sql, params=()):
-        return pd.read_sql(sql, self.con, params=params)
+        return pd.read_sql_query(sql, self.con, params=params)
 
-    # ---------------------------------------------------------------- release
     def version(self):
-        md = dict(self.con.execute("SELECT key, value FROM release_metadata WHERE release = "
-                                   "(SELECT max(release) FROM release_metadata WHERE key='version')").fetchall())
-        return {"api": __version__, "schema_revision": md.get("schema_revision"), "database_release": md.get("version")}
+        """Return a dict with the API version, schema revision and database release."""
+        md = dict(self.con.execute("SELECT key, value FROM release_metadata"))
+        return {"api": __version__, "schema_revision": md["schema_revision"], "database_release": md["version"]}
 
-    def release_metadata(self, release=None):
-        """Metadata rows of one release; default: the latest release recorded in the opened database."""
-        if release is None:
-            release = self.version()["database_release"]
-        return self._q("SELECT key, value FROM release_metadata WHERE release = ?", (release,))
+    def release_metadata(self):
+        """Return key and value rows for the open release."""
+        return self._q("SELECT key, value FROM release_metadata ORDER BY key")
 
-    # ---------------------------------------------------------------- records
-    def master(self, include_engineered=True):
-        """One row per source record (5,466) with membership, function evidence, flags and clade."""
-        return self._q("SELECT * FROM v_master" if include_engineered else "SELECT * FROM v_counted")
+    def records(self, membership_status=None, evidence_level=None, *, counted=None, engineered=None):
+        """Return one row per record with membership, function and current clade.
+
+        A status or level can be a string or a collection of strings. Filters
+        intersect. Counted records exclude engineered constructs.
+        """
+        sql = _RECORDS
+        params = []
+        for column, values in (("membership_status", membership_status), ("evidence_level", evidence_level)):
+            if values is not None:
+                values = [values] if isinstance(values, str) else list(values)
+                sql += f" AND {column} IN ({','.join('?' for _ in values)})"
+                params.extend(values)
+        if counted is not None:
+            sql += " AND is_engineered = ?"
+            params.append(not counted)
+        if engineered is not None:
+            sql += " AND is_engineered = ?"
+            params.append(engineered)
+        return self._q(sql + " ORDER BY mrdb_acc", params)
 
     def counted(self):
-        """Records that enter every count/statistic (engineered constructs excluded)."""
-        return self._q("SELECT * FROM v_counted")
+        """Return all counted records."""
+        return self.records(counted=True)
+
+    def engineered(self):
+        """Return all engineered records."""
+        return self.records(engineered=True)
 
     def members(self, include_engineered=True):
-        """Rows of v_typeI_member. Engineered constructs are included unless include_engineered=False."""
-        sql = "SELECT * FROM v_typeI_member" + ("" if include_engineered else " WHERE is_engineered = 0")
-        return self._q(sql)
+        """Return Type-I member records."""
+        return self.records(MEMBER_STATUSES, counted=None if include_engineered else True)
 
     def candidates(self, include_engineered=True):
-        """Rows of v_typeI_candidate. Engineered constructs are included unless include_engineered=False."""
-        sql = "SELECT * FROM v_typeI_candidate" + ("" if include_engineered else " WHERE is_engineered = 0")
-        return self._q(sql)
+        """Return Type-I candidate records."""
+        return self.records(CANDIDATE_STATUSES, counted=None if include_engineered else True)
 
     def boundary_family(self, include_engineered=True):
-        """Rows of v_boundary_family. Engineered constructs are included unless include_engineered=False."""
-        sql = "SELECT * FROM v_boundary_family" + ("" if include_engineered else " WHERE is_engineered = 0")
-        return self._q(sql)
+        """Return boundary family records."""
+        return self.records("boundary_family", counted=None if include_engineered else True)
 
     def heliorhodopsins(self, include_engineered=True):
-        """Rows of v_heliorhodopsin. Engineered constructs are included unless include_engineered=False."""
-        sql = "SELECT * FROM v_heliorhodopsin" + ("" if include_engineered else " WHERE is_engineered = 0")
-        return self._q(sql)
+        """Return heliorhodopsin records."""
+        return self.records("heliorhodopsin", counted=None if include_engineered else True)
+
+    def source_entries(self, mrdb_acc=None):
+        """Return all source entries or those of one MRDB accession."""
+        sql = "SELECT * FROM source_entry"
+        if mrdb_acc is None:
+            return self._q(sql + " ORDER BY source_acc")
+        return self._q(sql + " WHERE mrdb_acc = ? ORDER BY source_acc", (mrdb_acc,))
 
     def get(self, acc):
-        """Look up by UniProt source accession or MRDB accession (an MRDB accession may group several
-        identical-sequence source records)."""
-        return self._q("SELECT * FROM v_master WHERE source_acc = ? OR mrdb_acc = ?", (acc, acc))
+        """Return a record dict with a list of source_entries, or None if unknown.
+
+        An MRDB accession and any of its UniProtKB accessions give the same result.
+        """
+        cursor = self.con.cursor()
+        cursor.row_factory = sqlite3.Row
+        row = cursor.execute(_RECORDS + """
+            AND (mrdb_acc = ? OR mrdb_acc = (SELECT mrdb_acc FROM source_entry WHERE source_acc = ?))
+        """, (acc, acc)).fetchone()
+        if row is None:
+            return None
+        entries = cursor.execute(
+            "SELECT * FROM source_entry WHERE mrdb_acc = ? ORDER BY source_acc", (row["mrdb_acc"],)
+        )
+        return {**row, "source_entries": [dict(entry) for entry in entries]}
 
     def fasta(self, accs=None):
-        """FASTA text for the given source/MRDB accessions (default: all records)."""
-        sql = "SELECT p.mrdb_acc, p.source_acc, p.sequence FROM protein p"
-        rows = self.con.execute(sql).fetchall()
+        """Return FASTA text in MRDB order. Accept MRDB or UniProtKB accessions."""
+        sql = "SELECT mrdb_acc, sequence FROM record"
+        params = []
         if accs is not None:
-            want = set(accs)
-            rows = [r for r in rows if r[0] in want or r[1] in want]
-        return "".join(f">{m} {s}\n{q}\n" for m, s, q in rows)
+            params = [accs] if isinstance(accs, str) else list(accs)
+            if not params:
+                return ""
+            placeholders = ",".join("(?)" for _ in params)
+            sql = f"WITH wanted(acc) AS (VALUES {placeholders}) " + sql + """
+                WHERE mrdb_acc IN wanted
+                   OR mrdb_acc IN (SELECT mrdb_acc FROM source_entry WHERE source_acc IN wanted)
+            """
+        rows = self.con.execute(sql + " ORDER BY mrdb_acc", params)
+        return "".join(f">{acc}\n{sequence}\n" for acc, sequence in rows)
 
-    # ---------------------------------------------------------------- function evidence
     def function_evidence(self, level=None, func_class=None, include_engineered=False):
-        sql = "SELECT * FROM function_evidence WHERE 1=1"
+        """Return function calls and their evidence for counted records by default."""
+        sql = "SELECT function_call.*, is_engineered FROM function_call JOIN record USING (mrdb_acc) WHERE 1=1"
         params = []
         if not include_engineered:
             sql += " AND is_engineered = 0"
@@ -136,35 +220,55 @@ class MicroRhodoDB:
         if func_class is not None:
             sql += " AND func_class = ?"
             params.append(func_class)
-        return self._q(sql, tuple(params))
+        return self._q(sql + " ORDER BY mrdb_acc", params)
 
     def call_conflicts(self):
-        """Records whose legacy v1.4 call contradicts the helix-C motif class (downgraded E3/E4 and flagged E1/E2/rule)."""
-        return self._q("SELECT * FROM v_call_conflict")
+        """Return records flagged for a function call conflict."""
+        return self._q(_RECORDS + " AND call_conflict = 1 ORDER BY mrdb_acc")
 
-    def engineered(self):
-        return self._q("SELECT * FROM v_engineered")
+    def _by_accession(self, sql, acc, order):
+        params = ()
+        if acc is not None:
+            sql += " WHERE (mrdb_acc = ? OR source_acc = ?)"
+            params = (acc, acc)
+        return self._q(sql + " ORDER BY " + order, params)
+
+    def measurements(self, acc=None):
+        """Return measurements for all records, one record or one assayed source entry."""
+        return self._by_accession("""
+            SELECT mrdb_acc, measurement.* FROM measurement JOIN source_entry USING (source_acc)
+        """, acc, "measurement_id")
 
     def publications(self, acc=None):
-        sql = ("SELECT a.source_acc, a.link_role, a.counts_as_support, a.verdict, a.caveat, p.pmid, p.doi, p.title, "
-               "p.journal, p.year FROM assertion_publication a JOIN publication p USING (publication_id) "
-               "WHERE a.is_active = 1")
-        if acc is None:
-            return self._q(sql)
-        return self._q(sql + " AND (a.source_acc = ? OR a.source_acc IN "
-                             "(SELECT source_acc FROM protein WHERE mrdb_acc = ?))", (acc, acc))
+        """Return active publication links per measurement for a record or source entry."""
+        return self._by_accession("""
+            SELECT mrdb_acc, source_acc, measurement_id, link_role, counts_as_support,
+                   verdict, caveat, publication.*
+            FROM measurement JOIN source_entry USING (source_acc)
+            JOIN (SELECT * FROM measurement_publication WHERE is_active = 1) USING (measurement_id)
+            JOIN publication USING (publication_id)
+        """, acc, "measurement_id, publication_id")
 
-    # ---------------------------------------------------------------- documentation / validation
     def data_dictionary(self, object_name=None):
+        """Describe all core objects or the columns of one object."""
         if object_name is None:
             return self._q("SELECT * FROM data_dictionary ORDER BY object_type, object_name, ordinal")
         return self._q("SELECT * FROM data_dictionary WHERE object_name = ? ORDER BY ordinal", (object_name,))
 
-    def loco_validation(self, release_set="1.6.0"):
-        return self._q("SELECT * FROM loco_validation WHERE release_set = ?", (release_set,))
-
     def novel_family_candidates(self):
-        return self._q("SELECT * FROM novel_family_candidate")
+        """Return the watchlist of candidates outside the record set."""
+        return self._q("SELECT * FROM watchlist_candidate")
+
+    def _require_audit(self):
+        if self.audit_path is None:
+            raise RuntimeError("An audit file is required. Pass audit_path or set MRDB_AUDIT.")
+
+    def loco_validation(self, release_set="1.6.0"):
+        """Read leave-one-clade-out validation from the audit file."""
+        self._require_audit()
+        return self._q("SELECT * FROM audit.loco_validation WHERE release_set = ?", (release_set,))
 
     def novel_family_funnel(self):
-        return self._q("SELECT * FROM novel_family_funnel")
+        """Read novel family screening counts from the audit file."""
+        self._require_audit()
+        return self._q("SELECT * FROM audit.novel_family_funnel")

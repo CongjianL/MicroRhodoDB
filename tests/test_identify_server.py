@@ -426,13 +426,13 @@ def test_without_a_bundle_health_and_submission_say_unavailable(make):
 
 
 def test_server_version_equals_the_package_it_serves():
-    from microrhododb.api import __version__
+    from mrdb_identify import __version__
     package = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
     server = tomllib.loads((REPO / "server" / "pyproject.toml").read_text())["project"]
     identify = tomllib.loads((REPO / "identify/pyproject.toml").read_text())["project"]
-    assert identify["version"] == SERVER_VERSION
-    assert SERVER_VERSION == server["version"] == __version__ == package["version"]
+    assert identify["version"] == SERVER_VERSION == server["version"] == __version__
     assert f"mrdb-identify=={__version__}" in server["dependencies"]
+    assert f"mrdb-identify=={__version__}" in package["optional-dependencies"]["identify"]
 
 
 # ------------------------------------------------------------------------------------------------------ submission

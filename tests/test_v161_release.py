@@ -139,6 +139,7 @@ def test_revision_analyses():
     assert e3.n_E3_calls.sum() == 1143 and e3.retained_all_runs.all()
 
 
+@pytest.mark.skip(reason="Reading v1.x databases requires microrhododb 1.7.3")
 def test_python_api_reads_v161(con):
     import sys
     sys.path.insert(0, os.path.join(REPO, "src"))

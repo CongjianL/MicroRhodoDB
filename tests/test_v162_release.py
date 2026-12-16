@@ -156,6 +156,7 @@ def test_data_dictionary_complete(con):
         assert q(con, "select count(*) from data_dictionary where object_name=? and column_name=?", obj, col)[0][0] == 1
 
 
+@pytest.mark.skip(reason="Reading v1.x databases requires microrhododb 1.7.3")
 def test_python_api_defaults_to_v162(con, monkeypatch):
     sys.path.insert(0, os.path.join(REPO, "src"))
     import microrhododb as m

@@ -5,6 +5,37 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
+## [2.0.0] - Unreleased
+
+The read-only Python API uses the v2.0.0 core file (schema `v200.1`).
+A record is one unique sequence with an MRDB accession. A source entry is one
+UniProtKB protein. There are 5,299 records, 5,293 counted records and 5,466 source entries.
+Use `microrhododb==1.7.3` to read v1.x databases.
+
+`db_path` overrides `MRDB_DB`. The default is `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite`.
+For audit queries, pass `audit_path` or set `MRDB_AUDIT`. Both files open read-only.
+The `identify` extra still installs `mrdb-identify==1.7.3` and uses the v1.7.0 bundle.
+
+| v1.7 | v2.0 |
+| --- | --- |
+| `version()`, `release_metadata(release)` | `version()`, `release_metadata()` for the open release |
+| `master()` | `records()` for unique sequences, `source_entries()` for UniProtKB proteins |
+| `master(include_engineered=False)`, `counted()` | `records(counted=True)` or `counted()` |
+| `members()`, `candidates()` | Same names, one row per record |
+| `boundary_family()`, `heliorhodopsins()`, `engineered()` | Same names, one row per record |
+| `get(acc)` | `get(acc)` returns one record with all its source entries |
+| `fasta(accs)` | `fasta(accs)` returns one sequence per MRDB accession |
+| `function_evidence()`, `call_conflicts()` | Same names, one row per record |
+| `publications(acc)` | `publications(acc)` for active links, `measurements(acc)` for measured properties |
+| `data_dictionary()`, `novel_family_candidates()` | Same names, read from the core file |
+| `loco_validation()`, `novel_family_funnel()` | Same names, require the audit file |
+| `close()` | `close()` or use a context manager |
+
+`records()` filters by `membership_status`, `evidence_level`, `counted` and `engineered`.
+`get()` returns a dict with a `source_entries` list, or `None` for an unknown accession.
+For measurements and publications, an MRDB accession selects all source entries of
+the record. A UniProtKB accession selects just that source entry.
+
 ## [1.7.3] - 2026-12-14
 
 - Identification uses a fixed search space of 5,466 proteins for detection and domain trim. The v1.7.0 gate report

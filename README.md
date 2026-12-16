@@ -84,19 +84,37 @@ conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux
 python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
-**Python API** (read-only):
+**Python API (v2.0.0, unreleased).** For the v1.7.0 download above, install
+`microrhododb==1.7.3`. The package in this checkout reads the v2 core file.
+Install it with `pip install -e .` and set `MRDB_DB` to the core file you built
+([build instructions](docs/BUILD_PIPELINE.md#v200-python-api)).
+
+Each record is one unique sequence with an MRDB accession. Each UniProtKB protein
+with that sequence is a source entry. The 5,299 records have 5,466 source entries.
 
 ```python
-pip install -e .            # package in src/microrhododb
 from microrhododb import MicroRhodoDB
-with MicroRhodoDB() as db:  # default: releases/v1.7.0/db/microrhododb_v1.7.0.sqlite (or set MRDB_DB)
-    db.counted()            # 5,460 records used in all statistics
-    db.get("MRDB000001")    # bacteriorhodopsin P02945 and its identical-sequence records
+
+with MicroRhodoDB() as db:
+    db.records(counted=True)  # 5,293 records, excluding six engineered constructs
+    db.records(membership_status="typeI_member_core", evidence_level="E1")
+    record = db.get("P02945")  # same dict as db.get("MRDB000001")
+    print([entry["source_acc"] for entry in record["source_entries"]])
+    db.source_entries("MRDB000001")
+    db.fasta(["MRDB000001", "P02945"])  # one FASTA sequence
     db.function_evidence(level="E1")
-    db.data_dictionary("function_evidence")
+    db.measurements("P02945")  # one source entry
+    db.publications("MRDB000001")  # active links for all its source entries
+    db.data_dictionary("function_call")
 ```
 
-**SQL.** The database is plain SQLite. Start from the view `v_master` (one row per record) or `v_counted`
+The API opens files read-only. `db_path` takes precedence over `MRDB_DB`.
+The default is `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite`.
+A missing path raises an error. For `loco_validation()` and `novel_family_funnel()`,
+pass `audit_path` or set `MRDB_AUDIT` to `microrhododb_v2.0.0_audit.sqlite`.
+The audit file also contains the blind audit. See the [method changes](CHANGELOG.md#200---unreleased).
+
+**SQL (v1.7.0).** The database is plain SQLite. Start from the view `v_master` (one row per record) or `v_counted`
 (engineered constructs excluded). Every table and column is described in the `data_dictionary` table, also
 shipped as `releases/v1.7.0/tables/data_dictionary_v170.tsv`.
 

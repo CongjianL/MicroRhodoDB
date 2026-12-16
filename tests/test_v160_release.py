@@ -483,6 +483,7 @@ def test_compare_db_content_float_tolerance(tmp_path):
         assert r.returncode == code and rep.at["t", "status"] == status, (name, r.stdout)
 
 
+@pytest.mark.skip(reason="Reading v1.x databases requires microrhododb 1.7.3")
 def test_python_api_read_only():
     sys.path.insert(0, os.path.join(REPO, "src"))
     import microrhododb as m
@@ -508,6 +509,7 @@ def test_python_api_missing_path_does_not_fall_back(tmp_path, monkeypatch):
         m.MicroRhodoDB()
 
 
+@pytest.mark.skip(reason="Reading v1.x databases requires microrhododb 1.7.3")
 def test_python_api_path_with_uri_characters(tmp_path):
     sys.path.insert(0, os.path.join(REPO, "src"))
     import microrhododb as m
