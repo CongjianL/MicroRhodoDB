@@ -125,7 +125,7 @@ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u)
   ghcr.io/congjianl/mrdb-identify:1.7.3 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-After the Bioconda release, install `mrdb-identify` together with HMMER, DIAMOND, MAFFT and EPA-ng.
+Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
 
 ```bash
 conda install -c conda-forge -c bioconda mrdb-identify
