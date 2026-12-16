@@ -83,7 +83,7 @@ export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1
 
 export const IDENTIFY_VERSION = "1.7.3";
 export const installCommands = [
-  { label: "Conda (after the Bioconda release)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
+  { label: "Conda (includes the tools)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
   { label: "Linux environment and Python package", command: `curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
