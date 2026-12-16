@@ -46,7 +46,8 @@ Configure the `pypi` (microrhododb) and `pypi-mrdb-identify` (mrdb-identify) env
 On pypi.org, add a GitHub Trusted Publisher under **Publishing** for each project. For a first release, use a pending publisher with its exact distribution name. Use GitHub owner `CongjianL`, repository
 `MicroRhodoDB`, workflow `publish-pypi.yml`, and the corresponding environment above. The publishing job gets a short-lived
 credential through GitHub OIDC. [PyPI Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
-The publisher was set up on 2026-12-09 and 1.7.2 was the first upload. If the publishing job fails with
+The `microrhododb` publisher was set up on 2026-12-09 and 1.7.2 was its first upload. The `mrdb-identify`
+publisher was added on 2026-12-15 and 1.7.3 was its first upload. If the publishing job fails with
 `invalid-publisher`, compare the publisher on pypi.org with the claims printed in the job log (owner, repository,
 workflow file name and environment); a publisher saved with the wrong owner must be deleted and added again.
 

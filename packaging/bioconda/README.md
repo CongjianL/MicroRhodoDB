@@ -23,6 +23,9 @@ and EPA-ng 0.3.8. MAFFT 7.526 comes from conda-forge. See the
    See [Bioconda's contribution workflow](https://bioconda.github.io/contributor/workflow.html)
    for the review and build checks.
 
+Version 1.7.3 was submitted as [bioconda-recipes#73456](https://github.com/bioconda/bioconda-recipes/pull/73456)
+with the digest of the published sdist.
+
 ## Update the recipe
 
 For a new upstream release, update `version` and `source.sha256` from the published

@@ -18,6 +18,9 @@ detail.
   `--alignment-out FILE` to choose its path. Online jobs serve the file at `alignment.faa`.
 - Standalone `mrdb-identify` 1.7.3 ships the identification CLI and Python API. The query package retains its
   `microrhododb[identify]` install alias and Python import.
+- `mrdb-identify` 1.7.3 and `microrhododb` 1.7.3 are on PyPI, published through Trusted Publishing, and
+  `ghcr.io/congjianl/mrdb-identify:1.7.3` is on GitHub Container Registry. The service at `microrhododb.org`
+  runs 1.7.3 and accepts 2 proteome scans per hour from one address.
 - Added a Bioconda recipe that installs `mrdb-identify` with the four pinned tools, and added `mrdb-identify --version`.
 - Local and online jobs report ranked nearest records from five cumulative evidence-level reference sets.
   Verdict schema 1.2.0 records search settings, and a separate TSV lists every rank. Downloads offers each set as FASTA.

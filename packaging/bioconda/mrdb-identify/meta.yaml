@@ -8,8 +8,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/{{ name[0] }}/{{ name }}/{{ name | replace('-', '_') }}-{{ version }}.tar.gz
-  # TODO: Update using the sdist downloaded from PyPI after publication.
-  sha256: c4ff7ef619dc0c2a2e2d42a0f2f43320313939871d87f8ff101d8b4537704c11
+  sha256: 2643a73613579935f86e5acff8363f8334da55b700e123aae4af559e9ab38ecc
 
 build:
   number: 0
