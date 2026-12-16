@@ -1,0 +1,52 @@
+table_name	group	description
+accession_registry	core	MRDB and source accessions with the release in which each was registered and its current status.
+afdb_model	structure_spectral	AlphaFold DB model metadata (model id, version, pLDDT) per UniProt accession.
+afdb_residue_plddt	structure_spectral	Available AlphaFold DB pLDDT measurements at retinal-pocket positions for each source entry.
+build_provenance	provenance	Source data, transformation and frozen input parameters for each v2.0.0 core table.
+characterized_entry	evidence_literature	Experimentally characterized rhodopsins (E1 sources) with assay-supported function and literature.
+clade	phylogeny	Named clades and subclades on the core trees with hierarchy, naming evidence, support and stability.
+clade_assignment	phylogeny	Reference-tip annotation or placement for the representative of each record by tree and model.
+clade_crosswalk	phylogeny	Crosswalk between current MR_CLD3 clades and clades of other schemes, with shared-tip counts and overlap fractions.
+clade_function_consensus	phylogeny	Per clade/subclade E1-consensus computation behind clade_function (v1.6.0 E1 set, non-engineered; >=2 E1 and >=80% agreement).
+clade_tip	phylogeny	Clade annotations of in-corpus and external tips in the core reference trees.
+cluster_membership	redundancy	Cluster assignments and representative flags for each record at the three non-exact identity levels.
+data_dictionary	documentation	Column-level definitions and schema metadata for every core table and view.
+evidence_level_definition	function	Definitions of the five levels of evidence supporting a function call.
+foldseek_hit	validation	Foldseek structural hits (afdb50, mgnify_esm30) surviving the funnel (786), scored with the release CLI and assigned to watchlist tiers.
+foldseek_query	validation	Query structures used for the Foldseek web search (one per family representative).
+func_class_definition	function	Definitions of the controlled functional classes.
+function_call	function	Function class, evidence level, motif, inference basis and conflict flags per record.
+genome	genome_context	One row per GTDB R232 species representative (199,923): GTDB taxonomy, genome type, CheckM2, high-quality flag, habitat keyword and the number of Type-I rhodopsin, heliorhodopsin and other rhodopsin-family proteins; denominator for prevalence.
+measurement	evidence_literature	Assay assertions and structured experimental observations for characterized source entries.
+measurement_publication	evidence_literature	Publication links for measurements, with evidence and curation status per link.
+membership	membership	Type-I family membership decision per record with score, status and the rule route that produced it.
+novel_family_flag	membership	Precomputed family-HMM flag per corpus record: best non-PF01036 family HMM hit when E<=1e-10 and its bits exceed the PF01036 bits (hmmsearch -Z 5466); informational, does not change status.
+occurrence	genome_context	Individual genes whose translated sequence exactly matches a record in a profiled genome.
+pdb_structure	structure_spectral	Experimental rhodopsin PDB entries with methods, resolutions, ligands and retinal annotation.
+predicted_structure	structure_spectral	Frozen predicted models for records with the modelling method and mean confidence score.
+publication	evidence_literature	Bibliographic records (PMID/DOI/title) supporting experimental assertions.
+record	core	One unique sequence with its stable MRDB accession, representative source entry and engineered status.
+record_architecture_flag	qc	Per-record architecture flags (e.g. truncated core, fusion, missing TM7) used in membership decisions.
+record_qc	membership	Sequence QC per record with HMM coverage, retinal lysine, domain completeness and primary architecture.
+release_metadata	provenance	Key-value metadata identifying the release, schema, immutable base and source releases.
+residue_feature	structure_spectral	Per-residue retinal-binding-pocket residues mapped to BR numbering.
+retinal_pocket_summary	structure_spectral	Pocket residue signature and model confidence summary by source entry.
+scan_parameter	genome_context	Settings, software and input checksums for each genome-collection scan.
+seed	function	Small set of seed accessions with assigned subfamily and functional class used to anchor annotation.
+source_entry	core	Source accessions, organism attributes, cross-references and provenance for the entries of each record.
+source_entry_pdb	structure_spectral	Links from source entries to experimental PDB structures.
+source_entry_structure	structure_spectral	Frozen fusion annotations and representative PDB choices for the source entries covered by the structure view.
+status_definition	membership	Definitions and group assignments for the controlled membership statuses.
+structure	structure_spectral	Primary architecture, fusion annotations and aggregate experimental-structure metadata by source entry.
+taxon	taxonomy	NCBI lineage and domain baseline for each source taxon identifier.
+taxon_gtdb	taxonomy	Frozen GTDB taxonomy mapping and its support for each matched NCBI taxon.
+tree	phylogeny	Canonical and supplementary reference trees with method, model, checksum and role.
+tree_edge	phylogeny	Parent-child edges of each reference tree with branch lengths.
+tree_node	phylogeny	Nodes of each reference tree with support values and tip labels.
+v_clade_counts	phylogeny	Tip, record and E1 record counts per named clade or subclade.
+v_func_class_counts	function	Counted and total records by functional class, including classes with zero records.
+v_prevalence_phylum	views	Per GTDB phylum: species, high-quality species, and the number and fraction of high-quality species carrying a Type-I rhodopsin or a heliorhodopsin.
+v_record_counts	core	Totals for records and source entries, with separate counted and engineered totals.
+v_status_counts	membership	Counted and total records by membership status.
+vocabulary	documentation	Controlled values for columns without a dedicated definition table.
+watchlist_candidate	validation	Foldseek-derived watchlist of structural homologs outside the corpus that belong to under-represented families or lack a PF01036 hit (181 rows; excluded from all counts).

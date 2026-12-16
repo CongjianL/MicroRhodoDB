@@ -1,6 +1,6 @@
 # MicroRhodoDB Data Model, v2 (schema `v200.1`)
 
-> **Status: design for v2.0.0, not yet built.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> **Status: implemented for v2.0.0.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
 ## 1. Principles
@@ -185,3 +185,110 @@ membership status or evidence level and never enter MicroRhodoDB counts. Attachi
 | Counted | 5,460 records | 5,293 records; 5,460 source entries |
 | Engineered | 6 records | 6 records; 6 source entries |
 | E1 | per UniProtKB entry | per record; 9 records gain E1 at record level, the entry-level view is unchanged |
+
+## B1 notes
+
+- **Evidence.** There are nine mixed E1/E2 records and nine E2 entries on those records. Seven of the published
+  representatives already carry E1. Only MRDB001659 and MRDB001838 change relative to their representatives.
+  The five evidence fields follow the E1 entry, using the representative if it is already E1. The remaining
+  function fields follow the representative. Two mixed records have two E1 entries with identical evidence fields.
+- **Taxonomy and accessions.** NCBI taxid 45668 has both a Bacillales and a Caryophanales lineage. The first accession
+  by sort order supplies the taxon baseline and `source_entry.lineage_override` retains the other lineage.
+  The accession registries contain only current accessions and no successor data. The six source accessions marked
+  `demoted_or_merged` by the UniProtKB harvest still appear as current in the release registry.
+- **Structures.** The frozen fusion annotations, coverage of 4,886 source entries and chosen representative PDB
+  have no source in the normalized PDB links. `source_entry_structure` retains those facts. The derived view
+  computes counts and resolution from the links and prefers the published representative at tied best resolution
+  (which preserves 8R98 for A0ABF7PQ05). `source_entry.pdb_crossrefs` preserves the raw cross-references, including
+  the unlinked 6NWF reference for A0A6I8WFQ3. The pocket view uses the historical score order and rounding.
+- **Phylogeny.** Node IDs and edge IDs repeat across trees, so each primary key includes `tree_id`. The 404 external
+  tip rows keep their original `tip_accession` and appear in `clade_tip`. Their node's source-entry foreign key is
+  NULL. Backbone, outgroup and empty-string labels are kept separately from clade foreign keys. Curated MR_RT_003
+  clade/subclade calls can differ from raw placement calls for the same entry, so `clade_assignment` keeps both.
+  Placement data follow the published representative where available, with no sibling placement promoted to fill a gap.
+  The crosswalk retains MR_CLD2 and MicRhoDE IDs as text and links targets in the core when present.
+- **Clade and definition counts.** `v_clade_counts.n_tips` reproduces all 145 published tip counts. Record and E1
+  counts use the current unique-sequence calls. The stored v1 status, function and clade counts describe earlier
+  populations or source-entry assignments. The frozen inputs to `clade_function_consensus` stay with that computation.
+- **Measurements.** All 262 publication links keep their assertion IDs, including 178 IDs absent from
+  `tier_a_assertion`. The linked text supplies those measurement assertions. Link-level evidence basis and four
+  differing assertion strings are retained on `measurement_publication`. Quantitative λmax observations keep their
+  conditions and source PMIDs. Seed class `insufficient_data` is a seed vocabulary value.
+- **Watchlist and genome context.** Ten watchlist keys repeat because one query can yield multiple targets. The
+  primary key also includes the published target `identifier`. Four Foldseek hits carry the no-hit label
+  `none(E<=1e-3)`, preserved separately from the nearest-record foreign key. Occurrence partial codes are all
+  `00` and become `is_partial=0`. The existing `contig_n_genes` stays on the occurrence.
+
+## B2 notes
+
+- **Reconstruction inventory.** The frozen file contains 90 SQLite tables including `sqlite_sequence` and 11 views.
+  The check compares the 89 published tables and all 11 views, with exact column order and row multiplicity.
+  `v170_column` preserves the published spellings and ordering. Archive columns use lower-case names.
+  `legacy_release_metadata` and `legacy_data_dictionary` preserve the historical objects that share names with
+  current audit metadata. The check restores v1 capitalization where needed.
+- **Compatibility.** The nine deprecated views read the core facts for each source entry. `compat_entry_v1`
+  holds three retired fields and sparse overrides for 46 source entries. A missing override takes the projected
+  value, while an explicit JSON null restores a published SQL NULL. Derived current views retain snake_case names.
+- **Typed history and entry differences.** The 37 release-suffixed columns are indexed in `value_history`, with
+  their original storage classes and NULLs. The superseded membership module is in
+  `legacy_membership_v14.module` in the input and is also indexed there. Values outside the current schema,
+  including old definition and clade counts, are retained against the original row key. `entry_divergence`
+  includes the tree and model in its placement row key. `v170_row_change` records the 120 placements available
+  only for a sibling entry, 30 extra rows produced by projecting a representative placement to a sibling and
+  one extra projected architecture flag. These row changes affect v1 reconstruction.
+- **Legacy keys.** Frozen archival tables keep their declared or observed natural keys when they are non-null
+  and unique. The external-validation and holdout operating-point tables have 24 and 72 NULL thresholds,
+  respectively. Those two tables use an integer key assigned in published logical key order. Numeric archival
+  fields documented as 0/1 flags use checked integers. Frozen text flags retain their original storage class.
+- **Curation and evidence.** One table holds 1,151 decisions across the five source tables. Spot-check row IDs
+  are namespaced under 1.5.0. The v1.6.0 group targets are stored as object labels with the original
+  `source_acc` cells in history. Crossref evidence and the v1.5 bibliography columns are in
+  `publication_check`. `tier_a_context` keeps the published evidence references, assay context and notes,
+  with remaining assertion fields recoverable via the core measurement or history.
+- **Cross-file references.** The archived `MR_CLD_*` and `MR_CLD2_*` values resolve in the legacy phylogeny
+  namespace. `outgroup_heliorhodopsin` and the empty clade label are published sentinels. The 160
+  out-of-corpus entries in `benchmark_v2` and `holdout_assignment` are from four legacy groups
+  (`N1_animal_typeII_opsin`, `N3_nonopsin_7TM_GPCR`, `N4_fragment_synthetic`, and
+  `N5_frameshift_synthetic`). The 105 non-corpus accessions in `legacy_external_validation_v14` are its
+  frozen independent validation set. The v1.6.0 group labels use semicolon-separated accessions, `*`,
+  `[129 MRDB accessions]`, or `[12 rows]`, `[16 rows]`, `[49 rows]`, `[51 rows]`, `[57 rows]` and
+  `[58 rows]`. The original publication replacement lists use semicolon-separated IDs and each ID resolves.
+
+## B3 notes
+
+- **Env build.** `rebuild_env_v030` opens the configured `env020_db` read-only after checking its pinned
+  SHA-256. It writes one STRICT SQLite file using schema revision `env030.1`. The migration preserves
+  the accessions, scan calls, placement evidence and genome cohorts. It records the base release and
+  checksum alongside the original scan provenance.
+- **Env records and occurrences.** `env_record` is keyed by `env_acc` and has a unique `seq_sha256`.
+  `occurrence` uses the core's `(genome_collection, protein_id)` key and joins `genome` on
+  `(genome_collection, genome_accession)`. The `env_acc` foreign key supplies sequence length, hash
+  and `release_mrdb_acc` for the old protein rows. All 1,504 non-null `release_mrdb_acc` values link
+  to identical sequences in core v2.0.0. That reference spans files and is checked during release
+  testing. Strand and Boolean flags use integers. The Prodigal `partial_code` preserves which
+  contig ends are truncated. The original MR_RT_003 placement weights retain their text format.
+- **Genome quality.** GTDB R232 uses the core names `checkm2_completeness` and `checkm2_contamination`.
+  MGnify uses `catalogue_completeness` and `catalogue_contamination` for values from its catalogue
+  metadata. `quality_tool` preserves the published source label for both. `scan_parameter` uses
+  `(genome_collection, key)` as in the core.
+- **History and compatibility.** `mrdb_annotation_history` keeps 1,504 sets of frozen MicroRhodoDB
+  status, clade, function and evidence annotations. `legacy_release_metadata` and
+  `legacy_data_dictionary` retain the exact v0.2.0 metadata. The three deprecated views preserve
+  their published column names and order. The lossless tests reconstruct all six published tables
+  and three views as SQL queries over the Env file and compare row multiplicities, with exact numeric
+  equality across SQLite INTEGER and REAL storage classes. The current dictionary covers every
+  table, view and column, including the history tables.
+- **Parquet.** `parquet_v200` exports one file per core table and verifies the schema, row count
+  and values against SQLite. It maps INTEGER to int64, REAL to float64, TEXT to UTF-8 strings and
+  BLOB to binary. It preserves declared nullability and primary-key order, writes fixed 65,536-row
+  batches with Zstandard level 3, and adds no timestamps. `MANIFEST.tsv` gives the file name, row
+  count and SHA-256 in file name order. A second export checks byte reproducibility by SHA-256.
+- **Workflow.** Run `snakemake -s workflow/Snakefile -c 4 --use-conda all_v200` from the repository
+  root. Supply `--config v170_db=… env020_db=…` when the frozen inputs are outside the checkout.
+  The Parquet rule uses its own conda-forge environment with Python 3.11 and PyArrow 19.0.1. The Env
+  and core SQLite builds and their tests use the workflow's main environment.
+- **Verified build.** Env v0.3.0 contains 23,834 records, 25,429 occurrences and 218,953 genomes.
+  All nine published v0.2.0 objects reproduced exactly. The Env file is 107,700,224 bytes and its
+  SHA-256 is `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3`.
+  The 45 Parquet files contain 511,019 rows and total 11,668,507 bytes. Including the manifest, the
+  export totals 11,672,672 bytes.
