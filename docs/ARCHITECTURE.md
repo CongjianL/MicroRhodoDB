@@ -229,6 +229,6 @@ Identification still uses the v1.7.0 bundle.
 | Surface | Status |
 |---|---|
 | `releases/v1.0`–`v1.3.0` | **Frozen forever** — immutable artifacts |
-| `src/microrhododb/` query API | **Active** for v2.0.0. Use `microrhododb==1.7.3` for v1.x databases. |
+| `src/microrhododb/` query API | **Active** for v2.0.1 (and v2.0.0). Use `microrhododb==1.7.3` for v1.x databases. |
 | Build pipeline (layers 1–9) | **Frozen + missing** — documented, not reproducible from repo |
 | Environmental pilot / expansion policy | **Proposed, NOT applied** — see `reports/report_expansion_decision_memo.md`; any expansion is a future release |

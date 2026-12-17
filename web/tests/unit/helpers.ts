@@ -72,7 +72,7 @@ export function legacyApply(R: LegacyRow[], o: LegacyFilter): LegacyRow[] {
 /**
  * Records and fields changed by the signed decisions of the releases after v1.6.0
  * (releases/v1.6.1/tables/identical_sequence_decisions_v161.tsv, releases/v1.6.2/tables/construction_review_decisions_v162.tsv).
- * The legacy oracle (site/data.js) was built from v1.6.0, so these cells, and the v2.0.0 record-level changes below,
+ * The legacy oracle (site/data.js) was built from v1.6.0, so these cells, and the v2.0.1 record-level changes below,
  * are the only ones that may differ from it.
  * Field names follow the legacy columns (DB "basis" is "function_basis").
  */
@@ -95,7 +95,7 @@ export const decidedChanges = (): Map<string, Set<string>> => memo("decided", ()
       m.get(c[ia])!.add(f);
     }
   }
-  // v2.0.0 (ADR 0005): per-entry cells that differ from v1.7.0 because calls are made once per record. The file is
+  // v2.0.1 (ADR 0005): per-entry cells that differ from v1.7.0 because calls are made once per record. The file is
   // recomputed from both databases with independent SQL by web/scripts/record_changes_v200.py and checked by
   // tests/test_web_export.py::test_record_changes_file_is_recomputed_and_explained.
   const v2 = JSON.parse(readFileSync(resolve(REPO, "tests/data/web_record_changes_v200.json"), "utf8")) as Record<string, Record<string, unknown>>;

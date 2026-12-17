@@ -182,7 +182,7 @@ test.describe("PR-7c.2 multi-source entries", () => {
     const rec = await dataJson<{ sources: { source_acc: string; organism: string; function: { func_class: string } }[] }>(page, "records/MRDB000004.json");
     const s = rec.sources.find((x) => x.source_acc === "P0DMH7")!;
     await expect(page.locator("h1").locator("..")).toContainText(s.organism);
-    // P0DMH7 is a reference-tree tip while B0R2U4 is placed. v2.0.0 makes the clade call once per record (ADR 0005),
+    // P0DMH7 is a reference-tree tip while B0R2U4 is placed. v2.0.1 makes the clade call once per record (ADR 0005),
     // from the representative B0R2U4, so both source entries show the record's placement; the tip fact stays per entry.
     await expect(page.getByTestId("ph-tip")).toContainText("Yes");
     await expect(page.getByTestId("placement-table")).toContainText("E0667");
@@ -247,7 +247,7 @@ test.describe("PR-7c.2 degradation", () => {
   ];
   for (const [name, handler] of variants) {
     test(`habitat file ${name}: neutral message, rest of the record unaffected`, async ({ page, watch }) => {
-      await page.route("**/data/v2.0.0/habitat/records/MRDB000004.json", handler);
+      await page.route("**/data/v2.0.1/habitat/records/MRDB000004.json", handler);
       await page.goto("#/record/B0R2U4?section=habitat");
       await expect(page.getByTestId("habitat-unavailable")).toBeVisible();
       await expect(page.getByTestId("habitat-unavailable")).toHaveText("Habitat metadata unavailable in this build. The rest of this record is not affected.");

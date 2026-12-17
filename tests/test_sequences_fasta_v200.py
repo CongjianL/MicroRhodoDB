@@ -1,4 +1,4 @@
-"""Release checks for the v2.0.0 sequences FASTA, rebuilt from MRDB_DB200 by tools/export_sequences_fasta.py."""
+"""Release checks for the v2.0.1 sequences FASTA, rebuilt from MRDB_DB200 by tools/export_sequences_fasta.py."""
 
 import hashlib
 import os
@@ -12,11 +12,11 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "tools/export_sequences_fasta.py"
-ASSET = "releases/v2.0.0/microrhododb_v2.0.0_sequences.fasta"
+ASSET = "releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta"
 HEADER = re.compile(r"^>(MRDB\d{6}) rep=(\S+) sources=(\S+) status=(\S+) evidence=(E[1-5]) func=(\S+) "
                     r"clade=(\S+) engineered=([01])$")
 
-pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.0 core file")
+pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.1 core file")
 
 
 @pytest.fixture(scope="module")

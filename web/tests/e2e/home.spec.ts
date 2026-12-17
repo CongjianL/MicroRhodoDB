@@ -17,7 +17,7 @@ test.describe("Home", () => {
     for (const id of ["records_counted", "source_entries", "typeI_candidates", "records_with_pdb", "records_with_afdb", "call_conflict"]) {
       await expect(page.getByTestId(`ctx-${id}`)).toHaveText(fmt(metric(S, id)));
     }
-    // frozen v2.0.0 headline values: records (unique sequences) with their source entries beside them
+    // frozen v2.0.1 headline values: records (unique sequences) with their source entries beside them
     await expect(page.getByTestId("stat-records-value")).toHaveText("5,299");
     await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,293");
     await expect(page.getByTestId("ctx-source_entries")).toHaveText("5,466");
@@ -27,8 +27,8 @@ test.describe("Home", () => {
     await expect(page.getByTestId("stat-tips")).toContainText("17 level-1 clades + 2 backbone groups");
     await expect(page.getByTestId("stat-e1")).toContainText("of 5,293 counted records");
     await expect(page.getByTestId("stat-members")).toContainText("of 5,299 records");
-    await expect(page.getByTestId("release-line")).toContainText("v2.0.0");
-    await expect(page.getByTestId("footer-release")).toContainText("2.0.0");
+    await expect(page.getByTestId("release-line")).toContainText("v2.0.1");
+    await expect(page.getByTestId("footer-release")).toContainText("2.0.1");
     expect(watch.errors).toEqual([]);
   });
 
@@ -113,7 +113,7 @@ test.describe("Home", () => {
 test("About does not download the full database and states provenance", async ({ page, watch }) => {
   await page.goto("#/about");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("About");
-  await expect(page.locator("main")).toContainText("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
+  await expect(page.locator("main")).toContainText("b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3");
   await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   for (const f of watch.dataFiles()) for (const re of HEAVY) expect(f, `About requested ${f}`).not.toMatch(re);

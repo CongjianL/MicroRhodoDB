@@ -1,6 +1,6 @@
 /**
  * PR-4a: formal assignments vs EPA-ng placements on clade pages (cladeCounts) and the MR_CLD3_009
- * E1 note. Values come from clades.json; the expected numbers were recomputed from the v2.0.0 core
+ * E1 note. Values come from clades.json; the expected numbers were recomputed from the v2.0.1 core
  * tables (clade_assignment, one row per record) with SQL independent of the exporter (see also
  * tests/test_web_pr4a.py). v1.7.0 counted source entries; the differences are the record unit.
  */

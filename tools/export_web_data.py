@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.0.0).
+"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.0.1).
 
 Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonschema for the habitat sidecar).
 
@@ -7,7 +7,7 @@ Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonsc
     python tools/export_web_data.py --db PATH --repo . --out web/public/data
 
 Inputs (all opened read-only, all checksum-verified before anything is written):
-    releases/v2.0.0/db/microrhododb_v2.0.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
+    releases/v2.0.1/db/microrhododb_v2.0.1.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
     refpkg/MR_RT_003/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_003/SHA256SUMS
     releases/*/structures/<acc>_esmfold.pdb            SHA-256 must equal PREDICTED_SHA256
 
@@ -35,12 +35,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SCHEMA_VERSION = "1.5.0"  # 1.5.0: database_built (WEB_DATA_CONTRACT.md section 18)
-DATASET_RELEASE = "2.0.0"
-WEBSITE_VERSION = "2.0.0"
+DATASET_RELEASE = "2.0.1"
+WEBSITE_VERSION = "2.0.1"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
-EXPECTED_DB_SHA256 = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+EXPECTED_DB_SHA256 = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
 AUDIT_REL = DB_REL.replace(".sqlite", "_audit.sqlite")
-EXPECTED_AUDIT_SHA256 = "dbcb1e8e86018307c607a3258473381e0a980a1a75e0145e297e5a8ec287c14d"
+EXPECTED_AUDIT_SHA256 = "ad4cbfc895394dcb088127a6514b0671f64ed67ea8d67a464fbed87e129d411f"
 TREE_ID = "MR_RT_003"
 REFPKG = "refpkg/MR_RT_003"
 TREE_REL = f"{REFPKG}/tree/MR_RT_003.rooted.treefile"
@@ -814,7 +814,7 @@ def build_downloads(repo, md, db, db_sha):
         require(any(f"{RELEASE_DIR}/{p}" == rel and h == sha for p, _, h in pins),
                 f"BINARIES.md disagrees with verified database {rel}")
     refpkg_files = [{"path": p, "sha256": h,
-                     "url": f"{REPO_URL}/blob/v2.0.0/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
+                     "url": f"{REPO_URL}/blob/v2.0.1/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
     # PR-7: repository documents are hashed from the checkout being exported, so their links must point at that
     # same commit (not at the release tag, whose copies may differ). Falls back to the tag when git is unavailable.
     head = git_state(repo)[0]

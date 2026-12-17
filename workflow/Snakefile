@@ -795,3 +795,60 @@ rule parquet_v200:
     shell:
         "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
         "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"
+
+# ================================================================ v2.0.1 release (target all_v201)
+# Correction release: the immutable v2.0.0 core and audit plus the signed decisions in curation/v201/.
+V201_OUT = config.get("v201_out", "work/v201_rebuild")
+V200_CORE = config.get("v200_core", rules.rebuild_core_v200.output.db)
+V200_AUDIT = config.get("v200_audit", rules.rebuild_audit_v200.output.db)
+V201_SRC = f"{RP}pipeline/v201"
+V201_CUR = f"{RP}curation/v201"
+
+rule all_v201:
+    input:
+        f"{V201_OUT}/.tests_v201_passed",
+        f"{V201_OUT}/parquet"
+
+rule rebuild_v201:
+    input:
+        core=V200_CORE, audit=V200_AUDIT, script=f"{V201_SRC}/build_v201.py", lib=f"{V200_SRC}/v200_lib.py",
+        decisions=f"{V201_CUR}/curation_v201_signed.tsv"
+    output:
+        core=f"{V201_OUT}/db/microrhododb_v2.0.1.sqlite", audit=f"{V201_OUT}/db/microrhododb_v2.0.1_audit.sqlite",
+        dd=f"{V201_OUT}/data_dictionary_v201.tsv", dda=f"{V201_OUT}/data_dictionary_audit_v201.tsv",
+        log=f"{V201_OUT}/build_log_v201.txt"
+    shell:
+        "python {input.script:q} --core {input.core:q} --audit {input.audit:q} --decisions {input.decisions:q} "
+        "--out-core {output.core:q} --out-audit {output.audit:q} --dict-tsv {output.dd:q} "
+        "--audit-dict-tsv {output.dda:q} --log {output.log:q}"
+
+rule lossless_v201:
+    input:
+        base=V200_BASE, core=rules.rebuild_v201.output.core, audit=rules.rebuild_v201.output.audit,
+        script=f"{V200_SRC}/reconstruct_v170.py"
+    output:
+        report=f"{V201_OUT}/lossless_v201.tsv"
+    shell:
+        "python {input.script:q} --base {input.base:q} --core {input.core:q} --audit {input.audit:q} --out {output.report:q}"
+
+rule test_v201:
+    input:
+        core=rules.rebuild_v201.output.core, audit=rules.rebuild_v201.output.audit, core200=V200_CORE,
+        audit200=V200_AUDIT, lossless=rules.lossless_v201.output.report, tests=f"{RP}tests/test_v201_release.py"
+    output:
+        touch(f"{V201_OUT}/.tests_v201_passed")
+    shell:
+        "MRDB_DB201={input.core:q} MRDB_AUDIT201={input.audit:q} MRDB_BASE_DB200={input.core200:q} "
+        "MRDB_BASE_AUDIT200={input.audit200:q} MRDB_LOSSLESS201={input.lossless:q} python -m pytest -q {input.tests:q}"
+
+rule parquet_v201:
+    input:
+        core=rules.rebuild_v201.output.core, script=f"{V200_SRC}/export_parquet_v200.py",
+        lib=f"{V200_SRC}/v200_lib.py", tests=f"{RP}tests/test_parquet_v200.py"
+    output:
+        directory(f"{V201_OUT}/parquet")
+    conda:
+        "envs/export.yml"
+    shell:
+        "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
+        "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"

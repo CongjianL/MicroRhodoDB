@@ -11,5 +11,5 @@ export const IDENTIFY_DATABASE = {
   sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
 } as const;
 
-export const DATASET_RELEASE = "2.0.0";
+export const DATASET_RELEASE = "2.0.1";
 export const RELEASE_LABEL = `v${DATASET_RELEASE}`;

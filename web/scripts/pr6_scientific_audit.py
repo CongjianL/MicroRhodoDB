@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PR-6 independent scientific-integrity audit of the website export against frozen v2.0.0.
+"""PR-6 independent scientific-integrity audit of the website export against frozen v2.0.1.
 
 Independent of tools/export_web_data.py: it reads the official SQLite database read-only, parses the
 frozen Newick files with its own parser, and compares complete keyed sets / per-key values with the
-JSON files that the website actually loads (web/public/data/v2.0.0). Every check records its expected
+JSON files that the website actually loads (web/public/data/v2.0.1). Every check records its expected
 and observed values; any mismatch makes the script exit non-zero.
 
 Sections
@@ -30,9 +30,9 @@ from pathlib import Path
 from audit_queries import SOURCE_FIELDS, PLACEMENTS
 
 REPO = Path(__file__).resolve().parents[2]
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.0" / "db" / "microrhododb_v2.0.0.sqlite")
-DB_SHA = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
-EXP = REPO / "web" / "public" / "data" / "v2.0.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.1" / "db" / "microrhododb_v2.0.1.sqlite")
+DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
+EXP = REPO / "web" / "public" / "data" / "v2.0.1"
 TREE = "MR_RT_003"
 
 checks: list[dict] = []
@@ -120,7 +120,7 @@ def tip_order(node: Node) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.0.0)")
+    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.0.1)")
     a = ap.parse_args()
     global EXP
     if a.export:
@@ -128,9 +128,9 @@ def main() -> None:
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    check("D0", "official v2.0.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
+    check("D0", "official v2.0.1 SQLite sha256 unchanged", DB_SHA, sha(DB))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
-    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.0_audit.sqlite"))
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.1_audit.sqlite"))
     con.execute("ATTACH DATABASE ? AS audit", (audit.resolve().as_uri() + "?mode=ro",))
     con.row_factory = sqlite3.Row
     q = lambda sql, *p: con.execute(sql, p).fetchall()  # noqa: E731

@@ -10,7 +10,7 @@ import { clades, rows, summary } from "./helpers";
 
 const count = (q: string) => applyFilters(rows(), parseBrowse(new URLSearchParams(q)).state).length;
 
-describe("frozen v2.0.0 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
+describe("frozen v2.0.1 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
   const S = summary();
   it("records, counted records, source entries, MRDB accessions, tree tips, clades", () => {
     expect(mv(S, "records_total")).toBe(5299);

@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_export.py
 Environment:
-    MRDB_DB    database under test (default releases/v2.0.0/db/microrhododb_v2.0.0.sqlite)
+    MRDB_DB    database under test (default releases/v2.0.1/db/microrhododb_v2.0.1.sqlite)
     MRDB_REPO  repository root (default '.')
 
 The exporter is run twice into fresh temporary directories through its CLI. Every expected value below is
@@ -28,15 +28,15 @@ import pandas as pd
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
-DB_SHA256 = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"))
+DB_SHA256 = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
 EXPORTER = REPO / "tools/export_web_data.py"
 SCHEMA = REPO / "web/src/data/schemas/web-data.schema.json"
 HABITAT_SCHEMA = REPO / "web/src/data/schemas/habitat.schema.json"
 FROZEN = REPO / "docs/website/baseline/frozen_sha256_fab9182.txt"
 TREE = REPO / "refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile"
 RUN1 = REPO / "refpkg/MR_RT_003/tree/run1.treefile"
-REL = "v2.0.0"
+REL = "v2.0.1"
 SUPPORT_RE = re.compile(r"^\d+(\.\d+)?/\d+(\.\d+)?$")
 ISO_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 
@@ -184,10 +184,10 @@ def test_json_canonical_encoding(out):
 
 def test_current_and_manifest(out, D, con):
     cur = json.loads((out / "current.json").read_text())
-    assert cur == {"dataset_release": "2.0.0", "path": "data/v2.0.0/", "schema_version": cur["schema_version"]}
+    assert cur == {"dataset_release": "2.0.1", "path": "data/v2.0.1/", "schema_version": cur["schema_version"]}
     m = load(D, "manifest.json")
     meta = dict(con.execute("SELECT key, value FROM release_metadata"))
-    assert m["dataset_release"] == "2.0.0"
+    assert m["dataset_release"] == "2.0.1"
     # schema 1.5.0 (section 18): the release date is CITATION.cff date-released, the DB date is database_built
     cff_date = re.search(r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', (REPO / "CITATION.cff").read_text(), re.M).group(1)
     assert m["release_date"] == cff_date and m["database_built"] == meta["release_date"]
@@ -657,7 +657,7 @@ def legacy():
 
 
 def test_record_changes_file_is_recomputed_and_explained():
-    """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.0.0 per-entry difference set; every
+    """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.0.1 per-entry difference set; every
     change follows from ADR 0005 (record value, record-level E1, derived pointers)."""
     v170 = os.getenv("MRDB_DB170") or str(REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite")
     if not Path(v170).is_file():
@@ -913,7 +913,7 @@ def test_json_schema_all_payloads(out):
     import jsonschema
     schema = json.loads(SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(schema)
-    # PR-7c.2: the habitat sidecar (v2.0.0/habitat/**) has its own schema; every other file uses the core schema.
+    # PR-7c.2: the habitat sidecar (v2.0.1/habitat/**) has its own schema; every other file uses the core schema.
     hschema = json.loads(HABITAT_SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(hschema)
     validators = {}
@@ -979,11 +979,11 @@ def test_refuses_to_replace_foreign_directory(tmp_path):
 def test_default_audit_is_beside_the_core_file(tmp_path):
     """Without --audit / MRDB_AUDIT200 / MRDB_AUDIT the audit file beside --db is used (WEB_DATA_CONTRACT section 17),
     then the repository default."""
-    db = tmp_path / "db" / "microrhododb_v2.0.0.sqlite"
+    db = tmp_path / "db" / "microrhododb_v2.0.1.sqlite"
     db.parent.mkdir()
     db.write_bytes(b"")
     assert ex.default_audit(REPO, db) == REPO / ex.AUDIT_REL
-    beside = db.parent / "microrhododb_v2.0.0_audit.sqlite"
+    beside = db.parent / "microrhododb_v2.0.1_audit.sqlite"
     beside.write_bytes(b"")
     assert ex.default_audit(REPO, db) == beside
 
@@ -1028,13 +1028,13 @@ PUBLISHED = "2026-12-20"  # a simulated publication day, later than the database
 
 
 def published_metadata(dst, day=PUBLISHED):
-    """Write the real v2.0.0 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
+    """Write the real v2.0.1 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
     `day`, as on publication day (MAINTENANCE.md, Release date)."""
     cff, n = re.subn(r"^date-released: .*$", f'date-released: "{day}"', (REPO / "CITATION.cff").read_text(), flags=re.M)
     assert n == 1
     zen = json.loads((REPO / ".zenodo.json").read_text())
-    zen.update(version="2.0.0", publication_date=day)
-    log, n = re.subn(r"^## \[2\.0\.0\] - .*$", f"## [2.0.0] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
+    zen.update(version="2.0.1", publication_date=day)
+    log, n = re.subn(r"^## \[2\.0\.1\] - .*$", f"## [2.0.1] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
     assert n == 1
     (dst / "CITATION.cff").write_text(cff)
     (dst / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
@@ -1046,7 +1046,7 @@ def test_md2_passes_on_publication_day_and_ignores_the_database_date(tmp_path, c
     release_metadata.release_date (the build date) is never one of the compared dates."""
     import release_gate as G
     built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
-    assert built == "2026-12-13" and built != PUBLISHED
+    assert built == "2026-12-17" and built != PUBLISHED
     repo = tmp_path / "published"
     repo.mkdir()
     published_metadata(repo)
@@ -1087,7 +1087,7 @@ def test_export_shows_the_publication_day_and_the_database_build_date(tmp_path, 
     m = json.loads((out / REL / "manifest.json").read_text())
     dl = json.loads((out / REL / "downloads.json").read_text())
     assert m["release_date"] == dl["release"]["release_date"] == dl["citation"]["date-released"] == PUBLISHED
-    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-13"
+    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-17"
     assert m["schema_version"] == "1.5.0"
     # a date-released earlier than the build date, or not a real date, stops the export
     for bad in ("2026-12-12", "2026-13-01", "TBD"):

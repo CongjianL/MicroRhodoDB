@@ -679,3 +679,18 @@ v2.0.0 is dated by its publication day, not by the day its database was built. T
   `schema_version` from 1.4.0 to 1.5.0 (`current.json`, `summary.json`, `manifest.json`, `export_manifest.json`,
   `web/release/release_contract.json`). No other field changes name, type or value; the release-date value
   changes only when `CITATION.cff` `date-released` changes.
+
+## 19. Dataset v2.0.1 (correction release; no payload shape change, schema stays 1.5.0)
+
+The website moves to dataset release v2.0.1 (`data/v2.0.1/`); the website version is also 2.0.1. Payload shapes are
+unchanged; `const` values move from `2.0.0` to `2.0.1`.
+
+- **Inputs.** `releases/v2.0.1/db/microrhododb_v2.0.1.sqlite` (SHA-256 `b035905c...4a3`) and
+  `microrhododb_v2.0.1_audit.sqlite` (`ad4cbfc8...11f`), read-only and checksum-verified, as in section 17.
+- **Data.** One value changes (decision V201-001): MRDB001838's `function.call_conflict_detail` reads
+  `action=flag_only_E1`, on the record page, in Browse and in the exports. The v1.7.0 -> v2 record-change set
+  (`tests/data/web_record_changes_v200.json`) moves that one cell from A0A411LJN5 to A0A0C9NB29, explained by the
+  signed decision.
+- **Downloads.** `release_files` lists the seven v2.0.1 release assets pinned in BINARIES.md: the data dictionaries
+  are `data_dictionary_v201.tsv` and `data_dictionary_audit_v201.tsv`, and Env v0.3.0 is attached to the v2.0.1
+  Release as well.

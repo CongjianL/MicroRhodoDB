@@ -8,8 +8,8 @@ from pathlib import Path
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
 SCRIPT = REPO / "web/scripts/fetch_release_db.py"
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite")
-DEST = "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite")
+DEST = "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"
 
 
 
@@ -43,9 +43,9 @@ def test_missing_release_is_blocked(tmp_path):
 
 def test_checksum_mismatch_is_blocked(tmp_path):
     repo = fake_repo(tmp_path)
-    mirror = tmp_path / "mirror" / "v2.0.0"
+    mirror = tmp_path / "mirror" / "v2.0.1"
     mirror.mkdir(parents=True)
-    (mirror / "microrhododb_v2.0.0.sqlite").write_bytes(b"not the database")
+    (mirror / "microrhododb_v2.0.1.sqlite").write_bytes(b"not the database")
     r = run(repo, "--base-url", (tmp_path / "mirror").as_uri())
     assert r.returncode == 2 and "BLOCKED_DATA_SOURCE" in r.stderr and "sha256" in r.stderr
     assert not (repo / DEST).exists()
@@ -53,13 +53,13 @@ def test_checksum_mismatch_is_blocked(tmp_path):
 
 def test_verified_download(tmp_path):
     repo = fake_repo(tmp_path)
-    mirror = tmp_path / "mirror" / "v2.0.0"
+    mirror = tmp_path / "mirror" / "v2.0.1"
     mirror.mkdir(parents=True)
-    os.symlink(DB, mirror / "microrhododb_v2.0.0.sqlite")
+    os.symlink(DB, mirror / "microrhododb_v2.0.1.sqlite")
     r = run(repo, "--base-url", (tmp_path / "mirror").as_uri())
     assert r.returncode == 0 and "downloaded and verified" in r.stdout
     assert hashlib.sha256((repo / DEST).read_bytes()).hexdigest() == \
-        "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+        "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
 
 
 # ---------------------------------------------------------------- HTTP 404 (private repository) -> gh fallback
@@ -102,8 +102,8 @@ def test_http_404_falls_back_to_gh_and_verifies(tmp_path):
         srv.shutdown()
     assert r.returncode == 0 and "downloaded and verified" in r.stdout and "via gh" in r.stdout, r.stderr
     assert hashlib.sha256((repo / DEST).read_bytes()).hexdigest() == \
-        "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
-    assert listing(repo / DEST) == ["microrhododb_v2.0.0.sqlite"]
+        "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
+    assert listing(repo / DEST) == ["microrhododb_v2.0.1.sqlite"]
 
 
 def test_gh_fallback_copy_is_checksum_verified(tmp_path):

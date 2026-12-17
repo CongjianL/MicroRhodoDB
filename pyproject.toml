@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "microrhododb"
-version = "2.0.0"
-description = "Read-only Python API for records and source entries in the MicroRhodoDB v2.0.0 Type-I microbial rhodopsin knowledgebase"
+version = "2.0.1"
+description = "Read-only Python API for records and source entries in the MicroRhodoDB v2.0.1 Type-I microbial rhodopsin knowledgebase"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

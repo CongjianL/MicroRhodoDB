@@ -19,6 +19,7 @@
     "status_reason": "curated_override: E1 primary evidence (PMID:29078348); scored status typeI_candidate_architecture_supported"
   },
   "A0A0C9NB29": {
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E1",
     "e1_representative": "A0A411LJN5",
     "e2_identity": null,
     "e2_ref": null,
@@ -112,7 +113,6 @@
     "exact_duplicate_of": "A0A3F3Q9H7"
   },
   "A0A411LJN5": {
-    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E2",
     "clade_lwr": 1.0,
     "clade_source": "placement",
     "exact_duplicate_of": "A0A0C9NB29",

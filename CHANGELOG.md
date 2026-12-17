@@ -5,12 +5,31 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [Unreleased]
+## [2.0.1] - 2026-12-17
+
+### Database
+
+Correction release, built from the unchanged v2.0.0 core and audit files and the signed decision in
+`curation/v201/` (`pipeline/v201/`, `snakemake -c 1 all_v201`). Schema `v200.1` is unchanged.
+
+- V201-001: MRDB001838 is E1, and its `function_call.call_conflict_detail` now reads
+  `v14=proton_pump; motif=sensory_like; action=flag_only_E1`. v2.0.0 had taken the detail from its E2
+  representative A0A0C9NB29; the conflict fields now come from the source entry that supplies the evidence, like
+  the evidence fields. `call_conflict` and `call_conflict_exact` do not change. The decision is in
+  `curation_decision` (release 2.0.1) in the audit file.
+- No other value changes: records, source entries, calls, evidence levels, function classes and clades are those of
+  v2.0.0, and every v2.0.0 view returns the same rows. The v1.7.0 tables are still rebuilt exactly (100/100).
+- Release files: core and audit SQLite, sequences FASTA (byte-identical to v2.0.0 apart from its name), Parquet
+  archive, both data dictionaries and MicroRhodoDB-Env v0.3.0 (unchanged; also attached to this Release).
+
+### Python API
+
+- `microrhododb` 2.0.1 reads the v2.0.1 files by default; the API itself is unchanged.
 
 ### Website
 
-- Downloads offers MicroRhodoDB-Env v0.3.0 ("Environmental database") after the two data dictionaries, from the
-  v2.0.0 Release and its mirror. The website still does not read the Env file.
+- The website serves v2.0.1. Downloads offers MicroRhodoDB-Env v0.3.0 ("Environmental database") after the two
+  data dictionaries. The website still does not read the Env file.
 - README describes Env v0.3.0 and how it is built.
 
 ## [2.0.0] - 2026-12-17
@@ -36,8 +55,8 @@ deterministic transform (`pipeline/v200/`, ADR 0005, `docs/DATA_MODEL.md`).
 - MicroRhodoDB-Env v0.3.0 holds the same content as v0.2.0 in the new layout: 23,834 environmental records,
   25,429 occurrences and 218,953 genomes. All six published v0.2.0 tables and three views are reproduced exactly.
   Environmental records never enter MicroRhodoDB counts.
-- Known issue: MRDB001838 is E1, but its `call_conflict_detail` still reads `flag_only_E2`, carried over from
-  v1.7.0.
+- Known issue (fixed in 2.0.1): MRDB001838 is E1, but its `call_conflict_detail` still reads `flag_only_E2`,
+  carried over from v1.7.0.
 
 ### Website
 

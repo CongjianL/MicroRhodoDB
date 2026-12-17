@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 import microrhododb as mrdb  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.0 core file")
+pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.1 core file")
 
 
 @pytest.fixture
@@ -30,17 +30,17 @@ def db(core):
 @pytest.fixture
 def audit():
     if not os.getenv("MRDB_AUDIT200"):
-        pytest.skip("Set MRDB_AUDIT200 to the v2.0.0 audit file")
+        pytest.skip("Set MRDB_AUDIT200 to the v2.0.1 audit file")
     return Path(os.environ["MRDB_AUDIT200"]).resolve()
 
 
 def test_release_and_read_only_connection(core):
-    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
+    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"
     with mrdb.MicroRhodoDB(core) as db:
         md = dict(db.release_metadata().itertuples(index=False, name=None))
         assert md["schema_revision"] == mrdb.SCHEMA_REVISION == "v200.1"
-        assert md["version"] == mrdb.__version__ == "2.0.0"
-        assert db.version() == {"api": "2.0.0", "database_release": "2.0.0", "schema_revision": "v200.1"}
+        assert md["version"] == mrdb.__version__ == "2.0.1"
+        assert db.version() == {"api": "2.0.1", "database_release": "2.0.1", "schema_revision": "v200.1"}
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             db.con.execute("CREATE TABLE probe(x)")
     with pytest.raises(sqlite3.ProgrammingError, match="closed"):
@@ -219,7 +219,7 @@ def test_empty_mrdb_audit_counts_as_unset(core, monkeypatch):
 
 
 def test_audit_file_of_another_core_or_release_is_refused(core, audit, tmp_path):
-    for key, value, message in (("core_sha256", "0" * 64, "different core file"), ("version", "2.0.1", "release 2.0.1")):
+    for key, value, message in (("core_sha256", "0" * 64, "different core file"), ("version", "2.0.2", "release 2.0.2")):
         other = tmp_path / f"{key}_audit.sqlite"
         shutil.copy(audit, other)
         con = sqlite3.connect(other)
