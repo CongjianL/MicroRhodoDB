@@ -653,7 +653,8 @@ from `1.7.0` to `2.0.0`, and `vocabulary.json` `evidence_level_source.table` is 
   page shows it as "E1 source entries (consensus)" next to the record count.
 - **Downloads.** `downloads.json` `release_files` lists the seven v2.0.0 release assets pinned in BINARIES.md, in
   table order: the sequences FASTA (`tools/export_sequences_fasta.py`, one entry per record), the core and audit
-  files, the Parquet archive, both data dictionaries and Env v0.3.0. The Database section offers the first six.
+  files, the Parquet archive, both data dictionaries and Env v0.3.0. The Database section offers all seven; the website
+  does not read the Env file.
 - **Identification** stays on v1.7.0 (bundle, reference sets, HMMs, server health and verdict files).
 - **Crosswalk.** Every value that differs from the v1.7.0 site is explained by the record unit or by the record-level
   E1 call of MRDB001659 and MRDB001838 (ADR 0005). Per-entry differences are listed in
