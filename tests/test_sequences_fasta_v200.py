@@ -76,6 +76,44 @@ def test_one_entry_per_record_with_its_sequence_and_source_entries(built):
         assert rep == want_rep == listed[0] and listed[1:] == sorted(listed[1:]), acc
         assert all(source_of[s] == acc for s in listed), acc
         assert (status, evidence, func) == calls[acc] and int(engineered) == want_eng, acc
-        assert clade == "none" or re.fullmatch(r"(TENTATIVE:)?\S+", clade), acc
         seen += listed
     assert len(seen) == len(set(seen)) == len(source_of) == 5466
+
+
+def clade_tokens_v200(con):
+    """clade token per record from the current MR_RT_003 assignment (written here, not imported from the tool):
+    a confident clade (clade_id, else clade_label, outgroup tips excluded), TENTATIVE:<placement clade> for a
+    distant assignment, none otherwise."""
+    out = {}
+    for acc, basis, cid, label, call, qc, pcid in con.execute(
+            "SELECT r.mrdb_acc, a.basis, a.clade_id, a.clade_label, a.clade_call, a.clade_call_qc, a.placement_clade_id "
+            "FROM record r LEFT JOIN clade_assignment a ON a.mrdb_acc = r.mrdb_acc AND a.tree_id = 'MR_RT_003' "
+            "AND a.is_current = 1"):
+        confident = (cid or label) if basis != "outgroup_tip" else None
+        if confident:
+            out[acc] = confident
+        elif call == "assigned" and qc == "distant_assigned" and pcid:
+            out[acc] = f"TENTATIVE:{pcid}"
+        else:
+            out[acc] = "none"
+    return out
+
+
+def test_clade_tokens_equal_independent_sql_and_v170(built):
+    got = {HEADER.match(h).group(1): HEADER.match(h).group(7) for h, _ in parse(built[0])}
+    con = sqlite3.connect(f"file:{Path(os.environ['MRDB_DB200']).resolve()}?mode=ro", uri=True)
+    reps = dict(con.execute("SELECT mrdb_acc, representative_source_acc FROM record"))
+    want = clade_tokens_v200(con)
+    con.close()
+    assert got == want
+    assert sum(v == "none" for v in got.values()) == 597
+    assert sum(v.startswith("TENTATIVE:") for v in got.values()) == 682
+    # The v1.7.0 sequences FASTA carries the same token on the line of each record's representative source entry.
+    v170 = REPO / "releases/v1.7.0/tables/sequences_v170.fasta"
+    if v170.is_file():
+        old = {}
+        for line in v170.read_text().splitlines():
+            if line.startswith(">"):
+                fields = line[1:].split()
+                old[fields[1]] = dict(f.split("=", 1) for f in fields[2:])["clade"]
+        assert {acc: old[rep] for acc, rep in reps.items()} == got

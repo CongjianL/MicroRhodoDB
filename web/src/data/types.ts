@@ -177,7 +177,7 @@ export interface Clades {
 export interface Current {
   readonly dataset_release: "2.0.0";
   readonly path: "data/v2.0.0/";
-  readonly schema_version: "1.4.0";
+  readonly schema_version: "1.5.0";
 }
 
 export interface Downloads {
@@ -206,6 +206,7 @@ export interface Downloads {
     readonly url: string;
   }>;
   readonly release: {
+    readonly database_built: string;
     readonly license: string | null;
     readonly release_date: string | null;
     readonly sha256sums_url: string;
@@ -413,7 +414,7 @@ export interface ExportManifest {
     readonly sha256: string;
   }>;
   readonly n_files: number;
-  readonly schema_version: "1.4.0";
+  readonly schema_version: "1.5.0";
   readonly source_db_sha256: string;
   readonly total_bytes: number;
 }
@@ -436,6 +437,7 @@ export interface Manifest {
     readonly tree_tips: number;
     readonly watchlist: number;
   };
+  readonly database_built: string;
   readonly dataset_release: "2.0.0";
   readonly exporter: {
     readonly git_commit: string;
@@ -455,7 +457,7 @@ export interface Manifest {
   };
   readonly release_date: string;
   readonly schema_revision: string;
-  readonly schema_version: "1.4.0";
+  readonly schema_version: "1.5.0";
   readonly source_db: {
     readonly file: "microrhododb_v2.0.0.sqlite";
     readonly opened_read_only: true;
@@ -845,7 +847,7 @@ export interface Summary {
     readonly value: number;
   }>;
   readonly notes: Array<string>;
-  readonly schema_version: "1.4.0";
+  readonly schema_version: "1.5.0";
 }
 
 export interface SupportAudit {

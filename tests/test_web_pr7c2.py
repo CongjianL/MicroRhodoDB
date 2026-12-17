@@ -82,7 +82,7 @@ def sha(b):
 
 def tree(root):
     root = Path(root)
-    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file() and p.name != ".DS_Store"}
 
 
 # ----------------------------------------------------------------------------------------------- fixtures
@@ -155,13 +155,13 @@ def test_core_export_byte_identical_with_and_without_habitat(exports):
     assert a["n_files"] == b["n_files"] + 5301
     assert {k: a[k] for k in a if k not in ("files", "n_files", "total_bytes")} == \
            {k: b[k] for k in b if k not in ("files", "n_files", "total_bytes")}
-    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.4.0"
+    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.5.0"
 
 
 def test_export_manifest_lists_every_habitat_file(exports, H):
     em = json.loads((exports[0] / REL / "export_manifest.json").read_text())
     listed = {f["path"]: f for f in em["files"] if f["path"].startswith(f"{REL}/habitat/")}
-    on_disk = {str(p.relative_to(exports[0])) for p in H.rglob("*") if p.is_file()}
+    on_disk = {str(p.relative_to(exports[0])) for p in H.rglob("*") if p.is_file() and p.name != ".DS_Store"}
     assert set(listed) == on_disk and len(on_disk) == 5301
     for rel, f in listed.items():
         b = (exports[0] / rel).read_bytes()

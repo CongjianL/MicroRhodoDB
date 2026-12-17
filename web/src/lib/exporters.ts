@@ -10,7 +10,7 @@
  * FASTA (source entries): exact legacy header, sequence wrapped at 60 columns.
  * FASTA (unique MRDB sequences): one entry per MRDB accession present in the selection.
  */
-import type { IndexRow } from "./browse";
+import type { IndexRow, RecordLinks } from "./browse";
 
 export const LEGACY_TSV_COLUMNS = [
   "mrdb_acc", "source_acc", "protein_name", "organism", "tax_domain", "length", "membership_status",
@@ -28,6 +28,20 @@ export const EXTRA_TSV_COLUMNS = [
 
 export const TSV_COLUMNS = [...LEGACY_TSV_COLUMNS, ...EXTRA_TSV_COLUMNS];
 
+/**
+ * Record mode (unique=1): one row per record, the representative's per-entry fields unchanged, then the record-level
+ * structure and publication links (union over the record's source entries) and the source entries that hold them.
+ */
+export const RECORD_TSV_COLUMNS = [
+  "record_n_pdb", "record_pdb_ids", "record_pdb_sources", "record_has_afdb", "record_afdb_sources",
+  "record_n_support_links", "record_support_sources",
+] as const;
+
+export function recordTsvValues(x: RecordLinks | undefined): unknown[] {
+  if (!x) return RECORD_TSV_COLUMNS.map(() => null);
+  return [x.nPdb, [...x.pdbIds].sort(), x.pdbSources, x.afdb, x.afdbSources, x.nSupport, x.pubSources];
+}
+
 export function cladeConfidence(r: IndexRow): "confident" | "tentative" | "none" {
   return r.clade_state === "confident" ? "confident" : r.clade_state === "tentative" ? "tentative" : "none";
 }
@@ -44,9 +58,13 @@ export function tsvValue(r: IndexRow, c: (typeof TSV_COLUMNS)[number]): unknown 
   return c === "clade_confidence" ? cladeConfidence(r) : (r as unknown as Record<string, unknown>)[c];
 }
 
-export function toTSV(rows: IndexRow[]): string {
-  const lines = [TSV_COLUMNS.join("\t")];
-  for (const r of rows) lines.push(TSV_COLUMNS.map((c) => tsvCell(tsvValue(r, c))).join("\t"));
+export function toTSV(rows: IndexRow[], links?: Map<string, RecordLinks> | null): string {
+  const lines = [[...TSV_COLUMNS, ...(links ? RECORD_TSV_COLUMNS : [])].join("\t")];
+  for (const r of rows) {
+    const cells = TSV_COLUMNS.map((c) => tsvCell(tsvValue(r, c)));
+    if (links) cells.push(...recordTsvValues(links.get(r.mrdb_acc)).map(tsvCell));
+    lines.push(cells.join("\t"));
+  }
   return lines.join("\n") + "\n";
 }
 
@@ -162,7 +180,7 @@ export interface SelectionManifest {
 
 export function selectionManifest(args: {
   release: string; releaseDate: string | null; schemaVersion: string; websiteVersion: string; dbSha: string;
-  filterQ: string; sortKey: string; sortDir: string; rows: IndexRow[]; now: Date;
+  filterQ: string; sortKey: string; sortDir: string; rows: IndexRow[]; now: Date; recordMode?: boolean;
 }): SelectionManifest {
   const { release, filterQ, rows } = args;
   const mrdb = new Set(rows.map((r) => r.mrdb_acc));
@@ -189,7 +207,7 @@ export function selectionManifest(args: {
       mrdb_fasta: exportFilename(release, "mrdb_fasta", mrdb.size, ids),
       manifest: exportFilename(release, "manifest", rows.length, ids),
     },
-    tsv_columns: [...TSV_COLUMNS],
+    tsv_columns: [...TSV_COLUMNS, ...(args.recordMode ? RECORD_TSV_COLUMNS : [])],
     notes: [
       "Rows are source entries (UniProt accessions); several source entries can share one MRDB accession (identical sequence).",
       "Empty filter_query = default Browse filters: group=member (Type-I members), engineered constructs hidden.",

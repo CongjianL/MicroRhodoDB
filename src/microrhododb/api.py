@@ -111,14 +111,17 @@ class MicroRhodoDB:
         if version is None or meta.get("version") != version[0]:
             raise ValueError(f"The audit file is for release {meta.get('version')}, "
                              f"the core file for {version[0] if version else None}.")
-        if meta.get("core_sha256") is not None:
-            digest = hashlib.sha256()
-            with open(self.db_path, "rb") as fh:
-                for block in iter(lambda: fh.read(1 << 20), b""):
-                    digest.update(block)
-            if digest.hexdigest() != meta["core_sha256"]:
-                raise ValueError("The audit file was built from a different core file "
-                                 f"(core_sha256 {meta['core_sha256'][:12]}..., core file {digest.hexdigest()[:12]}...).")
+        bound = meta.get("core_sha256")
+        if not isinstance(bound, str) or len(bound) != 64 or any(ch not in "0123456789abcdef" for ch in bound):
+            raise ValueError("The audit file does not name the SHA-256 of its core file (release_metadata "
+                             "core_sha256 is missing or invalid).")
+        digest = hashlib.sha256()
+        with open(self.db_path, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(block)
+        if digest.hexdigest() != bound:
+            raise ValueError("The audit file was built from a different core file "
+                             f"(core_sha256 {bound[:12]}..., core file {digest.hexdigest()[:12]}...).")
 
     def __enter__(self):
         return self

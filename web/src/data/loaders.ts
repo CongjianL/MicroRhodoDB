@@ -1,5 +1,5 @@
 /**
- * Static data loaders for the export contract (WEB_DATA_CONTRACT.md, schema 1.4.0; PR-5 adds downloads.json and loaders for the
+ * Static data loaders for the export contract (WEB_DATA_CONTRACT.md, schema 1.5.0; PR-5 adds downloads.json and loaders for the
  * structures, watchlist and publication indexes used by the explorer pages; PR-4a adds formal assignment counts to clades.json; PR-4 adds
  * phylogeny/explorer.json, the IQ-TREE run1 support source and a clearly labelled DERIVED Newick).
  *

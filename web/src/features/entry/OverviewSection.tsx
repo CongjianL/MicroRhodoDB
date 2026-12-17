@@ -133,9 +133,11 @@ function SourcesTable({ entry, src, e1Reps }: { entry: MrdbEntry; src: SourceRec
       <p className="mt-1 max-w-4xl text-sm text-ink-2">
         {entry.n_source_records > 1 ? (
           <>
-            {entry.n_source_records} source accessions share the identical sequence of {entry.mrdb_acc}. Annotations, structures and publications on this page are shown for the
-            selected source entry and are not merged across sources. The <strong>MRDB representative</strong> ({entry.representative_source_acc}) is the source chosen to represent the
-            sequence; an <strong>E1 representative</strong> is the experimentally characterized record used as the functional reference. They need not be the same record.
+            <span data-testid="sources-scope">{entry.n_source_records} source accessions share the identical sequence of {entry.mrdb_acc}. Membership status, functional class,
+            evidence level and clade assignment belong to the record ({entry.mrdb_acc}) and are shared by all its source entries (ADR 0005). Organism, taxonomy, publications,
+            measurements and structures belong to each source entry; this page shows those of the selected source entry and does not merge them across sources.</span> The{" "}
+            <strong>MRDB representative</strong> ({entry.representative_source_acc}) is the source entry chosen to represent the sequence; the <strong>assayed source entry</strong>{" "}
+            (E1 representative) is the source entry whose experiment supports an E1 call. They need not be the same source entry.
           </>
         ) : (
           <>One source accession has this sequence.</>

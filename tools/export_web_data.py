@@ -21,6 +21,7 @@ No output file contains a wall-clock timestamp; two runs with the same inputs an
 byte-identical (checked by tests/test_web_export.py). site/data.js is never read.
 """
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -33,7 +34,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"  # 1.5.0: database_built (WEB_DATA_CONTRACT.md section 18)
 DATASET_RELEASE = "2.0.0"
 WEBSITE_VERSION = "2.0.0"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
@@ -775,6 +776,30 @@ def parse_cff(text):
     return out
 
 
+def iso_date(s):
+    try:
+        return isinstance(s, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s) is not None and bool(dt.date.fromisoformat(s))
+    except ValueError:
+        return False
+
+
+def citation_release_date(repo, database_built):
+    """The dataset release date: CITATION.cff date-released (the publication day, WEB_DATA_CONTRACT.md section 18).
+
+    Until publication CITATION.cff holds a placeholder: the database build date. The exporter accepts any real
+    calendar date that is not earlier than the build date; it does not decide whether the release is published.
+    release_gate.py MD-2 blocks production until CITATION.cff, .zenodo.json, CHANGELOG.md and the GitHub Release
+    name the same day (MAINTENANCE.md, release procedure)."""
+    cff = parse_cff((repo / "CITATION.cff").read_text())
+    require(cff.get("version") == DATASET_RELEASE, "CITATION.cff version differs from the dataset release")
+    require(iso_date(database_built), f"release_metadata.release_date is not a YYYY-MM-DD date: {database_built!r}",
+            "BLOCKED_DATA_SOURCE")
+    d = cff.get("date-released")
+    require(iso_date(d), f"CITATION.cff date-released is not a YYYY-MM-DD date: {d!r}")
+    require(d >= database_built, f"CITATION.cff date-released {d} is earlier than the database build date {database_built}")
+    return d
+
+
 def build_downloads(repo, md, db, db_sha):
     release_files = []
     # Release assets are staged outside git. Publish the same size and digest pins used by the fetcher.
@@ -825,8 +850,8 @@ def build_downloads(repo, md, db, db_sha):
         "version_note": "The website version identifies the browser software only; the data release is "
                         f"{DATASET_RELEASE}.",
         "release": {"tag": RELEASE_TAG, "url": f"{REPO_URL}/releases/tag/{RELEASE_TAG}",
-                    "release_date": md.get("release_date"), "license": md.get("license"),
-                    "sha256sums_url": f"{REPO_URL}/blob/{RELEASE_TAG}/BINARIES.md"},
+                    "release_date": md.get("release_date"), "database_built": md.get("database_built"),
+                    "license": md.get("license"), "sha256sums_url": f"{REPO_URL}/blob/{RELEASE_TAG}/BINARIES.md"},
         "release_files": release_files, "refpkg_files": refpkg_files, "repository_documents": docs,
         "website_derived": [{"path": p, "description": d} for p, d in WEBSITE_DERIVED],
         "website_derived_note": "Website files are derived from the release database by tools/export_web_data.py; "
@@ -865,6 +890,19 @@ def build_habitat(repo, by_source, representative):
 
 
 
+POLICY_RELEASE = "1.6.0"
+
+
+def legacy_policy(con, key):
+    """Policy text frozen in the v1.6.0 release metadata (audit.legacy_release_metadata). It is historical: it may
+    name v1 tables. The website shows it as a quotation next to a plain summary."""
+    row = con.execute("SELECT value FROM audit.legacy_release_metadata WHERE release = ? AND key = ?",
+                      (POLICY_RELEASE, key)).fetchone()
+    require(row is not None and row[0], f"audit.legacy_release_metadata has no {key} for {POLICY_RELEASE}",
+            "BLOCKED_DATA_SOURCE")
+    return row[0]
+
+
 def default_audit(repo: Path, db: Path) -> Path:
     """The audit file beside the core file (<stem>_audit.sqlite) when it exists, else the repository default."""
     beside = db.with_name(f"{db.stem}_audit{db.suffix}")
@@ -893,6 +931,10 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     md = dict(con.execute("SELECT key, value FROM release_metadata"))
     md["license"] = "CC BY 4.0 (data); MIT (code); GTDB-derived tables CC BY-SA 4.0"
     require(md.get("version") == DATASET_RELEASE, "release_metadata version mismatch", "BLOCKED_DATA_SOURCE")
+    # Schema 1.5.0: the release date is the publication day (CITATION.cff date-released); the database's own
+    # release_metadata.release_date is the day the core file was built and is exported as database_built.
+    md["database_built"] = md.get("release_date")
+    md["release_date"] = citation_release_date(repo, md["database_built"])
 
     # ---------------- tree
     tree_bytes = (repo / TREE_REL).read_bytes()
@@ -1368,7 +1410,9 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                        for r in recs if r["engineering"]["is_engineered"]],
         "call_conflict": [r["source_acc"] for r in recs if r["function"]["call_conflict"]],
         "override_rules": dict(sorted(override.items())),
-        "function_conflict_rule": "Conflicts are flagged for E1, E2 and curated calls. Other conflicting E3 and E4 calls become E5.", "engineered_policy": "Engineered constructs are excluded from counts, coverage, E2 references and benchmarks.",
+        # Frozen policy text, as the v1.x exporter read it from release metadata (now audit.legacy_release_metadata).
+        "function_conflict_rule": legacy_policy(con, "function_conflict_rule"),
+        "engineered_policy": legacy_policy(con, "engineered_policy"),
         "validation": {  # schema 1.4.0 (PR-5)
             "audit_agreement": rows(con, AUDIT_SQL), "audit_sql": AUDIT_SQL,
             "loco": rows(con, LOCO_SQL), "loco_sql": LOCO_SQL,
@@ -1409,8 +1453,12 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         c["e1_function_consensus"] = f["clade_function"]
         c["top_frac"] = f["top_frac"]
         for field in ("dominant_domain", "dominant_helixC_motif", "dominant_phylum", "dominant_subfamily_v14",
-                      "e1_classes_records", "e1_classes_tips"):
+                      "e1_classes_tips"):
             c[field] = history["clade", cid].get(field)
+        # e1_classes_records is the frozen consensus breakdown (clade_function_consensus.e1_classes) unless the audit
+        # history holds an explicit v1.7.0 value for the group (pipeline/v200/v170_projections.py, "clade").
+        c["e1_classes_records"] = (history["clade", cid]["e1_classes_records"]
+                                   if "e1_classes_records" in history["clade", cid] else f["e1_classes"])
         k = split_key(frozenset(clade_tipset[c["clade_id"]]), all_tips, split_ref)
         require(len(clade_tipset[c["clade_id"]]) == c["n_tips"] and k in run1_lab, f"clade {c['clade_id']} tip set "
                 "is not a bipartition of the tree")
@@ -1637,7 +1685,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                             "ebi_n_retinalk_pass AS ebi_n_retinalK_pass, sprot_n_raw_hits_ele10 AS sprot_n_raw_hits_Ele10, "
                             "sprot_n_excl_known, sprot_n_length_pass, sprot_n_retinalk_pass AS sprot_n_retinalK_pass, "
                             "removed_resolved_acc_in_corpus, final_combined_candidates FROM audit.novel_family_funnel ORDER BY family"),
-        "caveat": "Foldseek web-server hit lists were capped at 1,000 per query and database. Nine of ten queries reached the cap.",
+        "caveat": legacy_policy(con, "foldseek_watchlist"),
         "isolation": "Watchlist entries are not corpus records: no membership, evidence or function is assigned."}),
         len(wl))
 
@@ -1673,7 +1721,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     mv = {m["id"]: m["value"] for m in summary["metrics"]}
     manifest = {
         "schema_version": SCHEMA_VERSION, "dataset_release": DATASET_RELEASE, "website_version": WEBSITE_VERSION,
-        "schema_revision": md.get("schema_revision"), "release_date": md.get("release_date"), "license": md.get("license"),
+        "schema_revision": md.get("schema_revision"), "release_date": md.get("release_date"),
+        "database_built": md.get("database_built"), "license": md.get("license"),
         "source_db": {"file": db.name, "sha256": db_sha, "opened_read_only": True},
         "refpkg": {"id": TREE_ID, "rooted_treefile_sha256": tree_stats["sha256"], "rooted_treefile_md5": tree_stats["md5"],
                    "db_treefile_md5": ref_tree["treefile_md5"], "db_treefile_md5_refers_to": "run1.treefile",

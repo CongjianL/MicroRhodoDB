@@ -211,8 +211,9 @@ Each release is built from the database of the release before it plus signed cur
 
 ```bash
 conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb
-python web/scripts/fetch_release_db.py --asset microrhododb_v1.6.2.sqlite --dest releases/v1.6.2/db/microrhododb_v1.6.2.sqlite
-python web/scripts/fetch_release_db.py                                 # v1.7.0, compared with the rebuild
+# the fetch script defaults to the v2.0.0 core; the v1.x databases need the Release tag, asset and destination
+python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.6.2.sqlite --dest releases/v1.6.2/db/microrhododb_v1.6.2.sqlite
+python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.7.0.sqlite --dest releases/v1.7.0/db/microrhododb_v1.7.0.sqlite   # compared with the rebuild
 snakemake -c 1 all_v170          # writes to work/v170_rebuild/ and checks it with the v1.7.0 release tests
 python -m pytest -q tests/       # tests that need an absent database skip
 ```

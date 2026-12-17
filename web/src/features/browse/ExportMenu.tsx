@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Disclosure } from "../../components/common";
 import { loadCorpusFasta, parseCorpusFasta } from "../../data/loaders";
 import type { Manifest } from "../../data/types";
-import type { IndexRow } from "../../lib/browse";
+import type { IndexRow, RecordLinks } from "../../lib/browse";
 import { exportFilename, exportIds, saveText, selectionManifest, toFasta, toTSV, toUniqueFasta } from "../../lib/exporters";
 import { fmtInt } from "../../lib/format";
 
@@ -17,8 +17,10 @@ const sequences = () => (seqCache ??= loadCorpusFasta().then(parseCorpusFasta).c
   throw e;
 }));
 
-export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest }: {
+export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest, links }: {
   rows: IndexRow[];
+  /** record mode (unique=1): record-level structure and publication links, appended as record_* columns */
+  links?: Map<string, RecordLinks> | null;
   filterQ: string;
   sortKey: string;
   sortDir: string;
@@ -39,7 +41,7 @@ export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest }: {
       let name: string;
       if (kind === "tsv") {
         name = exportFilename(release, "records_tsv", rows.length, ids);
-        saveText(toTSV(rows), name, "text/tab-separated-values;charset=utf-8");
+        saveText(toTSV(rows, links), name, "text/tab-separated-values;charset=utf-8");
       } else if (kind === "fasta") {
         const seqs = await sequences();
         name = exportFilename(release, "records_fasta", rows.length, ids);
@@ -53,7 +55,7 @@ export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest }: {
         name = exportFilename(release, "manifest", rows.length, ids);
         const m = selectionManifest({
           release, releaseDate: manifest.release_date, schemaVersion: manifest.schema_version, websiteVersion: manifest.website_version,
-          dbSha: manifest.source_db.sha256, filterQ, sortKey, sortDir, rows, now: new Date(),
+          dbSha: manifest.source_db.sha256, filterQ, sortKey, sortDir, rows, now: new Date(), recordMode: !!links,
         });
         saveText(JSON.stringify(m, null, 2) + "\n", name, "application/json");
       }
@@ -80,7 +82,9 @@ export function ExportMenu({ rows, filterQ, sortKey, sortDir, manifest }: {
       <Disclosure label={<>Download</>} buttonClass="btn btn-primary btn-sm">
         {(close) => (
           <ul data-testid="export-menu">
-            <Item close={close} k="tsv" title="Filtered source entries (TSV)" detail={`${fmtInt(rows.length)} rows; legacy v1.6.0 columns first, then added columns`} />
+            <Item close={close} k="tsv" title={links ? "Filtered records (TSV)" : "Filtered source entries (TSV)"} detail={links
+              ? `${fmtInt(rows.length)} rows, one per record (representative source entry), then record-level structure and publication columns`
+              : `${fmtInt(rows.length)} rows; legacy v1.6.0 columns first, then added columns`} />
             <Item close={close} k="fasta" title="Filtered source entries (FASTA)" detail={`${fmtInt(rows.length)} sequences, one per source accession`} />
             <Item close={close} k="mrdb" title="Unique MRDB sequences (FASTA)" detail={`${fmtInt(nMrdb)} sequences, one per MRDB accession in the selection`} />
             <Item close={close} k="manifest" title="Selection manifest (JSON)" detail="Release, date, filters, counts and file names" />

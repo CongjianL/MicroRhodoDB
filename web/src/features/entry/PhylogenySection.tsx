@@ -27,11 +27,25 @@ interface Placement {
   tree_id: string;
 }
 
-/** Which tip / clade arc to highlight on the reference-tree preview. */
+/**
+ * Where the record sits on the reference tree (ADR 0005: one assignment per record, from its representative).
+ * recordTip is the representative's own reference tip when that tip supplies the record assignment (no placement);
+ * ownTip is the selected source entry's own tip, which can differ (or exist while the record is placed).
+ */
+export function recordPosition(entry: MrdbEntry, src: SourceRecord) {
+  const rep = entry.sources.find((s) => s.source_acc === entry.representative_source_acc) ?? src;
+  const placed = !!src.phylogeny.placement;
+  const recordTip = !placed && rep.phylogeny.is_reference_tip ? rep.source_acc : null;
+  const ownTip = src.phylogeny.is_reference_tip ? src.source_acc : null;
+  return { rep, placed, recordTip, ownTip };
+}
+
+/** Which tip / clade arc to highlight on the reference-tree preview: the record's position. */
 export function treeHighlight(entry: MrdbEntry, src: SourceRecord, tips: Tips): TreeHighlight | null {
   const ph = src.phylogeny;
-  if (ph.is_reference_tip) {
-    const t = tips.tips.find((x) => x.tip === src.source_acc) ?? tips.tips.find((x) => x.mrdb_acc === entry.mrdb_acc);
+  const { recordTip } = recordPosition(entry, src);
+  if (recordTip) {
+    const t = tips.tips.find((x) => x.tip === recordTip);
     if (t) return { tip: t.tip, group: null, label: `reference tip ${t.tip}` };
   }
   if (ph.clade_state === "outgroup_placed") return { tip: null, group: OUTGROUP_KEY, label: "placed in the heliorhodopsin outgroup (arc only; not a tree leaf)" };
@@ -40,10 +54,12 @@ export function treeHighlight(entry: MrdbEntry, src: SourceRecord, tips: Tips): 
   return null;
 }
 
-/** Explorer deep link: the tip itself for reference tips, otherwise the placement's best branch. */
+/** Explorer deep link to the record's position: the representative's tip when it supplies the assignment, otherwise
+ * the placement's best branch, otherwise the clade. */
 export function explorerLink(entry: MrdbEntry, src: SourceRecord): string {
   const ph = src.phylogeny;
-  if (ph.is_reference_tip) return href.phylogeny(phyloQueryString({ tip: src.source_acc }));
+  const { recordTip } = recordPosition(entry, src);
+  if (recordTip) return href.phylogeny(phyloQueryString({ tip: recordTip }));
   if (ph.placement) return href.phylogeny(phyloQueryString({ placement: entry.mrdb_acc, src: src.source_acc === entry.representative_source_acc ? null : src.source_acc }));
   const g = ph.clade_state === "tentative" ? ph.tentative_clade_id : ph.clade_id;
   return href.phylogeny(phyloQueryString(g ? { clade: g } : {}));
@@ -57,12 +73,15 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
   const clade = cladeKey ? clades.level1.find((c) => c.clade_id === cladeKey) : undefined;
   const [showTree, setShowTree] = useState(false);
   const explorerHref = explorerLink(entry, src);
+  const { rep, recordTip, ownTip } = recordPosition(entry, src);
+  const ownTipHref = ownTip ? href.phylogeny(phyloQueryString({ tip: ownTip })) : null;
+  const multi = entry.sources.length > 1;
 
   return (
     <Section id="phylogeny" title="Phylogenetic placement" lead={<>Reference tree MR_RT_003 (472 tips). Clade scheme MR_CLD3. Open it in the <a href={explorerHref} data-testid="record-explorer-link">phylogeny explorer</a>.</>}>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="card p-4">
-          <h3 className="text-base">Assignment</h3>
+          <h3 className="text-base">Assignment of {entry.mrdb_acc}{multi ? " (the record)" : ""}</h3>
           <dl className="mt-2">
             <Row k="Placement state" testId="ph-state">
               {CLADE_STATE_LABEL[ph.clade_state]} <code className="text-xs text-ink-2">{ph.clade_state}</code>
@@ -84,8 +103,17 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
             </Row>
             <Row k="Subclade">{na(ph.subclade_id, "None")}</Row>
             <Row k="Clade source">{na(ph.clade_source)}{ph.clade_lwr !== null ? <span className="text-sm text-ink-2"> · clade LWR {fmtNum(ph.clade_lwr, 3)}</span> : null}</Row>
-            <Row k="Reference-tree tip" testId="ph-tip">
-              {ph.is_reference_tip ? <>Yes{ph.tip_role ? <> <FlagBadge>{ph.tip_role}</FlagBadge></> : null}</> : "No: placed onto the fixed reference tree"}
+            <Row k="Assigned via" testId="ph-assigned-via">
+              {pl ? <>EPA-ng placement of the record{multi ? <> (from its representative source entry <span className="font-mono">{rep.source_acc}</span>)</> : null}</>
+                : recordTip ? <>Reference tip <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: recordTip }))} data-testid="record-tip-link">{recordTip}</a>{multi ? " (the representative source entry)" : ""}{rep.phylogeny.tip_role ? <> <FlagBadge>{rep.phylogeny.tip_role}</FlagBadge></> : null}</>
+                : <span className="text-ink-2">No placement or reference tip recorded for this record</span>}
+            </Row>
+            <Row k={multi ? `Is ${src.source_acc} a reference-tree tip?` : "Reference-tree tip"} testId="ph-tip">
+              {ownTip ? <>Yes{src.phylogeny.tip_role ? <> <FlagBadge>{src.phylogeny.tip_role}</FlagBadge></> : null}
+                {ownTipHref && ownTip !== recordTip ? <> · <a href={ownTipHref} data-testid="record-own-tip-link">view tip {ownTip}</a></> : null}
+                {ownTip !== recordTip && multi ? <span className="mt-1 block text-sm text-ink-2">This source entry is a tip of the reference tree, but the record assignment comes from {pl ? `the placement of ${rep.source_acc}` : `the representative ${rep.source_acc}`}.</span> : null}</>
+                : <>No{recordTip ? <span className="mt-1 block text-sm text-ink-2">{src.source_acc} is not a tip; the record takes its position from reference tip {recordTip}.</span>
+                  : pl ? <span className="mt-1 block text-sm text-ink-2">The record was placed onto the fixed reference tree.</span> : null}</>}
             </Row>
             {clade ? (
               <Row k="Clade support (corrected run1)" testId="ph-support">
@@ -116,16 +144,19 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
               {entry.sources.length > 1 ? <p className="mt-1 text-xs text-ink-2" data-testid="placement-record-level">Clade assignment and placement are made once per record, from its representative source entry {entry.representative_source_acc}; every source entry of {entry.mrdb_acc} shows the same values.</p> : null}
             </>
           ) : (
-            <p className="mt-2 text-sm text-ink-2">{ph.is_reference_tip ? "This record is a tip of the reference tree; no placement was needed." : "No placement recorded for this record."}</p>
+            <p className="mt-2 text-sm text-ink-2" data-testid="placement-none">{recordTip
+              ? `The record's ${multi ? "representative source entry " : ""}${recordTip} is a tip of the reference tree; no placement was needed.`
+              : "No placement recorded for this record."}</p>
           )}
         </div>
       </div>
 
       <div className="card mt-4 p-4" data-testid="mini-tree">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base">Position on the reference tree</h3>
+          <h3 className="text-base">Position of {entry.mrdb_acc} on the reference tree</h3>
           <span className="flex flex-wrap gap-2">
             <a className="btn btn-secondary btn-sm" href={explorerHref} data-testid="mini-tree-explorer">View in reference tree</a>
+            {ownTipHref && ownTip !== recordTip ? <a className="btn btn-secondary btn-sm" href={ownTipHref} data-testid="mini-tree-own-tip">View tip {ownTip}</a> : null}
             {!showTree ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowTree(true)} data-testid="mini-tree-show">Show on reference tree</button> : null}
           </span>
         </div>

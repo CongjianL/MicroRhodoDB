@@ -204,7 +204,7 @@ function PdbTab({ si, bySource, rowsReady, onView }: { si: StructuresIndex; bySo
       </p>
       <TableRegion label="PDB entries" testId="pdb-table">
         <table className="data-table">
-          <thead><tr><th scope="col">PDB</th><th scope="col">Method</th><th scope="col" className="num">Resolution</th><th scope="col" className="num">Year</th><th scope="col">Retinal</th><th scope="col">Title</th><th scope="col">Linked records</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">PDB</th><th scope="col">Method</th><th scope="col" className="num">Resolution</th><th scope="col" className="num">Year</th><th scope="col">Retinal</th><th scope="col">Title</th><th scope="col">Linked source entries</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {slice.map((e) => (
               <tr key={e.pdb_id} data-testid={`pdb-row-${e.pdb_id}`}>

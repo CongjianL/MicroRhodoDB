@@ -11,6 +11,8 @@ title: >-
   rhodopsins
 type: dataset
 version: 2.0.0
+# Placeholder until publication: the database build date. On publication day set date-released to that day
+# (MAINTENANCE.md, Release date); release gate MD-2 blocks production until the dates agree.
 date-released: "2026-12-13"
 authors:
   - given-names: CongJian

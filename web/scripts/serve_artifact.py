@@ -89,6 +89,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # socketserver's default listen backlog is 5; macOS resets connections beyond it when the parallel smoke suite
+    # opens many at once (ERR_CONNECTION_RESET). 128 is the usual SOMAXCONN.
+    request_queue_size = 128
 
     def handle_error(self, request, client_address):
         # Browsers legitimately abort in-flight requests when a page is closed; do not print tracebacks for that.

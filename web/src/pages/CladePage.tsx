@@ -81,7 +81,7 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
             <Stat k="Group">{kind}{parent ? <> of <a href={href.clade(parent.clade_id)} className="font-mono">{parent.clade_id}</a></> : null}</Stat>
             <Stat k="Tips in MR_RT_003" testId="clade-ntips">{fmtInt(nTips)} ({fmtInt(c.n_reference_tips_in_corpus)} in the v2.0.0 corpus)</Stat>
             {l1 ? <Stat k="Records (confident / tentative)" testId="clade-records">{fmtInt(l1.n_records_confident)} / {fmtInt(l1.n_records_tentative)}</Stat> : null}
-            <Stat k="Formal assignments" testId="clade-formal-summary">{fmtInt(cc.formalTotal)} <span className="text-xs text-ink-2">({fmtInt(cc.formalTips)} reference tips + {fmtInt(cc.formalPlacements)} placements passing QC)</span></Stat>
+            <Stat k="Formal assignments" testId="clade-formal-summary">{fmtInt(cc.formalTotal)} <span className="text-xs text-ink-2">({fmtInt(cc.formalTips)} records assigned via a reference tip + {fmtInt(cc.formalPlacements)} via placements passing QC)</span></Stat>
             <Stat k="Support (run1, corrected)" testId="clade-support">
               SH-aLRT {a.iqtree_run1_sh_alrt} / UFBoot {a.iqtree_run1_ufboot}{" "}
               {a.iqtree_run1_meets_support_thresholds ? <FlagBadge tone="info">meets thresholds</FlagBadge> : <FlagBadge tone="warn">fails thresholds</FlagBadge>}
@@ -115,9 +115,9 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
           <dl className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-4 [overflow-wrap:anywhere] gap-y-1.5 text-sm sm:grid-cols-[13rem_minmax(0,1fr)]">
             <Stat k="Clade function" testId="clade-func">{fc.clade_function ? <>{funcLabel(fc.clade_function)} <code className="text-xs text-ink-2">{fc.clade_function}</code></> : <span className="text-ink-2">None (no consensus call)</span>}</Stat>
             <Stat k="Consensus status">{fc.consensus_status}</Stat>
-            {l1 ? (
-              <Stat k="E1 records (counted)" testId="clade-ne1">{eligibleE1}{cc.e1Excluded.length ? <span className="block text-xs text-ink-2" data-testid="clade-e1-excluded">{l1.e1_anchors.length} E1 records are assigned to this group; {eligibleE1} are counts-eligible and form the official count. Excluded (counts_eligible = 0): {cc.e1Excluded.map((e, i) => <span key={e.source_acc}>{i ? "; " : ""}<a href={href.record(e.source_acc)} className="font-mono">{e.source_acc}</a> ({e.mrdb_acc}{e.is_engineered ? ", engineered construct, is_engineered = 1" : ""})</span>)}. Engineered constructs never enter official counts.</span> : null}</Stat>
-            ) : null}
+            {(
+              <Stat k="E1 records (counted)" testId="clade-ne1">{c.n_E1 === null ? nr(null) : fmtInt(c.n_E1)}{l1 && cc.e1Excluded.length ? <span className="block text-xs text-ink-2" data-testid="clade-e1-excluded">{l1.e1_anchors.length} E1 records are assigned to this group; {eligibleE1} are counts-eligible and form the official count. Excluded (counts_eligible = 0): {cc.e1Excluded.map((e, i) => <span key={e.source_acc}>{i ? "; " : ""}<a href={href.record(e.source_acc)} className="font-mono">{e.source_acc}</a> ({e.mrdb_acc}{e.is_engineered ? ", engineered construct, is_engineered = 1" : ""})</span>)}. Engineered constructs never enter official counts.</span> : null}</Stat>
+            )}
             <Stat k="E1 source entries (consensus)" testId="clade-consensus-ne1">{fc.n_E1} <span className="text-xs text-ink-2">counted UniProtKB source entries used by the function consensus</span></Stat>
             <Stat k="E1 classes">{nr(fc.E1_classes)}</Stat>
             <Stat k="Top-class fraction">{fc.top_frac === null ? nr(null) : fc.top_frac.toFixed(2)}</Stat>
@@ -296,7 +296,7 @@ function AssignmentsVsPlacements({ c }: { c: CladeLevel1 | Subclade }) {
           <div className="mt-1 overflow-x-auto rounded-md border border-line" role="region" aria-label="Formal assignments (scrolls horizontally)" tabIndex={0}>
           <table className="data-table" data-testid="clade-formal">
             <tbody>
-              <tr><th scope="row" className="static whitespace-normal font-normal">Reference tips in the corpus</th><td className="num" data-testid="clade-formal-tips">{fmtInt(cc.formalTips)}</td></tr>
+              <tr><th scope="row" className="static whitespace-normal font-normal">Records assigned via a reference tip</th><td className="num" data-testid="clade-formal-tips">{fmtInt(cc.formalTips)}</td></tr>
               <tr><th scope="row" className="static whitespace-normal font-normal">Placements passing QC ({callLabel} assigned, QC ok)</th><td className="num" data-testid="clade-formal-placements">{fmtInt(cc.formalPlacements)}</td></tr>
               <tr><th scope="row" className="static whitespace-normal font-normal">Total formal assignments</th><td className="num font-semibold" data-testid="clade-formal-total">{fmtInt(cc.formalTotal)}</td></tr>
             </tbody>

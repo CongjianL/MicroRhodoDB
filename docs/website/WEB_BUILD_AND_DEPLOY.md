@@ -25,7 +25,7 @@ Routing is hash-based (`#/record/MRDB000001`), so deep links need no server-side
 are published: switching Pages from "branch main / root" to "GitHub Actions" stops serving the other repository
 paths (legacy `site/`, `releases/`, `docs/` ...) from Pages. They remain in git and on GitHub.
 
-Invariants are fixed in `web/release/release_contract.json` (dataset 2.0.0, schema 1.4.0, base path, core DB SHA-256
+Invariants are fixed in `web/release/release_contract.json` (dataset 2.0.0, schema 1.5.0, base path, core DB SHA-256
 `ba05fcac...6cca` / 99,725,312 B, audit DB SHA-256 `dbcb1e8e...c14d` / 20,074,496 B, tree SHA-256 `c5619697...9aef`, legacy rollback commit, Pages size limits).
 
 ## 2. Build data dependency

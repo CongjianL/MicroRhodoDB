@@ -230,3 +230,17 @@ def test_audit_file_of_another_core_or_release_is_refused(core, audit, tmp_path)
             mrdb.MicroRhodoDB(core, audit_path=other)
     with mrdb.MicroRhodoDB(core, audit_path=audit) as db:
         assert len(db.novel_family_funnel()) == 5
+
+
+def test_audit_file_without_a_valid_core_sha256_is_refused(core, audit, tmp_path):
+    for name, sql, args in (("missing", "DELETE FROM release_metadata WHERE key = 'core_sha256'", ()),
+                            ("short", "UPDATE release_metadata SET value = ? WHERE key = 'core_sha256'", ("ba05fcac",)),
+                            ("upper", "UPDATE release_metadata SET value = upper(value) WHERE key = 'core_sha256'", ())):
+        other = tmp_path / f"{name}_audit.sqlite"
+        shutil.copy(audit, other)
+        con = sqlite3.connect(other)
+        con.execute(sql, args)
+        con.commit()
+        con.close()
+        with pytest.raises(ValueError, match="core_sha256 is missing or invalid"):
+            mrdb.MicroRhodoDB(core, audit_path=other)

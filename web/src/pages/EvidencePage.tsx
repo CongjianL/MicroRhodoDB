@@ -24,6 +24,7 @@ import { EVIDENCE_LEVELS, FUNC_LABEL, GROUP_LABEL, fmtInt } from "../lib/format"
 import { conflictRows, explorerRows, pubMap, recordPubMap, type PubRef } from "../lib/evidence";
 import { BASIS_ORDER, actionLabel, basisLabel, matrix, parseConflictDetail } from "../lib/stats";
 import { metric, mv } from "../lib/summary";
+import { POLICY_SUMMARY } from "../lib/policies";
 
 export default function EvidencePage({ params }: { params: URLSearchParams }) {
   const light = useResource(() => Promise.all([loadSummary(), loadVocabulary(), loadEvidenceIndex(), loadPublications()]));
@@ -180,7 +181,7 @@ function EvidenceBody({ summary, vocab, ev, pubs, index, params }: {
 
       <section id="ev-engineered" aria-labelledby="ev-eng-h" className="mb-8 scroll-mt-20">
         <h2 id="ev-eng-h" className="mb-1 text-xl">Engineered constructs</h2>
-        <p className="mb-3 max-w-3xl text-sm text-ink-2">Policy (as stored): {ev.engineered_policy}</p>
+        <p className="mb-3 max-w-3xl text-sm text-ink-2">{POLICY_SUMMARY.engineered} Policy as stored (historical, v1.6.0 release metadata): “{ev.engineered_policy}”</p>
         <TableRegion label="Engineered constructs" testId="engineered-table">
           <table className="data-table">
             <thead><tr><th scope="col">Engineered record</th><th scope="col">Wild type</th><th scope="col">Evidence</th><th scope="col">Counted</th></tr></thead>
@@ -362,7 +363,7 @@ function ConflictSection({ ev, rows, index, summary }: { ev: EvidenceIndex; rows
       <h2 id="ev-conf-h" className="mb-1 text-xl">Function-call conflicts</h2>
       <p className="mb-2 max-w-3xl text-sm text-ink-2">
         {fmtInt(mv(summary, "call_conflict"))} records (of {fmtInt(mv(summary, "records_total"))}) where the earlier functional call disagrees with the class implied by the helix-C motif.
-        Rule (as stored): {ev.function_conflict_rule}
+        {POLICY_SUMMARY.conflict} Rule as stored (historical, v1.6.0 release metadata; names v1 tables): “{ev.function_conflict_rule}”
       </p>
       {index.state === "loading" ? <LoadingSkeleton label="Loading records index" /> : null}
       {index.state === "error" ? <ErrorState error={index.error} retry={index.retry} what="the records index" /> : null}

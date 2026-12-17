@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeFilterKeys, applyFilters, DEFAULT_STATE, filterQuery, parseBrowse, serializeBrowse, sortRows, statusesForGroup,
+  activeFilterKeys, applyFilters, DEFAULT_STATE, filterQuery, parseBrowse, recordLinks, serializeBrowse, sortRows, statusesForGroup,
   type BrowseState,
 } from "../../src/lib/browse";
 import { distCount, distribution, mv } from "../../src/lib/summary";
+import { RECORD_TSV_COLUMNS, toTSV } from "../../src/lib/exporters";
 import { rows, summary } from "./helpers";
 
 const P = (q: string) => parseBrowse(new URLSearchParams(q));
@@ -167,5 +168,41 @@ describe("unique=1 structure and publication filters look at every source entry 
   });
   it("without unique=1 the filters stay per source entry", () => {
     expect(P1("group=all&eng=1&pdb=1").length).toBe(all.filter((r) => r.n_pdb > 0).length);
+  });
+});
+
+describe("unique=1 shows, sorts and exports the record-level structure and publication links", () => {
+  const all = rows();
+  const sel = (q: string) => applyFilters(all, parseBrowse(new URLSearchParams(q)).state);
+  it("MRDB001659: the representative H2F487 is listed with 6GYH and the 2 supporting links of I0YUS5", () => {
+    const list = sel("group=all&eng=1&unique=1&pdbid=6GYH&pub=1");
+    expect(list.map((r) => [r.mrdb_acc, r.source_acc])).toEqual([["MRDB001659", "H2F487"]]);
+    const x = recordLinks(all).get("MRDB001659")!;
+    expect([...x.pdbIds]).toEqual(["6GYH"]);
+    expect([x.nPdb, x.nSupport, x.pdbSources, x.pubSources]).toEqual([1, 2, ["I0YUS5"], ["I0YUS5"]]);
+    expect([list[0].n_pdb, list[0].n_support_links]).toEqual([0, 0]); // the per-entry fields stay the representative's
+    const tsv = toTSV(list, recordLinks(all)).split("\n");
+    const head = tsv[0].split("\t");
+    const row = Object.fromEntries(head.map((h, i) => [h, tsv[1].split("\t")[i]]));
+    expect(head.slice(-RECORD_TSV_COLUMNS.length)).toEqual([...RECORD_TSV_COLUMNS]);
+    expect([row.source_acc, row.n_pdb, row.pdb_ids, row.n_support_links]).toEqual(["H2F487", "0", "", "0"]);
+    expect([row.record_n_pdb, row.record_pdb_ids, row.record_pdb_sources, row.record_n_support_links, row.record_support_sources])
+      .toEqual(["1", "6GYH", "I0YUS5", "2", "I0YUS5"]);
+  });
+  it("sorting by PDB, AlphaFold DB or publications uses the record-level values", () => {
+    const links = recordLinks(all);
+    const list = sel("group=all&eng=1&unique=1");
+    for (const [key, val] of [["n_pdb", (a: string) => links.get(a)!.nPdb], ["n_support_links", (a: string) => links.get(a)!.nSupport],
+      ["has_afdb", (a: string) => (links.get(a)!.afdb ? 1 : 0)]] as const) {
+      const v = sortRows(list, key, "desc", links).map((r) => val(r.mrdb_acc));
+      expect(v).toEqual([...v].sort((a, b) => b - a));
+    }
+    // record-level afdb sort puts the 9 records whose model is only on a sibling with the other 4,284 records
+    const byAfdb = sortRows(list, "has_afdb", "desc", links).slice(0, 4293);
+    expect(byAfdb.every((r) => links.get(r.mrdb_acc)!.afdb)).toBe(true);
+    expect(byAfdb.filter((r) => !r.has_afdb).length).toBe(9);
+  });
+  it("without unique=1 the TSV keeps the per-entry columns only", () => {
+    expect(toTSV(sel("group=all&pdbid=6GYH")).split("\n")[0].split("\t")).not.toContain("record_pdb_ids");
   });
 });

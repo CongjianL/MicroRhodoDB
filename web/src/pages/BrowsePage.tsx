@@ -14,7 +14,7 @@ import { ExportMenu } from "../features/browse/ExportMenu";
 import { FilterPanel } from "../features/browse/FilterPanel";
 import { DEFAULT_VISIBILITY, ResultsTable, makeColumns, type ColumnMeta } from "../features/browse/ResultsTable";
 import {
-  DEFAULT_STATE, GROUPS, GROUP_FILTER_LABEL, PAGE_SIZES, activeFilterKeys, applyFilters, filterQuery, parseBrowse, serializeBrowse, sortRows, toRows,
+  DEFAULT_STATE, GROUPS, GROUP_FILTER_LABEL, PAGE_SIZES, activeFilterKeys, applyFilters, filterQuery, parseBrowse, recordLinks, serializeBrowse, sortRows, toRows,
   type BrowseState, type GroupFilter, type SortKey,
 } from "../lib/browse";
 import { CLADE_STATE_LABEL, FUNC_LABEL, STATUS_LABEL, domainLabel, fmtInt } from "../lib/format";
@@ -24,7 +24,9 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
   const data = useResource(() => Promise.all([loadRecordsIndex(), loadClades(), loadVocabulary(), loadManifest()]));
   return (
     <div className="container-page pt-6">
-      <PageTitle docTitle="Browse records - MicroRhodoDB">Browse source entries</PageTitle>
+      <PageTitle docTitle="Browse records - MicroRhodoDB">
+        {["1", "true"].includes(params.get("unique") ?? "") ? "Browse records" : "Browse source entries"}
+      </PageTitle>
       {data.state === "loading" ? <LoadingSkeleton label="Loading the record index" lines={8} /> : null}
       {data.state === "error" ? <ErrorState error={data.error} retry={data.retry} what="the record index" /> : null}
       {data.state === "ready" ? <BrowseBody params={params} ri={data.data[0]} clades={data.data[1]} vocab={data.data[2]} manifest={data.data[3]} /> : null}
@@ -61,7 +63,9 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
 
   const fq = filterQuery(s);
   const filtered = useMemo(() => applyFilters(rows, s), [rows, fq]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sorted = useMemo(() => sortRows(filtered, s.sort, s.dir), [filtered, s.sort, s.dir]);
+  // unique=1: one row per record; structure and publication cells, sorting and the TSV use the record-level union
+  const links = useMemo(() => (s.unique ? recordLinks(rows) : null), [rows, s.unique]);
+  const sorted = useMemo(() => sortRows(filtered, s.sort, s.dir, links), [filtered, s.sort, s.dir, links]);
   const pageCount = Math.max(1, Math.ceil(sorted.length / s.size));
   const page = Math.min(s.page, pageCount);
   useEffect(() => {
@@ -75,11 +79,12 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
     for (const r of rows) multiSource.set(r.mrdb_acc, (multiSource.get(r.mrdb_acc) ?? 0) + 1);
     return {
       multiSource,
+      links,
       caveats: caveatMap(clades),
       statusDef: new Map<string, string>(vocab.membership_status.map((x) => [x.status, x.definition])),
       evidenceDef: new Map<string, string>(vocab.evidence_level.map((x) => [x.level, x.definition])),
     };
-  }, [rows, clades, vocab]);
+  }, [rows, clades, vocab, links]);
   const columns = useMemo(() => makeColumns(ctx), [ctx]);
   const [visibility, setVisibility] = useState(() => {
     const def = DEFAULT_VISIBILITY(columns);
@@ -121,7 +126,9 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
   const nEngineered = useMemo(() => rows.filter((r) => r.is_engineered).length, [rows]);
 
   const nMrdb = useMemo(() => new Set(filtered.map((r) => r.mrdb_acc)).size, [filtered]);
-  const scope = GROUP_FILTER_LABEL[s.group];
+  const groupLabel = (g: GroupFilter) => (g === "all" ? (s.unique ? "All records" : "All source entries") : GROUP_FILTER_LABEL[g]);
+  const scope = groupLabel(s.group);
+  const unit = s.unique ? "records" : "source entries";
   const active = activeFilterKeys(s);
 
   const onSort = (k: SortKey) => {
@@ -168,7 +175,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
               className={`btn btn-sm ${s.group === g ? "btn-primary" : "btn-secondary"}`}
               data-group={g}
             >
-              {GROUP_FILTER_LABEL[g]}
+              {groupLabel(g)}
               <span className={`tabular text-xs ${s.group === g ? "text-white/90" : "text-ink-2"}`}>{fmtInt(groupCounts.get(g) ?? 0)}</span>
             </button>
           ))}
@@ -231,7 +238,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                 )}
               </Disclosure>
             </div>
-            <ExportMenu rows={sorted} filterQ={fq} sortKey={s.sort} sortDir={s.dir} manifest={manifest} />
+            <ExportMenu rows={sorted} filterQ={fq} sortKey={s.sort} sortDir={s.dir} manifest={manifest} links={links} />
           </div>
 
           {sorted.length === 0 ? (
@@ -247,7 +254,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                 sortKey={s.sort}
                 sortDir={s.dir}
                 onSort={onSort}
-                caption={`${scope}: ${filtered.length} matching source entries, page ${page} of ${pageCount}`}
+                caption={`${scope}: ${filtered.length} matching ${unit}, page ${page} of ${pageCount}`}
               />
               <Pagination page={page} pageCount={pageCount} total={sorted.length} size={s.size} onPage={(p) => update({ page: p }, true)} />
             </>

@@ -27,11 +27,16 @@ python web/scripts/verify_site_artifact.py /tmp/pages-artifact --repo .     # V1
 ## Commands
 
 ```bash
-# 1. Get the database (CI: from the GitHub Release; verified against BINARIES.md, SHA-256 + size)
-python web/scripts/fetch_release_db.py          # exit 2 + BLOCKED_DATA_SOURCE if the Release/asset is absent
+# 1. Get the core and audit databases (CI: from the GitHub Release v2.0.0; verified against BINARIES.md,
+#    SHA-256 + size); exit 2 + BLOCKED_DATA_SOURCE if the Release/asset is absent
+python web/scripts/fetch_release_db.py
+python web/scripts/fetch_release_db.py --audit
+# optional: the v1.7.0 database for the v1.7.0 -> v2.0.0 record-change test (MRDB_DB170)
+python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.7.0.sqlite \
+  --dest releases/v1.7.0/db/microrhododb_v1.7.0.sqlite
 
-# 2. Export (default output web/public/data/, which is gitignored)
-python tools/export_web_data.py                 # --db, --out, --expected-sha256, --repo are optional
+# 2. Export (default output web/public/data/, which is gitignored); the audit file is read from beside --db
+python tools/export_web_data.py                 # --db, --audit, --out, --expected-sha256, --repo are optional
 
 # 3. Validate (gate G1)
 python -m pytest -q tests/test_web_export.py tests/test_fetch_release_db.py

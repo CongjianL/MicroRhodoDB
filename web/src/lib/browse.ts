@@ -169,21 +169,36 @@ export function serializeBrowse(s: BrowseState, keys: (keyof BrowseState)[] = KE
 /** Query string of the filters only (no sort/paging): defines the selection for exports. */
 export const filterQuery = (s: BrowseState) => serializeBrowse(s, FILTER_KEYS);
 
-/** Structure and publication links of a record: the union over all its source entries. */
-interface RecordLinks { pdb: boolean; pdbIds: Set<string>; afdb: boolean; pub: boolean }
-const recordLinkCache = new WeakMap<IndexRow[], Map<string, RecordLinks>>();
-export function recordLinks(rows: IndexRow[]): Map<string, RecordLinks> {
+/**
+ * Structure and publication links of a record: the union over all its source entries, with the source entries that
+ * hold them. With unique=1 Browse filters, shows, sorts and exports these record-level values (one row per record).
+ */
+export interface RecordLinks {
+  pdb: boolean; pdbIds: Set<string>; afdb: boolean; pub: boolean;
+  /** distinct PDB IDs, supporting publication links summed over the source entries */
+  nPdb: number; nSupport: number;
+  pdbSources: string[]; afdbSources: string[]; pubSources: string[];
+}
+const recordLinkCache = new WeakMap<readonly IndexRow[], Map<string, RecordLinks>>();
+export function recordLinks(rows: readonly IndexRow[]): Map<string, RecordLinks> {
   let m = recordLinkCache.get(rows);
   if (m) return m;
   m = new Map();
   for (const r of rows) {
-    const x = m.get(r.mrdb_acc) ?? { pdb: false, pdbIds: new Set<string>(), afdb: false, pub: false };
+    const x = m.get(r.mrdb_acc) ?? { pdb: false, pdbIds: new Set<string>(), afdb: false, pub: false, nPdb: 0, nSupport: 0,
+      pdbSources: [], afdbSources: [], pubSources: [] };
     x.pdb ||= r.n_pdb > 0;
     for (const id of r.pdb_ids) x.pdbIds.add(id);
+    x.nPdb = x.pdbIds.size;
     x.afdb ||= r.has_afdb;
     x.pub ||= r.n_support_links > 0;
+    x.nSupport += r.n_support_links;
+    if (r.n_pdb > 0) x.pdbSources.push(r.source_acc);
+    if (r.has_afdb) x.afdbSources.push(r.source_acc);
+    if (r.n_support_links > 0) x.pubSources.push(r.source_acc);
     m.set(r.mrdb_acc, x);
   }
+  for (const x of m.values()) for (const k of ["pdbSources", "afdbSources", "pubSources"] as const) x[k].sort();
   recordLinkCache.set(rows, m);
   return m;
 }
@@ -241,11 +256,19 @@ function sortValue(r: IndexRow, k: SortKey): string | number | null {
 }
 
 /** Stable sort; numbers numerically, strings by code point; missing values always last. */
-export function sortRows(rows: IndexRow[], key: SortKey | "", dir: "asc" | "desc"): IndexRow[] {
+/** Sort; with record links (unique=1) the structure and publication keys sort on the record-level values. */
+export function sortRows(rows: IndexRow[], key: SortKey | "", dir: "asc" | "desc", links?: Map<string, RecordLinks> | null): IndexRow[] {
   if (!key) return rows;
   const m = dir === "desc" ? -1 : 1;
+  const value = (r: IndexRow) => {
+    const x = links?.get(r.mrdb_acc);
+    if (x && key === "n_pdb") return x.nPdb;
+    if (x && key === "has_afdb") return x.afdb ? 1 : 0;
+    if (x && key === "n_support_links") return x.nSupport;
+    return sortValue(r, key);
+  };
   return rows
-    .map((r) => [sortValue(r, key), r] as const)
+    .map((r) => [value(r), r] as const)
     .sort(([a, ra], [b, rb]) => {
       if (a === null && b === null) return ra._i - rb._i;
       if (a === null) return 1;

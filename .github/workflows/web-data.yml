@@ -25,6 +25,10 @@ on:
       - "web/**"
       - "tests/test_web_*.py"
       - "tests/test_fetch_release_db.py"
+      - "tests/test_api_v200.py"
+      - "tests/test_sequences_fasta_v200.py"
+      - "tools/export_sequences_fasta.py"
+      - "src/microrhododb/**"
       - "tests/data/web_*"
       - "docs/website/**"
       - "README.md"
@@ -53,6 +57,10 @@ on:
       - "web/**"
       - "tests/test_web_*.py"
       - "tests/test_fetch_release_db.py"
+      - "tests/test_api_v200.py"
+      - "tests/test_sequences_fasta_v200.py"
+      - "tools/export_sequences_fasta.py"
+      - "src/microrhododb/**"
       - "tests/data/web_*"
       - "docs/website/**"
       - "README.md"
@@ -114,7 +122,12 @@ jobs:
       - name: Export web data
         run: python tools/export_web_data.py --out web/public/data
       - name: Validate export (gates G1, G4 and G5)
-        run: python -m pytest -q tests/test_web_export.py tests/test_fetch_release_db.py tests/test_web_phylogeny.py tests/test_web_pr4a.py tests/test_web_pr5.py tests/test_download_archives.py tests/test_web_pr5a.py tests/test_web_pr6a.py tests/test_web_pr7.py tests/test_web_pr7c2.py
+        env:
+          # the fetched release files; the API and FASTA tests skip without them
+          MRDB_DB200: ${{ github.workspace }}/releases/v2.0.0/db/microrhododb_v2.0.0.sqlite
+          MRDB_AUDIT200: ${{ github.workspace }}/releases/v2.0.0/db/microrhododb_v2.0.0_audit.sqlite
+          MRDB_DB170: ${{ github.workspace }}/releases/v1.7.0/db/microrhododb_v1.7.0.sqlite
+        run: python -m pytest -q tests/test_web_export.py tests/test_fetch_release_db.py tests/test_web_phylogeny.py tests/test_web_pr4a.py tests/test_web_pr5.py tests/test_download_archives.py tests/test_web_pr5a.py tests/test_web_pr6a.py tests/test_web_pr7.py tests/test_web_pr7c2.py tests/test_api_v200.py tests/test_sequences_fasta_v200.py
       - name: Check drilldown golden accession sets (PR-5a)
         run: python web/scripts/pr5a_drilldown_golden.py --check
       - name: Independent scientific audit and its mutation self-test (PR-6)

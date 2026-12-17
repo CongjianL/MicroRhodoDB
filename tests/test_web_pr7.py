@@ -621,7 +621,7 @@ def test_ra1_and_md2_use_the_real_binaries_for_the_dataset_release():
 
 # ---------------------------------------------------------------------------------- contract / exporter
 def test_release_contract_matches_frozen_inputs():
-    assert CONTRACT["dataset_release"] == "2.0.0" and CONTRACT["schema_version"] == "1.4.0"
+    assert CONTRACT["dataset_release"] == "2.0.0" and CONTRACT["schema_version"] == "1.5.0"
     assert CONTRACT["base_path"] == "/MicroRhodoDB/site/"
     assert CONTRACT["pages_url"] == "https://congjianl.github.io/MicroRhodoDB/site/"
     assert CONTRACT["source_db"] == {"path": "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite",
@@ -681,7 +681,7 @@ def artifact():
 
 def _reseal(art: Path) -> None:
     """Recompute SHA256SUMS and BUILD_INFO digests so that only the targeted check can detect a mutation."""
-    sums = {p.relative_to(art).as_posix(): V.sha256(p) for p in sorted(art.rglob("*")) if p.is_file() and p.name != "SHA256SUMS"
+    sums = {p.relative_to(art).as_posix(): V.sha256(p) for p in sorted(art.rglob("*")) if p.is_file() and p.name not in ("SHA256SUMS", ".DS_Store")
             and p.relative_to(art).as_posix() != "site/BUILD_INFO.json"}
     bi_p = art / "site/BUILD_INFO.json"
     bi = json.loads(bi_p.read_text())

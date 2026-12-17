@@ -20,6 +20,28 @@ maintainer on 2026-10-24.
   uses the v1.7.0 bundle by default. Released databases are immutable. Dataset
   corrections go into a new release with a `CHANGELOG.md` entry.
 
+## Release date (release step)
+
+A dataset release is dated by the day it is published, not by the day its database was built. The database keeps
+its build date in `release_metadata.release_date` (2026-12-13 for v2.0.0). The database is not rebuilt to change
+that date, so every SHA-256 pin stays valid. The website shows the publication day as the release date and the
+build date as "Database built".
+
+Until publication, `CITATION.cff` `date-released` holds the database build date as a placeholder. The website
+exporter copies `CITATION.cff` `date-released` into the release date and accepts any real date that is not earlier
+than the build date. Production deployment stays blocked until the dates agree (release gate MD-2).
+
+On publication day:
+
+1. Set `CITATION.cff` `date-released`, `.zenodo.json` `publication_date` and the date of the `CHANGELOG.md` entry
+   (`## [<version>] - YYYY-MM-DD`) to that day. Also update `.zenodo.json` `version` and `title` for the release;
+   MD-2 checks only the date.
+2. Commit these changes.
+3. Publish the GitHub Release on the same UTC day. MD-2 compares the three dates with the date of the Release's
+   `published_at` in UTC. If `releases/v<version>/` is in the repository, the `**Release date:**` line of its
+   release notes must name the same day.
+4. Export the website data from that commit, so that the site shows the publication day.
+
 ## Identification bundles (release step)
 
 Every dataset release gets an identification bundle (`docs/adr/0002-online-identification-server.md`). After the

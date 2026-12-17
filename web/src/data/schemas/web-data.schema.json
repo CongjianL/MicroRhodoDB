@@ -887,7 +887,7 @@
      "const": "data/v2.0.0/"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     }
    },
    "required": [
@@ -927,6 +927,10 @@
         "null"
        ]
       },
+      "database_built": {
+       "type": "string",
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
       "license": {
        "type": [
         "string",
@@ -942,6 +946,7 @@
       "tag",
       "url",
       "release_date",
+      "database_built",
       "license",
       "sha256sums_url"
      ]
@@ -2059,7 +2064,7 @@
      "type": "integer"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "source_db_sha256": {
      "pattern": "^[0-9a-f]{64}$",
@@ -2162,6 +2167,10 @@
      ],
      "type": "object"
     },
+    "database_built": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
     "dataset_release": {
      "const": "2.0.0"
     },
@@ -2243,7 +2252,7 @@
      "type": "string"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "source_db": {
      "additionalProperties": false,
@@ -2275,6 +2284,7 @@
    },
    "required": [
     "counts",
+    "database_built",
     "dataset_release",
     "exporter",
     "license",
@@ -4549,7 +4559,7 @@
      "type": "array"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "crosstabs": {
      "type": "array",

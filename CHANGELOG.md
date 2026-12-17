@@ -24,6 +24,11 @@ detail.
   MicroRhodoDB-Env v0.3.0 in place of v0.2.0.
 - Identification, its bundle, reference sets and HMMs stay on v1.7.0 and `mrdb-identify` 1.7.3; the Identify
   page says so.
+- The website's release date is the publication day, taken from `CITATION.cff` `date-released`. The database
+  build date (2026-12-13, `release_metadata.release_date`) is shown separately as "Database built".
+  `manifest.json` and `downloads.json` gain `database_built` (data schema 1.5.0). On publication day,
+  `CITATION.cff`, `.zenodo.json` and this entry get that date, and the GitHub Release is published the same UTC
+  day (MAINTENANCE.md, release date).
 - `web/scripts/fetch_release_db.py` defaults to the v2.0.0 Release (`--audit` for the audit file, `--db` to
   verify a local file). CI reports `BLOCKED_DATA_SOURCE` until the v2.0.0 assets are uploaded.
 

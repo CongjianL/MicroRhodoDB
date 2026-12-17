@@ -60,7 +60,8 @@ def run_exporter(out, *extra):
 
 
 def all_files(root):
-    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*") if p.is_file())
+    # Finder writes .DS_Store into browsed folders on macOS; it is never part of an export
+    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*") if p.is_file() and p.name != ".DS_Store")
 
 
 # ----------------------------------------------------------------------------------------------- fixtures
@@ -187,7 +188,12 @@ def test_current_and_manifest(out, D, con):
     m = load(D, "manifest.json")
     meta = dict(con.execute("SELECT key, value FROM release_metadata"))
     assert m["dataset_release"] == "2.0.0"
-    assert m["release_date"] == meta["release_date"]
+    # schema 1.5.0 (section 18): the release date is CITATION.cff date-released, the DB date is database_built
+    cff_date = re.search(r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', (REPO / "CITATION.cff").read_text(), re.M).group(1)
+    assert m["release_date"] == cff_date and m["database_built"] == meta["release_date"]
+    dl = load(D, "downloads.json")
+    assert dl["release"]["release_date"] == dl["citation"]["date-released"] == cff_date
+    assert dl["release"]["database_built"] == meta["release_date"]
     assert m["source_db"]["sha256"] == DB_SHA256 and m["source_db"]["opened_read_only"] is True
     assert m["refpkg"]["rooted_treefile_sha256"] == sha256(TREE)
     assert m["refpkg"]["inputs_sha256"]["tree/run1.treefile"] == sha256(RUN1)
@@ -980,3 +986,113 @@ def test_default_audit_is_beside_the_core_file(tmp_path):
     beside = db.parent / "microrhododb_v2.0.0_audit.sqlite"
     beside.write_bytes(b"")
     assert ex.default_audit(REPO, db) == beside
+
+
+def test_clade_e1_classes_records_is_the_frozen_breakdown(D, con):
+    """e1_classes_records = clade_function_consensus.e1_classes unless audit.value_history holds an explicit value for
+    the group (the v1.7.0 projection, pipeline/v200/v170_projections.py); with MRDB_DB170 it equals v1.7.0 clade."""
+    want = dict(con.execute("""
+        SELECT f.group_id,
+               CASE WHEN h.key IS NOT NULL THEN h.value ELSE f.e1_classes END
+        FROM clade_function_consensus f
+        LEFT JOIN audit.value_history h
+          ON h.table_name = 'clade' AND h.field = 'e1_classes_records' AND h.key = json_array(f.group_id)"""))
+    c = load(D, "clades.json")
+    got = {x["clade_id"]: x["e1_classes_records"] for x in c["level1"] + c["subclades"]}
+    assert got == want
+    assert sum(v is not None for v in got.values()) == 30 and sum(v is None for v in got.values()) == 19
+    assert got["MR_CLD3_009"] == "proton_pump:5;anion_pump:3;sensory:2;proton_pump_inward:1"
+    v170 = os.getenv("MRDB_DB170")
+    if v170:
+        old = sqlite3.connect(f"file:{Path(v170).resolve()}?mode=ro", uri=True)
+        assert got == dict(old.execute("SELECT clade_id, e1_classes_records FROM clade WHERE tree_id = 'MR_RT_003'"))
+        old.close()
+
+
+def test_policy_text_is_the_frozen_release_metadata(D, con):
+    """The conflict rule, engineered policy and watchlist caveat are quoted from the v1.6.0 release metadata
+    (audit.legacy_release_metadata), as the v1.x exporter read them from release_metadata."""
+    md = dict(con.execute("SELECT key, value FROM audit.legacy_release_metadata WHERE release = '1.6.0' AND key IN "
+                          "('function_conflict_rule', 'engineered_policy', 'foldseek_watchlist')"))
+    ev, wl = load(D, "evidence-index.json"), load(D, "watchlist.json")
+    assert ev["function_conflict_rule"] == md["function_conflict_rule"]
+    assert ev["engineered_policy"] == md["engineered_policy"]
+    assert wl["caveat"] == md["foldseek_watchlist"]
+    assert "sensory_like motif conflicts only with pump calls" in ev["function_conflict_rule"]
+    assert "E1 extended to the wild-type entry" in ev["engineered_policy"]
+    assert "632/557" in wl["caveat"]
+
+
+# ----------------------------------------------------------------------------------------------- release date (1.5.0)
+PUBLISHED = "2026-12-20"  # a simulated publication day, later than the database build date
+
+
+def published_metadata(dst, day=PUBLISHED):
+    """Write the real v2.0.0 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
+    `day`, as on publication day (MAINTENANCE.md, Release date)."""
+    cff, n = re.subn(r"^date-released: .*$", f'date-released: "{day}"', (REPO / "CITATION.cff").read_text(), flags=re.M)
+    assert n == 1
+    zen = json.loads((REPO / ".zenodo.json").read_text())
+    zen.update(version="2.0.0", publication_date=day)
+    log, n = re.subn(r"^## \[2\.0\.0\] - .*$", f"## [2.0.0] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
+    assert n == 1
+    (dst / "CITATION.cff").write_text(cff)
+    (dst / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
+    (dst / "CHANGELOG.md").write_text(log)
+
+
+def test_md2_passes_on_publication_day_and_ignores_the_database_date(tmp_path, con):
+    """MD-2 compares CITATION.cff, .zenodo.json, CHANGELOG.md and the GitHub Release only; the database's
+    release_metadata.release_date (the build date) is never one of the compared dates."""
+    import release_gate as G
+    built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
+    assert built == "2026-12-13" and built != PUBLISHED
+    repo = tmp_path / "published"
+    repo.mkdir()
+    published_metadata(repo)
+    on_day = {"online": True, "blocker": {}, "release": {"published_at": f"{PUBLISHED}T09:30:00Z"}}
+    ok, detail = G.check_md2_dates(repo, on_day)
+    assert ok is True, detail
+    assert detail.count(PUBLISHED) == 4 and built not in detail
+    # a Release published the next UTC day, or any one file left at the build date, blocks
+    ok, detail = G.check_md2_dates(repo, {**on_day, "release": {"published_at": "2026-12-21T00:05:00Z"}})
+    assert ok is False, detail
+    for name in ("CITATION.cff", ".zenodo.json", "CHANGELOG.md"):
+        other = tmp_path / name.strip(".")
+        other.mkdir()
+        published_metadata(other)
+        (other / name).write_text((other / name).read_text().replace(PUBLISHED, built))
+        ok, detail = G.check_md2_dates(other, on_day)
+        assert ok is False and built in detail, (name, detail)
+
+
+def _farm(tmp_path):
+    """The repository with the three release-date files replaced (everything else symlinked, no .git)."""
+    farm = tmp_path / "repo"
+    farm.mkdir()
+    for p in REPO.iterdir():
+        if p.name not in ("CITATION.cff", ".zenodo.json", "CHANGELOG.md", ".git"):
+            (farm / p.name).symlink_to(p)
+    published_metadata(farm)
+    return farm
+
+
+def test_export_shows_the_publication_day_and_the_database_build_date(tmp_path, con):
+    built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
+    farm = _farm(tmp_path)
+    out = tmp_path / "out"
+    r = subprocess.run([sys.executable, str(EXPORTER), "--repo", str(farm), "--db", str(DB), "--out", str(out),
+                        "--no-habitat"], capture_output=True, text=True, cwd=str(farm))
+    assert r.returncode == 0, r.stderr
+    m = json.loads((out / REL / "manifest.json").read_text())
+    dl = json.loads((out / REL / "downloads.json").read_text())
+    assert m["release_date"] == dl["release"]["release_date"] == dl["citation"]["date-released"] == PUBLISHED
+    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-13"
+    assert m["schema_version"] == "1.5.0"
+    # a date-released earlier than the build date, or not a real date, stops the export
+    for bad in ("2026-12-12", "2026-13-01", "TBD"):
+        (farm / "CITATION.cff").write_text(re.sub(r"^date-released: .*$", f'date-released: "{bad}"',
+                                                  (farm / "CITATION.cff").read_text(), flags=re.M))
+        r = subprocess.run([sys.executable, str(EXPORTER), "--repo", str(farm), "--db", str(DB),
+                            "--out", str(tmp_path / "bad"), "--no-habitat"], capture_output=True, text=True, cwd=str(farm))
+        assert r.returncode != 0 and "date-released" in r.stderr, (bad, r.stderr[-500:])

@@ -12,6 +12,11 @@ DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "r
 DEST = "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
 
 
+
+def listing(dest):
+    """Names in the destination directory, ignoring the Finder metadata file .DS_Store (macOS)."""
+    return sorted(p.name for p in dest.parent.iterdir() if p.name != ".DS_Store")
+
 def run(repo, *extra):
     return subprocess.run([sys.executable, str(SCRIPT), "--repo", str(repo), *extra], capture_output=True, text=True)
 
@@ -98,7 +103,7 @@ def test_http_404_falls_back_to_gh_and_verifies(tmp_path):
     assert r.returncode == 0 and "downloaded and verified" in r.stdout and "via gh" in r.stdout, r.stderr
     assert hashlib.sha256((repo / DEST).read_bytes()).hexdigest() == \
         "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
-    assert [p.name for p in (repo / DEST).parent.iterdir()] == ["microrhododb_v2.0.0.sqlite"]
+    assert listing(repo / DEST) == ["microrhododb_v2.0.0.sqlite"]
 
 
 def test_gh_fallback_copy_is_checksum_verified(tmp_path):
@@ -110,7 +115,7 @@ def test_gh_fallback_copy_is_checksum_verified(tmp_path):
     finally:
         srv.shutdown()
     assert r.returncode == 2 and "BLOCKED_DATA_SOURCE" in r.stderr and "gh release download" in r.stderr
-    assert list((repo / DEST).parent.iterdir()) == []
+    assert listing(repo / DEST) == []
 
 
 def test_http_404_without_gh_explains_private_repository(tmp_path):
@@ -123,4 +128,4 @@ def test_http_404_without_gh_explains_private_repository(tmp_path):
         srv.shutdown()
     assert r.returncode == 2 and "private and refuses anonymous downloads" in r.stderr and "gh auth login" in r.stderr
     assert "SECRET" not in r.stderr and "TOKEN" not in r.stderr
-    assert list((repo / DEST).parent.iterdir()) == []
+    assert listing(repo / DEST) == []
