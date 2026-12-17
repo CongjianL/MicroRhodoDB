@@ -5,7 +5,31 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-17
+
+### Database
+
+v2.0.0 changes the data model, not the science. It is built from the unchanged v1.7.0 database by a
+deterministic transform (`pipeline/v200/`, ADR 0005, `docs/DATA_MODEL.md`).
+
+- A record is one unique sequence with its MRDB accession. There are 5,299 records; 5,293 are counted (the 6
+  engineered constructs are excluded). They represent 5,466 UniProtKB source entries, of which 5,460 are counted.
+- Membership, function and evidence level, clade, residues and redundancy are stated once per record. Organism,
+  cross-references, PDB and AlphaFold DB links and reference-tree tips stay with each source entry.
+- In 9 records one source entry was assayed (E1) and an identical one had a transferred call. Each of these
+  records is E1, and the assayed source entry stays recorded with its measurement. In 7 of them the
+  representative source entry was already E1, so only MRDB001659 and MRDB001838 change; no record's function
+  class changes. Counted E1 records: 76.
+- Each release ships as two SQLite files. The core file holds current facts, with declared primary and foreign
+  keys and `STRICT` tables. The audit file holds superseded values, legacy tables, curation decisions and
+  validation results. Every v1.7.0 table can be rebuilt from the two files.
+- Release files: core and audit SQLite, a sequences FASTA (one entry per record), a Parquet archive of the core
+  file and data dictionaries for both files (BINARIES.md).
+- MicroRhodoDB-Env v0.3.0 holds the same content as v0.2.0 in the new layout: 23,834 environmental records,
+  25,429 occurrences and 218,953 genomes. All six published v0.2.0 tables and three views are reproduced exactly.
+  Environmental records never enter MicroRhodoDB counts.
+- Known issue: MRDB001838 is E1, but its `call_conflict_detail` still reads `flag_only_E2`, carried over from
+  v1.7.0.
 
 ### Website
 
