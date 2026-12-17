@@ -71,7 +71,8 @@ jobs:
               if name == "mrdb_identify":
                   assert not any(dep.startswith("microrhododb") for dep in deps)
               else:
-                  assert f'mrdb-identify=={version}; extra == "identify"' in deps
+                  identify_version = tomllib.loads(Path("identify/pyproject.toml").read_text())["project"]["version"]
+                  assert f'mrdb-identify=={identify_version}; extra == "identify"' in deps
 
           def unpack_sdist(path):
               # Tar/gzip timestamps may differ. Compare filenames, modes and all file contents.

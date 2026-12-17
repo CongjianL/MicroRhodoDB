@@ -37,7 +37,7 @@ export function OverviewSection({ entry, src, vocab, caveats }: { entry: MrdbEnt
               {src.organism_id !== null ? <> <span className="text-sm">(<Ext href={`https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=${src.organism_id}`}>NCBI Taxonomy {src.organism_id}</Ext>)</span></> : null}
             </Row>
             <Row k="Domain">{domainLabel(src.tax_domain)}</Row>
-            <Row k="Lineage (source record)"><span className="text-sm">{na(src.lineage)}</span></Row>
+            <Row k="Lineage (source entry)"><span className="text-sm">{na(src.lineage)}</span></Row>
             <Row k="GTDB taxonomy">
               <span className="text-sm">{na(g.taxonomy, "No GTDB match")}</span>
               {g.taxonomy ? (
@@ -104,7 +104,7 @@ export function OverviewSection({ entry, src, vocab, caveats }: { entry: MrdbEnt
               AlphaFold DB:{" "}
               {src.structures.afdb.status === "ok" && src.structures.afdb.model_id ? <Ext href={afdbEntryUrl(src.source_acc)}>{src.structures.afdb.model_id}</Ext> : <span className="text-ink-2">no model</span>}
             </li>
-            <li>PDB: {src.structures.experimental.length ? `${src.structures.experimental.length} entr${src.structures.experimental.length === 1 ? "y" : "ies"} for this source record` : <span className="text-ink-2">none for this source record</span>}{entry.pdb_union.length !== src.structures.experimental.length ? ` (${entry.pdb_union.length} across all source records)` : ""}</li>
+            <li>PDB: {src.structures.experimental.length ? `${src.structures.experimental.length} entr${src.structures.experimental.length === 1 ? "y" : "ies"} for this source entry` : <span className="text-ink-2">none for this source entry</span>}{entry.pdb_union.length !== src.structures.experimental.length ? ` (${entry.pdb_union.length} across all source entries)` : ""}</li>
             {src.organism_id !== null ? <li>NCBI Taxonomy: <Ext href={`https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=${src.organism_id}`}>{src.organism_id}</Ext></li> : null}
             {src.exact_duplicate_of ? <li>Exact duplicate of: <a className="font-mono" href={href.record(src.exact_duplicate_of)}>{src.exact_duplicate_of}</a></li> : null}
           </ul>
@@ -129,19 +129,21 @@ export function OverviewSection({ entry, src, vocab, caveats }: { entry: MrdbEnt
 function SourcesTable({ entry, src, e1Reps }: { entry: MrdbEntry; src: SourceRecord; e1Reps: Set<string> }) {
   return (
     <div className="mt-6" data-testid="sources-block">
-      <h3 className="text-base">Source records ({entry.n_source_records})</h3>
+      <h3 className="text-base">Source entries ({entry.n_source_records})</h3>
       <p className="mt-1 max-w-4xl text-sm text-ink-2">
         {entry.n_source_records > 1 ? (
           <>
-            {entry.n_source_records} source accessions share the identical sequence of {entry.mrdb_acc}. Annotations, structures and publications on this page are shown for the
-            selected source record and are not merged across sources. The <strong>MRDB representative</strong> ({entry.representative_source_acc}) is the source chosen to represent the
-            sequence; an <strong>E1 representative</strong> is the experimentally characterized record used as the functional reference. They need not be the same record.
+            <span data-testid="sources-scope">{entry.n_source_records} source accessions share the identical sequence of {entry.mrdb_acc}. Membership status, functional class,
+            evidence level and clade assignment belong to the record ({entry.mrdb_acc}) and are shared by all its source entries (ADR 0005). Organism, taxonomy, publications,
+            measurements and structures belong to each source entry; this page shows those of the selected source entry and does not merge them across sources.</span> The{" "}
+            <strong>MRDB representative</strong> ({entry.representative_source_acc}) is the source entry chosen to represent the sequence; the <strong>assayed source entry</strong>{" "}
+            (E1 representative) is the source entry whose experiment supports an E1 call. They need not be the same source entry.
           </>
         ) : (
           <>One source accession has this sequence.</>
         )}
       </p>
-      <div className="card relative mt-2 overflow-x-auto" role="region" aria-label="Source records" tabIndex={0}>
+      <div className="card relative mt-2 overflow-x-auto" role="region" aria-label="Source entries" tabIndex={0}>
         <table className="data-table" data-testid="sources-table">
           <thead>
             <tr>
@@ -164,10 +166,10 @@ function SourcesTable({ entry, src, e1Reps }: { entry: MrdbEntry; src: SourceRec
                   </td>
                   <td>
                     <span className="flex flex-wrap gap-1">
-                      {s.is_mrdb_representative ? <FlagBadge tone="info" title="Source record chosen to represent this MRDB sequence">MRDB representative</FlagBadge> : null}
+                      {s.is_mrdb_representative ? <FlagBadge tone="info" title="Source entry chosen to represent this MRDB sequence">MRDB representative</FlagBadge> : null}
                       {e1Reps.has(s.source_acc) ? <FlagBadge tone="neutral" title="Experimentally characterized (E1) record used as the functional reference">E1 representative</FlagBadge> : null}
                       {s.engineering.is_engineered ? <FlagBadge tone="warn">engineered</FlagBadge> : null}
-                      {!s.is_mrdb_representative && !e1Reps.has(s.source_acc) && !s.engineering.is_engineered ? <span className="text-ink-2">Source record</span> : null}
+                      {!s.is_mrdb_representative && !e1Reps.has(s.source_acc) && !s.engineering.is_engineered ? <span className="text-ink-2">Source entry</span> : null}
                     </span>
                   </td>
                   <td className="text-sm">{s.organism ?? <span className="text-ink-2">Not reported</span>}</td>

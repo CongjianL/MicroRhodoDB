@@ -1,8 +1,7 @@
 # Project Map
 
-> **v1.6.0 note.** The current release is `releases/v1.6.0/`; the README "Repository layout" table lists the v1.6.0
-> directories (`pipeline/v160/`, `curation/v160/`, `src/microrhododb/`, `site/`, `workflow/`). The tree below is the
-> v1.4.0 map.
+> The tree below follows the v1.4.0 layout. The Python API now reads v2.0.0.
+> See [the README](../README.md#quick-start) for examples and [the data model](DATA_MODEL.md) for the schema.
 
 Annotated map of the repository. Every top-level directory has exactly one
 purpose. Generated at the 2026-09-27 reorganization; the machine-readable
@@ -12,7 +11,7 @@ companion is `docs/repository_inventory.tsv`.
 MicroRhodoDB/
 ├── README.md                  # START HERE — what/where/how (short, operational)
 ├── CHANGELOG.md               # release history + reorganization entry
-├── pyproject.toml             # packaging for src/microrhododb (the only package)
+├── pyproject.toml             # packaging for the read-only query API
 │
 ├── docs/                      # ALL documentation lives here
 │   ├── ARCHITECTURE.md        #   how the system works (9-layer scientific flow)
@@ -26,10 +25,9 @@ MicroRhodoDB/
 │   └── repository_inventory.tsv  # machine-readable file classification
 │
 ├── src/
-│   └── microrhododb/          # ACTIVE CODE — the only maintained surface
+│   └── microrhododb/          # Python package for v2.0.0
 │       ├── __init__.py        #   package exports
-│       └── api.py             #   query API v1.4.0 (adds placement_v140 /
-│                              #   extension_delta queries, clade tree-join fix)
+│       └── api.py             #   records, source entries, measurements and audit queries
 │
 ├── schema/
 │   ├── current/schema_v130.sql       # convenience copy of the v1.3.0 DDL
@@ -116,10 +114,11 @@ MicroRhodoDB/
 
 | You want to… | Go to |
 |---|---|
-| Use the database | `releases/v1.4.0/db/` via `src/microrhododb/` |
+| Query v2.0.0 | Point `MRDB_DB` at the core file. Set `MRDB_AUDIT` for audit queries. |
+| Query v1.x | Install `microrhododb==1.7.3` |
 | Understand the system | `docs/ARCHITECTURE.md` |
 | Understand the tables | `docs/DATA_MODEL.md` (v2), `docs/DATA_MODEL_v1.md` (v1.x releases) |
-| Rebuild the DB | `docs/BUILD_PIPELINE.md` first — currently not possible from repo alone |
+| Rebuild v2.0.0 | [Build pipeline](BUILD_PIPELINE.md#v200-python-api) |
 | Check a release's integrity | `releases/v1.4.0/SHA256SUMS` (and each release's own) |
 | See how v1.0 was actually built | `notebooks/legacy_execution_trace/rhodo.ipynb` (historical evidence) |
 | Find why a decision was made | per-release `RELEASE_NOTES`/`report`, then `reports/` |

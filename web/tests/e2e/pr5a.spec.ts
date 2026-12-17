@@ -28,7 +28,7 @@ async function expectBrowseCount(page: Page, l: Link) {
 
 test.describe("PR-5a drilldowns", () => {
   test("membership status (both denominators): every linked status opens exactly its counted records", async ({ page }) => {
-    for (const scope of ["All source records", "Counted records"]) {
+    for (const scope of ["All records", "Counted records"]) {
       await page.goto("#/statistics");
       await page.getByRole("group", { name: "Membership denominator" }).getByRole("button", { name: scope }).click();
       const links = await chartLinks(page, "chart-membership-status");
@@ -40,24 +40,24 @@ test.describe("PR-5a drilldowns", () => {
     }
   });
 
-  test("clade state over members + candidates keeps the 4,465 population (and all-records scope keeps 5,466)", async ({ page }) => {
+  test("clade state over member + candidate records keeps the 4,335 population (and all-records scope keeps 5,299)", async ({ page }) => {
     await page.goto("#/statistics");
     const mc = await chartLinks(page, "chart-clade-state");
-    expect(mc.reduce((a, b) => a + b.value, 0)).toBe(4465);
+    expect(mc.reduce((a, b) => a + b.value, 0)).toBe(4335);
     for (const l of mc) {
       expect(l.href).toContain("group=member_candidate");
       await expectBrowseCount(page, l);
     }
     await expect(page.getByTestId("browse-scope")).toContainText("Members + candidates");
     await page.goto("#/statistics");
-    await page.getByRole("group", { name: "Clade denominator" }).getByRole("button", { name: "All source records" }).click();
+    await page.getByRole("group", { name: "Clade denominator" }).getByRole("button", { name: "All records" }).click();
     const all = await chartLinks(page, "chart-clade-state");
-    expect(all.reduce((a, b) => a + b.value, 0)).toBe(5466);
+    expect(all.reduce((a, b) => a + b.value, 0)).toBe(5299);
     for (const l of all) await expectBrowseCount(page, l);
   });
 
   test("evidence (both denominators) and the evidence x membership crosstab", async ({ page }) => {
-    for (const scope of ["Counted records", "All source records"]) {
+    for (const scope of ["Counted records", "All records"]) {
       await page.goto("#/statistics");
       await page.getByRole("group", { name: "Evidence denominator" }).getByRole("button", { name: scope }).click();
       for (const l of await chartLinks(page, "chart-evidence-level")) await expectBrowseCount(page, l);
@@ -65,13 +65,13 @@ test.describe("PR-5a drilldowns", () => {
     await page.goto("#/statistics");
     const cells = await page.getByTestId("crosstab-evidence-membership").locator("tbody td a").evaluateAll((as) =>
       as.map((a) => ({ href: a.getAttribute("href")!, value: Number((a.textContent ?? "").replace(/,/g, "")), label: a.textContent ?? "" })));
-    expect(cells.reduce((a, b) => a + b.value, 0)).toBe(5460);
+    expect(cells.reduce((a, b) => a + b.value, 0)).toBe(5293);
     for (const l of cells) await expectBrowseCount(page, l);
   });
 
   test("Home: stat cards, membership groups and functional classes open their counted records", async ({ page }) => {
     await page.goto("#/");
-    const cards = [["stat-records", 5466], ["stat-members", 3091], ["stat-e1", 88]] as const;
+    const cards = [["stat-records", 5299], ["stat-members", 2995], ["stat-e1", 76]] as const;
     const hrefs: Link[] = [];
     for (const [id, n] of cards) {
       const h = await page.getByTestId(id).locator("a").first().getAttribute("href");
@@ -100,11 +100,11 @@ test.describe("PR-5a Search -> Browse", () => {
     await expect(formal).toHaveAttribute("data-n", "1646");
     await expect(formal).toContainText("not the same set");
     await expect(tent).toHaveAttribute("data-same", "1");
-    await expect(tent).toContainText("the same records as this search");
+    await expect(tent).toContainText("the same source entries as this search");
     for (const opt of await page.getByTestId("browse-option").all()) {
       const same = await opt.getAttribute("data-same");
       if (same === "1") await expect(opt).not.toContainText("not the same");
-      else await expect(opt).not.toContainText("the same records as this search");
+      else await expect(opt).not.toContainText("the same source entries as this search");
     }
     await formal.locator("a").click();
     await expect(page.getByTestId("browse-count")).toHaveText("1,646", { timeout: 30_000 });

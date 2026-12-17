@@ -27,7 +27,7 @@ export function toRows(ri: RecordsIndex): IndexRow[] {
 
 /**
  * Record population of the Browse view. "member_candidate" (PR-5a) is the union of the member and
- * candidate groups: the official members_candidates denominator (4,468 source records, engineered
+ * candidate groups: the official members_candidates denominator (4,335 records with unique=1, engineered
  * constructs included when eng=1) used by the clade-state statistics.
  */
 export type GroupFilter = MembershipGroup | "member_candidate" | "all";
@@ -74,6 +74,7 @@ export interface BrowseState {
   afdb: "" | "1" | "0";
   conflict: boolean;
   curated: boolean;
+  unique: boolean;
   eng: boolean;
   pub: boolean;
   lin: string;
@@ -88,13 +89,13 @@ export interface BrowseState {
 export const DEFAULT_STATE: BrowseState = {
   group: "member", status: "", q: "", func: "", evidence: "", clade: "", tent: false, sub: "", state: "",
   domain: "", motif: "", residue: "", pdb: false, pdbid: "", afdb: "", conflict: false, curated: false,
-  eng: false, pub: false, lin: "", lmin: null, lmax: null, sort: "", dir: "asc", page: 1, size: 50,
+  unique: false, eng: false, pub: false, lin: "", lmin: null, lmax: null, sort: "", dir: "asc", page: 1, size: 50,
 };
 
 /** Canonical URL parameter order (also used for the export filter hash). */
 const KEYS: (keyof BrowseState)[] = [
   "group", "status", "q", "func", "evidence", "clade", "tent", "sub", "state", "domain", "motif", "residue",
-  "pdb", "pdbid", "afdb", "conflict", "curated", "eng", "pub", "lin", "lmin", "lmax", "sort", "dir", "page", "size",
+  "pdb", "pdbid", "afdb", "conflict", "curated", "unique", "eng", "pub", "lin", "lmin", "lmax", "sort", "dir", "page", "size",
 ];
 export const FILTER_KEYS = KEYS.filter((k) => !["sort", "dir", "page", "size"].includes(k));
 
@@ -140,7 +141,7 @@ export function parseBrowse(params: URLSearchParams): ParseResult {
       case "residue": /^([A-Z\-]|none)$/.test(v) ? (s.residue = v) : bad(k, v); break;
       case "pdbid": /^[0-9][A-Z0-9]{3}$/i.test(v) ? (s.pdbid = v.toUpperCase()) : bad(k, v); break;
       case "afdb": v === "1" || v === "0" ? (s.afdb = v) : bad(k, v); break;
-      case "tent": case "pdb": case "conflict": case "curated": case "eng": case "pub": flag(k, v); break;
+      case "tent": case "pdb": case "conflict": case "curated": case "unique": case "eng": case "pub": flag(k, v); break;
       case "lin": s.lin = raw.slice(0, 200); break;
       case "lmin": case "lmax": intOrNull(k, v); break;
       case "sort": (SORT_KEYS as readonly string[]).includes(v) ? (s.sort = v as SortKey) : bad(k, v); break;
@@ -168,8 +169,46 @@ export function serializeBrowse(s: BrowseState, keys: (keyof BrowseState)[] = KE
 /** Query string of the filters only (no sort/paging): defines the selection for exports. */
 export const filterQuery = (s: BrowseState) => serializeBrowse(s, FILTER_KEYS);
 
+/**
+ * Structure and publication links of a record: the union over all its source entries, with the source entries that
+ * hold them. With unique=1 Browse filters, shows, sorts and exports these record-level values (one row per record).
+ */
+export interface RecordLinks {
+  pdb: boolean; pdbIds: Set<string>; afdb: boolean; pub: boolean;
+  /** distinct PDB IDs, supporting publication links summed over the source entries */
+  nPdb: number; nSupport: number;
+  pdbSources: string[]; afdbSources: string[]; pubSources: string[];
+}
+const recordLinkCache = new WeakMap<readonly IndexRow[], Map<string, RecordLinks>>();
+export function recordLinks(rows: readonly IndexRow[]): Map<string, RecordLinks> {
+  let m = recordLinkCache.get(rows);
+  if (m) return m;
+  m = new Map();
+  for (const r of rows) {
+    const x = m.get(r.mrdb_acc) ?? { pdb: false, pdbIds: new Set<string>(), afdb: false, pub: false, nPdb: 0, nSupport: 0,
+      pdbSources: [], afdbSources: [], pubSources: [] };
+    x.pdb ||= r.n_pdb > 0;
+    for (const id of r.pdb_ids) x.pdbIds.add(id);
+    x.nPdb = x.pdbIds.size;
+    x.afdb ||= r.has_afdb;
+    x.pub ||= r.n_support_links > 0;
+    x.nSupport += r.n_support_links;
+    if (r.n_pdb > 0) x.pdbSources.push(r.source_acc);
+    if (r.has_afdb) x.afdbSources.push(r.source_acc);
+    if (r.n_support_links > 0) x.pubSources.push(r.source_acc);
+    m.set(r.mrdb_acc, x);
+  }
+  for (const x of m.values()) for (const k of ["pdbSources", "afdbSources", "pubSources"] as const) x[k].sort();
+  recordLinkCache.set(rows, m);
+  return m;
+}
+
 export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
   const q = s.q.toLowerCase().trim();
+  // With unique=1 a row stands for its record, so the structure and publication filters look at every source entry
+  // of the record (as Statistics and Structures count records with a PDB entry, a model or a publication).
+  const links = s.unique && (s.pdb || s.pdbid || s.afdb || s.pub) ? recordLinks(rows) : null;
+  const rec = (r: IndexRow) => links!.get(r.mrdb_acc)!;
   const lin = s.lin.toLowerCase().trim();
   return rows.filter((r) =>
     // ---- legacy semantics (site/app.js apply()) ----
@@ -179,6 +218,7 @@ export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
     (!s.func || r.func_class === s.func) &&
     (!s.domain || (s.domain === "none" ? r.tax_domain === null : r.tax_domain === s.domain)) &&
     (!s.conflict || r.call_conflict === true) &&
+    (!s.unique || r.is_mrdb_representative) &&
     (s.eng || r.is_engineered !== true) &&
     (!q || [r.mrdb_acc, r.source_acc, r.organism, r.protein_name, r.helixC_motif, r.clade_name]
       .some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))) &&
@@ -188,11 +228,11 @@ export function applyFilters(rows: IndexRow[], s: BrowseState): IndexRow[] {
     (!s.state || r.clade_state === s.state) &&
     (!s.motif || r.helixC_motif === s.motif) &&
     (!s.residue || (s.residue === "none" ? r.retinal_site_residue === null : r.retinal_site_residue === s.residue)) &&
-    (!s.pdb || r.n_pdb > 0) &&
-    (!s.pdbid || r.pdb_ids.includes(s.pdbid)) &&
-    (!s.afdb || r.has_afdb === (s.afdb === "1")) &&
+    (!s.pdb || (links ? rec(r).pdb : r.n_pdb > 0)) &&
+    (!s.pdbid || (links ? rec(r).pdbIds.has(s.pdbid) : r.pdb_ids.includes(s.pdbid))) &&
+    (!s.afdb || (links ? rec(r).afdb : r.has_afdb) === (s.afdb === "1")) &&
     (!s.curated || r.membership_status === "typeI_member_curated") &&
-    (!s.pub || r.n_support_links > 0) &&
+    (!s.pub || (links ? rec(r).pub : r.n_support_links > 0)) &&
     (!lin || (r.lineage !== null && r.lineage.toLowerCase().includes(lin))) &&
     (s.lmin === null || r.length >= s.lmin) &&
     (s.lmax === null || r.length <= s.lmax),
@@ -216,11 +256,19 @@ function sortValue(r: IndexRow, k: SortKey): string | number | null {
 }
 
 /** Stable sort; numbers numerically, strings by code point; missing values always last. */
-export function sortRows(rows: IndexRow[], key: SortKey | "", dir: "asc" | "desc"): IndexRow[] {
+/** Sort; with record links (unique=1) the structure and publication keys sort on the record-level values. */
+export function sortRows(rows: IndexRow[], key: SortKey | "", dir: "asc" | "desc", links?: Map<string, RecordLinks> | null): IndexRow[] {
   if (!key) return rows;
   const m = dir === "desc" ? -1 : 1;
+  const value = (r: IndexRow) => {
+    const x = links?.get(r.mrdb_acc);
+    if (x && key === "n_pdb") return x.nPdb;
+    if (x && key === "has_afdb") return x.afdb ? 1 : 0;
+    if (x && key === "n_support_links") return x.nSupport;
+    return sortValue(r, key);
+  };
   return rows
-    .map((r) => [sortValue(r, key), r] as const)
+    .map((r) => [value(r), r] as const)
     .sort(([a, ra], [b, rb]) => {
       if (a === null && b === null) return ra._i - rb._i;
       if (a === null) return 1;
@@ -237,5 +285,5 @@ export function statusesForGroup(g: GroupFilter): MembershipStatus[] {
 
 /** Filters differing from the defaults, excluding the population controls (group tabs, engineered toggle). */
 export function activeFilterKeys(s: BrowseState): (keyof BrowseState)[] {
-  return FILTER_KEYS.filter((k) => s[k] !== DEFAULT_STATE[k] && k !== "group" && k !== "eng");
+  return FILTER_KEYS.filter((k) => s[k] !== DEFAULT_STATE[k] && k !== "group" && k !== "eng" && k !== "unique");
 }

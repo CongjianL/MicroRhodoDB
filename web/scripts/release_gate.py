@@ -35,6 +35,7 @@ import http.client
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -136,9 +137,25 @@ def check_md1_licence(repo: Path, ctx: dict):
     return ok, f"data licence statements {dv}; code licence statements {cv}"
 
 
+def release_dir_in_git(repo: Path, rel: str) -> bool:
+    """Whether releases/v<rel>/ is part of the repository. v2.0.0 and later have no such directory (their release
+    assets live only on the GitHub Release); v1.x releases keep their notes there. Outside a git checkout (synthetic
+    test repositories) the directory on disk decides."""
+    try:
+        r = subprocess.run(["git", "-C", str(repo), "ls-files", "--", f"releases/v{rel}/"],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is not None and r.returncode == 0:
+        top = subprocess.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        if top.returncode == 0 and Path(top.stdout.strip()).resolve() == repo.resolve():
+            return bool(r.stdout.strip())
+    return (repo / "releases" / f"v{rel}").is_dir()
+
+
 def check_md2_dates(repo: Path, ctx: dict):
     """One release date for the dataset release (CITATION.cff version) across CITATION.cff, .zenodo.json, CHANGELOG.md,
-    the release notes and (online) the GitHub Release."""
+    the release notes (only when releases/v<rel>/ is in the repository) and (online) the GitHub Release."""
     rel = dataset_release(repo)
     dates = {"CITATION.cff": cff_field(read(repo, "CITATION.cff"), "date-released")}
     try:
@@ -147,8 +164,9 @@ def check_md2_dates(repo: Path, ctx: dict):
         dates[".zenodo.json"] = None
     m = re.search(rf"^## \[{re.escape(rel)}\]\s*-\s*(\d{{4}}-\d{{2}}-\d{{2}})", read(repo, "CHANGELOG.md"), re.M)
     dates["CHANGELOG.md"] = m.group(1) if m else None
-    m = re.search(r"\*\*Release date:\*\*\s*(\d{4}-\d{2}-\d{2})", read(repo, f"releases/v{rel}/RELEASE_NOTES_v{rel}.md"))
-    dates[f"RELEASE_NOTES_v{rel}.md"] = m.group(1) if m else None
+    if release_dir_in_git(repo, rel):
+        m = re.search(r"\*\*Release date:\*\*\s*(\d{4}-\d{2}-\d{2})", read(repo, f"releases/v{rel}/RELEASE_NOTES_v{rel}.md"))
+        dates[f"RELEASE_NOTES_v{rel}.md"] = m.group(1) if m else None
     if ctx.get("online") and ctx.get("release") is None:
         return None, f"release dates {dates}; GitHub Release not available online: {ctx.get('release_error', 'unknown error')}"
     if ctx.get("release") is not None:
@@ -198,9 +216,15 @@ def check_md5_maintenance(repo: Path, ctx: dict):
 
 
 def binaries_assets(repo: Path) -> tuple[list[dict], list[str]]:
-    rows = re.findall(r"^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*`([0-9a-f]{64})`\s*\|", read(repo, "BINARIES.md"), re.M)
+    """Assets of the dataset release's GitHub Release: the 3-column BINARIES.md rows whose path is under
+    releases/v<rel>/ (the rule tools/export_web_data.py build_downloads uses), plus a MicroRhodoDB_v<rel>.tar.gz
+    archive if BINARIES.md names one. Rows of other releases stay on their own Releases."""
+    rel = dataset_release(repo)
+    text = read(repo, "BINARIES.md")
+    rows = re.findall(r"^\|\s*`(" + re.escape(f"releases/v{rel}/") + r"[^`]+)`\s*\|\s*(\d+)\s*\|\s*`([0-9a-f]{64})`\s*\|\s*$",
+                      text, re.M)
     dbs = [{"name": Path(p).name, "path": p, "size": int(n), "sha256": h} for p, n, h in rows]
-    archives = sorted(set(re.findall(r"`(MicroRhodoDB_v[\d.]+\.tar\.gz)`", read(repo, "BINARIES.md"))))
+    archives = sorted(set(re.findall(r"`(MicroRhodoDB_v" + re.escape(rel) + r"\.tar\.gz)`", text)))
     return dbs, archives
 
 

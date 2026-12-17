@@ -3,8 +3,8 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5.py
 
-Every statistic the website charts is read from web/public/data/v1.7.0 (the files the browser loads) and
-re-derived here from the read-only v1.7.0 SQLite, with independent hand-written queries for the frozen G5
+Every statistic the website charts is read from web/public/data/v2.0.0 (the files the browser loads) and
+re-derived here from the read-only v2.0.0 SQLite, with independent hand-written queries for the frozen G5
 targets. Nothing is recomputed by the website itself: these tests guard the exporter and the committed copy.
 """
 import collections
@@ -22,9 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web/scripts"))
 import summary_reconcile as R  # noqa: E402
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
-DATA = REPO / "web/public/data/v1.7.0"
-DB_SHA = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
+DATA = REPO / "web/public/data/v2.0.0"
+DB_SHA = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
 
 
 def sha(p):
@@ -58,14 +58,14 @@ def test_database_is_the_frozen_release():
 def test_frozen_g5_targets(con, summary):
     m = {x["id"]: x["value"] for x in summary["metrics"]}
     # independent queries, not the stored SQL
-    assert one(con, "SELECT COUNT(*) FROM v_master") == m["records_total"] == 5466
-    assert one(con, "SELECT COUNT(*) FROM v_master WHERE counts_eligible = 1") == m["records_counted"] == 5460
-    assert one(con, "SELECT COUNT(*) FROM v_master WHERE is_engineered = 1") == m["records_engineered"] == 6
-    assert one(con, "SELECT COUNT(DISTINCT mrdb_acc) FROM v_master") == m["mrdb_accessions"] == 5299
-    assert one(con, "SELECT COUNT(*) FROM v_master WHERE evidence_level = 'E1' AND counts_eligible = 1") == m["e1_counted"] == 88
-    assert one(con, "SELECT COUNT(*) FROM v_master WHERE evidence_level = 'E1'") == m["e1_total"] == 91
-    assert one(con, "SELECT COUNT(*) FROM novel_family_candidate") == m["watchlist"] == 181
-    assert m["members_candidates"] == 4465 and m["clade_confident_members_candidates"] == 3821
+    assert one(con, "SELECT COUNT(*) FROM record") == m["records_total"] == 5299
+    assert one(con, "SELECT COUNT(*) FROM record WHERE is_engineered = 0") == m["records_counted"] == 5293
+    assert one(con, "SELECT COUNT(*) FROM record WHERE is_engineered = 1") == m["records_engineered"] == 6
+    assert one(con, "SELECT COUNT(DISTINCT mrdb_acc) FROM record") == m["mrdb_accessions"] == 5299
+    assert one(con, "SELECT COUNT(*) FROM record JOIN function_call USING (mrdb_acc) WHERE evidence_level = 'E1' AND is_engineered = 0") == m["e1_counted"] == 76
+    assert one(con, "SELECT COUNT(*) FROM record JOIN function_call USING (mrdb_acc) WHERE evidence_level = 'E1'") == m["e1_total"] == 79
+    assert one(con, "SELECT COUNT(*) FROM watchlist_candidate") == m["watchlist"] == 181
+    assert m["members_candidates"] == 4335 and m["clade_confident_members_candidates"] == 3712
     assert m["typeI_members"] + m["typeI_candidates"] == m["members_candidates"]
 
 
@@ -78,7 +78,7 @@ def test_every_stored_sql_reproduces_the_exported_value(con, summary):
     res = R.reconcile(con, summary, REPO)
     bad = [(r["id"], r["problems"]) for r in res if not r["ok"]]
     assert bad == []
-    assert R.counts(res) == (57, 1)
+    assert R.counts(res) == (59, 1)
 
 
 def test_distributions_sum_to_their_denominators(summary):
@@ -88,7 +88,7 @@ def test_distributions_sum_to_their_denominators(summary):
         assert tot == d["total"] == d["denominator"]["value"], d["id"]
         assert dens[d["denominator"]["id"]]["value"] == d["denominator"]["value"], d["id"]
     for x in summary["crosstabs"]:
-        assert sum(c["value"] for c in x["cells"]) == x["denominator"]["value"] == 5460, x["id"]
+        assert sum(c["value"] for c in x["cells"]) == x["denominator"]["value"] == 5293, x["id"]
 
 
 def test_evidence_and_membership_are_separate_axes(con, summary):
@@ -98,17 +98,17 @@ def test_evidence_and_membership_are_separate_axes(con, summary):
     by_row = collections.defaultdict(dict)
     for c in x["cells"]:
         by_row[c["row"]][c["col"]] = c["value"]
-    assert by_row["member"]["E1"] == 88
+    assert by_row["member"]["E1"] == 76
     for row, cols in by_row.items():
         if row != "member":
             assert set(cols) == {"E5"}, row
-    assert one(con, """SELECT COUNT(*) FROM v_master v JOIN status_definition s ON s.status = v.membership_status
-                       WHERE s.status_group <> 'member' AND v.evidence_level <> 'E5' AND v.counts_eligible = 1""") == 0
-    eng = con.execute("""SELECT v.source_acc, v.membership_status FROM v_master v JOIN status_definition s
-                         ON s.status = v.membership_status WHERE s.status_group <> 'member' AND v.evidence_level = 'E1'
+    assert one(con, """SELECT COUNT(*) FROM membership v JOIN function_call USING (mrdb_acc) JOIN record USING (mrdb_acc) JOIN status_definition s ON s.status = v.membership_status
+                       WHERE s.status_group <> 'member' AND evidence_level <> 'E5' AND is_engineered = 0""") == 0
+    eng = con.execute("""SELECT representative_source_acc, v.membership_status FROM membership v JOIN function_call USING (mrdb_acc) JOIN record USING (mrdb_acc) JOIN status_definition s
+                         ON s.status = v.membership_status WHERE s.status_group <> 'member' AND evidence_level = 'E1'
                          ORDER BY 1""").fetchall()
     assert eng == [("A0ABF7PQ84", "typeI_candidate"), ("A0ABF7PQA2", "typeI_candidate")]
-    assert one(con, "SELECT SUM(is_engineered) FROM v_master WHERE source_acc IN ('A0ABF7PQ84', 'A0ABF7PQA2')") == 2
+    assert one(con, "SELECT SUM(is_engineered) FROM source_entry JOIN record USING (mrdb_acc) WHERE source_acc IN ('A0ABF7PQ84', 'A0ABF7PQA2')") == 2
 
 
 def test_watchlist_is_isolated(con):
@@ -117,7 +117,7 @@ def test_watchlist_is_isolated(con):
     forbidden = {"membership_status", "membership_score", "evidence_level", "mrdb_acc", "func_class", "clade_id"}
     for c in w["candidates"]:
         assert not (forbidden & set(c)), c["identifier"]
-    corpus = {r[0] for r in con.execute("SELECT source_acc FROM v_master")}
+    corpus = {r[0] for r in con.execute("SELECT source_acc FROM source_entry")}
     resolved = {c["resolved_accession"] for c in w["candidates"] if c.get("resolved_accession")}
     assert not (resolved & corpus), sorted(resolved & corpus)[:5]
     # watchlist entries never appear in the records index the corpus pages use
@@ -130,14 +130,21 @@ def test_watchlist_is_isolated(con):
 
 def test_downloads_checksums_match_files_on_disk():
     d = load("downloads.json")
-    assert len(d["release_files"]) == 40  # releases/v1.7.0: 39 files in git + the database
-    not_in_git = [f["path"] for f in d["release_files"] if not f["in_git_at_tag"]]
-    assert not_in_git == ["db/microrhododb_v1.7.0.sqlite"]
-    for f in d["release_files"]:
-        p = REPO / "releases/v1.7.0" / f["path"] if f["in_git_at_tag"] else DB
-        assert p.is_file(), f["path"]
-        assert sha(p) == f["sha256"], f["path"]
-        assert p.stat().st_size == f["bytes"], f["path"]
+    assets = d["release_files"]
+    assert len(assets) == len({f["path"] for f in assets}) == 7
+    pins = (REPO / "BINARIES.md").read_text()
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.0_audit.sqlite"))
+    for f in assets:
+        assert not f["in_git_at_tag"]
+        assert f"| `releases/v2.0.0/{f['path']}` | {f['bytes']} | `{f['sha256']}` |" in pins
+        assert f["url"].endswith("/releases/download/v2.0.0/" + Path(f["path"]).name)
+        path = DB.parent.parent / f["path"]
+        if path.name == DB.name:
+            path = DB
+        elif path.name == audit.name:
+            path = audit
+        if path.exists() or path in (DB, audit):
+            assert sha(path) == f["sha256"] and path.stat().st_size == f["bytes"]
     for f in d["refpkg_files"]:
         assert sha(REPO / "refpkg/MR_RT_003" / f["path"]) == f["sha256"], f["path"]
     for f in d["repository_documents"]:

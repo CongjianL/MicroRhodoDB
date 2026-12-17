@@ -98,16 +98,17 @@ function TextHits({ rows, q }: { rows: IndexRow[]; q: string }) {
     return (
       <div className="mt-6" data-testid="text-status">
         <EmptyState title={`No corpus record matches “${r.query}”`}>
-          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v1.7.0 corpus (including watchlist candidates) are not found here.</p>
+          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v2.0.0 corpus (including watchlist candidates) are not found here.</p>
         </EmptyState>
       </div>
     );
   }
   const fc = fieldCounts(r.hits);
+  const nRecords = new Set(rows.map((x) => x.mrdb_acc)).size;
   return (
     <div className="mt-6">
       <p data-testid="text-status" className="text-sm">
-        <strong data-testid="text-total">{fmtInt(r.total)}</strong> record{r.total === 1 ? "" : "s"} match “{r.query}” out of {fmtInt(rows.length)} corpus records
+        <strong data-testid="text-total">{fmtInt(r.total)}</strong> source entr{r.total === 1 ? "y" : "ies"} match “{r.query}” out of {fmtInt(rows.length)} corpus source entries ({fmtInt(nRecords)} records)
         {r.truncated ? <> (showing the {fmtInt(r.hits.length)} best-ranked; see “Open in Browse” below for filtering and export)</> : null}.
         {" "}Matched in: {fc.map(([f, n]) => `${FIELD_LABEL[f]} (${fmtInt(n)})`).join(", ")}{r.truncated ? " among those shown" : ""}.
       </p>
@@ -149,16 +150,16 @@ function BrowseOptions({ options, total }: { options: BrowseOption[]; total: num
   if (!options.length) return null;
   return (
     <div className="mt-2 mb-3 text-sm" data-testid="browse-options">
-      <p className="font-medium">Open in Browse (all records, engineered constructs included):</p>
+      <p className="font-medium">Open in Browse (all source entries, engineered constructs included):</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
         {options.map((o) => (
           <li key={o.query} data-testid="browse-option" data-query={o.query} data-same={o.same ? "1" : "0"} data-n={o.n}>
             <a href={href.browse(o.query)}>{o.label}</a>{": "}
-            <span className="tabular">{fmtInt(o.n)}</span> record{o.n === 1 ? "" : "s"}
-            {o.same ? <>, the same records as this search</> : (
+            <span className="tabular">{fmtInt(o.n)}</span> source entr{o.n === 1 ? "y" : "ies"}
+            {o.same ? <>, the same source entries as this search</> : (
               <span className="text-ink-2">
                 {", not the same set as this search"}
-                {o.onlySearch ? <> ({fmtInt(total - o.onlySearch)} of the {fmtInt(total)} search matches{o.onlyBrowse ? `, plus ${fmtInt(o.onlyBrowse)} other records` : ""})</> : o.onlyBrowse ? <> (all {fmtInt(total)} search matches plus {fmtInt(o.onlyBrowse)} other records)</> : null}
+                {o.onlySearch ? <> ({fmtInt(total - o.onlySearch)} of the {fmtInt(total)} search matches{o.onlyBrowse ? `, plus ${fmtInt(o.onlyBrowse)} other source entries` : ""})</> : o.onlyBrowse ? <> (all {fmtInt(total)} search matches plus {fmtInt(o.onlyBrowse)} other source entries)</> : null}
               </span>
             )}
           </li>

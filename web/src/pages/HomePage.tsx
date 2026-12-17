@@ -108,8 +108,8 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
           <a href={href.section("search", "mode=sequence")} className="btn btn-secondary">Sequence search</a>
         </div>
         <p className="mt-4 text-sm text-ink-2" data-testid="release-line">
-          Data release <strong className="text-ink">v{manifest.dataset_release}</strong> ({manifest.release_date}) · {fmtInt(S("records_total"))} source records ·{" "}
-          {fmtInt(S("mrdb_accessions"))} MRDB accessions · License: <a href={`${href.about()}`}>{manifest.license}</a>
+          Data release <strong className="text-ink">v{manifest.dataset_release}</strong> ({manifest.release_date}) · {fmtInt(S("records_total"))} records ·{" "}
+          {fmtInt(S("source_entries"))} UniProtKB source entries · License: <a href={`${href.about()}`}>{manifest.license}</a>
         </p>
       </section>
 
@@ -117,23 +117,23 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
       <section aria-labelledby="stats-h" className="mt-10">
         <h2 id="stats-h" className="text-xl">Release v{manifest.dataset_release} at a glance</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="stat-cards">
-          <StatCard testId="stat-records" value={S("records_total")} label="Source records" href={drill(metric(summary, "records_total").denominator!.id, {})}
-            detail={<>UniProt source records, engineered constructs included. {fmtInt(S("records_counted"))} counted ({fmtInt(S("records_engineered"))} engineered constructs excluded from counts).</>} />
+          <StatCard testId="stat-records" value={S("records_total")} label="Records (unique sequences)" href={drill(metric(summary, "records_total").denominator!.id, {})}
+            detail={<>{fmtInt(S("records_counted"))} counted records from {fmtInt(S("source_entries_counted"))} source entries. Counts exclude {fmtInt(S("records_engineered"))} engineered constructs.</>} />
           <StatCard testId="stat-members" value={S("typeI_members")} label="Type-I members" href={drill(metric(summary, "typeI_members").denominator!.id, { group: "member" })}
-            detail={<>of {fmtInt(S("records_total"))} source records (all member statuses). A further {fmtInt(S("typeI_candidates"))} are candidates.</>} />
+            detail={<>of {fmtInt(S("records_total"))} records (all member statuses). A further {fmtInt(S("typeI_candidates"))} are candidates.</>} />
           <StatCard testId="stat-e1" value={S("e1_counted")} label="Experimentally characterized (E1)" href={drill(metric(summary, "e1_counted").denominator!.id, { evidence: "E1" })}
-            detail={<>of {fmtInt(S("records_counted"))} counted records; {fmtInt(S("e1_total"))} including engineered constructs; {fmtInt(S("e1_unique_sequences"))} unique MRDB sequences.</>} />
+            detail={<>of {fmtInt(S("records_counted"))} counted records; {fmtInt(S("e1_total"))} including engineered constructs.</>} />
           <StatCard testId="stat-tips" value={S("tree_tips")} label="Reference-tree tips (MR_RT_003)"
             detail={<>{S("level1_clades")} level-1 clades + {S("backbone_groups")} backbone groups. Tree tips are representatives, not a record count.</>} />
           <StatCard testId="stat-pubs" value={S("publications")} label="Publications"
-            detail={<>{fmtInt(S("publication_links_active"))} active record links ({fmtInt(S("publication_links_support"))} count as supporting evidence), covering {fmtInt(S("records_with_publications"))} source records.</>} />
+            detail={<>{fmtInt(S("publication_links_active"))} active measurement links ({fmtInt(S("publication_links_support"))} count as supporting evidence), covering {fmtInt(S("records_with_publications"))} records.</>} />
           <StatCard testId="stat-watchlist" value={S("watchlist")} label="Novel-family watchlist"
             detail={<>Research candidates kept outside the corpus; not included in any record count.</>} />
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border border-line bg-surface p-4 text-sm sm:grid-cols-3 lg:grid-cols-6" data-testid="context-metrics">
           {([
-            ["records_counted", "Counted records", "engineered excluded"],
-            ["mrdb_accessions", "MRDB accessions", `unique sequences; ${fmtInt(S("mrdb_multi_source"))} with >1 source accession`],
+            ["records_counted", "Counted records", `engineered excluded; ${fmtInt(S("source_entries_counted"))} source entries`],
+            ["source_entries", "UniProtKB source entries", `${fmtInt(S("mrdb_multi_source"))} records have more than one`],
             ["typeI_candidates", "Type-I candidates", `of ${fmtInt(S("records_total"))} records`],
             ["records_with_pdb", "Records with PDB entries", `${fmtInt(S("pdb_entries"))} distinct PDB entries`],
             ["records_with_afdb", "Records with AlphaFold DB model", `of ${fmtInt(S("records_total"))} records`],
@@ -156,7 +156,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
         </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <BarChart testId="chart-membership" title="Membership composition" items={memberItems} denominator={memberDist.denominator.value}
-            denominatorLabel="All source records, engineered constructs included" />
+            denominatorLabel="All records, engineered constructs included" />
           <BarChart testId="chart-evidence" title="Functional evidence level (E1–E5)" items={evItems} denominator={evDist.denominator.value}
             denominatorLabel="Counted records, engineered constructs excluded"
             footer={
@@ -224,7 +224,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
         <h2 id="entry-h" className="text-xl">Where to go next</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { h: href.browse(), t: "Browse", d: "Filter, sort and export source records by membership, function, evidence, clade, taxonomy and structure availability." },
+            { h: href.browse(), t: "Browse", d: "Filter, sort and export source entries by membership, function, evidence, clade, taxonomy and structure availability." },
             { h: href.phylogeny(), t: "Phylogeny", d: "Interactive explorer for the 472-tip MR_RT_003 reference tree: rectangular and radial layouts, search, corrected support values, placements and clade pages." },
             { h: href.section("structures"), t: "Structures", d: SECTION_PAGES.structures.summary },
             { h: href.section("search"), t: "Search", d: SECTION_PAGES.search.summary },

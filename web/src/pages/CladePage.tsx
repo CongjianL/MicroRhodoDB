@@ -1,6 +1,6 @@
 /**
  * #/clade/<id>: Clade Explorer entry for the 17 level-1 clades, 2 backbone groups and 30 subclades
- * (scheme MR_CLD3). Every value comes from clades.json / explorer.json (v1.7.0); memberships are not
+ * (scheme MR_CLD3). Every value comes from clades.json / explorer.json (v2.0.0); memberships are not
  * re-derived. Support is the corrected IQ-TREE run1 value (bipartition-mapped); a level-1 group that
  * fails the thresholds (MR_CLD3_017) is labelled as a legacy assignment.
  */
@@ -79,9 +79,9 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
           <h2 id="cs-h" className="text-lg">Summary</h2>
           <dl className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-4 [overflow-wrap:anywhere] gap-y-1.5 text-sm sm:grid-cols-[13rem_minmax(0,1fr)]">
             <Stat k="Group">{kind}{parent ? <> of <a href={href.clade(parent.clade_id)} className="font-mono">{parent.clade_id}</a></> : null}</Stat>
-            <Stat k="Tips in MR_RT_003" testId="clade-ntips">{fmtInt(nTips)} ({fmtInt(c.n_reference_tips_in_corpus)} in the v1.7.0 corpus)</Stat>
+            <Stat k="Tips in MR_RT_003" testId="clade-ntips">{fmtInt(nTips)} ({fmtInt(c.n_reference_tips_in_corpus)} in the v2.0.0 corpus)</Stat>
             {l1 ? <Stat k="Records (confident / tentative)" testId="clade-records">{fmtInt(l1.n_records_confident)} / {fmtInt(l1.n_records_tentative)}</Stat> : null}
-            <Stat k="Formal assignments" testId="clade-formal-summary">{fmtInt(cc.formalTotal)} <span className="text-xs text-ink-2">({fmtInt(cc.formalTips)} reference tips + {fmtInt(cc.formalPlacements)} placements passing QC)</span></Stat>
+            <Stat k="Formal assignments" testId="clade-formal-summary">{fmtInt(cc.formalTotal)} <span className="text-xs text-ink-2">({fmtInt(cc.formalTips)} records assigned via a reference tip + {fmtInt(cc.formalPlacements)} via placements passing QC)</span></Stat>
             <Stat k="Support (run1, corrected)" testId="clade-support">
               SH-aLRT {a.iqtree_run1_sh_alrt} / UFBoot {a.iqtree_run1_ufboot}{" "}
               {a.iqtree_run1_meets_support_thresholds ? <FlagBadge tone="info">meets thresholds</FlagBadge> : <FlagBadge tone="warn">fails thresholds</FlagBadge>}
@@ -103,22 +103,25 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
             <Stat k="Dominant v1.4 subfamily">{nr(c.dominant_subfamily_v14)}</Stat>
           </dl>
           <p className="mt-3 flex flex-wrap gap-2">
-            <a className="btn btn-secondary btn-sm" href={href.browse(`group=all&eng=1&${browseKey}=${c.clade_id}`)} data-testid="clade-browse">Browse records</a>
-            {l1 ? <a className="btn btn-secondary btn-sm" href={href.browse(`group=all&eng=1&clade=${c.clade_id}&tent=1`)}>Browse incl. tentative</a> : null}
+            <a className="btn btn-secondary btn-sm" href={href.browse(`group=all&${browseKey}=${c.clade_id}&unique=1&eng=1`)} data-testid="clade-browse">Browse records</a>
+            {l1 ? <a className="btn btn-secondary btn-sm" href={href.browse(`group=all&clade=${c.clade_id}&tent=1&unique=1&eng=1`)}>Browse incl. tentative</a> : null}
             <a className="btn btn-secondary btn-sm" href={href.phylogeny(phyloQueryString({ clade: c.clade_id }))} data-testid="clade-in-tree">Highlight in tree</a>
             <a className="btn btn-secondary btn-sm" href={href.phylogeny(phyloQueryString({ clade: c.clade_id, node: c.mrca_node }))}>Open subtree in explorer</a>
           </p>
         </section>
 
         <section className="card p-4" aria-labelledby="cf-h" data-testid="clade-function">
-          <h2 id="cf-h" className="text-lg">Function consensus (v1.7.0)</h2>
+          <h2 id="cf-h" className="text-lg">Function consensus (v2.0.0)</h2>
           <dl className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-4 [overflow-wrap:anywhere] gap-y-1.5 text-sm sm:grid-cols-[13rem_minmax(0,1fr)]">
             <Stat k="Clade function" testId="clade-func">{fc.clade_function ? <>{funcLabel(fc.clade_function)} <code className="text-xs text-ink-2">{fc.clade_function}</code></> : <span className="text-ink-2">None (no consensus call)</span>}</Stat>
             <Stat k="Consensus status">{fc.consensus_status}</Stat>
-            <Stat k="E1 records (counted)" testId="clade-ne1">{fc.n_E1}{l1 && l1.e1_anchors.length !== fc.n_E1 ? <span className="block text-xs text-ink-2" data-testid="clade-e1-excluded">{l1.e1_anchors.length} E1 source records are assigned to this group; {eligibleE1} are counts-eligible and form the official count. Excluded (counts_eligible = 0): {cc.e1Excluded.map((e, i) => <span key={e.source_acc}>{i ? "; " : ""}<a href={href.record(e.source_acc)} className="font-mono">{e.source_acc}</a> ({e.mrdb_acc}{e.is_engineered ? ", engineered construct, is_engineered = 1" : ""})</span>)}. Engineered constructs never enter official counts.</span> : null}</Stat>
+            {(
+              <Stat k="E1 records (counted)" testId="clade-ne1">{c.n_E1 === null ? nr(null) : fmtInt(c.n_E1)}{l1 && cc.e1Excluded.length ? <span className="block text-xs text-ink-2" data-testid="clade-e1-excluded">{l1.e1_anchors.length} E1 records are assigned to this group; {eligibleE1} are counts-eligible and form the official count. Excluded (counts_eligible = 0): {cc.e1Excluded.map((e, i) => <span key={e.source_acc}>{i ? "; " : ""}<a href={href.record(e.source_acc)} className="font-mono">{e.source_acc}</a> ({e.mrdb_acc}{e.is_engineered ? ", engineered construct, is_engineered = 1" : ""})</span>)}. Engineered constructs never enter official counts.</span> : null}</Stat>
+            )}
+            <Stat k="E1 source entries (consensus)" testId="clade-consensus-ne1">{fc.n_E1} <span className="text-xs text-ink-2">counted UniProtKB source entries used by the function consensus</span></Stat>
             <Stat k="E1 classes">{nr(fc.E1_classes)}</Stat>
             <Stat k="Top-class fraction">{fc.top_frac === null ? nr(null) : fc.top_frac.toFixed(2)}</Stat>
-            <Stat k="Records considered">{fmtInt(fc.n_records)}</Stat>
+            <Stat k="Source entries considered (consensus)" testId="clade-consensus-n">{fmtInt(fc.n_records)} <span className="text-xs text-ink-2">UniProtKB source entries considered by the function consensus</span></Stat>
             <Stat k="E1 classes among tips">{nr(c.e1_classes_tips)}</Stat>
           </dl>
         </section>
@@ -155,7 +158,7 @@ function CladeEntry({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Cla
       {l1 && l1.e1_anchors.length ? (
         <section className="mt-6" aria-labelledby="e1-h" data-testid="clade-e1">
           <h2 id="e1-h" className="text-xl">E1 records assigned to this group</h2>
-          <p className="mt-1 text-sm text-ink-2">Experimentally characterised (E1) records confidently assigned to {c.clade_id}. Only counts-eligible records enter the official E1 count ({fc.n_E1}).</p>
+          <p className="mt-1 text-sm text-ink-2">Experimentally characterised (E1) records confidently assigned to {c.clade_id}. Only counts-eligible records enter the official E1 count ({eligibleE1}).</p>
           <div className="mt-2 overflow-x-auto rounded-md border border-line" role="region" aria-label="E1 records assigned to this group (scrolls horizontally)" tabIndex={0}>
             <table className="data-table">
               <thead><tr><th>Protein Entry</th><th>Source</th><th>Protein</th><th>Organism</th><th>Function</th><th>Counts-eligible</th><th>Tip</th></tr></thead>
@@ -217,7 +220,7 @@ function CladeTree({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Clad
         <label className="text-sm">Colour by{" "}
           <select className="field inline-block w-auto" value={mode} onChange={(e) => setMode(e.target.value as "subclade" | "function")} data-testid="clade-tree-color">
             <option value="subclade">Subclade</option>
-            <option value="function">Function (v1.7.0)</option>
+            <option value="function">Function (v2.0.0)</option>
           </select>
         </label>
       </div>
@@ -233,7 +236,7 @@ function CladeTree({ c, tree, clades }: { c: AnyClade; tree: XTree; clades: Clad
           {selTip ? (
             <div className="card p-3 text-sm" data-testid="clade-tree-info">
               <p className="font-mono font-semibold">{tree.nodes[sel!].name}</p>
-              <p>{selTip.mrdb_acc ? <a href={href.record(selTip.mrdb_acc)}>Protein Entry {selTip.mrdb_acc}</a> : "Not in the v1.7.0 corpus"}</p>
+              <p>{selTip.mrdb_acc ? <a href={href.record(selTip.mrdb_acc)}>Protein Entry {selTip.mrdb_acc}</a> : "Not in the v2.0.0 corpus"}</p>
               <p className="text-ink-2"><i>{selTip.organism}</i></p>
               <p className="text-ink-2">{selTip.subclade ?? "No subclade"} · {tipRoleLabel(selTip.tip_role)}</p>
             </div>
@@ -250,7 +253,7 @@ function MemberTable({ members, cladeId }: { members: [string, ExplorerTip][]; c
   return (
     <section className="mt-6" aria-labelledby="mt-h" data-testid="clade-members">
       <h2 id="mt-h" className="text-xl">Reference tips ({members.length})</h2>
-      <p className="mt-1 text-sm text-ink-2">Tips of MR_RT_003 belonging to {cladeId}, in tree order.{absent ? ` ${absent} tip${absent > 1 ? "s are" : " is"} not in the v1.7.0 corpus and has no Protein Entry.` : ""} Records placed into this group are listed in Browse.</p>
+      <p className="mt-1 text-sm text-ink-2">Tips of MR_RT_003 belonging to {cladeId}, in tree order.{absent ? ` ${absent} tip${absent > 1 ? "s are" : " is"} not in the v2.0.0 corpus and has no Protein Entry.` : ""} Records placed into this group are listed in Browse.</p>
       <div className="mt-2 max-h-[32rem] overflow-auto rounded-md border border-line">
         <table className="data-table">
           <thead><tr><th>Tip</th><th>Protein Entry</th><th>Role</th><th>Subclade</th><th>Organism</th><th>Function</th><th>Evidence</th><th>State</th></tr></thead>
@@ -274,7 +277,7 @@ function MemberTable({ members, cladeId }: { members: [string, ExplorerTip][]; c
   );
 }
 
-/** PR-4a: formal v1.7.0 assignments (record_clade) shown apart from EPA-ng placement counts. */
+/** PR-4a: formal v2.0.0 assignments (record_clade) shown apart from EPA-ng placement counts. */
 function AssignmentsVsPlacements({ c }: { c: CladeLevel1 | Subclade }) {
   const cc = cladeCounts(c);
   const callLabel = cc.callField === "clade_call" ? "clade call" : "subclade call";
@@ -283,7 +286,7 @@ function AssignmentsVsPlacements({ c }: { c: CladeLevel1 | Subclade }) {
     <section className="card mt-6 p-4" aria-labelledby="ap-h" data-testid="clade-assignments">
       <h2 id="ap-h" className="text-lg">Formal assignments and EPA-ng placements</h2>
       <p className="mt-1 max-w-4xl text-sm text-ink-2">
-        A <strong>formal assignment</strong> is the official v1.7.0 record-to-group assignment: a reference tip of the group, or a placement whose {callLabel} is
+        A <strong>formal assignment</strong> is the official v2.0.0 record-to-group assignment: a reference tip of the group, or a placement whose {callLabel} is
         {" "}<code>assigned</code> <em>and</em> whose pendant-length QC is <code>ok</code> (LWR-weighted pendant &le; 1.0). A <strong>placement</strong> is an EPA-ng result on the fixed
         reference tree; placements are never tips, and a placement alone is not an assignment.
       </p>
@@ -293,7 +296,7 @@ function AssignmentsVsPlacements({ c }: { c: CladeLevel1 | Subclade }) {
           <div className="mt-1 overflow-x-auto rounded-md border border-line" role="region" aria-label="Formal assignments (scrolls horizontally)" tabIndex={0}>
           <table className="data-table" data-testid="clade-formal">
             <tbody>
-              <tr><th scope="row" className="static whitespace-normal font-normal">Reference tips in the corpus</th><td className="num" data-testid="clade-formal-tips">{fmtInt(cc.formalTips)}</td></tr>
+              <tr><th scope="row" className="static whitespace-normal font-normal">Records assigned via a reference tip</th><td className="num" data-testid="clade-formal-tips">{fmtInt(cc.formalTips)}</td></tr>
               <tr><th scope="row" className="static whitespace-normal font-normal">Placements passing QC ({callLabel} assigned, QC ok)</th><td className="num" data-testid="clade-formal-placements">{fmtInt(cc.formalPlacements)}</td></tr>
               <tr><th scope="row" className="static whitespace-normal font-normal">Total formal assignments</th><td className="num font-semibold" data-testid="clade-formal-total">{fmtInt(cc.formalTotal)}</td></tr>
             </tbody>
@@ -331,7 +334,7 @@ function AssignmentsVsPlacements({ c }: { c: CladeLevel1 | Subclade }) {
       {only && only.length ? (
         <div className="mt-4" data-testid="clade-placement-only">
           <h3 className="text-base">Placement-only records (no formal assignment)</h3>
-          <p className="text-xs text-ink-2">Their backbone subclade call is <code>assigned</code>, but pendant QC failed; their level-1 clade call is unassigned. Values as stored in v1.7.0.</p>
+          <p className="text-xs text-ink-2">Their backbone subclade call is <code>assigned</code>, but pendant QC failed; their level-1 clade call is unassigned. Values as stored in v2.0.0.</p>
           <div className="mt-1 overflow-x-auto rounded-md border border-line" role="region" aria-label="Placement-only records (scrolls horizontally)" tabIndex={0}>
             <table className="data-table">
               <thead><tr><th>Source</th><th>MRDB</th><th>Subclade call</th><th>Placement QC</th><th className="num">LWR-weighted pendant</th><th className="num">Subclade LWR</th><th>Clade call (QC)</th><th>Record clade state</th></tr></thead>

@@ -25,8 +25,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 WF = REPO / ".github" / "workflows" / "web-data.yml"
 MUT = REPO / "web" / "scripts" / "pr6_audit_mutations.py"
-EXP = REPO / "web" / "public" / "data" / "v1.7.0"
-DB = REPO / "releases" / "v1.7.0" / "db" / "microrhododb_v1.7.0.sqlite"
+EXP = REPO / "web" / "public" / "data" / "v2.0.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.0" / "db" / "microrhododb_v2.0.0.sqlite")
 
 METADATA = ["README.md", "LICENSE", "CITATION.cff", "MAINTENANCE.md", "BINARIES.md", "CHANGELOG.md", "index.html"]
 
@@ -160,7 +160,7 @@ def run_under_hook(tmp_path: Path, script: Path, extra_args: list[str] | None = 
 
 
 needs_data = pytest.mark.skipif(not (EXP / "records-index.json").exists() or not DB.exists(),
-                                reason="needs the v1.7.0 export (tools/export_web_data.py) and the release DB")
+                                reason="needs the v2.0.0 export (tools/export_web_data.py) and the release DB")
 
 
 # ------------------------------------------------------------------------------ 1. mutation-audit portability
@@ -206,7 +206,7 @@ def test_mutation_audit_runs_without_workspace(tmp_path):
     assert len(res) == 13 and all(r["detected"] for r in res)
     assert res[0]["expected"] == 0 and res[0]["exit"] == 0 and res[0]["failed_checks"] == []
     assert all(r["exit"] == 1 and r["failed_checks"] for r in res[1:])  # detected by a check, not by a crash
-    assert list(sys_tmp.iterdir()) == []  # scratch copies removed
+    assert [p for p in sys_tmp.iterdir() if p.name != ".DS_Store"] == []  # scratch copies removed
 
 
 @needs_data
@@ -243,17 +243,20 @@ def test_workflow_triggers_cover_published_metadata_and_frozen_inputs():
         must += [d["path"] for d in json.loads((EXP / "downloads.json").read_text())["repository_documents"]]
     # frozen inputs read by the exporter / release fetcher
     must += ["refpkg/MR_RT_003/SHA256SUMS", "refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile",
-             "refpkg/MR_RT_003/clades/MR_CLD3_tips.tsv", "releases/v1.7.0/SHA256SUMS",
+             "refpkg/MR_RT_003/clades/MR_CLD3_tips.tsv", "releases/v2.0.0/SHA256SUMS",
              "tools/export_web_data.py", "web/scripts/fetch_release_db.py", "web/src/data/fetchText.ts",
-             "tests/test_web_pr6a.py", "tests/data/web_drilldown_golden_v170.json",
-             "docs/website/PR6A_AUTO_ACCEPTANCE_REPORT.md", ".github/workflows/web-data.yml"]
+             "tests/test_web_pr6a.py", "tests/data/web_drilldown_golden_v200.json",
+             "docs/website/PR6A_AUTO_ACCEPTANCE_REPORT.md", ".github/workflows/web-data.yml",
+             # the v2.0.0 Python API and sequences FASTA are tested against the fetched release files
+             "src/microrhododb/api.py", "tools/export_sequences_fasta.py", "tests/test_api_v200.py",
+             "tests/test_sequences_fasta_v200.py"]
     for event in ("pull_request", "push"):
         paths = on[event]["paths"]
         assert "paths-ignore" not in on[event]
         missing = [f for f in must if not triggered(paths, f)]
         assert missing == [], f"{event}: changes to {missing} would not trigger validation"
     # sanity: the filter is not a catch-all
-    assert not triggered(on["pull_request"]["paths"], "src/microrhododb/api.py")
+    assert not triggered(on["pull_request"]["paths"], "workflow/Snakefile")
 
 
 def test_exporter_repository_reads_are_covered():

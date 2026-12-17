@@ -1,5 +1,5 @@
 /**
- * PR-4a: keep formal v1.7.0 record assignments apart from EPA-ng placement counts on clade pages.
+ * PR-4a: keep formal v2.0.0 record assignments apart from EPA-ng placement counts on clade pages.
  *
  * Formal assignment (pipeline/v150/record_clades.py, exported as clades.json -> assignment_counts):
  *   reference tips in the corpus + placements whose call (clade_call for level-1 clades, subclade_call for
@@ -31,7 +31,7 @@ export interface CladeCountModel {
   assignedCallFailingQc: number;
   /** level-1 clades: those records are the tentative ones; elsewhere they have no formal assignment */
   failingQcMeaning: "tentative_level1" | "placement_only";
-  /** E1 source records listed for the group that are excluded from the official count (engineered constructs) */
+  /** E1 source entries listed for the group that are excluded from the official count (engineered constructs) */
   e1Excluded: { source_acc: string; mrdb_acc: string; is_engineered: boolean | null }[];
 }
 

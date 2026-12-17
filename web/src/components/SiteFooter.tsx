@@ -26,6 +26,8 @@ export function SiteFooter() {
           <dd className="min-w-0 truncate font-mono text-xs leading-5 text-ink" title={d ? `SHA-256 ${d.source_db.sha256}` : undefined}>
             {d ? `${d.source_db.file} sha256:${d.source_db.sha256.slice(0, 12)}…` : "..."}
           </dd>
+          <dt className="sr-only">Database build date</dt>
+          <dd className="col-start-2 text-xs text-ink-2" data-testid="footer-database-built">{d ? `Database built ${d.database_built}` : ""}</dd>
         </dl>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt>Website</dt>

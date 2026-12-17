@@ -16,6 +16,8 @@ import type { Clades, Downloads, EvidenceIndex, Manifest, StructuresIndex, Summa
 import { Ext } from "../features/entry/ui";
 import { METHOD } from "../features/search/swCore";
 import { FUNC_LABEL, STATUS_LABEL, fmtInt } from "../lib/format";
+import { mv } from "../lib/summary";
+import { POLICY_SOURCE, POLICY_SUMMARY } from "../lib/policies";
 
 const SECTIONS: [string, string][] = [
   ["data", "Data source"], ["membership", "Membership"], ["evidence", "Evidence levels"], ["function", "Function calls"],
@@ -60,6 +62,8 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
   const [m, s, v, c, ev, st, wl, dl] = d;
   const repo = dl.citation["repository-code"] ?? "https://github.com/CongjianL/MicroRhodoDB";
   const doc = (p: string) => `${repo}/blob/${dl.release.tag}/${p}`;
+  // v2.0.0 has no releases/v2.0.0/ directory in git: its notes are on the GitHub Release page.
+  const notes = dl.release_history.find((h) => h.release === dl.release.tag)?.release_notes ?? null;
   const den = s.denominators;
   const val = ev.validation;
   return (
@@ -71,13 +75,13 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
           The website computes no new classification, function call, clade assignment or membership score.
         </p>
         <p>
-          The corpus has {fmtInt(den.all_records.value)} source records; {fmtInt(den.counted_records.value)} are counted in statistics ({s.notes.find((n) => n.startsWith("Counted")) ?? ""}),
-          grouped into {fmtInt(den.mrdb_accessions.value)} MRDB accessions (identical sequences share one accession).
+          The corpus has {fmtInt(den.all_records.value)} records, one per unique sequence and MRDB accession; {fmtInt(den.counted_records.value)} are counted in statistics ({s.notes.find((n) => n.startsWith("Counted")) ?? ""}).
+          The records represent {fmtInt(mv(s, "source_entries"))} UniProtKB source entries (identical proteins share one record).
         </p>
       </Sec>
 
       <Sec id="membership" title="Membership status">
-        <p>Membership status is stored per source record and is the only authority for “member” and “candidate”. Definitions as stored in the release:</p>
+        <p>Membership status is stored once per record and is the only authority for “member” and “candidate”. Definitions as stored in the release:</p>
         <TableRegion label="Membership status definitions" testId="methods-status-table">
           <table className="data-table">
             <thead><tr><th scope="col">Status</th><th scope="col">Group</th><th scope="col">Definition</th></tr></thead>
@@ -92,14 +96,17 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
         <Q>{v.evidence_level_source.text}</Q>
         <p className="font-medium">{v.evidence_note}</p>
         <ul className="list-disc pl-5">{v.evidence_level.map((e) => <li key={e.level}><strong>{e.level}</strong>: {e.definition}</li>)}</ul>
-        <p>Engineered constructs: <Q>{ev.engineered_policy}</Q></p>
+        <p>Engineered constructs: {POLICY_SUMMARY.engineered}</p>
+        <p className="text-sm text-ink-2" data-testid="methods-policy-source">{POLICY_SOURCE}</p>
+        <Q><span data-testid="methods-engineered-policy">{ev.engineered_policy}</span></Q>
         <p>Records, overrides and publications for each level: <a href={href.section("evidence")}>Evidence Explorer</a>.</p>
       </Sec>
 
       <Sec id="function" title="Function classes and conflicts">
         <ul className="list-disc pl-5">{v.func_class.map((f) => <li key={f.func_class}><strong>{FUNC_LABEL[f.func_class as keyof typeof FUNC_LABEL] ?? f.func_class}</strong> (<code>{f.func_class}</code>): {f.definition}</li>)}</ul>
-        <p>Function-call conflict rule, as stored:</p>
-        <Q>{ev.function_conflict_rule}</Q>
+        <p>Function-call conflicts: {POLICY_SUMMARY.conflict}</p>
+        <p className="text-sm text-ink-2">Rule as stored (historical, v1.6.0 release metadata; names v1 tables):</p>
+        <Q><span data-testid="methods-conflict-rule">{ev.function_conflict_rule}</span></Q>
         <p>{fmtInt(Object.keys(ev.override_rules).length)} curated override rules are applied in the release; their member records are listed in the <a href={href.section("evidence", "s=rules")}>Evidence Explorer</a>.</p>
       </Sec>
 
@@ -120,7 +127,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
 
       <Sec id="structures" title="Structures">
         <ul className="list-disc pl-5">
-          <li>Experimental structures: {fmtInt(den.pdb_entries.value)} PDB entries in {fmtInt(den.pdb_links.value)} record–PDB links, as stored in the release (protein_pdb).</li>
+          <li>Experimental structures: {fmtInt(den.pdb_entries.value)} PDB entries in {fmtInt(den.pdb_links.value)} source entry–PDB links, as stored in the release (source_entry_pdb).</li>
           <li>Chain mapping: {st.chain_mapping}.</li>
           <li>AlphaFold DB models are linked by accession using <code>{st.afdb_url_template}</code>; the model is fetched from AlphaFold DB only when you open it.</li>
           <li>Predicted models distributed with the release: {st.predicted.map((p) => `${p.source_acc} (${p.method}; stored note: “${p.note}”)`).join("; ")}. Where the stored method and note disagree, the record page shows a provenance warning instead of choosing one.</li>
@@ -129,7 +136,9 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
 
       <Sec id="watchlist" title="Novel-family watchlist">
         <Q>{wl.isolation}</Q>
-        <Q>{wl.caveat}</Q>
+        <p>{POLICY_SUMMARY.watchlist}</p>
+        <p className="text-sm text-ink-2">Search record as stored (historical, v1.6.0 release metadata):</p>
+        <Q><span data-testid="methods-watchlist-caveat">{wl.caveat}</span></Q>
         <p>See the <a href={href.section("watchlist")}>watchlist</a>. Watchlist rows never enter any corpus statistic.</p>
       </Sec>
 
@@ -172,9 +181,12 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
       <Sec id="docs" title="Documentation">
         <ul className="list-disc space-y-1.5 pl-5">
           <li><Ext href={doc("docs/SCIENTIFIC_SCOPE.md")}>Scientific scope</Ext> (design history and current-state notes)</li>
-          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={doc("releases/v1.7.0/tables/data_dictionary_v170.tsv")}>data dictionary</Ext></li>
+          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.0.0/data_dictionary_v200.tsv"}>data dictionary</Ext></li>
           <li><Ext href={doc("docs/BUILD_PIPELINE.md")}>Build pipeline</Ext> and <Ext href={doc("docs/LEGACY_AND_MISSING_COMPONENTS.md")}>legacy and missing components</Ext></li>
-          <li><Ext href={doc(`releases/${dl.release.tag}/RELEASE_NOTES_${dl.release.tag}.md`)}>Release notes {dl.release.tag}</Ext></li>
+          <li>{notes
+            ? <Ext href={doc(`releases/${dl.release.tag}/${notes}`)}>Release notes {dl.release.tag}</Ext>
+            : <Ext href={dl.release.url}>GitHub Release {dl.release.tag}</Ext>}{" "}
+            <span className="text-ink-2" data-testid="methods-release-notes">(release notes and assets)</span></li>
           <li><Ext href={doc("refpkg/MR_RT_003/README.md")}>Reference package MR_RT_003</Ext></li>
         </ul>
       </Sec>

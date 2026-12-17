@@ -42,7 +42,7 @@
      "type": "object"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     }
    },
    "required": [
@@ -776,7 +776,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "rows": {
      "items": {
@@ -830,7 +830,7 @@
      "$ref": "#/$defs/CladeRule"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "display": {
      "type": "string"
@@ -881,13 +881,13 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "path": {
-     "const": "data/v1.7.0/"
+     "const": "data/v2.0.0/"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     }
    },
    "required": [
@@ -902,7 +902,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "website_version": {
      "type": "string"
@@ -915,7 +915,7 @@
      "additionalProperties": false,
      "properties": {
       "tag": {
-       "const": "v1.7.0"
+       "const": "v2.0.0"
       },
       "url": {
        "type": "string",
@@ -926,6 +926,10 @@
         "string",
         "null"
        ]
+      },
+      "database_built": {
+       "type": "string",
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
       },
       "license": {
        "type": [
@@ -942,6 +946,7 @@
       "tag",
       "url",
       "release_date",
+      "database_built",
       "license",
       "sha256sums_url"
      ]
@@ -1251,7 +1256,7 @@
      "type": "array"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "e1": {
      "items": {
@@ -1541,7 +1546,7 @@
    ],
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "edge_map": {
      "additionalProperties": {
@@ -2019,7 +2024,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "exporter_git_commit": {
      "type": "string"
@@ -2059,7 +2064,7 @@
      "type": "integer"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "source_db_sha256": {
      "pattern": "^[0-9a-f]{64}$",
@@ -2162,8 +2167,12 @@
      ],
      "type": "object"
     },
+    "database_built": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "exporter": {
      "additionalProperties": false,
@@ -2243,13 +2252,13 @@
      "type": "string"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "source_db": {
      "additionalProperties": false,
      "properties": {
       "file": {
-       "const": "microrhododb_v1.7.0.sqlite"
+       "const": "microrhododb_v2.0.0.sqlite"
       },
       "opened_read_only": {
        "const": true
@@ -2275,6 +2284,7 @@
    },
    "required": [
     "counts",
+    "database_built",
     "dataset_release",
     "exporter",
     "license",
@@ -2319,7 +2329,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "first_release": {
      "type": "string"
@@ -2743,7 +2753,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "inactive_links": {
      "items": {
@@ -2912,7 +2922,7 @@
      ]
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "rows": {
      "items": {
@@ -3168,7 +3178,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "grid": {
      "items": {
@@ -3915,7 +3925,7 @@
      "type": "string"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "pdb": {
      "additionalProperties": {
@@ -4351,7 +4361,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "denominators": {
      "additionalProperties": {
@@ -4385,7 +4395,7 @@
       "additionalProperties": false,
       "properties": {
        "dataset_release": {
-        "const": "1.7.0"
+        "const": "2.0.0"
        },
        "denominator": {
         "additionalProperties": false,
@@ -4469,7 +4479,7 @@
       "additionalProperties": false,
       "properties": {
        "dataset_release": {
-        "const": "1.7.0"
+        "const": "2.0.0"
        },
        "denominator": {
         "anyOf": [
@@ -4549,7 +4559,7 @@
      "type": "array"
     },
     "schema_version": {
-     "const": "1.4.0"
+     "const": "1.5.0"
     },
     "crosstabs": {
      "type": "array",
@@ -4592,7 +4602,7 @@
         "type": "object"
        },
        "dataset_release": {
-        "const": "1.7.0"
+        "const": "2.0.0"
        },
        "cells": {
         "type": "array",
@@ -4653,7 +4663,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "n_disagree": {
      "type": "integer"
@@ -4752,7 +4762,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "tips": {
      "items": {
@@ -5004,7 +5014,7 @@
      "type": "array"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "evidence_level": {
      "items": {
@@ -5034,7 +5044,7 @@
        "type": "string"
       },
       "table": {
-       "const": "data_dictionary"
+       "const": "evidence_level_definition"
       },
       "text": {
        "type": "string"
@@ -5155,7 +5165,7 @@
      "type": "string"
     },
     "dataset_release": {
-     "const": "1.7.0"
+     "const": "2.0.0"
     },
     "funnel": {
      "items": {
@@ -5183,27 +5193,27 @@
  },
  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/web-data-1.0.0.json",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "MicroRhodoDB website static data, schema 1.0.0 (dataset v1.7.0)",
+ "title": "MicroRhodoDB website static data, schema 1.0.0 (dataset v2.0.0)",
  "x-files": {
   "current.json": "Current",
-  "v1.7.0/accessions.json": "Accessions",
-  "v1.7.0/clades.json": "Clades",
-  "v1.7.0/downloads.json": "Downloads",
-  "v1.7.0/evidence-index.json": "EvidenceIndex",
-  "v1.7.0/export_manifest.json": "ExportManifest",
-  "v1.7.0/manifest.json": "Manifest",
-  "v1.7.0/phylogeny/clade_tips.json": "CladeTips",
-  "v1.7.0/phylogeny/explorer.json": "Explorer",
-  "v1.7.0/phylogeny/robustness.json": "Robustness",
-  "v1.7.0/phylogeny/support_audit.json": "SupportAudit",
-  "v1.7.0/phylogeny/tips.json": "Tips",
-  "v1.7.0/phylogeny/tree_stats.json": "TreeStats",
-  "v1.7.0/publications.json": "Publications",
-  "v1.7.0/records-index.json": "RecordsIndex",
-  "v1.7.0/records/*.json": "MrdbEntry",
-  "v1.7.0/structures-index.json": "StructuresIndex",
-  "v1.7.0/summary.json": "Summary",
-  "v1.7.0/vocabulary.json": "Vocabulary",
-  "v1.7.0/watchlist.json": "Watchlist"
+  "v2.0.0/accessions.json": "Accessions",
+  "v2.0.0/clades.json": "Clades",
+  "v2.0.0/downloads.json": "Downloads",
+  "v2.0.0/evidence-index.json": "EvidenceIndex",
+  "v2.0.0/export_manifest.json": "ExportManifest",
+  "v2.0.0/manifest.json": "Manifest",
+  "v2.0.0/phylogeny/clade_tips.json": "CladeTips",
+  "v2.0.0/phylogeny/explorer.json": "Explorer",
+  "v2.0.0/phylogeny/robustness.json": "Robustness",
+  "v2.0.0/phylogeny/support_audit.json": "SupportAudit",
+  "v2.0.0/phylogeny/tips.json": "Tips",
+  "v2.0.0/phylogeny/tree_stats.json": "TreeStats",
+  "v2.0.0/publications.json": "Publications",
+  "v2.0.0/records-index.json": "RecordsIndex",
+  "v2.0.0/records/*.json": "MrdbEntry",
+  "v2.0.0/structures-index.json": "StructuresIndex",
+  "v2.0.0/summary.json": "Summary",
+  "v2.0.0/vocabulary.json": "Vocabulary",
+  "v2.0.0/watchlist.json": "Watchlist"
  }
 }

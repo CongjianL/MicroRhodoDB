@@ -1,6 +1,6 @@
 """MicroRhodoDB - versioned, evidence-aware Type-I microbial rhodopsin knowledgebase.
 
-Read-only query API for the v1.7.0 release (releases/v1.7.0/).
+Read-only query API for the v2.0.0 core and optional audit file.
 """
 from .api import (
     CANDIDATE_STATUSES,

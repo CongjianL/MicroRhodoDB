@@ -1,14 +1,40 @@
 # Binary files not committed to git
 
-The SQLite databases are too large for the git repository. The current database (v1.7.0) is attached to the GitHub
-Release `v1.7.0`, together with the v1.6.2, v1.6.1 and v1.6.0 databases it is rebuilt from and the two releases of
-the companion database MicroRhodoDB-Env; v1.7.0 is all the CLI, the API, the browser and the website need. Download
-it to the path below (relative to the repository root) and check the SHA-256:
+## v2.0.0
+
+The website reads both SQLite files. The Python API needs the core file and optionally the audit file.
+The release assets below are staged locally for the maintainer to publish on GitHub Release `v2.0.0`
+and at `https://microrhododb.org/downloads/v2.0.0/` by basename. Env v0.3.0 is a separate database.
+The Parquet archive contains the 45 core tables and their MANIFEST.tsv. The sequences FASTA has one entry per
+record (5,299), with its UniProtKB source entries in the header.
 
 ```bash
-python web/scripts/fetch_release_db.py          # downloads and verifies against the table below
-# or: gh release download v1.7.0 -R CongjianL/MicroRhodoDB --pattern microrhododb_v1.7.0.sqlite -D releases/v1.7.0/db
+python web/scripts/fetch_release_db.py            # core file, verified against the table below
+python web/scripts/fetch_release_db.py --audit    # audit file
 ```
+
+The sequences FASTA and the Parquet archive are reproducible from the core file (the third command packs the
+Parquet tables with fixed timestamps and ownership, so it gives the SHA-256 below):
+
+```bash
+python tools/export_sequences_fasta.py --core releases/v2.0.0/db/microrhododb_v2.0.0.sqlite --out releases/v2.0.0/microrhododb_v2.0.0_sequences.fasta
+python pipeline/v200/export_parquet_v200.py --core releases/v2.0.0/db/microrhododb_v2.0.0.sqlite --out-dir work/v200_rebuild/parquet
+python tools/pack_parquet_archive.py work/v200_rebuild/parquet releases/v2.0.0/microrhododb_v2.0.0_parquet.tar.gz
+```
+
+| Path | Bytes | SHA-256 |
+|---|---|---|
+| `releases/v2.0.0/microrhododb_v2.0.0_sequences.fasta` | 2426752 | `20408d9ab0ce45f6b4050225d2e0acb1d2788fbbec28a7a320974a4c6fdcfdce` |
+| `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite` | 99725312 | `ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca` |
+| `releases/v2.0.0/db/microrhododb_v2.0.0_audit.sqlite` | 20074496 | `dbcb1e8e86018307c607a3258473381e0a980a1a75e0145e297e5a8ec287c14d` |
+| `releases/v2.0.0/microrhododb_v2.0.0_parquet.tar.gz` | 11475108 | `33bf945c4ac69566c4505ad90069d2c6f7e6bf1249ad089e466032fdfc74e0f0` |
+| `releases/v2.0.0/data_dictionary_v200.tsv` | 207224 | `d4794ce8cf3db8b9a0372d55fc54e797d169a0bef92804cf0a3d40107c3b3169` |
+| `releases/v2.0.0/data_dictionary_audit_v200.tsv` | 142642 | `248558d2fcc78779f746b872e6c894555aebbd6bd50c21d8e3e25359e23a811b` |
+| `releases/v2.0.0/db/microrhododb_env_v0.3.0.sqlite` | 107700224 | `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3` |
+
+## v1.7.0
+
+Identification still uses the v1.7.0 bundle. The v1.x databases are available from that release.
 
 | Path | Bytes | SHA-256 |
 |---|---|---|

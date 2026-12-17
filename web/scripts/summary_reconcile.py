@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Strict, keyed reconciliation of summary.json against the read-only v1.7.0 SQLite (PR-5a).
+"""Strict, keyed reconciliation of summary.json against the read-only v2.0.0 SQLite (PR-5a).
 
 Every metric, distribution and crosstab in summary.json is checked:
 
-* metrics (34): the stored SQL is replayed and must return exactly one row with the exported value;
+* metrics (36): the stored SQL is replayed and must return exactly one row with the exported value;
 * distributions (21 with SQL): the stored SQL is replayed and the result is compared with the exported
   items as a complete keyed mapping -- identical key sets (``None`` = missing category is a key like any
   other, never dropped or merged), identical value per key, no duplicate keys on either side, and the
@@ -14,7 +14,7 @@ Every metric, distribution and crosstab in summary.json is checked:
 * ``tip_role`` (1, no SQL): independently derived from refpkg/MR_RT_003/tips.tsv (its stated
   source_file), keyed the same way.
 
-Result: 57 SQL-replayed items + 1 independently derived item = 58 items. Comparing sorted value lists
+Result: 59 SQL-replayed items + 1 independently derived item = 60 items. Comparing sorted value lists
 (the PR-5 approach) cannot detect two categories whose counts are swapped; a keyed comparison can,
 and tests/test_web_pr5a.py proves it with mutation tests.
 
@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 PHYLUM = re.compile(r"(?:^|, )([^,]+?) \(phylum\)")
-EXPECTED_SQL_ITEMS = 57
+EXPECTED_SQL_ITEMS = 59
 EXPECTED_DERIVED_ITEMS = 1
 
 

@@ -24,23 +24,40 @@ test.describe("PR-5 section pages", () => {
 
   test("Statistics: frozen denominators and 12/12 runtime reconciliation", async ({ page, watch }) => {
     await page.goto("#/statistics");
-    await expect(page.getByTestId("stat-records-total")).toContainText("5,466");
+    await expect(page.getByTestId("stat-records-total")).toContainText("5,299");
+    await expect(page.getByTestId("stat-records-total")).toContainText("5,466 UniProtKB source entries");
     await page.waitForLoadState("networkidle");
     const before = watch.dataFiles().filter((f) => f === "records-index.json");
-    await expect(page.getByTestId("stat-records-counted")).toContainText("5,460");
+    await expect(page.getByTestId("stat-records-counted")).toContainText("5,293");
     await expect(page.getByTestId("stat-mrdb")).toContainText("5,299");
     await page.getByTestId("load-recount").click();
     await expect(page.getByTestId("recon-status")).toContainText("12 of 12", { timeout: 30_000 });
     expect(watch.dataFiles()).toContain("records-index.json");
     expect.soft(before, "records index fetched before the recount was requested").toEqual([]);
-    await expect(page.getByTestId("crosstab-total")).toContainText("5,460");
+    await expect(page.getByTestId("crosstab-total")).toContainText("5,293");
   });
 
-  test("Evidence: E1 counted 88 vs total 91 (engineered toggle)", async ({ page }) => {
+  test("Evidence: E1 counted 76 vs total 79 records (engineered toggle)", async ({ page }) => {
     await page.goto("#/evidence");
-    await expect(page.getByTestId("e1-row-count")).toContainText("88");
+    await expect(page.getByTestId("e1-row-count")).toContainText("76");
     await page.getByTestId("e1-include-engineered").check();
-    await expect(page.getByTestId("e1-row-count")).toContainText("91");
+    await expect(page.getByTestId("e1-row-count")).toContainText("79");
+  });
+
+  test("Evidence: explorer and conflicts count records (76 = crosstab cell, 5,293 counted, 466 conflicts)", async ({ page }) => {
+    await page.goto("#/evidence?level=E1&basis=experimental%3Athis_protein");
+    await expect(page.getByTestId("ev-records-count")).toContainText("76 counted records at E1");
+    const table = page.getByTestId("ev-records-table");
+    // Records whose representative has no publication links show those of the assayed sibling (I0YUS5, A0A411LJN5).
+    for (const [acc, entry] of [["MRDB001659", "H2F487"], ["MRDB001838", "A0A0C9NB29"]]) {
+      const row = table.locator("tr", { hasText: acc });
+      await expect(row).toContainText(entry);
+      await expect(row.getByRole("link", { name: /^PMID|^DOI/ }).first()).toBeVisible();
+    }
+    await page.goto("#/evidence");
+    await expect(page.getByTestId("ev-records-count")).toContainText("5,293 counted records");
+    await expect(page.getByTestId("crosstab-basis")).toContainText("5,293");
+    await expect(page.getByTestId("conflict-all")).toHaveText("All (466)");
   });
 
   test("Structures: release provenance warning; Mol* loads only on click", async ({ page, watch }) => {
@@ -122,14 +139,17 @@ test.describe("PR-5 section pages", () => {
     const tree = page.getByTestId("dl-tree");
     const checksums = page.getByTestId("dl-checksums");
     await expect(page.locator("main section h2")).toHaveText(["Database", "Discovery kit", "Structures", "Phylogenetic tree"]);
-    await expect(database.locator("li > div:first-child a")).toHaveText([
-      "Complete database (SQLite)", "All sequences (FASTA)", "Record metadata", "Function evidence", "Publication links", "Data dictionary",
-    ]);
-    await expect(database.getByRole("link", { name: "Complete database (SQLite)", exact: true })).toHaveAttribute("href", `${repo}/releases/download/v1.7.0/microrhododb_v1.7.0.sqlite`);
+    await expect(database.locator("li > div:first-child a")).toHaveText(databaseFiles.map(f => f.label));
+    for (const file of databaseFiles) {
+      const path = `v2.0.0/${file.path.split("/").pop()}`;
+      await expect(database.getByRole("link", { name: file.label, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${path}`);
+      await expect(database.getByRole("link", { name: `Mirror for ${file.label}`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${path}`);
+    }
+    await expect(database).toContainText("pip install microrhododb==2.0.0");
     await expect(structures.locator("li > div:first-child a")).toHaveText([
       "Structure index", "Experimental structures archive", "AlphaFold fetch script",
     ]);
-    for (const file of [...databaseFiles.filter((file) => "name" in file), ...structureAssets]) {
+    for (const file of structureAssets) {
       const asset = `v1.7.0/${file.name}`;
       const link = page.getByRole("link", { name: file.label, exact: true });
       await expect(link).toHaveAttribute("href", `${repo}/releases/download/${asset}`);
@@ -150,7 +170,7 @@ test.describe("PR-5 section pages", () => {
       await expect(row.getByRole("link", { name: `Mirror for ${label} FASTA`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${asset}`);
     }
     await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${raw}/refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile`);
-    await expect(checksums.getByRole("link", { name: "SHA256SUMS", exact: true })).toHaveAttribute("href", `${raw}/releases/v1.7.0/SHA256SUMS`);
+    await expect(checksums.getByRole("link", { name: "BINARIES.md", exact: true })).toHaveAttribute("href", `${repo}/blob/v2.0.0/BINARIES.md`);
     await expect(checksums.getByRole("link", { name: "GitHub releases", exact: true })).toHaveAttribute("href", `${repo}/releases`);
     await expect(page.getByTestId("dl-license")).toContainText("CC BY 4.0");
     await expect(page.locator('main a[href*="export_manifest.json"]')).toHaveCount(0);
@@ -160,12 +180,13 @@ test.describe("PR-5 section pages", () => {
     expect(watch.dataFiles().filter((f) => f === "export_manifest.json")).toEqual([]);
   });
 
-  test("Citation: no DOI minted; BibTeX cites the dataset version, not the website version", async ({ page }) => {
+  test("Citation: no DOI minted; BibTeX cites the dataset version from CITATION.cff", async ({ page }) => {
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-doi")).toContainText("none minted");
     const bib = await page.getByTestId("cite-bibtex").innerText();
-    expect(bib).toContain("1.7.0");
-    expect(bib).not.toContain("2.0.0");
+    // From v2.0.0 the dataset release and the website software share the number 2.0.0.
+    expect(bib).toContain("version = {2.0.0}");
+    expect(bib).toMatch(/^@misc\{li_microrhododb_200_2026,/);
     expect(bib).not.toMatch(/doi\s*=/);
   });
 });

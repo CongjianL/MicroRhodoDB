@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_export.py
 Environment:
-    MRDB_DB    database under test (default releases/v1.7.0/db/microrhododb_v1.7.0.sqlite)
+    MRDB_DB    database under test (default releases/v2.0.0/db/microrhododb_v2.0.0.sqlite)
     MRDB_REPO  repository root (default '.')
 
 The exporter is run twice into fresh temporary directories through its CLI. Every expected value below is
@@ -28,19 +28,21 @@ import pandas as pd
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
-DB_SHA256 = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
+DB_SHA256 = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
 EXPORTER = REPO / "tools/export_web_data.py"
 SCHEMA = REPO / "web/src/data/schemas/web-data.schema.json"
 HABITAT_SCHEMA = REPO / "web/src/data/schemas/habitat.schema.json"
 FROZEN = REPO / "docs/website/baseline/frozen_sha256_fab9182.txt"
 TREE = REPO / "refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile"
 RUN1 = REPO / "refpkg/MR_RT_003/tree/run1.treefile"
-REL = "v1.7.0"
+REL = "v2.0.0"
 SUPPORT_RE = re.compile(r"^\d+(\.\d+)?/\d+(\.\d+)?$")
 ISO_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 
 sys.path.insert(0, str(REPO / "tools"))
+sys.path.insert(0, str(REPO / "web/scripts"))
+from audit_queries import SOURCE_FIELDS
 import export_web_data as ex  # noqa: E402  (constants only: field map and empty-string rules)
 
 
@@ -58,7 +60,8 @@ def run_exporter(out, *extra):
 
 
 def all_files(root):
-    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*") if p.is_file())
+    # Finder writes .DS_Store into browsed folders on macOS; it is never part of an export
+    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*") if p.is_file() and p.name != ".DS_Store")
 
 
 # ----------------------------------------------------------------------------------------------- fixtures
@@ -90,6 +93,8 @@ def D(out):
 @pytest.fixture(scope="module")
 def con():
     c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or REPO / ex.AUDIT_REL)
+    c.execute("ATTACH DATABASE ? AS audit", (audit.resolve().as_uri() + "?mode=ro",))
     yield c
     c.close()
 
@@ -179,11 +184,16 @@ def test_json_canonical_encoding(out):
 
 def test_current_and_manifest(out, D, con):
     cur = json.loads((out / "current.json").read_text())
-    assert cur == {"dataset_release": "1.7.0", "path": "data/v1.7.0/", "schema_version": cur["schema_version"]}
+    assert cur == {"dataset_release": "2.0.0", "path": "data/v2.0.0/", "schema_version": cur["schema_version"]}
     m = load(D, "manifest.json")
-    meta = dict(con.execute("SELECT key, value FROM release_metadata WHERE release = '1.7.0'"))
-    assert m["dataset_release"] == "1.7.0"
-    assert m["release_date"] == meta["release_date"]
+    meta = dict(con.execute("SELECT key, value FROM release_metadata"))
+    assert m["dataset_release"] == "2.0.0"
+    # schema 1.5.0 (section 18): the release date is CITATION.cff date-released, the DB date is database_built
+    cff_date = re.search(r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', (REPO / "CITATION.cff").read_text(), re.M).group(1)
+    assert m["release_date"] == cff_date and m["database_built"] == meta["release_date"]
+    dl = load(D, "downloads.json")
+    assert dl["release"]["release_date"] == dl["citation"]["date-released"] == cff_date
+    assert dl["release"]["database_built"] == meta["release_date"]
     assert m["source_db"]["sha256"] == DB_SHA256 and m["source_db"]["opened_read_only"] is True
     assert m["refpkg"]["rooted_treefile_sha256"] == sha256(TREE)
     assert m["refpkg"]["inputs_sha256"]["tree/run1.treefile"] == sha256(RUN1)
@@ -192,7 +202,7 @@ def test_current_and_manifest(out, D, con):
 
 # ----------------------------------------------------------------------------------------------- G1.1 / G1.2 accessions
 def test_source_set_and_accessions(D, con, records, entries):
-    vm = sql_df(con, "SELECT source_acc, mrdb_acc, counts_eligible FROM v_master")
+    vm = sql_df(con, "SELECT source_acc, mrdb_acc, NOT is_engineered AS counts_eligible FROM source_entry JOIN record USING (mrdb_acc)")
     assert len(vm) == 5466 and vm.source_acc.is_unique
     assert set(records) == set(vm.source_acc)
     assert len(entries) == vm.mrdb_acc.nunique() == 5299
@@ -201,9 +211,9 @@ def test_source_set_and_accessions(D, con, records, entries):
         assert records[acc][0]["mrdb_acc"] == mrdb
 
     acc = load(D, "accessions.json")
-    am = sql_df(con, "SELECT * FROM accession_map")
+    am = sql_df(con, "SELECT e.*, release_added, status='current' AS is_current FROM source_entry e JOIN accession_registry ON accession=source_acc")
     assert acc["by_source"] == dict(zip(am.source_acc, am.mrdb_acc))
-    ma = sql_df(con, "SELECT * FROM mrdb_accession").set_index("mrdb_acc")
+    ma = sql_df(con, "SELECT r.*, COUNT(*) AS n_source_records FROM record r JOIN source_entry USING (mrdb_acc) GROUP BY mrdb_acc").set_index("mrdb_acc")
     assert set(acc["by_mrdb"]) == set(ma.index)
     for k, e in acc["by_mrdb"].items():
         row = ma.loc[k]
@@ -255,7 +265,7 @@ def test_records_index_matches_records(D, records):
             elif c == "pdb_ids":
                 n = [x["pdb_id"] for x in s["structures"]["experimental"]]
             else:
-                n = path_get(e, s, ex.V_MASTER_FIELD_MAP[c])
+                n = path_get(e, s, ex.SOURCE_FIELD_MAP[c])
             assert r[c] == n and type(r[c]) is type(n), (r["source_acc"], c)
 
 
@@ -299,14 +309,14 @@ def test_sequences_fasta(D, records):
 
 # ----------------------------------------------------------------------------------------------- G1.3 structures
 def test_pdb_associations_per_record(D, con, records, entries):
-    pp = sql_df(con, "SELECT source_acc, pdb_id FROM protein_pdb")
+    pp = sql_df(con, "SELECT source_acc, pdb_id FROM source_entry_pdb")
     assert len(pp) == 472 and pp.pdb_id.nunique() == 438 and pp.source_acc.nunique() == 66
     want = pp.groupby("source_acc").pdb_id.apply(set).to_dict()
     for a, (e, s) in records.items():
         got = [x["pdb_id"] for x in s["structures"]["experimental"]]
         assert len(got) == len(set(got))
         assert set(got) == want.get(a, set()), a
-    am = sql_df(con, "SELECT source_acc, mrdb_acc FROM accession_map")
+    am = sql_df(con, "SELECT source_acc, mrdb_acc FROM source_entry")
     union = pp.merge(am, on="source_acc").groupby("mrdb_acc").pdb_id.apply(set).to_dict()
     for k, e in entries.items():
         assert e["pdb_union"] == sorted(union.get(k, set())), k
@@ -315,12 +325,16 @@ def test_pdb_associations_per_record(D, con, records, entries):
 
 
 def test_pdb_metadata(D, con, records):
-    ps = sql_df(con, "SELECT * FROM pdb_structure WHERE pdb_id IN (SELECT pdb_id FROM protein_pdb)").set_index("pdb_id")
-    st = sql_df(con, "SELECT source_acc, rep_pdb_id, highest_res_pdb_id FROM structure").set_index("source_acc")
+    ps = sql_df(con, "SELECT * FROM pdb_structure WHERE pdb_id IN (SELECT pdb_id FROM source_entry_pdb)").set_index("pdb_id")
+    st = sql_df(con, "SELECT source_acc, representative_pdb_id AS rep_pdb_id, highest_res_pdb_id FROM source_entry_structure LEFT JOIN ("
+                     "SELECT source_acc, pdb_id AS highest_res_pdb_id FROM (SELECT source_acc, pdb_id, "
+                     "row_number() OVER (PARTITION BY source_acc ORDER BY resolution, pdb_id=representative_pdb_id DESC, pdb_id) AS rn "
+                     "FROM source_entry_structure JOIN source_entry_pdb USING (source_acc) JOIN pdb_structure USING (pdb_id) "
+                     "WHERE resolution IS NOT NULL) WHERE rn=1) USING (source_acc)").set_index("source_acc")
     idx = load(D, "structures-index.json")["pdb"]
     assert set(idx) == set(ps.index)
-    pp = sql_df(con, "SELECT source_acc, pdb_id FROM protein_pdb")
-    am = dict(con.execute("SELECT source_acc, mrdb_acc FROM accession_map"))
+    pp = sql_df(con, "SELECT source_acc, pdb_id FROM source_entry_pdb")
+    am = dict(con.execute("SELECT source_acc, mrdb_acc FROM source_entry"))
 
     def expect(pid):
         r = ps.loc[pid]
@@ -364,7 +378,7 @@ def test_afdb_metadata(con, records):
 
 def test_predicted_structures(out, D, con, records):
     frozen = {l.split(None, 1)[1].strip(): l.split()[0] for l in FROZEN.read_text().splitlines() if l.strip()}
-    ps = sql_df(con, "SELECT * FROM predicted_structure").set_index("source_acc")
+    ps = sql_df(con, "SELECT p.*, representative_source_acc AS source_acc FROM predicted_structure p JOIN record USING (mrdb_acc)").set_index("source_acc")
     assert set(ps.index) == {"A0A9X2L7U0", "B0R633"}
     pred = {p["source_acc"]: p for p in load(D, "structures-index.json")["predicted"]}
     assert set(pred) == set(ps.index)
@@ -498,7 +512,7 @@ def test_tips(D, con):
             assert t["level1"] == r.clade_id and (t["subclade"] or "") == r.subclade_id
             cat["level1"] += 1
     assert cat == {"level1": 422, "backbone_group": 8, "unclustered": 27, "outgroup": 15}
-    corpus = {a for (a,) in con.execute("SELECT source_acc FROM v_master")}
+    corpus = {a for (a,) in con.execute("SELECT source_acc FROM source_entry")}
     assert sorted(t["tip"] for t in tips if not t["in_corpus"]) == ["QBQ84355", "QBQ84358"]
     assert all(t["in_corpus"] == (t["tip"] in corpus) for t in tips)
     rows = load(D, "phylogeny/clade_tips.json")["rows"]
@@ -507,15 +521,15 @@ def test_tips(D, con):
 
 
 def test_clade_state(con, records):
-    got = collections.Counter(s["phylogeny"]["clade_state"] for _, s in records.values())
-    assert got == {"confident": 4139, "tentative": 720, "reference_tip_unclustered": 27,
-                   "outgroup_reference_tip": 15, "outgroup_placed": 456, "unassigned": 105, "distant": 4}
-    assert sum(got.values()) == 5466
-    vm = {r[0]: r[1:] for r in con.execute("SELECT source_acc, clade_id, tentative_clade_id FROM v_master")}
-    rc = dict(con.execute("SELECT source_acc, source FROM record_clade"))
-    pl_rows = con.execute("SELECT source_acc, clade_call FROM placement WHERE is_current=1 AND tree_id='MR_RT_003'")
+    got = collections.Counter(s["phylogeny"]["clade_state"] for _, s in records.values() if s["is_mrdb_representative"])
+    assert got == {"confident": 4020, "tentative": 682, "reference_tip_unclustered": 27,
+                   "outgroup_reference_tip": 15, "outgroup_placed": 448, "unassigned": 103, "distant": 4}
+    assert sum(got.values()) == 5299
+    vm = {r[0]: r[1:] for r in con.execute("SELECT source_acc, clade_id, CASE WHEN clade_call_qc='distant_assigned' THEN placement_clade_id END FROM source_entry JOIN clade_assignment USING(mrdb_acc) WHERE is_current")}
+    rc = dict(con.execute("SELECT source_acc, basis FROM source_entry JOIN clade_assignment USING(mrdb_acc) WHERE is_current AND basis!='outgroup_tip'"))
+    pl_rows = con.execute("SELECT source_acc, clade_call FROM source_entry JOIN clade_assignment USING(mrdb_acc) WHERE basis='placement' AND is_current=1 AND tree_id='MR_RT_003'")
     pl = dict(pl_rows.fetchall())
-    assert len(pl) == 4996
+    assert len(pl) == 4981
     for a, (_, s) in records.items():
         st = s["phylogeny"]["clade_state"]
         if a not in rc:
@@ -535,6 +549,7 @@ def test_clades(D, con):
     c = load(D, "clades.json")
     assert c["display"] == "17 level-1 clades + 2 backbone groups"
     db = sql_df(con, "SELECT * FROM clade WHERE tree_id='MR_RT_003'")
+    db["parent_clade_id"] = db.pop("parent_label").combine_first(db.parent_clade_id)
     l1, l2 = db[db.level == 1], db[db.level == 2]
     assert len(l1) == 19 and len(l2) == 30
     assert [x["clade_id"] for x in c["level1"]] == sorted(l1.clade_id)
@@ -556,7 +571,7 @@ def test_clades(D, con):
         r = cf[cf.group_id == x["clade_id"]].iloc[0]
         assert x["function_consensus"]["level"] == r.level
         assert x["function_consensus"]["consensus_status"] == r.consensus_status == x["consensus_status"]
-        assert x["function_consensus"]["E1_classes"] == (r.E1_classes or None)
+        assert x["function_consensus"]["E1_classes"] == (r.e1_classes or None)
     # schema 1.1.0 (PR-2): run1 support parsed + predefined-threshold test, rule copied from define_clades.py
     src = (REPO / "pipeline/v150/define_clades.py").read_text()
     assert 'PRIMARY = dict(rooting="outgroup", min_size=5, max_size=100, ufb=95, alrt=80)' in src
@@ -579,21 +594,21 @@ def test_clades(D, con):
 
 
 # ----------------------------------------------------------------------------------------------- v_master cells
-def test_every_v_master_cell(con, records):
-    cur = con.execute("SELECT * FROM v_master")
+def test_every_source_field(con, records):
+    cur = con.execute(SOURCE_FIELDS)
     cols = [d[0] for d in cur.description]
-    assert set(cols) == set(ex.V_MASTER_FIELD_MAP) and len(cols) == 36  # v1.6.2 adds placement_qc_flag
-    empty = {c for (t, c) in ex.EMPTY_STRING_RULES if t == "v_master"}
+    assert set(cols) == set(ex.SOURCE_FIELD_MAP) and len(cols) == 36  # v1.6.2 adds placement_qc_flag
+    empty = {c for (t, c) in ex.EMPTY_STRING_RULES if t == "clade_assignment"}
     bad = collections.Counter()
     for row in cur:
         d = dict(zip(cols, row))
         e, s = records[d["source_acc"]]
-        for c, path in ex.V_MASTER_FIELD_MAP.items():
+        for c, path in ex.SOURCE_FIELD_MAP.items():
             want = d[c]
             if want == "":
                 assert c in empty, (d["source_acc"], c)
                 want = None
-            if c in ex.BOOL_V_MASTER:
+            if c in ex.BOOL_SOURCE_FIELDS:
                 want = bool(want)
             got = path_get(e, s, path)
             if got != want or type(got) is not type(want):
@@ -641,15 +656,30 @@ def legacy():
     return json.loads(t[t.index("{"):t.rindex("}") + 1])
 
 
+def test_record_changes_file_is_recomputed_and_explained():
+    """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.0.0 per-entry difference set; every
+    change follows from ADR 0005 (record value, record-level E1, derived pointers)."""
+    v170 = os.getenv("MRDB_DB170") or str(REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite")
+    if not Path(v170).is_file():
+        pytest.skip("v1.7.0 database not available (set MRDB_DB170)")
+    import record_changes_v200 as rc
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or REPO / ex.AUDIT_REL)
+    a, b = rc.load(v170, DB, audit)
+    ch = rc.changes(a, b)
+    assert ch == json.loads((REPO / "tests/data/web_record_changes_v200.json").read_text())
+    reasons = rc.explain(a, b, ch)
+    # Representative entries change only in the two record-level E1 calls and the derived pointers.
+    reps = {(s, f) for (s, f) in reasons if b[s]["is_mrdb_representative"]}
+    assert {b[s]["mrdb_acc"] for s, f in reps if f not in rc.DERIVED} == rc.E1_RECORDS
+    assert sum(f == "evidence_level" for _, f in reasons) == 9
+
+
 def test_legacy_oracle_cells(legacy, records, con):
-    # The legacy browser (site/data.js) was built from v1.6.0. The only cells allowed to differ are the fields that the
-    # signed decisions of later releases changed (curation_v161_decision, curation_v162_decision); every other cell must
-    # still match exactly.
-    decided = set()
-    for t in ("curation_v161_decision", "curation_v162_decision"):
-        if REL != "v1.6.0" and con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (t,)).fetchone():
-            decided |= {(a, {"basis": "function_basis"}.get(f, f)) for a, f in
-                        con.execute(f"SELECT source_acc, field FROM {t}")}
+    # Signed changes plus the exact record-level differences from the independent v2 query.
+    decided = {(a, {"basis": "function_basis"}.get(field, field)) for a, field in con.execute(
+        "SELECT source_acc, field FROM audit.curation_decision WHERE release IN ('1.6.1', '1.6.2')")}
+    changes = json.loads((REPO / "tests/data/web_record_changes_v200.json").read_text())
+    decided.update((acc, field) for acc, fields in changes.items() for field in fields)
     cols = legacy["columns"]
     assert cols == list(LEGACY_PATH) and len(cols) == 39
     rows = legacy["rows"]
@@ -689,7 +719,7 @@ def test_legacy_oracle_publications(legacy, records, con):
         assert collections.Counter(map(tuple, lst)) == collections.Counter(conv), a
         assert [(-x[6], x[4]) for x in lst] == [(-x[6], x[4]) for x in conv], a  # T7 order key
         assert all(type(x[0]) in (str, type(None)) and type(x[4]) is int for x in lst)
-    n_active = con.execute("SELECT COUNT(*) FROM assertion_publication WHERE is_active=1").fetchone()[0]
+    n_active = con.execute("SELECT COUNT(*) FROM measurement_publication WHERE is_active=1").fetchone()[0]
     assert sum(len(s["publications"]) for _, s in records.values()) == n_active == 255
 
 
@@ -697,7 +727,7 @@ def test_publications_file(D, con):
     p = load(D, "publications.json")
     assert len(p["publications"]) == con.execute("SELECT COUNT(*) FROM publication").fetchone()[0] == 121
     assert len(p["links"]) == 255
-    inactive = sql_df(con, "SELECT assertion_id, publication_id, link_role FROM assertion_publication WHERE is_active=0")
+    inactive = sql_df(con, "SELECT measurement_id AS assertion_id, publication_id, link_role FROM measurement_publication WHERE is_active=0")
     assert len(p["inactive_links"]) == len(inactive) == 7
     assert all(x["counts_as_support"] is False and x["is_active"] is False for x in p["inactive_links"])
     assert {x["link_role"] for x in p["inactive_links"]} <= {"dropped", "replaced"}
@@ -707,28 +737,39 @@ def test_publications_file(D, con):
 
 # ----------------------------------------------------------------------------------------------- G1.5 summary
 def _independent_metrics(con):
-    t = {n: pd.read_sql_query(f"SELECT * FROM {n}", con) for n in
-         ("v_master", "mrdb_accession", "status_definition", "publication", "assertion_publication", "protein_pdb",
-          "pdb_structure", "afdb_model", "predicted_structure", "tree_node", "clade", "placement",
-          "novel_family_candidate", "accession_map", "novel_family_flag", "foldseek_hit")}
-    v, ap, pp = t["v_master"], t["assertion_publication"], t["protein_pdb"]
+    t = {n: sql_df(con, f"SELECT * FROM {n}") for n in
+         ("record", "source_entry", "status_definition", "publication", "source_entry_pdb",
+          "pdb_structure", "afdb_model", "predicted_structure", "tree_node", "clade",
+          "watchlist_candidate", "novel_family_flag", "foldseek_hit")}
+    sources = t["source_entry"][["source_acc", "mrdb_acc"]]
+    t["calls"] = v = sql_df(con, SOURCE_FIELDS).merge(
+        t["record"][["representative_source_acc"]], left_on="source_acc", right_on="representative_source_acc")
+    t["links"] = ap = sql_df(con, "SELECT * FROM measurement_publication JOIN measurement USING (measurement_id)").merge(sources)
+    t["source_entry_pdb"] = pp = t["source_entry_pdb"].merge(sources)
+    t["afdb_model"] = t["afdb_model"].merge(sources).groupby("mrdb_acc", as_index=False).status.max()
+    t["placement"] = sql_df(con, "SELECT * FROM clade_assignment WHERE basis='placement'")
+    t["clade"]["parent_clade_id"] = t["clade"].pop("parent_label").combine_first(t["clade"].parent_clade_id)
+    t["clade"] = t["clade"].merge(sql_df(con, "SELECT group_id, consensus_status FROM clade_function_consensus"),
+                                  left_on="clade_id", right_on="group_id", how="left")
     grp = v.membership_status.map(dict(zip(t["status_definition"].status, t["status_definition"].status_group)))
     act = ap[ap.is_active == 1]
     cl = t["clade"][t["clade"].tree_id == "MR_RT_003"]
     pl = t["placement"]
     return {
+        "source_entries": len(sources),
+        "source_entries_counted": len(sources[sources.mrdb_acc.isin(v.mrdb_acc[v.is_engineered == 0])]),
         "records_total": len(v), "records_counted": int((v.counts_eligible == 1).sum()),
-        "records_engineered": int((v.is_engineered == 1).sum()), "mrdb_accessions": len(t["mrdb_accession"]),
-        "mrdb_multi_source": int((t["mrdb_accession"].n_source_records > 1).sum()),
+        "records_engineered": int((v.is_engineered == 1).sum()), "mrdb_accessions": len(t["record"]),
+        "mrdb_multi_source": int((sources.mrdb_acc.value_counts() > 1).sum()),
         "typeI_members": int((grp == "member").sum()), "typeI_candidates": int((grp == "candidate").sum()),
         "e1_counted": int(((v.evidence_level == "E1") & (v.counts_eligible == 1)).sum()),
         "e1_total": int((v.evidence_level == "E1").sum()),
         "e1_unique_sequences": v[(v.evidence_level == "E1") & (v.counts_eligible == 1)].mrdb_acc.nunique(),
         "call_conflict": int((v.call_conflict == 1).sum()), "publications": len(t["publication"]),
         "publication_links_active": len(act), "publication_links_support": int((act.counts_as_support == 1).sum()),
-        "records_with_publications": act.source_acc.nunique(), "pdb_links": len(pp),
-        "pdb_entries": pp.pdb_id.nunique(), "records_with_pdb": pp.source_acc.nunique(),
-        "mrdb_with_pdb": pp.merge(t["accession_map"], on="source_acc").mrdb_acc.nunique(),
+        "records_with_publications": act.mrdb_acc.nunique(), "pdb_links": len(pp),
+        "pdb_entries": pp.pdb_id.nunique(), "records_with_pdb": pp.mrdb_acc.nunique(),
+        "mrdb_with_pdb": pp.mrdb_acc.nunique(),
         "pdb_entries_with_retinal": int(t["pdb_structure"][t["pdb_structure"].pdb_id.isin(pp.pdb_id)].has_retinal.sum()),
         "records_with_afdb": int((t["afdb_model"].status == "ok").sum()),
         "predicted_models": len(t["predicted_structure"]),
@@ -737,26 +778,26 @@ def _independent_metrics(con):
         "backbone_groups": int(((cl.level == 1) & (cl.parent_clade_id == "backbone")).sum()),
         "subclades": int((cl.level == 2).sum()),
         "placements_current": int(((pl.is_current == 1) & (pl.tree_id == "MR_RT_003")).sum()),
-        "watchlist": len(t["novel_family_candidate"]),
+        "watchlist": len(t["watchlist_candidate"]),
         # schema 1.4.0 (PR-5)
         "members_candidates": int(grp.isin(["member", "candidate"]).sum()),
         "clade_confident_members_candidates": int((grp.isin(["member", "candidate"])
                                                    & v.clade_id.fillna("").ne("")).sum()),
-        "records_with_afdb_counted": int(v[v.counts_eligible == 1].source_acc.isin(
-            t["afdb_model"][t["afdb_model"].status == "ok"].source_acc).sum()),
-        "records_with_pdb_counted": int(v[v.counts_eligible == 1].source_acc.isin(pp.source_acc).sum()),
+        "records_with_afdb_counted": int(v[v.counts_eligible == 1].mrdb_acc.isin(
+            t["afdb_model"][t["afdb_model"].status == "ok"].mrdb_acc).sum()),
+        "records_with_pdb_counted": int(v[v.counts_eligible == 1].mrdb_acc.isin(pp.mrdb_acc).sum()),
         "novel_family_flag": int(t["novel_family_flag"].novel_family_hit.notna().sum()),
         "foldseek_hits": len(t["foldseek_hit"]),
     }, t
 
 
-BASELINE = {"records_total": 5466, "records_counted": 5460, "records_engineered": 6, "mrdb_accessions": 5299,
-            "mrdb_multi_source": 129, "e1_unique_sequences": 76, "call_conflict": 480, "pdb_links": 472,
-            "pdb_entries": 438, "records_with_pdb": 66, "mrdb_with_pdb": 58, "records_with_afdb": 4397,
+BASELINE = {"records_total": 5299, "records_counted": 5293, "records_engineered": 6, "mrdb_accessions": 5299,
+            "mrdb_multi_source": 129, "e1_unique_sequences": 76, "call_conflict": 466, "pdb_links": 472,
+            "pdb_entries": 438, "records_with_pdb": 58, "mrdb_with_pdb": 58, "records_with_afdb": 4293,
             "predicted_models": 2, "tree_tips": 472, "level1_clades": 17, "backbone_groups": 2, "subclades": 30,
-            "placements_current": 4996, "watchlist": 181, "publications": 121, "publication_links_active": 255,
+            "placements_current": 4837, "watchlist": 181, "publications": 121, "publication_links_active": 255,
             # v1.6.1 release notes: 3,821 / 4,465 (85.6%) confident-clade coverage of members + candidates (unchanged in v1.6.2)
-            "members_candidates": 4465, "clade_confident_members_candidates": 3821, "novel_family_flag": 139}
+            "members_candidates": 4335, "clade_confident_members_candidates": 3712, "novel_family_flag": 138}
 
 
 def test_summary_metrics_recomputed(D, con):
@@ -779,15 +820,15 @@ def test_summary_metrics_recomputed(D, con):
 def test_summary_distributions_recomputed(D, con, records):
     s = load(D, "summary.json")
     _, t = _independent_metrics(con)
-    v = t["v_master"]
+    v = t["calls"]
     cnt = v[v.counts_eligible == 1]
-    pp, ps = t["protein_pdb"], t["pdb_structure"]
-    act = t["assertion_publication"][t["assertion_publication"].is_active == 1]
+    pp, ps = t["source_entry_pdb"], t["pdb_structure"]
+    act = t["links"][t["links"].is_active == 1]
     sd = dict(zip(t["status_definition"].status, t["status_definition"].status_group))
     pl = t["placement"][(t["placement"].is_current == 1) & (t["placement"].tree_id == "MR_RT_003")]
     cl = t["clade"][(t["clade"].tree_id == "MR_RT_003") & (t["clade"].level == 1)]
-    af = t["afdb_model"].set_index("source_acc").status
-    cov = ["pdb" if a in set(pp.source_acc) else ("afdb_only" if af[a] == "ok" else "none") for a in v.source_acc]
+    af = t["afdb_model"].set_index("mrdb_acc").status
+    cov = ["pdb" if a in set(pp.mrdb_acc) else ("afdb_only" if af[a] == "ok" else "none") for a in v.mrdb_acc]
     tips = pd.read_csv(REPO / "refpkg/MR_RT_003/tips.tsv", sep="\t")
 
     def vc(series):
@@ -800,12 +841,12 @@ def test_summary_distributions_recomputed(D, con, records):
         "func_class_counted": vc(cnt.func_class), "tax_domain_counted": vc(cnt.tax_domain),
         "structure_coverage": vc(cov), "afdb_status": vc(t["afdb_model"].status),
         "pdb_method": vc(ps[ps.pdb_id.isin(pp.pdb_id)].method), "link_role": vc(act.link_role),
-        "clade_state": vc(s_["phylogeny"]["clade_state"] for _, s_ in records.values()),
+        "clade_state": vc(s_["phylogeny"]["clade_state"] for _, s_ in records.values() if s_["is_mrdb_representative"]),
         "placement_clade_call": vc(pl.clade_call), "clade_consensus_status": vc(cl.consensus_status),
-        "tip_role": vc(tips.tip_role), "watchlist_family": vc(t["novel_family_candidate"].family),
+        "tip_role": vc(tips.tip_role), "watchlist_family": vc(t["watchlist_candidate"].family),
     }
     # schema 1.4.0 (PR-5): recomputed in pandas/Python, independently of the exporter SQL
-    lin = pd.read_sql_query("SELECT source_acc, lineage FROM protein", con).set_index("source_acc").lineage
+    lin = pd.read_sql_query("SELECT source_acc, coalesce(lineage_override,lineage) AS lineage FROM source_entry LEFT JOIN taxon USING(taxid)", con).set_index("source_acc").lineage
 
     def phylum(acc):
         hits = re.findall(r"(?:^|, )([^,]+?) \(phylum\)", lin.get(acc) or "")
@@ -845,19 +886,19 @@ def test_summary_distributions_recomputed(D, con, records):
                                              if a in mc),
     })
     assert exp["function_basis_category_counted"]["UNMAPPED"] == 0
-    assert exp["clade_state_members_candidates"]["confident"] == 3821
+    assert exp["clade_state_members_candidates"]["confident"] == 3712
     got = {d["id"]: d for d in s["distributions"]}
     assert set(got) == set(exp)
     for k, d in got.items():
         assert {i["key"]: i["value"] for i in d["items"]} == dict(exp[k]), k
         assert d["total"] == sum(exp[k].values()) == d["denominator"]["value"], k
-    assert dict(exp["structure_coverage"]) == {"pdb": 66, "afdb_only": 4336, "none": 1064}
+    assert dict(exp["structure_coverage"]) == {"pdb": 58, "afdb_only": 4235, "none": 1006}
 
 
 # ----------------------------------------------------------------------------------------------- G1.7 watchlist
 def test_watchlist_disjoint(D, con, records):
     w = load(D, "watchlist.json")
-    nfc = sql_df(con, "SELECT * FROM novel_family_candidate")
+    nfc = sql_df(con, "SELECT * FROM watchlist_candidate")
     assert len(w["candidates"]) == len(nfc) == 181
     assert collections.Counter(c["family"] for c in w["candidates"]) == \
         {"viral_rhodopsin": 138, "structure_only": 23, "schizorhodopsin": 12, "bestrhodopsin": 5, "MerMAID": 3}
@@ -872,7 +913,7 @@ def test_json_schema_all_payloads(out):
     import jsonschema
     schema = json.loads(SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(schema)
-    # PR-7c.2: the habitat sidecar (v1.7.0/habitat/**) has its own schema; every other file uses the core schema.
+    # PR-7c.2: the habitat sidecar (v2.0.0/habitat/**) has its own schema; every other file uses the core schema.
     hschema = json.loads(HABITAT_SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(hschema)
     validators = {}
@@ -933,3 +974,125 @@ def test_refuses_to_replace_foreign_directory(tmp_path):
     r = run_exporter(tmp_path)
     assert r.returncode == 4 and "CONTRACT_VIOLATION" in r.stderr
     assert (tmp_path / REL / "keep.txt").read_text() == "not an export"
+
+
+def test_default_audit_is_beside_the_core_file(tmp_path):
+    """Without --audit / MRDB_AUDIT200 / MRDB_AUDIT the audit file beside --db is used (WEB_DATA_CONTRACT section 17),
+    then the repository default."""
+    db = tmp_path / "db" / "microrhododb_v2.0.0.sqlite"
+    db.parent.mkdir()
+    db.write_bytes(b"")
+    assert ex.default_audit(REPO, db) == REPO / ex.AUDIT_REL
+    beside = db.parent / "microrhododb_v2.0.0_audit.sqlite"
+    beside.write_bytes(b"")
+    assert ex.default_audit(REPO, db) == beside
+
+
+def test_clade_e1_classes_records_is_the_frozen_breakdown(D, con):
+    """e1_classes_records = clade_function_consensus.e1_classes unless audit.value_history holds an explicit value for
+    the group (the v1.7.0 projection, pipeline/v200/v170_projections.py); with MRDB_DB170 it equals v1.7.0 clade."""
+    want = dict(con.execute("""
+        SELECT f.group_id,
+               CASE WHEN h.key IS NOT NULL THEN h.value ELSE f.e1_classes END
+        FROM clade_function_consensus f
+        LEFT JOIN audit.value_history h
+          ON h.table_name = 'clade' AND h.field = 'e1_classes_records' AND h.key = json_array(f.group_id)"""))
+    c = load(D, "clades.json")
+    got = {x["clade_id"]: x["e1_classes_records"] for x in c["level1"] + c["subclades"]}
+    assert got == want
+    assert sum(v is not None for v in got.values()) == 30 and sum(v is None for v in got.values()) == 19
+    assert got["MR_CLD3_009"] == "proton_pump:5;anion_pump:3;sensory:2;proton_pump_inward:1"
+    v170 = os.getenv("MRDB_DB170")
+    if v170:
+        old = sqlite3.connect(f"file:{Path(v170).resolve()}?mode=ro", uri=True)
+        assert got == dict(old.execute("SELECT clade_id, e1_classes_records FROM clade WHERE tree_id = 'MR_RT_003'"))
+        old.close()
+
+
+def test_policy_text_is_the_frozen_release_metadata(D, con):
+    """The conflict rule, engineered policy and watchlist caveat are quoted from the v1.6.0 release metadata
+    (audit.legacy_release_metadata), as the v1.x exporter read them from release_metadata."""
+    md = dict(con.execute("SELECT key, value FROM audit.legacy_release_metadata WHERE release = '1.6.0' AND key IN "
+                          "('function_conflict_rule', 'engineered_policy', 'foldseek_watchlist')"))
+    ev, wl = load(D, "evidence-index.json"), load(D, "watchlist.json")
+    assert ev["function_conflict_rule"] == md["function_conflict_rule"]
+    assert ev["engineered_policy"] == md["engineered_policy"]
+    assert wl["caveat"] == md["foldseek_watchlist"]
+    assert "sensory_like motif conflicts only with pump calls" in ev["function_conflict_rule"]
+    assert "E1 extended to the wild-type entry" in ev["engineered_policy"]
+    assert "632/557" in wl["caveat"]
+
+
+# ----------------------------------------------------------------------------------------------- release date (1.5.0)
+PUBLISHED = "2026-12-20"  # a simulated publication day, later than the database build date
+
+
+def published_metadata(dst, day=PUBLISHED):
+    """Write the real v2.0.0 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
+    `day`, as on publication day (MAINTENANCE.md, Release date)."""
+    cff, n = re.subn(r"^date-released: .*$", f'date-released: "{day}"', (REPO / "CITATION.cff").read_text(), flags=re.M)
+    assert n == 1
+    zen = json.loads((REPO / ".zenodo.json").read_text())
+    zen.update(version="2.0.0", publication_date=day)
+    log, n = re.subn(r"^## \[2\.0\.0\] - .*$", f"## [2.0.0] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
+    assert n == 1
+    (dst / "CITATION.cff").write_text(cff)
+    (dst / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
+    (dst / "CHANGELOG.md").write_text(log)
+
+
+def test_md2_passes_on_publication_day_and_ignores_the_database_date(tmp_path, con):
+    """MD-2 compares CITATION.cff, .zenodo.json, CHANGELOG.md and the GitHub Release only; the database's
+    release_metadata.release_date (the build date) is never one of the compared dates."""
+    import release_gate as G
+    built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
+    assert built == "2026-12-13" and built != PUBLISHED
+    repo = tmp_path / "published"
+    repo.mkdir()
+    published_metadata(repo)
+    on_day = {"online": True, "blocker": {}, "release": {"published_at": f"{PUBLISHED}T09:30:00Z"}}
+    ok, detail = G.check_md2_dates(repo, on_day)
+    assert ok is True, detail
+    assert detail.count(PUBLISHED) == 4 and built not in detail
+    # a Release published the next UTC day, or any one file left at the build date, blocks
+    ok, detail = G.check_md2_dates(repo, {**on_day, "release": {"published_at": "2026-12-21T00:05:00Z"}})
+    assert ok is False, detail
+    for name in ("CITATION.cff", ".zenodo.json", "CHANGELOG.md"):
+        other = tmp_path / name.strip(".")
+        other.mkdir()
+        published_metadata(other)
+        (other / name).write_text((other / name).read_text().replace(PUBLISHED, built))
+        ok, detail = G.check_md2_dates(other, on_day)
+        assert ok is False and built in detail, (name, detail)
+
+
+def _farm(tmp_path):
+    """The repository with the three release-date files replaced (everything else symlinked, no .git)."""
+    farm = tmp_path / "repo"
+    farm.mkdir()
+    for p in REPO.iterdir():
+        if p.name not in ("CITATION.cff", ".zenodo.json", "CHANGELOG.md", ".git"):
+            (farm / p.name).symlink_to(p)
+    published_metadata(farm)
+    return farm
+
+
+def test_export_shows_the_publication_day_and_the_database_build_date(tmp_path, con):
+    built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
+    farm = _farm(tmp_path)
+    out = tmp_path / "out"
+    r = subprocess.run([sys.executable, str(EXPORTER), "--repo", str(farm), "--db", str(DB), "--out", str(out),
+                        "--no-habitat"], capture_output=True, text=True, cwd=str(farm))
+    assert r.returncode == 0, r.stderr
+    m = json.loads((out / REL / "manifest.json").read_text())
+    dl = json.loads((out / REL / "downloads.json").read_text())
+    assert m["release_date"] == dl["release"]["release_date"] == dl["citation"]["date-released"] == PUBLISHED
+    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-13"
+    assert m["schema_version"] == "1.5.0"
+    # a date-released earlier than the build date, or not a real date, stops the export
+    for bad in ("2026-12-12", "2026-13-01", "TBD"):
+        (farm / "CITATION.cff").write_text(re.sub(r"^date-released: .*$", f'date-released: "{bad}"',
+                                                  (farm / "CITATION.cff").read_text(), flags=re.M))
+        r = subprocess.run([sys.executable, str(EXPORTER), "--repo", str(farm), "--db", str(DB),
+                            "--out", str(tmp_path / "bad"), "--no-habitat"], capture_output=True, text=True, cwd=str(farm))
+        assert r.returncode != 0 and "date-released" in r.stderr, (bad, r.stderr[-500:])

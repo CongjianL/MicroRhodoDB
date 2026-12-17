@@ -9,7 +9,7 @@
 # PR-7: actions pinned to commit SHAs; builds and verifies (never deploys) the Pages artifact.
 # PR-7c.2: tests/test_web_pr7c2.py (habitat sidecar from the pinned PR-7c.1a tables; tools/habitat_export/**).
 # Validation only - no Pages, no deploy (deployment is deploy-site.yml, manual dispatch with a protected environment).
-# Data source: the official v1.7.0 GitHub Release asset, verified against BINARIES.md (SHA-256 + size); the fetch
+# Data source: the official v2.0.0 GitHub Release asset, verified against BINARIES.md (SHA-256 + size); the fetch
 # step fails with BLOCKED_DATA_SOURCE if the asset is missing or differs.
 name: web-data
 
@@ -25,6 +25,10 @@ on:
       - "web/**"
       - "tests/test_web_*.py"
       - "tests/test_fetch_release_db.py"
+      - "tests/test_api_v200.py"
+      - "tests/test_sequences_fasta_v200.py"
+      - "tools/export_sequences_fasta.py"
+      - "src/microrhododb/**"
       - "tests/data/web_*"
       - "docs/website/**"
       - "README.md"
@@ -53,6 +57,10 @@ on:
       - "web/**"
       - "tests/test_web_*.py"
       - "tests/test_fetch_release_db.py"
+      - "tests/test_api_v200.py"
+      - "tests/test_sequences_fasta_v200.py"
+      - "tools/export_sequences_fasta.py"
+      - "src/microrhododb/**"
       - "tests/data/web_*"
       - "docs/website/**"
       - "README.md"
@@ -106,16 +114,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p releases/v1.7.0/db
-          gh release download v1.7.0 \
-            --repo CongjianL/MicroRhodoDB \
-            --pattern microrhododb_v1.7.0.sqlite \
-            --dir releases/v1.7.0/db
           python web/scripts/fetch_release_db.py
+          python web/scripts/fetch_release_db.py --audit
+          # v1.7.0 baseline for the record-change test (tests/data/web_record_changes_v200.json)
+          python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.7.0.sqlite \
+            --dest releases/v1.7.0/db/microrhododb_v1.7.0.sqlite
       - name: Export web data
         run: python tools/export_web_data.py --out web/public/data
       - name: Validate export (gates G1, G4 and G5)
-        run: python -m pytest -q tests/test_web_export.py tests/test_fetch_release_db.py tests/test_web_phylogeny.py tests/test_web_pr4a.py tests/test_web_pr5.py tests/test_download_archives.py tests/test_web_pr5a.py tests/test_web_pr6a.py tests/test_web_pr7.py tests/test_web_pr7c2.py
+        env:
+          # the fetched release files; the API and FASTA tests skip without them
+          MRDB_DB200: ${{ github.workspace }}/releases/v2.0.0/db/microrhododb_v2.0.0.sqlite
+          MRDB_AUDIT200: ${{ github.workspace }}/releases/v2.0.0/db/microrhododb_v2.0.0_audit.sqlite
+          MRDB_DB170: ${{ github.workspace }}/releases/v1.7.0/db/microrhododb_v1.7.0.sqlite
+        run: python -m pytest -q tests/test_web_export.py tests/test_fetch_release_db.py tests/test_web_phylogeny.py tests/test_web_pr4a.py tests/test_web_pr5.py tests/test_download_archives.py tests/test_web_pr5a.py tests/test_web_pr6a.py tests/test_web_pr7.py tests/test_web_pr7c2.py tests/test_api_v200.py tests/test_sequences_fasta_v200.py
       - name: Check drilldown golden accession sets (PR-5a)
         run: python web/scripts/pr5a_drilldown_golden.py --check
       - name: Independent scientific audit and its mutation self-test (PR-6)

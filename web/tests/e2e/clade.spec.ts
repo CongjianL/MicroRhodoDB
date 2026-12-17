@@ -51,16 +51,17 @@ test.describe("Clade Explorer pages", () => {
     await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(4);
     await expect(cp.getByTestId("clade-ne1")).toContainText("4");
     // PR-4a: formal assignments (tips + placements passing QC) are shown apart from the placement table
-    await expect(cp.getByTestId("clade-formal-total")).toHaveText("1,646");
+    // v2.0.0 record counts (v1.7.0 source entries: 1,646 = 100 + 1,546; 597 long pendant)
+    await expect(cp.getByTestId("clade-formal-total")).toHaveText("1,583");
     await expect(cp.getByTestId("clade-formal-tips")).toHaveText("100");
-    await expect(cp.getByTestId("clade-formal-placements")).toHaveText("1,546");
-    await expect(cp.getByTestId("clade-placements-assigned").locator("td")).toHaveText(["assigned", "1,546", "597", "2,143"]);
+    await expect(cp.getByTestId("clade-formal-placements")).toHaveText("1,483");
+    await expect(cp.getByTestId("clade-placements-assigned").locator("td")).toHaveText(["assigned", "1,483", "560", "2,043"]);
     await expect(cp.getByTestId("clade-placements-failing-qc")).toContainText("tentative (distant_assigned) records");
     await expect(cp.getByTestId("clade-assignments")).toContainText("placements are never tips");
     await expect(cp.getByTestId("clade-placement-only")).toHaveCount(0);
-    await expect(cp.getByTestId("sub-formal-MR_CLD3_017.02")).toHaveText("311");
-    await expect(cp.getByTestId("sub-placed-MR_CLD3_017.02")).toContainText("480");
-    await expect(cp.getByTestId("sub-placed-MR_CLD3_017.02")).toContainText("(289 / 191)");
+    await expect(cp.getByTestId("sub-formal-MR_CLD3_017.02")).toHaveText("301"); // v1.7.0 source entries: 311
+    await expect(cp.getByTestId("sub-placed-MR_CLD3_017.02")).toContainText("455");
+    await expect(cp.getByTestId("sub-placed-MR_CLD3_017.02")).toContainText("(279 / 176)");
     // subtree legend counts are those of the 100 tips below the MRCA
     const n = await cp.getByTestId("legend-ingroup").locator("li span.tabular-nums").allInnerTexts();
     expect(n.reduce((s, x) => s + Number(x), 0)).toBe(100);
@@ -110,8 +111,8 @@ test.describe("Clade Explorer pages", () => {
     await only.getByTestId("placement-only-A0A2P6MQ02").locator("a").click();
     await expect(page).toHaveURL(/#\/record\/A0A2P6MQ02/);
     await page.goto("#/clade/MR_CLD3_B01");
-    await expect(page.getByTestId("clade-formal-total")).toHaveText("97");
-    await expect(page.getByTestId("clade-placements-total")).toHaveText("93");
+    await expect(page.getByTestId("clade-formal-total")).toHaveText("90");
+    await expect(page.getByTestId("clade-placements-total")).toHaveText("86");
     await expect(page.getByTestId("clade-placements-failing-qc")).toHaveCount(0);
     await expect(page.getByTestId("clade-placement-only")).toHaveCount(0);
     expect(watch.errors).toEqual([]);
@@ -120,11 +121,13 @@ test.describe("Clade Explorer pages", () => {
   test("PR-4a MR_CLD3_009 names the engineered E1 record excluded from the official count", async ({ page, watch }) => {
     await page.goto("#/clade/MR_CLD3_009");
     const cp = page.getByTestId("clade-page");
-    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(12);
-    await expect(cp.getByTestId("clade-ne1")).toContainText("11");
+    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(11);
+    await expect(cp.getByTestId("clade-ne1")).toContainText("10");
+    // the frozen function consensus counted E1 source entries (v1.6.0 computation)
+    await expect(cp.getByTestId("clade-consensus-ne1")).toContainText("11");
     const ex = cp.getByTestId("clade-e1-excluded");
-    await expect(ex).toContainText("12 E1 source records");
-    await expect(ex).toContainText("11 are counts-eligible");
+    await expect(ex).toContainText("11 E1 records");
+    await expect(ex).toContainText("10 are counts-eligible");
     await expect(ex).toContainText("A0A8X6EH36");
     await expect(ex).toContainText("MRDB003178");
     await expect(ex).toContainText("engineered");

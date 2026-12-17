@@ -11,7 +11,7 @@ Exit codes:
     0  database present and verified (already in place, or downloaded and verified)
     2  BLOCKED_DATA_SOURCE: Release/asset missing (e.g. HTTP 404), network failure, or checksum/size mismatch
 
-    python web/scripts/fetch_release_db.py                      # v1.7.0 into releases/v1.7.0/db/
+    python web/scripts/fetch_release_db.py                      # v2.0.0 into releases/v2.0.0/db/
     python web/scripts/fetch_release_db.py --base-url file:///some/mirror   # tests / mirrors
 """
 from __future__ import annotations
@@ -74,16 +74,22 @@ def blocked(msg: str) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--repo", default=str(ROOT))
-    ap.add_argument("--tag", default="v1.7.0")
-    ap.add_argument("--asset", default="microrhododb_v1.7.0.sqlite")
-    ap.add_argument("--dest", default="releases/v1.7.0/db/microrhododb_v1.7.0.sqlite",
+    ap.add_argument("--tag", default="v2.0.0")
+    ap.add_argument("--audit", action="store_true", help="fetch the audit SQLite instead of the core")
+    ap.add_argument("--asset")
+    ap.add_argument("--db", type=Path, help="verify an existing local file without downloading")
+    ap.add_argument("--dest",
                     help="destination relative to --repo (must be listed in BINARIES.md)")
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--timeout", type=float, default=120)
     a = ap.parse_args(argv)
+    a.asset = a.asset or ("microrhododb_v2.0.0_audit.sqlite" if a.audit else "microrhododb_v2.0.0.sqlite")
+    a.dest = a.dest or f"releases/v2.0.0/db/{a.asset}"
     repo = Path(a.repo)
     size, want = expected_from_binaries(repo / "BINARIES.md", a.dest)
-    dest = repo / a.dest
+    dest = a.db or repo / a.dest
+    if a.db and not dest.is_file():
+        return blocked(f"missing local file {dest}")
     if dest.is_file():
         got = sha256(dest)
         if got == want and dest.stat().st_size == size:

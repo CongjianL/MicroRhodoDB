@@ -1,5 +1,25 @@
 # Build Pipeline
 
+## v2.0.0 Python API
+
+The API reads schema `v200.1`. The build needs the frozen v1.7.0 and Env v0.2.0
+databases. Set `MRDB_DB170` and `MRDB_ENV020` to those files. Run these commands
+from the repository root in the workflow environment.
+
+```bash
+snakemake -s workflow/Snakefile --cores 4 all_v200 --omit-from parquet_v200 --config \
+  v200_out=work/v200_rebuild v170_db="$MRDB_DB170" env020_db="$MRDB_ENV020"
+export MRDB_DB=work/v200_rebuild/db/microrhododb_v2.0.0.sqlite
+export MRDB_AUDIT=work/v200_rebuild/db/microrhododb_v2.0.0_audit.sqlite
+MRDB_DB200="$MRDB_DB" MRDB_AUDIT200="$MRDB_AUDIT" pytest -q tests/test_api_v200.py
+```
+
+`MRDB_DB` selects the core file. Only audit queries require `MRDB_AUDIT`.
+The query package ships without either database. See [the data model](DATA_MODEL.md)
+for the full build, including Parquet exports.
+
+## Historical builds
+
 How MicroRhodoDB releases were constructed, as far as can be documented from
 the repository's surviving evidence: the v1.3.0 `build_provenance` table
 (37 rows — the authoritative record), release manifests (`build_manifest_v120/
@@ -98,7 +118,8 @@ Literature, Foldseek and blind-audit steps were run outside the workflow; their 
 
 - `releases/v1.3.0/SHA256SUMS` — 17/17 files check out.
 - SQLite `PRAGMA integrity_check` / `foreign_key_check` on all four release DBs.
-- Python syntax/import of all four release API modules and `src/microrhododb`.
+- Python syntax and imports of the four historical release API modules. Use
+  `microrhododb==1.7.3` for v1.x databases.
 - Byte-identity of every release file against the pre-reorganization manifest.
 
 What **cannot** be rerun: the v1.2.0/v1.3.0 builds themselves and their test

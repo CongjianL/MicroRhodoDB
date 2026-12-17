@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_pr4a.py
 
-Every expected value is recomputed from the read-only v1.7.0 SQLite (tables placement, record_clade, clade,
+Every expected value is recomputed from the read-only v2.0.0 SQLite (tables placement, record_clade, clade,
 v_master) with the rule of pipeline/v150/record_clades.py restated here, independently of the exporter:
     formal assignment = reference tip of the group, or a current MR_RT_003 placement whose call
     (clade_call for level-1 clades, subclade_call for subclades and backbone groups) is 'assigned'
@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
-REL = "v1.7.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
+REL = "v2.0.0"
 PENDANT_MAX = 1.0
 B02_PLACEMENT_ONLY = ["A0A2P6MQ02", "A0A2P6NAG6", "A0A2P6NFX8"]
 
@@ -58,16 +58,18 @@ def con():
 
 @pytest.fixture(scope="module")
 def plc(con):
-    return [dict(r) for r in con.execute("SELECT * FROM placement WHERE is_current = 1 AND tree_id = 'MR_RT_003'")]
+    return [dict(r) for r in con.execute("SELECT representative_source_acc AS source_acc, placement_clade_id AS clade_id, placement_subclade_id AS subclade_id, a.* FROM clade_assignment a JOIN record USING (mrdb_acc) WHERE basis='placement' AND is_current = 1 AND tree_id = 'MR_RT_003'")]
 
 
 @pytest.fixture(scope="module")
 def groups(con):
-    return {r["clade_id"]: dict(r) for r in con.execute("SELECT * FROM clade WHERE tree_id = 'MR_RT_003'")}
+    # v2.0.0 stores no record counts on clade; v_clade_counts is the derived (non-compatibility) count view.
+    return {r["clade_id"]: dict(r) for r in con.execute(
+        "SELECT * FROM clade JOIN v_clade_counts USING (clade_id) WHERE tree_id = 'MR_RT_003'")}
 
 
 def is_backbone(g):
-    return g["level"] == 1 and g["parent_clade_id"] == "backbone"
+    return g["level"] == 1 and g["parent_label"] == "backbone"
 
 
 def recompute(con, plc, cid, g):
@@ -79,15 +81,15 @@ def recompute(con, plc, cid, g):
     for p in gp:
         by[p[call]][p["placement_qc"]] += 1
     rc_key = "subclade_id" if g["level"] == 2 else "clade_id"
-    rc = collections.Counter(r["source"] for r in con.execute(f"SELECT source FROM record_clade WHERE {rc_key} = ?", (cid,)))
-    vm = con.execute(f"SELECT COUNT(*) FROM v_master WHERE {rc_key} = ?", (cid,)).fetchone()[0]
+    rc = collections.Counter(r["source"] for r in con.execute(f"SELECT basis AS source FROM clade_assignment WHERE is_current AND {rc_key} = ?", (cid,)))
+    vm = con.execute(f"SELECT COUNT(*) FROM record JOIN clade_assignment USING (mrdb_acc) WHERE is_current AND {rc_key} = ?", (cid,)).fetchone()[0]
     return gp, by, rc, vm
 
 
 def test_schema_version_is_at_least_1_3_0(out):
     # 1.3.0 introduced in PR-4a; PR-5 bumps to 1.4.0 additively (downloads.json, crosstabs, evidence validation)
     em = json.loads((out / "export_manifest.json").read_text())
-    assert em["schema_version"] in ("1.3.0", "1.4.0")
+    assert em["schema_version"] in ("1.3.0", "1.4.0", "1.5.0")
     assert json.loads((out / "manifest.json").read_text())["schema_version"] == em["schema_version"]
 
 
@@ -106,7 +108,12 @@ def test_every_group_formal_counts_reconcile_with_db(con, plc, groups, clades):
         ac, pc = c["assignment_counts"], c["placement_counts"]
         # formal = record_clade rows = v_master rows; split by source
         assert ac["total"] == vm == sum(rc.values()), cid
-        assert ac["reference_tips"] == rc.get("reference_tip", 0) == c["n_reference_tips_in_corpus"], cid
+        # A record counts as a reference tip when its representative source entry is a tip of the group (ADR 0005:
+        # the record takes its representative's assignment); tips counts source entries, so it can be larger.
+        rep_tips = con.execute(
+            "SELECT COUNT(*) FROM clade_tip t JOIN record r ON r.representative_source_acc = t.source_acc "
+            "WHERE t.tree_id = 'MR_RT_003' AND ? IN (t.clade_id, t.subclade_id)", (cid,)).fetchone()[0]
+        assert ac["reference_tips"] == rc.get("reference_tip", 0) == rep_tips <= c["n_reference_tips_in_corpus"], cid
         assert ac["placements"] == rc.get("placement", 0) == by["assigned"]["ok"], cid
         assert ac["placements_assigned_call_failing_qc"] == by["assigned"]["long_pendant"], cid
         assert pc["by_call_and_qc"] == {k: dict(v) for k, v in by.items() if v}, cid
@@ -121,16 +128,16 @@ def test_every_group_formal_counts_reconcile_with_db(con, plc, groups, clades):
 
 def test_backbone_97_placements_vs_94_formal(con, plc, clades):
     bb = [p for p in plc if p["subclade_id"] in ("MR_CLD3_B01", "MR_CLD3_B02")]
-    assert len(bb) == 97
+    assert len(bb) == 90
     assert all(p["subclade_call"] == "assigned" and p["clade_call_qc"] == "unassigned" for p in bb)
     ok = [p for p in bb if p["placement_qc"] == "ok"]
-    assert len(ok) == 94
-    assert collections.Counter(p["subclade_id"] for p in ok) == {"MR_CLD3_B01": 93, "MR_CLD3_B02": 1}
-    n_formal_plc = con.execute("SELECT COUNT(*) FROM record_clade WHERE source = 'placement' AND clade_id IN "
+    assert len(ok) == 87
+    assert collections.Counter(p["subclade_id"] for p in ok) == {"MR_CLD3_B01": 86, "MR_CLD3_B02": 1}
+    n_formal_plc = con.execute("SELECT COUNT(*) FROM clade_assignment WHERE is_current AND basis = 'placement' AND clade_id IN "
                                "('MR_CLD3_B01', 'MR_CLD3_B02')").fetchone()[0]
-    assert n_formal_plc == 94
+    assert n_formal_plc == 87
     b1, b2 = clades["MR_CLD3_B01"], clades["MR_CLD3_B02"]
-    assert (b1["assignment_counts"]["reference_tips"], b1["assignment_counts"]["placements"], b1["assignment_counts"]["total"]) == (4, 93, 97)
+    assert (b1["assignment_counts"]["reference_tips"], b1["assignment_counts"]["placements"], b1["assignment_counts"]["total"]) == (4, 86, 90)
     assert (b2["assignment_counts"]["reference_tips"], b2["assignment_counts"]["placements"], b2["assignment_counts"]["total"]) == (4, 1, 5)
     assert b1["placement_only_records"] == []
 
@@ -146,14 +153,14 @@ def test_b02_placement_only_records_are_preserved_without_assignment(con, plc, c
         assert p["placement_qc"] == r["placement_qc"] == "long_pendant"
         assert p["lwr_weighted_pendant"] == r["lwr_weighted_pendant"] > PENDANT_MAX
         assert p["clade_call_qc"] == r["clade_call_qc"] == "unassigned"
-        v = con.execute("SELECT mrdb_acc, clade_id, subclade_id, tentative_clade_id, counts_eligible FROM v_master "
-                        "WHERE source_acc = ?", (r["source_acc"],)).fetchone()
+        v = con.execute("SELECT mrdb_acc, clade_id, subclade_id FROM source_entry JOIN clade_assignment USING (mrdb_acc) "
+                        "WHERE is_current AND source_acc = ?", (r["source_acc"],)).fetchone()
         assert v["mrdb_acc"] == r["mrdb_acc"]
         assert not v["clade_id"] and not v["subclade_id"]  # no invented formal assignment (NULL / empty)
         assert r["clade_state"] == "unassigned"
     assert {r["mrdb_acc"] for r in only} == {"MRDB002347", "MRDB002348", "MRDB002350"}
     # the one formal B02 placement
-    nrh4 = con.execute("SELECT clade_id FROM v_master WHERE source_acc = 'A0A2P6NRH4'").fetchone()
+    nrh4 = con.execute("SELECT clade_id FROM source_entry JOIN clade_assignment USING (mrdb_acc) WHERE is_current AND source_acc = 'A0A2P6NRH4'").fetchone()
     assert nrh4["clade_id"] == "MR_CLD3_B02" and pmap["A0A2P6NRH4"]["placement_qc"] == "ok"
     # level-1 groups other than backbone groups never carry a placement-only list
     for cid, c in clades.items():
@@ -165,25 +172,27 @@ def test_subclade_long_pendant_placements_are_not_formal(con, plc, clades):
     subs = {cid for cid, c in clades.items() if c["level"] == 2}
     assert len(subs) == 30
     lp = [p for p in plc if p["subclade_id"] in subs and p["subclade_call"] == "assigned" and p["placement_qc"] == "long_pendant"]
-    assert len(lp) == 354
-    # + the 3 B02 placement-only records = 357 long-pendant placements with an assigned subclade/backbone call
+    assert len(lp) == 326
+    # + the 3 B02 placement-only records = 329 long-pendant placements with an assigned subclade/backbone call
     bb = [p for p in plc if p["subclade_id"] in ("MR_CLD3_B01", "MR_CLD3_B02") and p["placement_qc"] == "long_pendant"]
     assert sorted(p["source_acc"] for p in bb) == B02_PLACEMENT_ONLY
     for p in lp[:50] + lp[-50:]:
-        v = con.execute("SELECT subclade_id FROM v_master WHERE source_acc = ?", (p["source_acc"],)).fetchone()
+        v = con.execute("SELECT subclade_id FROM source_entry JOIN clade_assignment USING (mrdb_acc) WHERE is_current AND source_acc = ?", (p["source_acc"],)).fetchone()
         assert not v["subclade_id"], p["source_acc"]
     s = clades["MR_CLD3_017.02"]
-    assert s["assignment_counts"]["total"] == 311
-    assert s["placement_counts"]["by_call_and_qc"]["assigned"] == {"ok": 289, "long_pendant": 191}
+    assert s["assignment_counts"]["total"] == 301
+    assert s["placement_counts"]["by_call_and_qc"]["assigned"] == {"ok": 279, "long_pendant": 176}
 
 
 def test_mr_cld3_009_e1_excluded_engineered(con, clades):
     c = clades["MR_CLD3_009"]
-    rows = con.execute("SELECT source_acc, mrdb_acc, is_engineered, counts_eligible FROM v_master "
-                       "WHERE clade_id = 'MR_CLD3_009' AND evidence_level = 'E1'").fetchall()
-    assert len(rows) == len(c["e1_anchors"]) == 12
+    rows = con.execute("SELECT representative_source_acc AS source_acc, mrdb_acc, is_engineered, NOT is_engineered AS counts_eligible FROM record JOIN function_call USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) "
+                       "WHERE is_current AND clade_id = 'MR_CLD3_009' AND evidence_level = 'E1'").fetchall()
+    assert len(rows) == len(c["e1_anchors"]) == 11
     eligible = [r for r in rows if r["counts_eligible"] == 1]
-    assert len(eligible) == 11 == c["function_consensus"]["n_E1"]
+    assert len(eligible) == 10
+    assert c["n_E1"] == 10 and clades["MR_CLD3_009.02"]["n_E1"] == 5  # counted E1 records only
+    assert c["function_consensus"]["n_E1"] == 11  # frozen source-entry consensus
     excl = [r for r in rows if r["counts_eligible"] != 1]
     assert [(r["source_acc"], r["mrdb_acc"], r["is_engineered"]) for r in excl] == [("A0A8X6EH36", "MRDB003178", 1)]
     a = {e["source_acc"]: e for e in c["e1_anchors"]}["A0A8X6EH36"]
@@ -191,5 +200,5 @@ def test_mr_cld3_009_e1_excluded_engineered(con, clades):
     # every other level-1 group: anchors == counted E1
     for cid, x in clades.items():
         if x["level"] == 1 and cid != "MR_CLD3_009":
-            assert len(x["e1_anchors"]) == x["function_consensus"]["n_E1"], cid
+            assert len(x["e1_anchors"]) == x["n_E1"] == sum(e["counts_eligible"] for e in x["e1_anchors"]), cid
             assert all(e["is_engineered"] is False for e in x["e1_anchors"]), cid

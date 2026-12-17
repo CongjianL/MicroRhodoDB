@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""PR-6 independent scientific-integrity audit of the website export against frozen v1.7.0.
+"""PR-6 independent scientific-integrity audit of the website export against frozen v2.0.0.
 
 Independent of tools/export_web_data.py: it reads the official SQLite database read-only, parses the
 frozen Newick files with its own parser, and compares complete keyed sets / per-key values with the
-JSON files that the website actually loads (web/public/data/v1.7.0). Every check records its expected
+JSON files that the website actually loads (web/public/data/v2.0.0). Every check records its expected
 and observed values; any mismatch makes the script exit non-zero.
 
 Sections
   R  records: source set, counted / engineered / MRDB sets, per-record field equality (records-index
      and per-MRDB record files), accession map
-  S  structures: protein_pdb links, PDB entries, records with PDB, AlphaFold DB models
+  S  structures: source_entry_pdb links, PDB entries, records with PDB, AlphaFold DB models
   T  reference tree: file identity, tips, topology (bipartitions of rooted vs IQ-TREE run1), support
      mapping (displayed support == run1 label of the same bipartition), rooted-label disagreements,
      outgroup, clades / subclades (tip sets, monophyly, support), edge map of placements
@@ -25,12 +25,14 @@ import json
 import sqlite3
 import sys
 from collections import Counter
+import os
 from pathlib import Path
+from audit_queries import SOURCE_FIELDS, PLACEMENTS
 
 REPO = Path(__file__).resolve().parents[2]
-DB = REPO / "releases" / "v1.7.0" / "db" / "microrhododb_v1.7.0.sqlite"
-DB_SHA = "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
-EXP = REPO / "web" / "public" / "data" / "v1.7.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.0" / "db" / "microrhododb_v2.0.0.sqlite")
+DB_SHA = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+EXP = REPO / "web" / "public" / "data" / "v2.0.0"
 TREE = "MR_RT_003"
 
 checks: list[dict] = []
@@ -118,7 +120,7 @@ def tip_order(node: Node) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v1.7.0)")
+    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.0.0)")
     a = ap.parse_args()
     global EXP
     if a.export:
@@ -126,8 +128,10 @@ def main() -> None:
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    check("D0", "official v1.7.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
+    check("D0", "official v2.0.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.0_audit.sqlite"))
+    con.execute("ATTACH DATABASE ? AS audit", (audit.resolve().as_uri() + "?mode=ro",))
     con.row_factory = sqlite3.Row
     q = lambda sql, *p: con.execute(sql, p).fetchall()  # noqa: E731
 
@@ -135,19 +139,19 @@ def main() -> None:
     ri = json.loads((EXP / "records-index.json").read_text())
     cols = ri["columns"]
     rows = {r[cols.index("source_acc")]: dict(zip(cols, r)) for r in ri["rows"]}
-    vm = {r["source_acc"]: dict(r) for r in q("SELECT * FROM v_master")}
+    vm = {r["source_acc"]: dict(r) for r in q(SOURCE_FIELDS)}
     check("R1", "records-index source_acc rows (no duplicates)", len(ri["rows"]), len(rows))
-    check("R2", "source records: export set == v_master set (5,466)", [5466, True], [len(rows), set(rows) == set(vm)])
-    counted_db = {r[0] for r in q("SELECT source_acc FROM v_counted")}
+    check("R2", "source records: export set == core joins set (5,466)", [5466, True], [len(rows), set(rows) == set(vm)])
+    counted_db = {r[0] for r in q("SELECT source_acc FROM source_entry JOIN record USING(mrdb_acc) WHERE NOT is_engineered")}
     counted_ex = {k for k, r in rows.items() if r["counts_eligible"]}
-    check("R3", "counted records: export set == v_counted (5,460)", [5460, True], [len(counted_ex), counted_ex == counted_db])
-    eng_db = {r[0] for r in q("SELECT source_acc FROM v_engineered")}
+    check("R3", "counted records: export set == non-engineered source entries (5,460)", [5460, True], [len(counted_ex), counted_ex == counted_db])
+    eng_db = {r[0] for r in q("SELECT source_acc FROM source_entry JOIN record USING(mrdb_acc) WHERE is_engineered")}
     eng_ex = {k for k, r in rows.items() if r["is_engineered"]}
-    check("R4", "engineered records: export set == v_engineered (6)", [6, True], [len(eng_ex), eng_ex == eng_db])
-    mrdb_db = {r[0] for r in q("SELECT mrdb_acc FROM mrdb_accession")}
+    check("R4", "engineered records: export set == engineered source entries (6)", [6, True], [len(eng_ex), eng_ex == eng_db])
+    mrdb_db = {r[0] for r in q("SELECT mrdb_acc FROM record")}
     mrdb_ex = {r["mrdb_acc"] for r in rows.values()}
     check("R5", "MRDB accessions: export set == mrdb_accession (5,299)", [5299, True], [len(mrdb_ex), mrdb_ex == mrdb_db])
-    multi = sum(1 for r in q("SELECT n_source_records FROM mrdb_accession") if r[0] > 1)
+    multi = sum(1 for r in q("SELECT count(*) FROM source_entry GROUP BY mrdb_acc") if r[0] > 1)
     check("R6", "MRDB accessions with more than one source record", 129, multi)
     shared = [c for c in cols if c in next(iter(vm.values()))]
     mism = Counter()
@@ -168,18 +172,18 @@ def main() -> None:
             if not same:
                 mism[c] += 1
                 examples.setdefault(c, (k, ev, dv))
-    check("R7", f"records-index vs v_master: per-record equality of {len(shared)} shared columns x 5,466 records",
+    check("R7", f"records-index vs core joins: per-record equality of {len(shared)} shared columns x 5,466 records",
           {}, {c: {"n": n, "example": examples[c]} for c, n in mism.items()})
     empty_db = {c: n for c in shared if (n := sum(1 for d in vm.values() if d[c] == ""))}
     check("R7b", "the only representation change: DB empty strings exported as null (count per column == DB empty-string count)",
           empty_db, dict(normalised))
-    rep_db = {r["source_acc"]: r["mrdb_acc"] for r in q("SELECT source_acc, mrdb_acc FROM accession_map WHERE is_current = 1")}
+    rep_db = {r["source_acc"]: r["mrdb_acc"] for r in q("SELECT source_acc, mrdb_acc FROM source_entry JOIN accession_registry ON source_acc=accession WHERE status='current'")}
     acc = json.loads((EXP / "accessions.json").read_text())
     check("R8", "accessions.json by_source == accession_map (current)", [len(rep_db), True], [len(acc["by_source"]), acc["by_source"] == rep_db])
-    by_mrdb_db = {r["mrdb_acc"]: r["representative_source_acc"] for r in q("SELECT * FROM mrdb_accession")}
+    by_mrdb_db = {r["mrdb_acc"]: r["representative_source_acc"] for r in q("SELECT * FROM record")}
     check("R9", "accessions.json by_mrdb representative == mrdb_accession", True,
           {k: v["representative_source_acc"] for k, v in acc["by_mrdb"].items()} == by_mrdb_db)
-    # Per-MRDB record files: every source present once, membership / evidence / clade fields equal v_master.
+    # Per-MRDB record files: every source present once, membership / evidence / clade fields equal core joins.
     files = sorted((EXP / "records").glob("MRDB*.json"))
     seen, fmism = Counter(), Counter()
     fex = {}
@@ -205,32 +209,33 @@ def main() -> None:
                 placements_ex[k] = s["phylogeny"]["placement"]
     check("R10", "record files: one file per MRDB accession; every source exactly once", [5299, 5466, 1],
           [len(files), len(seen), max(seen.values())])
-    check("R11", "record files vs v_master (status, evidence, function, clade, subclade, tentative, placement call, clade source)",
+    check("R11", "record files vs core joins (status, evidence, function, clade, subclade, tentative, placement call, clade source)",
           {}, {c: {"n": n, "example": fex.get(c)} for c, n in fmism.items()})
-    ev = Counter(r["evidence_level"] for r in rows.values() if r["counts_eligible"])
-    check("R12", "E1 counted / total", [88, 91], [ev["E1"], sum(1 for r in rows.values() if r["evidence_level"] == "E1")])
+    unique = [r for r in rows.values() if r["is_mrdb_representative"]]
+    ev = Counter(r["evidence_level"] for r in unique if r["counts_eligible"])
+    check("R12", "E1 counted / total", [76, 79], [ev["E1"], sum(1 for r in unique if r["evidence_level"] == "E1")])
     sd = {r["status"]: (r["is_member"], r["is_candidate"]) for r in q("SELECT * FROM status_definition")}
-    mc = {k for k, r in rows.items() if sd[r["membership_status"]][0] or sd[r["membership_status"]][1]}
-    check("R13", "members + candidates (all source records, status_definition) / confident clade state", [4465, 3821],
+    mc = {k for k, r in rows.items() if r["is_mrdb_representative"] and any(sd[r["membership_status"]])}
+    check("R13", "members + candidates (records, status_definition) / confident clade state", [4335, 3712],
           [len(mc), sum(1 for k in mc if rows[k]["clade_state"] == "confident")])
     c017 = {k for k, r in rows.items() if r["clade_id"] == "MR_CLD3_017"}
-    check("R14", "MR_CLD3_017 source records (v_master.clade_id) / tentative", [1646, 597],
+    check("R14", "MR_CLD3_017 source records (core joins.clade_id) / tentative", [1646, 597],
           [len(c017), sum(1 for r in rows.values() if r["tentative_clade_id"] == "MR_CLD3_017")])
 
     # ------------------------------------------------------------ S: structures
-    pp = q("SELECT source_acc, pdb_id FROM protein_pdb")
+    pp = q("SELECT source_acc, pdb_id FROM source_entry_pdb")
     si = json.loads((EXP / "structures-index.json").read_text())
     pdb_entries = list(si["pdb"].values())
     links_ex = {(acc_, e["pdb_id"]) for e in pdb_entries for acc_ in e["source_accs"]}
-    check("S1", "protein_pdb links / distinct PDB entries / records with PDB", [472, 438, 66],
+    check("S1", "source_entry_pdb links / distinct PDB entries / records with PDB", [472, 438, 66],
           [len(pp), len({r[1] for r in pp}), len({r[0] for r in pp})])
-    check("S2", "structures-index PDB entries == protein_pdb distinct entries", True, {e["pdb_id"] for e in pdb_entries} == {r[1] for r in pp})
-    check("S3", "structures-index (record, PDB) links == protein_pdb", True, links_ex == {(r[0], r[1]) for r in pp})
+    check("S2", "structures-index PDB entries == source_entry_pdb distinct entries", True, {e["pdb_id"] for e in pdb_entries} == {r[1] for r in pp})
+    check("S3", "structures-index (record, PDB) links == source_entry_pdb", True, links_ex == {(r[0], r[1]) for r in pp})
     npdb = Counter(r[0] for r in pp)
-    check("S4", "records-index n_pdb and pdb_ids == protein_pdb per record", 0,
+    check("S4", "records-index n_pdb and pdb_ids == source_entry_pdb per record", 0,
           sum(1 for k, r in rows.items() if r["n_pdb"] != npdb.get(k, 0) or sorted(r["pdb_ids"] or []) != sorted(p for s_, p in pp if s_ == k)))
-    afdb_db = {r[0] for r in q("SELECT source_acc FROM v_master WHERE afdb_model_id IS NOT NULL")}
-    check("S5", "AlphaFold DB models (has_afdb) == v_master.afdb_model_id not null (4,397)", [4397, True],
+    afdb_db = {r[0] for r in q("SELECT source_acc FROM afdb_model WHERE model_id IS NOT NULL")}
+    check("S5", "AlphaFold DB models (has_afdb) == core joins.afdb_model_id not null (4,397)", [4397, True],
           [sum(1 for r in rows.values() if r["has_afdb"]), {k for k, r in rows.items() if r["has_afdb"]} == afdb_db])
 
     # ------------------------------------------------------------ T: reference tree
@@ -244,7 +249,7 @@ def main() -> None:
     alltips = frozenset(rt)
     check("T2", "tips: 472 in rooted and run1, identical sets, no duplicates", [472, 472, True],
           [len(set(rt)), len(set(r1)), set(rt) == set(r1) and len(rt) == len(set(rt))])
-    db_tips = {r[0] for r in q("SELECT source_acc FROM tree_node WHERE tree_id = ? AND kind = 'tip'", TREE)}
+    db_tips = {r[0] for r in q("SELECT tip_accession FROM tree_node WHERE tree_id = ? AND kind = 'tip'", TREE)}
     check("T3", "tips == DB tree_node tips (MR_RT_003)", True, db_tips == set(rt))
     ref = min(alltips)
     ts_rooted, ts_run1 = tipsets(rooted), tipsets(run1)
@@ -292,7 +297,7 @@ def main() -> None:
           {"cl0.6_representative": 394, "anchor_characterized": 57, "seed": 4, "outgroup_heliorhodopsin": 15, "boundary_schizorhodopsin": 2}, dict(roles))
     # clades
     clades_db = {r["clade_id"]: dict(r) for r in q("SELECT * FROM clade WHERE tree_id = ?", TREE)}
-    ct = q("SELECT source_acc, clade_id, subclade_id FROM clade_tip WHERE tree_id = ?", TREE)
+    ct = q("SELECT source_acc, coalesce(clade_id,clade_label) AS clade_id, subclade_id FROM clade_tip WHERE tree_id = ?", TREE)
     tips_of = {}
     for r in ct:
         tips_of.setdefault(r["clade_id"], set()).add(r["source_acc"])
@@ -304,6 +309,8 @@ def main() -> None:
     check("T12", "DB clades: 19 level-1 groups (17 clades + 2 backbone groups) and 30 subclades", [19, 30], [len(lvl1), len(lvl2)])
     cj_ids = {c["clade_id"] for c in cj["level1"]} | {c["clade_id"] for c in cj["subclades"]}
     check("T13", "clades.json clade ids == DB clade ids", True, cj_ids == set(clades_db))
+    for group in cj["level1"] + cj["subclades"]:
+        clades_db[group["clade_id"]]["n_tips"] = group["n_tips"]
     node_by_tipset = {ts_rooted[id(x)]: x for x in preorder(rooted) if x.children}
     nonmono, bad_ntips, bad_csupport = [], [], []
     for cid, c in clades_db.items():
@@ -349,7 +356,7 @@ def main() -> None:
     check("T17", "explorer clade/subclade MRCA nodes == parsed MRCA of DB clade_tip sets", True, ex_mrca == want)
     tip_l1 = {k: (t["level1"] or t["backbone_group"]) for k, t in exp_["tips"].items() if t.get("level1") or t.get("backbone_group")}
     # DB encoding: backbone-group tips are clade_tip(clade_id = 'backbone_unassigned', subclade_id = MR_CLD3_B0x).
-    bb_ids = {c["clade_id"] for c in lvl1 if c["parent_clade_id"] == "backbone"}
+    bb_ids = {c["clade_id"] for c in lvl1 if c["parent_label"] == "backbone"}
     db_l1 = {r["source_acc"]: (r["subclade_id"] if r["clade_id"] == "backbone_unassigned" else r["clade_id"])
              for r in ct if r["clade_id"] != "backbone_unassigned" or r["subclade_id"] in bb_ids}
     unclustered_db = {r["source_acc"] for r in ct if r["clade_id"] == "backbone_unassigned" and r["subclade_id"] not in bb_ids}
@@ -358,7 +365,7 @@ def main() -> None:
           [True, len(unclustered_db), True], [tip_l1 == db_l1, len(unclustered_ex), unclustered_ex == unclustered_db and not (og & set(tip_l1))])
     # edge map: DB tree_edge (unrooted run1 numbering) -> rooted node whose parent branch has the same bipartition
     edges = q("SELECT edge_id, parent_node, child_node FROM tree_edge WHERE tree_id = ?", TREE)
-    kids, tipname = {}, {r[0]: r[1] for r in q("SELECT node_id, source_acc FROM tree_node WHERE tree_id = ? AND kind = 'tip'", TREE)}
+    kids, tipname = {}, {r[0]: r[1] for r in q("SELECT node_id, tip_accession FROM tree_node WHERE tree_id = ? AND kind = 'tip'", TREE)}
     for e in edges:
         kids.setdefault(e["parent_node"], []).append(e["child_node"])
     memo = {}
@@ -386,14 +393,16 @@ def main() -> None:
     check("T19", "edge_map: every DB tree_edge maps to rooted node(s) with the same bipartition", [len(edges), []], [em_n, em_bad[:10]])
 
     # ------------------------------------------------------------ P: placements
-    pl = {r["source_acc"]: dict(r) for r in q("SELECT * FROM placement WHERE tree_id = ? AND is_current = 1", TREE)}
-    check("P1", "current placements (MR_RT_003, is_current = 1)", 4996, len(pl))
-    check("P2", "placement objects in record files: same source set as current DB placements", [len(pl), True],
-          [len(placements_ex), set(placements_ex) == set(pl)])
+    pl = {r["source_acc"]: dict(r) for r in q(PLACEMENTS)}
+    check("P1", "current placements (MR_RT_003, is_current = 1)", 4837, len(pl))
+    # Every sibling must carry the same assignment, including absence of a placement.
+    by_source = {a: pl[by_mrdb_db[ma]] for a, ma in rep_db.items() if by_mrdb_db[ma] in pl}
+    check("P2", "placement objects in record files: same source set as current DB placements", [len(by_source), True],
+          [len(placements_ex), set(placements_ex) == set(by_source)])
     pm = Counter()
     pex = {}
     for k, p in placements_ex.items():
-        d = pl.get(k)
+        d = by_source.get(k)
         if not d:
             continue
         for c, v in p.items():
@@ -409,7 +418,7 @@ def main() -> None:
           sum(1 for p in pl.values() if p["best_edge"] not in exp_["edge_map"]))
 
     passed = sum(c["pass"] for c in checks)
-    res = {"db": str(DB.relative_to(REPO)), "db_sha256": DB_SHA, "export": str(EXP),
+    res = {"db": str(DB), "db_sha256": DB_SHA, "export": str(EXP),
            "n_checks": len(checks), "n_pass": passed, "checks": checks}
     (out / "scientific_audit.json").write_text(json.dumps(res, indent=1, default=list))
     lines = ["| ID | Check | Expected | Observed | Result |", "|---|---|---|---|---|"]

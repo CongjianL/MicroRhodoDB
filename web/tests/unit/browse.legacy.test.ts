@@ -30,7 +30,7 @@ describe("legacy oracle", () => {
     return want.length;
   };
 
-  it("legacy data has the same 5,466 source records", () => {
+  it("legacy data has the same 5,466 source entries", () => {
     expect(R.length).toBe(5466);
     expect(ids(R)).toEqual(ids(all));
   });

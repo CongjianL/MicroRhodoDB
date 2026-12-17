@@ -23,7 +23,7 @@ export type ParseResult = { ok: true; file: VerdictFile } | { ok: false; kind: R
 
 const refuse = (kind: RefusalKind, reason: string): ParseResult => ({ ok: false, kind, reason });
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const RERUN = "Run mrdb-identify --json again with the release this site serves.";
+const RERUN = "Run mrdb-identify --json again with the release this site uses for identification.";
 
 type Node = Record<string, unknown>;
 const DEFS = (schema as unknown as { $defs: Record<string, Node> }).$defs;
@@ -105,12 +105,12 @@ export function parseVerdictFile(text: string, served: ServedRelease): ParseResu
       `${SCHEMA_VERSIONS.join(" and ")}.`);
   }
   if (d.dataset_release !== served.dataset_release) {
-    return refuse("other_release", `This file was made against MicroRhodoDB v${String(d.dataset_release)}; this site serves ` +
+    return refuse("other_release", `This file was made against MicroRhodoDB v${String(d.dataset_release)}; identification on this site uses ` +
       `v${served.dataset_release}, so its record and clade links would not match. ${RERUN}`);
   }
   if (d.database_sha256 !== served.sha256) {
     return refuse("other_database", `This file names release v${served.dataset_release} but a different database ` +
-      `(SHA-256 ${String(d.database_sha256).slice(0, 12)}...; this site serves ${served.sha256.slice(0, 12)}...). ${RERUN}`);
+      `(SHA-256 ${String(d.database_sha256).slice(0, 12)}...; identification on this site uses ${served.sha256.slice(0, 12)}...). ${RERUN}`);
   }
   const v = violation(d, DEFS.VerdictFile, "file");
   if (v) return refuse("invalid", `This verdict file does not match schema ${SCHEMA_VERSION} (${v.replace(/^file\./, "")}).`);

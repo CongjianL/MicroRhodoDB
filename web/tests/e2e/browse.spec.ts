@@ -24,22 +24,31 @@ test.describe("Browse", () => {
     expect(watch.dataFiles().some((f) => f.startsWith("sequences/"))).toBe(false);
   });
 
+  test("unique=1 lists one representative source entry per record; drilldown totals are records", async ({ page, watch }) => {
+    await page.goto("#/browse?group=all&evidence=E1&unique=1");
+    await expect(count(page)).toHaveText("76");
+    await expect(page.getByTestId("browse-total")).toHaveText("5,299");
+    await page.goto("#/browse?group=all&unique=1&eng=1");
+    await expect(count(page)).toHaveText("5,299");
+    expect(watch.errors).toEqual([]);
+  });
+
   test("filters update the URL, show chips, and Back/Forward restore them", async ({ page, watch }) => {
     await page.goto("#/browse");
     await expect(count(page)).toHaveText("3,087");
     await page.getByTestId("group-tabs").locator('[data-group="all"]').click();
     await expect(count(page)).toHaveText("5,460");
     await visible(page, "filter-evidence").selectOption("E1");
-    await expect(count(page)).toHaveText("88");
+    await expect(count(page)).toHaveText("97");
     await expect(page).toHaveURL(/#\/browse\?group=all&evidence=E1$/);
     await expect(page.getByTestId("filter-chips")).toContainText("E1");
     await visible(page, "filter-q").fill("bacteriorhodopsin");
     await expect(page).toHaveURL(/q=bacteriorhodopsin/);
     const nq = await count(page).innerText();
-    expect(Number(nq.replace(/,/g, ""))).toBeLessThan(88);
+    expect(Number(nq.replace(/,/g, ""))).toBeLessThan(97);
     await page.goBack();
     await expect(page).toHaveURL(/#\/browse\?group=all&evidence=E1$/);
-    await expect(count(page)).toHaveText("88");
+    await expect(count(page)).toHaveText("97");
     await expect(visible(page, "filter-evidence")).toHaveValue("E1");
     await page.goForward();
     await expect(count(page)).toHaveText(nq);
@@ -84,19 +93,19 @@ test.describe("Browse", () => {
 
   test("pagination: next, last, page size, out-of-range page", async ({ page, watch }) => {
     await page.goto("#/browse?group=all&evidence=E1");
-    await expect(count(page)).toHaveText("88");
+    await expect(count(page)).toHaveText("97");
     const pag = page.getByRole("navigation", { name: "Pagination" });
     await pag.getByRole("button", { name: "Next" }).click();
     await expect(page).toHaveURL(/page=2/);
-    await expect(bodyRows(page)).toHaveCount(38);
+    await expect(bodyRows(page)).toHaveCount(47);
     await page.getByTestId("page-size").selectOption("25");
     await expect(page).toHaveURL(/size=25/);
     await expect(page).not.toHaveURL(/page=/);
     await pag.getByRole("button", { name: "Last page" }).click();
     await expect(page).toHaveURL(/page=4/);
-    await expect(bodyRows(page)).toHaveCount(13);
+    await expect(bodyRows(page)).toHaveCount(22);
     await page.goto("#/browse?group=all&evidence=E1&page=99");
-    await expect(bodyRows(page)).toHaveCount(38);
+    await expect(bodyRows(page)).toHaveCount(47);
     expect(watch.errors).toEqual([]);
   });
 
@@ -120,17 +129,17 @@ test.describe("Browse", () => {
 
   test("exports: TSV, source FASTA, unique MRDB FASTA and manifest contain exactly the selection", async ({ page, watch }) => {
     await page.goto("#/browse?group=all&evidence=E1&sort=length&dir=desc");
-    await expect(count(page)).toHaveText("88");
+    await expect(count(page)).toHaveText("97");
     const open = async () => { if (!(await page.getByTestId("export-tsv").isVisible())) await page.getByRole("button", { name: "Download" }).click(); };
 
     await open();
     let [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-tsv").click()]);
-    expect(d.suggestedFilename()).toMatch(/^microrhododb_v1\.7\.0_browse_[0-9a-f]{8}_[0-9a-f]{8}_88_source_records\.tsv$/);
+    expect(d.suggestedFilename()).toMatch(/^microrhododb_v2\.0\.0_browse_[0-9a-f]{8}_[0-9a-f]{8}_97_source_records\.tsv$/);
     const tsvName = d.suggestedFilename();
     const tsv = (await readDownload(d)).split("\n");
     expect(tsv[0].split("\t").slice(0, 3)).toEqual(["mrdb_acc", "source_acc", "protein_name"]);
     expect(tsv[0].split("\t")).toHaveLength(47);
-    expect(tsv.length).toBe(88 + 2);
+    expect(tsv.length).toBe(97 + 2);
     const evCol = tsv[0].split("\t").indexOf("evidence_level");
     const lenCol = tsv[0].split("\t").indexOf("length");
     expect(tsv.slice(1, -1).every((l) => l.split("\t")[evCol] === "E1")).toBe(true);
@@ -139,10 +148,10 @@ test.describe("Browse", () => {
 
     await open();
     [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-fasta").click()]);
-    expect(d.suggestedFilename()).toMatch(/_88_source_records\.fasta$/);
+    expect(d.suggestedFilename()).toMatch(/_97_source_records\.fasta$/);
     const faName = d.suggestedFilename();
     const fa = await readDownload(d);
-    expect((fa.match(/^>/gm) ?? []).length).toBe(88);
+    expect((fa.match(/^>/gm) ?? []).length).toBe(97);
     expect(fa).toMatch(/^>MRDB\d{6} \S+ status=\S+ evidence=E1 func=\S+ clade=\S+ engineered=0\n[A-Z]+/);
     expect(fa.split("\n").every((l) => l.startsWith(">") || l.length <= 60)).toBe(true);
 
@@ -152,16 +161,16 @@ test.describe("Browse", () => {
     const u = await readDownload(d);
     const nU = (u.match(/^>/gm) ?? []).length;
     expect(d.suggestedFilename()).toContain(`_${nU}_mrdb_sequences`);
-    expect(nU).toBeLessThan(88);
+    expect(nU).toBe(76); // the 97 source entries of the 76 counted E1 records
     const mrdbName = d.suggestedFilename();
 
     await open();
     [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-manifest").click()]);
     const man = JSON.parse(await readDownload(d));
-    expect(man).toMatchObject({ dataset_release: "1.7.0", n_source_records: 88, n_mrdb_accessions: nU, filter_query: "group=all&evidence=E1", sort: { key: "length", dir: "desc" }, sort_token: "length:desc" });
+    expect(man).toMatchObject({ dataset_release: "2.0.0", n_source_records: 97, n_mrdb_accessions: nU, filter_query: "group=all&evidence=E1", sort: { key: "length", dir: "desc" }, sort_token: "length:desc" });
     // PR-3a: the manifest lists exactly the names of the files that were downloaded.
     expect(man.files).toEqual({ records_tsv: tsvName, records_fasta: faName, mrdb_fasta: mrdbName, manifest: d.suggestedFilename() });
-    expect(tsvName).toContain(`_browse_${man.selection_id}_${man.export_id}_88_`);
+    expect(tsvName).toContain(`_browse_${man.selection_id}_${man.export_id}_97_`);
     expect(watch.dataFiles()).toContain("sequences/corpus.fasta");
     expect(watch.errors).toEqual([]);
   });
@@ -170,11 +179,11 @@ test.describe("Browse", () => {
   test("exports of the same selection in different sort orders get distinct names; selection_id is shared", async ({ page, watch }) => {
     const grab = async (hash: string) => {
       await page.goto(hash);
-      await expect(count(page)).toHaveText("88");
+      await expect(count(page)).toHaveText("97");
       if (!(await page.getByTestId("export-tsv").isVisible())) await page.getByRole("button", { name: "Download" }).click();
       const [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-tsv").click()]);
       const name = d.suggestedFilename();
-      const m = /^microrhododb_v1\.7\.0_browse_([0-9a-f]{8})_([0-9a-f]{8})_88_source_records\.tsv$/.exec(name);
+      const m = /^microrhododb_v2\.0\.0_browse_([0-9a-f]{8})_([0-9a-f]{8})_97_source_records\.tsv$/.exec(name);
       expect(m, name).not.toBeNull();
       const lines = (await readDownload(d)).split("\n").slice(1, -1);
       return { name, selection: m![1], exportId: m![2], body: lines.join("\n"), set: [...lines].sort().join("\n") };

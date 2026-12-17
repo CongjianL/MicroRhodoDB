@@ -19,6 +19,7 @@ export default function IdentifyPage({ params }: { params: URLSearchParams }) {
 
   return (
     <IdentifyLayout active="new">
+      <p className="mb-3 text-sm text-ink-2">Identification uses the v1.7.0 data.</p>
       {initial ? <IdentifySubmit initialFasta={initial.fasta} draft={initial.draft} /> : null}
     </IdentifyLayout>
   );

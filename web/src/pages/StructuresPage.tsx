@@ -1,6 +1,6 @@
 /**
  * Structure explorer (#/structures), spec section 10.1. Three separate tabs: experimental PDB entries
- * (structures-index.json, from protein_pdb + pdb_structure), AlphaFold DB models (records index) and the
+ * (structures-index.json, from source_entry_pdb + pdb_structure), AlphaFold DB models (records index) and the
  * predicted models distributed with the release. The three PDB statistics (distinct entries, records with
  * an entry, record-PDB links) are kept distinct. The shared Mol* StructureViewer is a separate chunk and
  * Mol* itself is downloaded only when the user asks for a 3D view.
@@ -91,7 +91,7 @@ function Body({ summary, si, rows, indexState, params }: {
       if (afdbSel) {
         const r = rows ? bySource.get(afdbSel) : undefined;
         if (!rows) return undefined; // wait for the index
-        if (!r) throw new Error(`${afdbSel} is not a MicroRhodoDB source record.`);
+        if (!r) throw new Error(`${afdbSel} is not a MicroRhodoDB source entry.`);
         const entry = await loadRecord(r.mrdb_acc);
         const src = entry?.sources.find((s) => s.source_acc === afdbSel);
         const opt = src ? afdbOption(src) : null;
@@ -121,12 +121,12 @@ function Body({ summary, si, rows, indexState, params }: {
       <section aria-label="Structure statistics" className="mb-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard testId="st-pdb-entries" value={S("pdb_entries")} label="Distinct PDB entries" detail={`${fmtInt(S("pdb_entries_with_retinal"))} contain retinal`} />
-          <StatCard testId="st-records-pdb" value={S("records_with_pdb")} label="Source records with PDB entries" detail={`${fmtInt(S("mrdb_with_pdb"))} MRDB accessions`} />
-          <StatCard testId="st-pdb-links" value={S("pdb_links")} label="Record–PDB links" detail="Entry–record pairs" />
+          <StatCard testId="st-records-pdb" value={S("records_with_pdb")} label="Records with PDB entries" detail="A record has a PDB entry when any of its source entries is linked" />
+          <StatCard testId="st-pdb-links" value={S("pdb_links")} label="Source entry–PDB links" detail="PDB entry–UniProtKB source entry pairs" />
           <StatCard testId="st-afdb" value={S("records_with_afdb")} label="Records with AlphaFold DB models" detail="Predicted, not experimental" />
           <StatCard testId="st-pred" value={S("predicted_models")} label="Release models" detail="Predicted models shipped with the release" />
         </div>
-        <p className="mt-2 text-sm text-ink-2">These counts use different units (entries, records, links, models) and are not comparable with each other. PDB chain-to-UniProt mapping: {si.chain_mapping}.</p>
+        <p className="mt-2 text-sm text-ink-2">These counts use different units (PDB entries, records, links, models) and are not comparable with each other. PDB chain-to-UniProt mapping: {si.chain_mapping}.</p>
       </section>
 
       <div role="tablist" aria-label="Structure type" className="mb-4 flex flex-wrap gap-1 border-b border-line">
@@ -200,11 +200,11 @@ function PdbTab({ si, bySource, rowsReady, onView }: { si: StructuresIndex; bySo
         <label className="text-sm">Sort by<select className="field mt-1 w-full" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="resolution">Resolution (best first)</option><option value="year">Year (newest first)</option><option value="pdb_id">PDB ID</option></select></label>
       </div>
       <p className="mb-2 text-sm" aria-live="polite" data-testid="pdb-count">
-        <span className="tabular font-semibold">{fmtInt(filtered.length)}</span> PDB entries · {fmtInt(recs)} linked source records · {fmtInt(links)} record–PDB links
+        <span className="tabular font-semibold">{fmtInt(filtered.length)}</span> PDB entries · {fmtInt(recs)} linked source entries · {fmtInt(links)} source entry–PDB links
       </p>
       <TableRegion label="PDB entries" testId="pdb-table">
         <table className="data-table">
-          <thead><tr><th scope="col">PDB</th><th scope="col">Method</th><th scope="col" className="num">Resolution</th><th scope="col" className="num">Year</th><th scope="col">Retinal</th><th scope="col">Title</th><th scope="col">Linked records</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">PDB</th><th scope="col">Method</th><th scope="col" className="num">Resolution</th><th scope="col" className="num">Year</th><th scope="col">Retinal</th><th scope="col">Title</th><th scope="col">Linked source entries</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {slice.map((e) => (
               <tr key={e.pdb_id} data-testid={`pdb-row-${e.pdb_id}`}>
@@ -262,10 +262,10 @@ function AfdbTab({ rows, onView }: { rows: IndexRow[]; onView: (acc: string) => 
         <label className="text-sm">Evidence<select className="field mt-1 w-full" value={evidence} onChange={(e) => setEvidence(e.target.value)}><option value="">Any</option>{EVIDENCE_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}</select></label>
         <label className="text-sm">Global pLDDT at least<input inputMode="decimal" className="field mt-1 w-full" value={minPlddt} onChange={(e) => setMinPlddt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="any" /></label>
       </div>
-      <p className="mb-2 text-sm" aria-live="polite" data-testid="afdb-count"><span className="tabular font-semibold">{fmtInt(filtered.length)}</span> of {fmtInt(withModel.length)} source records with an AlphaFold DB model</p>
+      <p className="mb-2 text-sm" aria-live="polite" data-testid="afdb-count"><span className="tabular font-semibold">{fmtInt(filtered.length)}</span> of {fmtInt(withModel.length)} source entries with an AlphaFold DB model</p>
       <TableRegion label="AlphaFold DB models" testId="afdb-table">
         <table className="data-table">
-          <thead><tr><th scope="col">Record</th><th scope="col">Organism</th><th scope="col">Function</th><th scope="col">Evidence</th><th scope="col">Model</th><th scope="col" className="num">Global pLDDT</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Source entry</th><th scope="col">Organism</th><th scope="col">Function</th><th scope="col">Evidence</th><th scope="col">Model</th><th scope="col" className="num">Global pLDDT</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {slice.map((r) => (
               <tr key={r.source_acc}>

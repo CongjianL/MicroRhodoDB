@@ -14,7 +14,7 @@ import { ExportMenu } from "../features/browse/ExportMenu";
 import { FilterPanel } from "../features/browse/FilterPanel";
 import { DEFAULT_VISIBILITY, ResultsTable, makeColumns, type ColumnMeta } from "../features/browse/ResultsTable";
 import {
-  DEFAULT_STATE, GROUPS, GROUP_FILTER_LABEL, PAGE_SIZES, activeFilterKeys, applyFilters, filterQuery, parseBrowse, serializeBrowse, sortRows, toRows,
+  DEFAULT_STATE, GROUPS, GROUP_FILTER_LABEL, PAGE_SIZES, activeFilterKeys, applyFilters, filterQuery, parseBrowse, recordLinks, serializeBrowse, sortRows, toRows,
   type BrowseState, type GroupFilter, type SortKey,
 } from "../lib/browse";
 import { CLADE_STATE_LABEL, FUNC_LABEL, STATUS_LABEL, domainLabel, fmtInt } from "../lib/format";
@@ -24,7 +24,9 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
   const data = useResource(() => Promise.all([loadRecordsIndex(), loadClades(), loadVocabulary(), loadManifest()]));
   return (
     <div className="container-page pt-6">
-      <PageTitle docTitle="Browse records - MicroRhodoDB">Browse source records</PageTitle>
+      <PageTitle docTitle="Browse records - MicroRhodoDB">
+        {["1", "true"].includes(params.get("unique") ?? "") ? "Browse records" : "Browse source entries"}
+      </PageTitle>
       {data.state === "loading" ? <LoadingSkeleton label="Loading the record index" lines={8} /> : null}
       {data.state === "error" ? <ErrorState error={data.error} retry={data.retry} what="the record index" /> : null}
       {data.state === "ready" ? <BrowseBody params={params} ri={data.data[0]} clades={data.data[1]} vocab={data.data[2]} manifest={data.data[3]} /> : null}
@@ -39,7 +41,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
   const qs = params.toString();
   const { state: s, ignored } = useMemo(() => parseBrowse(new URLSearchParams(qs)), [qs]);
   const rows = useMemo(() => toRows(ri), [ri]);
-  const total = rows.length;
+  const total = s.unique ? manifest.counts.records : rows.length;
 
   // History policy: every discrete change (tab, select, checkbox, sort, page, chip) adds one history
   // entry, so Back/Forward step through filter states. Consecutive debounced commits from the same
@@ -61,7 +63,9 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
 
   const fq = filterQuery(s);
   const filtered = useMemo(() => applyFilters(rows, s), [rows, fq]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sorted = useMemo(() => sortRows(filtered, s.sort, s.dir), [filtered, s.sort, s.dir]);
+  // unique=1: one row per record; structure and publication cells, sorting and the TSV use the record-level union
+  const links = useMemo(() => (s.unique ? recordLinks(rows) : null), [rows, s.unique]);
+  const sorted = useMemo(() => sortRows(filtered, s.sort, s.dir, links), [filtered, s.sort, s.dir, links]);
   const pageCount = Math.max(1, Math.ceil(sorted.length / s.size));
   const page = Math.min(s.page, pageCount);
   useEffect(() => {
@@ -75,11 +79,12 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
     for (const r of rows) multiSource.set(r.mrdb_acc, (multiSource.get(r.mrdb_acc) ?? 0) + 1);
     return {
       multiSource,
+      links,
       caveats: caveatMap(clades),
       statusDef: new Map<string, string>(vocab.membership_status.map((x) => [x.status, x.definition])),
       evidenceDef: new Map<string, string>(vocab.evidence_level.map((x) => [x.level, x.definition])),
     };
-  }, [rows, clades, vocab]);
+  }, [rows, clades, vocab, links]);
   const columns = useMemo(() => makeColumns(ctx), [ctx]);
   const [visibility, setVisibility] = useState(() => {
     const def = DEFAULT_VISIBILITY(columns);
@@ -113,15 +118,17 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
 
   const groupCounts = useMemo(() => {
     const m = new Map<GroupFilter, number>();
-    for (const r of rows) if (s.eng || !r.is_engineered) m.set(r.membership_group, (m.get(r.membership_group) ?? 0) + 1);
+    for (const r of rows) if ((!s.unique || r.is_mrdb_representative) && (s.eng || !r.is_engineered)) m.set(r.membership_group, (m.get(r.membership_group) ?? 0) + 1);
     m.set("all", [...m.values()].reduce((a, b) => a + b, 0));
     m.set("member_candidate", (m.get("member") ?? 0) + (m.get("candidate") ?? 0));
     return m;
-  }, [rows, s.eng]);
+  }, [rows, s.eng, s.unique]);
   const nEngineered = useMemo(() => rows.filter((r) => r.is_engineered).length, [rows]);
 
   const nMrdb = useMemo(() => new Set(filtered.map((r) => r.mrdb_acc)).size, [filtered]);
-  const scope = GROUP_FILTER_LABEL[s.group];
+  const groupLabel = (g: GroupFilter) => (g === "all" ? (s.unique ? "All records" : "All source entries") : GROUP_FILTER_LABEL[g]);
+  const scope = groupLabel(s.group);
+  const unit = s.unique ? "records" : "source entries";
   const active = activeFilterKeys(s);
 
   const onSort = (k: SortKey) => {
@@ -139,8 +146,8 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
         {s.eng ? ", engineered constructs included" : ", engineered constructs hidden"}
         {active.length ? `, ${active.length} additional filter${active.length > 1 ? "s" : ""}` : ""}:{" "}
         <strong className="tabular text-ink" data-testid="browse-count">{fmtInt(filtered.length)}</strong> of{" "}
-        <span className="tabular" data-testid="browse-total">{fmtInt(total)}</span> source records
-        (<span className="tabular">{fmtInt(nMrdb)}</span> MRDB accessions).
+        <span className="tabular" data-testid="browse-total">{fmtInt(total)}</span>{" "}
+        {s.unique ? "records (representative source entries)" : `source entries (${fmtInt(nMrdb)} MRDB accessions)`}.
         {s.group === "member" && !active.length ? " The database also contains candidates, boundary families, heliorhodopsins and decoys; choose a view below." : ""}
       </p>
 
@@ -154,6 +161,10 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
       ) : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={s.unique} onChange={(e) => update({ unique: e.target.checked })} />
+          One representative source entry per record
+        </label>
         <div role="group" aria-label="Record population" className="flex flex-wrap gap-1.5" data-testid="group-tabs">
           {GROUPS.map((g) => (
             <button
@@ -164,7 +175,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
               className={`btn btn-sm ${s.group === g ? "btn-primary" : "btn-secondary"}`}
               data-group={g}
             >
-              {GROUP_FILTER_LABEL[g]}
+              {groupLabel(g)}
               <span className={`tabular text-xs ${s.group === g ? "text-white/90" : "text-ink-2"}`}>{fmtInt(groupCounts.get(g) ?? 0)}</span>
             </button>
           ))}
@@ -196,7 +207,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                   {chipLabel(k, s)} <span aria-hidden="true">×</span>
                 </button>
               ))}
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => update({ ...DEFAULT_STATE, group: s.group, eng: s.eng, sort: s.sort, dir: s.dir, size: s.size })} data-testid="clear-filters">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => update({ ...DEFAULT_STATE, group: s.group, eng: s.eng, unique: s.unique, sort: s.sort, dir: s.dir, size: s.size })} data-testid="clear-filters">
                 Clear filters
               </button>
             </div>
@@ -227,7 +238,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                 )}
               </Disclosure>
             </div>
-            <ExportMenu rows={sorted} filterQ={fq} sortKey={s.sort} sortDir={s.dir} manifest={manifest} />
+            <ExportMenu rows={sorted} filterQ={fq} sortKey={s.sort} sortDir={s.dir} manifest={manifest} links={links} />
           </div>
 
           {sorted.length === 0 ? (
@@ -243,7 +254,7 @@ function BrowseBody({ params, ri, clades, vocab, manifest }: { params: URLSearch
                 sortKey={s.sort}
                 sortDir={s.dir}
                 onSort={onSort}
-                caption={`${scope}: ${filtered.length} matching source records, page ${page} of ${pageCount}`}
+                caption={`${scope}: ${filtered.length} matching ${unit}, page ${page} of ${pageCount}`}
               />
               <Pagination page={page} pageCount={pageCount} total={sorted.length} size={s.size} onPage={(p) => update({ page: p }, true)} />
             </>
@@ -302,6 +313,7 @@ function chipLabel(k: keyof BrowseState, s: BrowseState): string {
     case "afdb": return `AlphaFold DB: ${v === "1" ? "yes" : "no"}`;
     case "conflict": return "Call conflict";
     case "curated": return "Curated override";
+    case "unique": return "One entry per record";
     case "eng": return "Engineered included";
     case "pub": return "Supporting publication";
     case "lin": return `Lineage: "${v}"`;

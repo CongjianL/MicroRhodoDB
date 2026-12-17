@@ -18,6 +18,7 @@ import { fmtInt } from "../lib/format";
 import { distribution, mv } from "../lib/summary";
 
 import { watchlistTsv, type WatchlistCandidate } from "../lib/watchlist";
+import { POLICY_SUMMARY } from "../lib/policies";
 
 export default function WatchlistPage() {
   const res = useResource(() => Promise.all([loadSummary(), loadWatchlist()]));
@@ -81,7 +82,8 @@ function Body({ summary, wl }: { summary: Summary; wl: Watchlist }) {
       </div>
 
       <Callout tone="warn" title="Not an exhaustive discovery census" testId="watchlist-caveat">
-        {wl.caveat}. Because the web-server results were capped, families may have further members that were never returned; absence from this list says nothing about absence in nature.
+        {POLICY_SUMMARY.watchlist} Because the web-server results were capped, families may have further members that were never returned; absence from this list says nothing about absence in nature.
+        <span className="mt-1 block text-xs text-ink-2">Search record as stored (historical, v1.6.0 release metadata): “{wl.caveat}”</span>
       </Callout>
 
       <div className="my-6 grid gap-4 lg:grid-cols-2">

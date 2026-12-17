@@ -541,7 +541,8 @@ The exporter fails if any distribution or crosstab does not sum to its denominat
 ### 14.2 Licence and date fields are copied, not reconciled
 
 `release.license` is the stored string "CC BY 4.0 (data); MIT (code)". `release.release_date` (DB metadata) and
-`CITATION.cff` `date-released` are shown with their sources; the website does not pick one.
+`CITATION.cff` `date-released` are shown with their sources; the website does not pick one. (Superseded for
+v2.0.0 by section 18: the release date is `CITATION.cff` `date-released` and the DB date is `database_built`.)
 
 Resolved 2026-10-24 (MD-1, MD-2 in `release_blockers.json`): `LICENSE` now states CC BY 4.0 for data and MIT for
 code, and `CITATION.cff` `date-released` was corrected from 2026-10-09 to 2026-10-10, so the two dates agree.
@@ -604,3 +605,76 @@ and the commit-pinned URLs in `downloads.json`.) The sidecar has its own schema,
 - **Evidence IDs.** All HE and HL identifiers are recomputed during export (rules in `habitat/manifest.json` and
   `docs/website/pr7c1/habitat_field_dictionary.md` section 3, including the literal `None` rule for null fields).
 - **Loading.** The website fetches one habitat file per record view, lazily; no other page requests `habitat/`.
+
+## 17. Dataset v2.0.0 (PR C part 2; no payload shape change, schema stays 1.4.0)
+
+The website moves to dataset release v2.0.0 (`data/v2.0.0/`). Payload shapes are unchanged; `const` values move
+from `1.7.0` to `2.0.0`, and `vocabulary.json` `evidence_level_source.table` is now `evidence_level_definition`.
+
+- **Inputs.** The core file `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite` (SHA-256 `ba05fcac...6cca`) and the
+  audit file `microrhododb_v2.0.0_audit.sqlite` (`dbcb1e8e...c14d`), both read-only and checksum-verified; the audit
+  file is passed explicitly (`--audit`, `MRDB_AUDIT200` or `MRDB_AUDIT`, default beside the core file) and must name
+  the core file's SHA-256 in its `release_metadata`. The exporter reads core tables directly (`record`,
+  `source_entry`, `membership`, `function_call`, `clade_assignment`, `measurement_publication`, `source_entry_pdb`,
+  ...); it reads no compatibility view or table (`v_master`, `v_counted`, `v_typeI_*`, `compat_entry_v1`, ...).
+  Audit-only data shown on the site: superseded per-entry values (`value_history`, e.g. `func_class_v14`), the blind
+  audit and LOCO tables, clade robustness and the novel-family funnel.
+- **Counting unit.** A record is one unique sequence (MRDB accession). Every statistic in `summary.json` counts
+  records: 5,299 records, 5,293 counted. The metrics `source_entries` (5,466) and `source_entries_counted` (5,460)
+  give the UniProtKB source-entry counts beside them. `records-index.json` keeps one row per source entry (5,466);
+  all rows of a record carry the record's calls, and `is_mrdb_representative` marks the one row per record that the
+  record-level recounts use.
+- **Drilldowns.** Statistics, Home and clade links open Browse with `unique=1` (representative source entry of each
+  record), so a link opens exactly the counted records. Without `unique=1`, Browse lists source entries.
+- **Record filters in Browse.** With `unique=1` each row stands for its record, so the PDB, PDB-ID, AlphaFold DB
+  and publication filters match when any source entry of the record has the link (58 records with a PDB entry,
+  4,293 with an AlphaFold DB model, as on Statistics). Without `unique=1` they test the source entry itself. The
+  Evidence page explorer and conflict list likewise show one row per record (representative source entry), with
+  the publications of all its source entries.
+  In record mode the PDB, AlphaFold DB and publication cells and sorting use the same record-level union and name
+  the source entries that hold the links; the TSV keeps the representative's per-entry columns and appends
+  `record_n_pdb`, `record_pdb_ids`, `record_pdb_sources`, `record_has_afdb`, `record_afdb_sources`,
+  `record_n_support_links` and `record_support_sources`.
+- **Clades.** `clades.json` `n_E1` counts counted E1 records formally assigned to the group (engineered constructs
+  excluded; MR_CLD3_009 = 10, MR_CLD3_009.02 = 5). `representatives` lists each record at most once.
+  `e1_classes_records` is the frozen consensus breakdown (`clade_function_consensus.e1_classes`, or the explicit
+  value in `audit.value_history`), equal to v1.7.0 for all 49 groups (30 with a breakdown, 19 null).
+- **Record pages.** The function call, membership and clade assignment are shown as the record's (one call per
+  record, ADR 0005), with the assayed source entry named next to an E1 basis. The phylogeny section shows the
+  record's assignment (via a placement, or via the representative's reference tip) apart from whether the selected
+  source entry is itself a tip; placement claims appear only when the record has a placement.
+- **Policy text.** `evidence-index.json` `function_conflict_rule` / `engineered_policy` and `watchlist.json`
+  `caveat` are the frozen v1.6.0 release-metadata strings (`audit.legacy_release_metadata`, release `1.6.0`), as
+  the v1.x exporter read them; pages quote them as historical text next to a plain summary.
+- **Per-entry pointers.** `exact_duplicate_of` (the representative, for non-representative entries) and
+  `e1_representative` (the representative if it was assayed, otherwise the first assayed source entry) are derived
+  from the record; v1.7.0 stored them per entry.
+- **Frozen computations.** `clade_function_consensus.n_E1` counts E1 source entries (v1.6.0 computation); the clade
+  page shows it as "E1 source entries (consensus)" next to the record count.
+- **Downloads.** `downloads.json` `release_files` lists the seven v2.0.0 release assets pinned in BINARIES.md, in
+  table order: the sequences FASTA (`tools/export_sequences_fasta.py`, one entry per record), the core and audit
+  files, the Parquet archive, both data dictionaries and Env v0.3.0. The Database section offers the first six.
+- **Identification** stays on v1.7.0 (bundle, reference sets, HMMs, server health and verdict files).
+- **Crosswalk.** Every value that differs from the v1.7.0 site is explained by the record unit or by the record-level
+  E1 call of MRDB001659 and MRDB001838 (ADR 0005). Per-entry differences are listed in
+  `tests/data/web_record_changes_v200.json`, recomputed by `web/scripts/record_changes_v200.py`.
+
+## 18. Schema 1.5.0: release date and database build date (PR C, additive)
+
+v2.0.0 is dated by its publication day, not by the day its database was built. The core file is unchanged: its
+`release_metadata.release_date` (2026-12-13) is the build date, and no SHA-256 pin changes.
+
+- **`release_date`** in `manifest.json` and `downloads.json` `release` is `CITATION.cff` `date-released`, the
+  publication day. Home, the footer, About, Citation, browse selection manifests and Downloads show it.
+- **`database_built`** (new, required, `YYYY-MM-DD`) in `manifest.json` and `downloads.json` `release` is the core
+  file's `release_metadata.release_date`. The footer (under Source DB) and About (Release provenance, Source
+  database) show it as "Database built 2026-12-13".
+- **Rule.** The exporter fails if either date is not a real `YYYY-MM-DD` date or if `date-released` is earlier than
+  `database_built`. It does not decide whether the release is published. Until publication, `CITATION.cff` keeps
+  the build date as a placeholder, and release gate MD-2 blocks production until `CITATION.cff`, `.zenodo.json`,
+  the `CHANGELOG.md` entry and the GitHub Release (`published_at`, UTC) name the same day. MD-2 never reads the
+  database date. The publication-day steps are in MAINTENANCE.md (Release date).
+- **Version.** The schema rejects unknown fields (`additionalProperties: false`), so adding `database_built` bumps
+  `schema_version` from 1.4.0 to 1.5.0 (`current.json`, `summary.json`, `manifest.json`, `export_manifest.json`,
+  `web/release/release_contract.json`). No other field changes name, type or value; the release-date value
+  changes only when `CITATION.cff` `date-released` changes.

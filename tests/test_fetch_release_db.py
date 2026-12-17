@@ -8,9 +8,14 @@ from pathlib import Path
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
 SCRIPT = REPO / "web/scripts/fetch_release_db.py"
-DB = REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"
-DEST = "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite")
+DEST = "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
 
+
+
+def listing(dest):
+    """Names in the destination directory, ignoring the Finder metadata file .DS_Store (macOS)."""
+    return sorted(p.name for p in dest.parent.iterdir() if p.name != ".DS_Store")
 
 def run(repo, *extra):
     return subprocess.run([sys.executable, str(SCRIPT), "--repo", str(repo), *extra], capture_output=True, text=True)
@@ -24,7 +29,7 @@ def fake_repo(tmp):
 
 
 def test_existing_verified_db_is_accepted():
-    r = run(REPO)
+    r = run(REPO, "--db", str(DB))
     assert r.returncode == 0 and "already present" in r.stdout
 
 
@@ -38,9 +43,9 @@ def test_missing_release_is_blocked(tmp_path):
 
 def test_checksum_mismatch_is_blocked(tmp_path):
     repo = fake_repo(tmp_path)
-    mirror = tmp_path / "mirror" / "v1.7.0"
+    mirror = tmp_path / "mirror" / "v2.0.0"
     mirror.mkdir(parents=True)
-    (mirror / "microrhododb_v1.7.0.sqlite").write_bytes(b"not the database")
+    (mirror / "microrhododb_v2.0.0.sqlite").write_bytes(b"not the database")
     r = run(repo, "--base-url", (tmp_path / "mirror").as_uri())
     assert r.returncode == 2 and "BLOCKED_DATA_SOURCE" in r.stderr and "sha256" in r.stderr
     assert not (repo / DEST).exists()
@@ -48,13 +53,13 @@ def test_checksum_mismatch_is_blocked(tmp_path):
 
 def test_verified_download(tmp_path):
     repo = fake_repo(tmp_path)
-    mirror = tmp_path / "mirror" / "v1.7.0"
+    mirror = tmp_path / "mirror" / "v2.0.0"
     mirror.mkdir(parents=True)
-    os.symlink(DB, mirror / "microrhododb_v1.7.0.sqlite")
+    os.symlink(DB, mirror / "microrhododb_v2.0.0.sqlite")
     r = run(repo, "--base-url", (tmp_path / "mirror").as_uri())
     assert r.returncode == 0 and "downloaded and verified" in r.stdout
     assert hashlib.sha256((repo / DEST).read_bytes()).hexdigest() == \
-        "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
+        "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
 
 
 # ---------------------------------------------------------------- HTTP 404 (private repository) -> gh fallback
@@ -97,8 +102,8 @@ def test_http_404_falls_back_to_gh_and_verifies(tmp_path):
         srv.shutdown()
     assert r.returncode == 0 and "downloaded and verified" in r.stdout and "via gh" in r.stdout, r.stderr
     assert hashlib.sha256((repo / DEST).read_bytes()).hexdigest() == \
-        "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974"
-    assert [p.name for p in (repo / DEST).parent.iterdir()] == ["microrhododb_v1.7.0.sqlite"]
+        "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+    assert listing(repo / DEST) == ["microrhododb_v2.0.0.sqlite"]
 
 
 def test_gh_fallback_copy_is_checksum_verified(tmp_path):
@@ -110,7 +115,7 @@ def test_gh_fallback_copy_is_checksum_verified(tmp_path):
     finally:
         srv.shutdown()
     assert r.returncode == 2 and "BLOCKED_DATA_SOURCE" in r.stderr and "gh release download" in r.stderr
-    assert list((repo / DEST).parent.iterdir()) == []
+    assert listing(repo / DEST) == []
 
 
 def test_http_404_without_gh_explains_private_repository(tmp_path):
@@ -123,4 +128,4 @@ def test_http_404_without_gh_explains_private_repository(tmp_path):
         srv.shutdown()
     assert r.returncode == 2 and "private and refuses anonymous downloads" in r.stderr and "gh auth login" in r.stderr
     assert "SECRET" not in r.stderr and "TOKEN" not in r.stderr
-    assert list((repo / DEST).parent.iterdir()) == []
+    assert listing(repo / DEST) == []

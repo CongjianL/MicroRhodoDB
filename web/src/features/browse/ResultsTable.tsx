@@ -5,7 +5,7 @@
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef, type VisibilityState } from "@tanstack/react-table";
 import { href } from "../../app/routes";
 import { CladeBadge, EvidenceBadge, FlagBadge, FunctionLabel, MembershipBadge } from "../../components/Badges";
-import type { IndexRow, SortKey } from "../../lib/browse";
+import type { IndexRow, RecordLinks, SortKey } from "../../lib/browse";
 import { CLADE_STATE_LABEL, domainLabel, fmtInt } from "../../lib/format";
 
 export interface ColumnMeta {
@@ -18,12 +18,20 @@ export interface ColumnMeta {
 
 export interface TableContext {
   multiSource: Map<string, number>;
+  /** record mode (unique=1): structure and publication cells show the record-level union */
+  links?: Map<string, RecordLinks> | null;
   caveats: Map<string, string>;
   statusDef: Map<string, string>;
   evidenceDef: Map<string, string>;
 }
 
 const NR = <span className="text-ink-2">Not reported</span>;
+
+/** In record mode, name the source entries that hold a link when it is not (only) the displayed representative. */
+function Holders({ sources, row }: { sources?: string[]; row: IndexRow }) {
+  if (!sources?.length || (sources.length === 1 && sources[0] === row.source_acc)) return null;
+  return <span className="block font-sans text-xs text-ink-2" data-testid="cell-holders">on {sources.join(", ")}</span>;
+}
 
 export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
   const col = (id: string, meta: ColumnMeta, cell: (r: IndexRow) => React.ReactNode): ColumnDef<IndexRow> => ({
@@ -40,7 +48,7 @@ export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
         <span className="flex flex-col items-start gap-0.5">
           <a href={href.record(r.mrdb_acc)} className="font-mono text-[0.8125rem] font-medium">{r.mrdb_acc}</a>
           {n > 1 ? (
-            <span className="text-xs text-ink-2" title={`${n} source records share this MRDB accession (identical sequence)`}>
+            <span className="text-xs text-ink-2" title={`${n} source entries share this MRDB accession (identical sequence)`}>
               {r.is_mrdb_representative ? "representative" : "member"} of {n}
             </span>
           ) : null}
@@ -91,17 +99,23 @@ export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
     col("subclade_id", { label: "Subclade", optional: true }, (r) =>
       r.subclade_id ? <span className="font-mono text-[0.8125rem]">{r.subclade_id}</span> : <span className="text-ink-2">None</span>),
     col("clade_state", { label: "Placement state", optional: true }, (r) => CLADE_STATE_LABEL[r.clade_state]),
-    col("n_pdb", { label: "Experimental PDB", sortKey: "n_pdb", numeric: false }, (r) =>
-      r.n_pdb ? (
-        <span className="block min-w-[7rem] font-mono text-[0.8125rem]" title={r.pdb_ids.join(", ")}>
-          {r.pdb_ids.slice(0, 3).join(", ")}
-          {r.pdb_ids.length > 3 ? <span className="font-sans text-ink-2"> +{r.pdb_ids.length - 3} more</span> : null}
+    col("n_pdb", { label: "Experimental PDB", sortKey: "n_pdb", numeric: false }, (r) => {
+      const x = ctx.links?.get(r.mrdb_acc);
+      const ids = x ? [...x.pdbIds].sort() : r.pdb_ids;
+      return ids.length ? (
+        <span className="block min-w-[7rem] font-mono text-[0.8125rem]" title={ids.join(", ")} data-testid="cell-pdb">
+          {ids.slice(0, 3).join(", ")}
+          {ids.length > 3 ? <span className="font-sans text-ink-2"> +{ids.length - 3} more</span> : null}
+          <Holders sources={x?.pdbSources} row={r} />
         </span>
-      ) : <span className="text-ink-2">None</span>),
+      ) : <span className="text-ink-2">None</span>;
+    }),
     col("structures", { label: "Structure availability", sortKey: "has_afdb" }, (r) => {
       const parts: React.ReactNode[] = [];
-      if (r.n_pdb) parts.push(<FlagBadge key="p" title={`${r.n_pdb} experimental PDB entries`}>PDB ({r.n_pdb})</FlagBadge>);
-      if (r.has_afdb) parts.push(<FlagBadge key="a" title={`AlphaFold DB ${r.afdb_model_id ?? ""}${r.afdb_global_plddt !== null ? `, mean pLDDT ${r.afdb_global_plddt}` : ""}`}>AlphaFold DB</FlagBadge>);
+      const x = ctx.links?.get(r.mrdb_acc);
+      const nPdb = x ? x.nPdb : r.n_pdb;
+      if (nPdb) parts.push(<FlagBadge key="p" title={`${nPdb} experimental PDB entries${x ? " (any source entry of the record)" : ""}`}>PDB ({nPdb})</FlagBadge>);
+      if (x ? x.afdb : r.has_afdb) parts.push(<FlagBadge key="a" title={r.has_afdb ? `AlphaFold DB ${r.afdb_model_id ?? ""}${r.afdb_global_plddt !== null ? `, mean pLDDT ${r.afdb_global_plddt}` : ""}` : `AlphaFold DB model of ${x?.afdbSources.join(", ")}`}>AlphaFold DB{x && !r.has_afdb ? ` (${x.afdbSources.join(", ")})` : ""}</FlagBadge>);
       if (r.has_predicted) parts.push(<FlagBadge key="m" title="Other predicted structure model (non-AlphaFold DB)">Predicted</FlagBadge>);
       return parts.length ? <span className="flex flex-wrap gap-1">{parts}</span> : <span className="text-ink-2">None</span>;
     }),
@@ -109,7 +123,10 @@ export function makeColumns(ctx: TableContext): ColumnDef<IndexRow>[] {
       r.helixC_motif ? <span className="font-mono">{r.helixC_motif}</span> : NR),
     col("retinal_site_residue", { label: "Retinal-site residue", sortKey: "retinal_site_residue", optional: true }, (r) =>
       r.retinal_site_residue ? <span className="font-mono">{r.retinal_site_residue}</span> : NR),
-    col("n_support_links", { label: "Supporting publications", sortKey: "n_support_links", numeric: true, optional: true }, (r) => fmtInt(r.n_support_links)),
+    col("n_support_links", { label: "Supporting publications", sortKey: "n_support_links", numeric: true, optional: true }, (r) => {
+      const x = ctx.links?.get(r.mrdb_acc);
+      return <span data-testid="cell-support">{fmtInt(x ? x.nSupport : r.n_support_links)}<Holders sources={x?.pubSources} row={r} /></span>;
+    }),
     col("lineage", { label: "Lineage", optional: true }, (r) => <span className="block min-w-[16rem] max-w-[28rem] text-xs">{r.lineage ?? NR}</span>),
   ];
 }

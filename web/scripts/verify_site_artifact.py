@@ -37,6 +37,7 @@ import fnmatch
 import hashlib
 import json
 import re
+import os
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -345,13 +346,20 @@ def verify(art: Path, repo: Path | None = None, expect_commit: str | None = None
                 e.append(f"repository document {f['path']} links to {f.get('url')} (expected {want_url})")
             if repo is not None and commit:
                 blob = git_show(repo, commit, f["path"])
+                # A local preview can contain edits to tracked documents. Still verify
+                # the bytes against the checkout, and keep commit checks for release builds.
+                if blob is not None and bi.get("source_tree_clean") is False and not require_clean:
+                    local = repo / f["path"]
+                    blob = local.read_bytes() if local.is_file() else None
                 if blob is None:
                     e.append(f"repository document {f['path']} absent at {commit}")
                 elif hashlib.sha256(blob).hexdigest() != f["sha256"] or len(blob) != f["bytes"]:
                     e.append(f"repository document {f['path']}: shipped SHA-256/size differ from the file at {commit[:12]}")
-        dbrow = [f for f in dl.get("release_files", []) if f["path"].endswith(".sqlite")]
-        if len(dbrow) != 1 or dbrow[0]["sha256"] != contract["source_db"]["sha256"] or dbrow[0]["bytes"] != contract["source_db"]["bytes"]:
-            e.append("downloads.json release database row differs from the contract")
+        for key in ("source_db", "audit_db"):
+            pin = contract[key]
+            dbrow = [f for f in dl.get("release_files", []) if f"releases/v{ver}/{f['path']}" == pin["path"]]
+            if len(dbrow) != 1 or dbrow[0]["sha256"] != pin["sha256"] or dbrow[0]["bytes"] != pin["bytes"]:
+                e.append(f"downloads.json {key} row differs from the contract")
         if repo is not None:
             for f in dl.get("release_files", []):
                 p = repo / "releases" / f"v{ver}" / f["path"]
@@ -389,11 +397,13 @@ def verify(art: Path, repo: Path | None = None, expect_commit: str | None = None
     # V11 official DB
     if repo is not None:
         e = []
-        dbp = repo / contract["source_db"]["path"]
-        if not dbp.is_file():
-            e.append(f"BLOCKED_DATA_SOURCE: {contract['source_db']['path']} not present")
-        elif dbp.stat().st_size != contract["source_db"]["bytes"] or sha256(dbp) != contract["source_db"]["sha256"]:
-            e.append("official SQLite database SHA-256/size differ from the contract")
+        for key, env in (("source_db", "MRDB_DB200"), ("audit_db", "MRDB_AUDIT200")):
+            pin = contract[key]
+            dbp = Path(os.environ.get(env) or repo / pin["path"])
+            if not dbp.is_file():
+                e.append(f"BLOCKED_DATA_SOURCE: {dbp} not present")
+            elif dbp.stat().st_size != pin["bytes"] or sha256(dbp) != pin["sha256"]:
+                e.append(f"official SQLite {key} SHA-256/size differ from the contract")
         rep.add("V11", "official SQLite database", e)
     return rep
 

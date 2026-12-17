@@ -1,4 +1,4 @@
-"""PR-7c.2: habitat sidecar (data/v1.7.0/habitat/) integrated into the deterministic web export.
+"""PR-7c.2: habitat sidecar (data/v2.0.0/habitat/) integrated into the deterministic web export.
 
 Display observed environmental metadata, not inferred habitats. These tests re-derive the sidecar from the accepted
 PR-7c.1a audit tables with their own code (no import of tools/habitat_export/build.py constants for the checks),
@@ -20,10 +20,10 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB", REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"))
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
 EXPORTER = REPO / "tools/export_web_data.py"
 P = REPO / "docs/website/pr7c1"
-REL = "v1.7.0"
+REL = "v2.0.0"
 CONTRACT = REPO / "tools/habitat_export/contract.json"
 
 sys.path.insert(0, str(REPO / "tools"))
@@ -82,7 +82,7 @@ def sha(b):
 
 def tree(root):
     root = Path(root)
-    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file() and p.name != ".DS_Store"}
 
 
 # ----------------------------------------------------------------------------------------------- fixtures
@@ -155,13 +155,13 @@ def test_core_export_byte_identical_with_and_without_habitat(exports):
     assert a["n_files"] == b["n_files"] + 5301
     assert {k: a[k] for k in a if k not in ("files", "n_files", "total_bytes")} == \
            {k: b[k] for k in b if k not in ("files", "n_files", "total_bytes")}
-    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.4.0"
+    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.5.0"
 
 
 def test_export_manifest_lists_every_habitat_file(exports, H):
     em = json.loads((exports[0] / REL / "export_manifest.json").read_text())
     listed = {f["path"]: f for f in em["files"] if f["path"].startswith(f"{REL}/habitat/")}
-    on_disk = {str(p.relative_to(exports[0])) for p in H.rglob("*") if p.is_file()}
+    on_disk = {str(p.relative_to(exports[0])) for p in H.rglob("*") if p.is_file() and p.name != ".DS_Store"}
     assert set(listed) == on_disk and len(on_disk) == 5301
     for rel, f in listed.items():
         b = (exports[0] / rel).read_bytes()

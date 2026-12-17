@@ -188,7 +188,7 @@ describe("sequence helpers", () => {
     expect(lines.flatMap((l) => l.blocks).join("")).toBe(p.sequence);
     const fa = fasta(e, [p]);
     expect(fa.startsWith(">P02945 MRDB000001")).toBe(true);
-    expect(fa).toContain("release=v1.7.0");
+    expect(fa).toContain("release=v2.0.0");
     expect(fa.split("\n").slice(1).filter(Boolean).every((l) => l.length <= 60)).toBe(true);
     expect(fa.split("\n").slice(1).join("")).toBe(p.sequence);
   });
@@ -296,13 +296,13 @@ describe("integrity sweep: every record file against records-index.json", () => 
   const ri = json<RecordsIndex>("records-index.json");
   const col = Object.fromEntries((ri.columns as readonly string[]).map((c, i) => [c, i]));
   const idx = new Map<string, unknown[]>(ri.rows.map((r) => [(r as unknown[])[col.source_acc] as string, r as unknown[]]));
-  const dir = resolve(WEB, "public/data/v1.7.0/records");
+  const dir = resolve(WEB, "public/data/v2.0.0/records");
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   const releaseSources = new Set<string>();
   let nSources = 0;
   let nOptsChecked = 0;
 
-  it("covers 5,299 MRDB entries and 5,466 source records", () => {
+  it("covers 5,299 MRDB entries and 5,466 source entries", () => {
     expect(files.length).toBe(5299);
     expect(idx.size).toBe(5466);
   });

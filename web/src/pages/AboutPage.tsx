@@ -23,8 +23,9 @@ export default function AboutPage() {
             <h2>Scope</h2>
             <p>
               MicroRhodoDB is a curated knowledgebase of microbial (type-I) rhodopsins and related families. Release v{m.dataset_release} ({m.release_date})
-              contains <strong>{S("records_total")}</strong> UniProt source records ({S("records_counted")} counted; {S("records_engineered")} engineered constructs are kept
-              but excluded from counts), grouped into <strong>{S("mrdb_accessions")}</strong> MRDB accessions (one per unique sequence). Membership status
+              contains <strong>{S("records_total")} records</strong> from {S("source_entries")} UniProtKB source entries.
+              Each MRDB accession represents one unique sequence. Excluding {S("records_engineered")} engineered constructs
+              leaves {S("records_counted")} counted records from {S("source_entries_counted")} source entries. Membership status
               separates {S("typeI_members")} Type-I members from candidates, boundary families, heliorhodopsins and decoys, all of which remain browsable and exportable.
             </p>
             <p>
@@ -72,7 +73,7 @@ export default function AboutPage() {
             <h2>Release provenance</h2>
             <dl className="not-prose grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
               <dt className="text-ink-2">Dataset release</dt><dd>v{m.dataset_release} ({m.release_date}), schema revision {m.schema_revision}</dd>
-              <dt className="text-ink-2">Source database</dt><dd className="break-all font-mono text-xs leading-5">{m.source_db.file}<br />SHA-256 {m.source_db.sha256}</dd>
+              <dt className="text-ink-2">Source database</dt><dd><span className="break-all font-mono text-xs leading-5">{m.source_db.file}<br />SHA-256 {m.source_db.sha256}</span><br /><span data-testid="about-database-built">Database built {m.database_built}</span></dd>
               <dt className="text-ink-2">Reference tree</dt><dd className="break-all font-mono text-xs leading-5">MR_RT_003.rooted.treefile SHA-256 {m.refpkg.rooted_treefile_sha256}</dd>
               <dt className="text-ink-2">Website data schema</dt><dd>{m.schema_version} (website {m.website_version})</dd>
               <dt className="text-ink-2" id="license">License</dt><dd>{m.license}</dd>

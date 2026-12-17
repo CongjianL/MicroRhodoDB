@@ -16,9 +16,31 @@ maintainer on 2026-10-24.
   record (`sequence_source.source_release`), and reports InterPro counts with retrieval dates.
 - **Curation updates:** literature-driven E1 changes and error corrections reported by users are batched into
   the next minor release. Every curator decision is recorded with decider and date in the release database.
-- **Versioning:** the Python package uses the dataset's major and minor versions plus a package patch. Version
-  1.7.3 identifies against dataset release v1.7.0 by default. Released databases are immutable. Dataset
+- **Versioning:** `microrhododb` 2.0.0 reads the v2.0.0 database. `mrdb-identify` 1.7.3
+  uses the v1.7.0 bundle by default. Released databases are immutable. Dataset
   corrections go into a new release with a `CHANGELOG.md` entry.
+
+## Release date (release step)
+
+A dataset release is dated by the day it is published, not by the day its database was built. The database keeps
+its build date in `release_metadata.release_date` (2026-12-13 for v2.0.0). The database is not rebuilt to change
+that date, so every SHA-256 pin stays valid. The website shows the publication day as the release date and the
+build date as "Database built".
+
+Until publication, `CITATION.cff` `date-released` holds the database build date as a placeholder. The website
+exporter copies `CITATION.cff` `date-released` into the release date and accepts any real date that is not earlier
+than the build date. Production deployment stays blocked until the dates agree (release gate MD-2).
+
+On publication day:
+
+1. Set `CITATION.cff` `date-released`, `.zenodo.json` `publication_date` and the date of the `CHANGELOG.md` entry
+   (`## [<version>] - YYYY-MM-DD`) to that day. Also update `.zenodo.json` `version` and `title` for the release;
+   MD-2 checks only the date.
+2. Commit these changes.
+3. Publish the GitHub Release on the same UTC day. MD-2 compares the three dates with the date of the Release's
+   `published_at` in UTC. If `releases/v<version>/` is in the repository, the `**Release date:**` line of its
+   release notes must name the same day.
+4. Export the website data from that commit, so that the site shows the publication day.
 
 ## Identification bundles (release step)
 
@@ -42,6 +64,9 @@ Before tagging, `MRDB_IDENTIFY_ENV_SOLVE=1 pytest tests/test_identify_env.py` ch
 
 ## Publishing the identification package and image
 
+Starting with `microrhododb` 2.0.0, the two packages have independent versions.
+The `microrhododb[identify]` extra pins the current `mrdb-identify` version from `identify/pyproject.toml`.
+
 Configure the `pypi` (microrhododb) and `pypi-mrdb-identify` (mrdb-identify) environments in GitHub under **Settings → Environments** and restrict deployments to `main`.
 On pypi.org, add a GitHub Trusted Publisher under **Publishing** for each project. For a first release, use a pending publisher with its exact distribution name. Use GitHub owner `CongjianL`, repository
 `MicroRhodoDB`, workflow `publish-pypi.yml`, and the corresponding environment above. The publishing job gets a short-lived
@@ -52,7 +77,8 @@ publisher was added on 2026-12-15 and 1.7.3 was its first upload. If the publish
 workflow file name and environment); a publisher saved with the wrong owner must be deleted and added again.
 
 After release approval and merge, upload the two bundles using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
-Dispatch the image workflow from `main`. Dispatch the PyPI workflow once the Trusted Publisher is configured:
+Dispatch the image workflow from `main`. Once Trusted Publishing is configured, run the PyPI workflow
+only for packages with a new version.
 
 ```bash
 gh workflow run identify-image.yml --ref main -R CongjianL/MicroRhodoDB

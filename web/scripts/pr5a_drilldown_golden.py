@@ -10,7 +10,7 @@ tests/test_web_pr5a.py regenerates this file and requires it to be identical, an
 equal the value exported in summary.json.
 
 Usage (repository root):
-    python web/scripts/pr5a_drilldown_golden.py            # write tests/data/web_drilldown_golden_v170.json
+    python web/scripts/pr5a_drilldown_golden.py            # write tests/data/web_drilldown_golden_v200.json
     python web/scripts/pr5a_drilldown_golden.py --check    # exit 1 if the committed file differs
 """
 from __future__ import annotations
@@ -21,35 +21,34 @@ import json
 import re
 import sqlite3
 import sys
+import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DB = REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite"
-OUT = REPO / "tests/data/web_drilldown_golden_v170.json"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite")
+OUT = REPO / "tests/data/web_drilldown_golden_v200.json"
 PHYLUM = re.compile(r"(?:^|, )([^,]+?) \(phylum\)")
 MOTIF_LINKABLE = re.compile(r"^[A-Z-]{1,5}$")
 
-# One row per source record with every field a drilldown can filter on. clade_state is the
-# per-record CASE expression that defines the clade_state statistics.
+# Search covers every source entry. Chart drilldowns use one representative per record.
 BASE = """
-SELECT v.source_acc, v.membership_status, s.status_group, v.evidence_level, v.func_class, v.tax_domain,
-       v.helixC_motif, v.counts_eligible, v.is_engineered, v.clade_id, v.subclade_id, v.tentative_clade_id,
-       pr.lineage,
-       CASE
-         WHEN rc.source_acc IS NULL THEN 'outgroup_reference_tip'
-         WHEN COALESCE(v.clade_id, '') <> '' THEN 'confident'
-         WHEN COALESCE(v.tentative_clade_id, '') <> '' THEN 'tentative'
-         WHEN rc.source = 'reference_tip' THEN 'reference_tip_unclustered'
-         WHEN p.clade_call = 'outgroup_heliorhodopsin' THEN 'outgroup_placed'
-         WHEN p.clade_call = 'unassigned' THEN 'unassigned'
-         WHEN p.clade_call = 'tentative' THEN 'distant'
-         ELSE 'UNMAPPED'
-       END AS clade_state
-FROM v_master v
-JOIN status_definition s ON s.status = v.membership_status
-JOIN protein pr ON pr.source_acc = v.source_acc
-LEFT JOIN record_clade rc ON rc.source_acc = v.source_acc
-LEFT JOIN placement p ON p.source_acc = v.source_acc AND p.is_current = 1 AND p.tree_id = 'MR_RT_003'
+SELECT source_acc, representative_source_acc, membership_status, status_group, evidence_level, func_class,
+       tax_domain, helixc_motif AS helixC_motif, 1-is_engineered AS counts_eligible, is_engineered,
+       clade_id, subclade_id, CASE clade_call_qc WHEN 'distant_assigned' THEN placement_clade_id END AS tentative_clade_id,
+       coalesce(lineage_override, lineage) AS lineage,
+       CASE WHEN clade_id IS NOT NULL THEN 'confident'
+            WHEN basis = 'outgroup_tip' THEN 'outgroup_reference_tip'
+            WHEN basis = 'reference_tip' THEN 'reference_tip_unclustered'
+            WHEN clade_call_qc = 'distant_assigned' THEN 'tentative'
+            WHEN clade_call = 'outgroup_heliorhodopsin' THEN 'outgroup_placed'
+            WHEN clade_call = 'unassigned' THEN 'unassigned'
+            WHEN clade_call = 'tentative' THEN 'distant'
+            ELSE 'UNMAPPED' END AS clade_state
+FROM record JOIN source_entry USING (mrdb_acc) JOIN membership USING (mrdb_acc)
+JOIN status_definition ON membership_status = status
+JOIN (SELECT mrdb_acc, evidence_level, func_class, helixc_motif FROM function_call) USING (mrdb_acc)
+JOIN clade_assignment USING (mrdb_acc) LEFT JOIN taxon USING (taxid)
+WHERE is_current AND tree_id = 'MR_RT_003'
 """
 
 POP = {
@@ -100,6 +99,9 @@ def build() -> dict:
     rows = [dict(r) for r in con.execute(BASE)]
     if len(rows) != 5466 or len({r["source_acc"] for r in rows}) != 5466:
         raise SystemExit("base query must return the 5,466 source records once each")
+    sources = rows
+    rows = [r for r in sources if r["source_acc"] == r["representative_source_acc"]]
+    assert len(rows) == 5299
     items = []
     for did, (pop, cat, linkable) in DISTS.items():
         groups: dict = {}
@@ -120,6 +122,7 @@ def build() -> dict:
         items.append({"kind": "metric", "id": mid, "key": None, "population": pop,
                       **digest(r["source_acc"] for r in rows if POP[pop](r) and pred(r))})
     # Search -> Browse for a level-1 clade ID (MR_CLD3_017 carries a scientific caveat on the website).
+    rows = sources
     c = "MR_CLD3_017"
     items.append({"kind": "search", "id": c, "key": "formal", "population": "all_records",
                   **digest(r["source_acc"] for r in rows if r["clade_id"] == c)})
