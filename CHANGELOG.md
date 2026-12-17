@@ -5,6 +5,14 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
+## [Unreleased]
+
+### Website
+
+- Downloads offers MicroRhodoDB-Env v0.3.0 ("Environmental database") after the two data dictionaries, from the
+  v2.0.0 Release and its mirror. The website still does not read the Env file.
+- README describes Env v0.3.0 and how it is built.
+
 ## [2.0.0] - 2026-12-17
 
 ### Database

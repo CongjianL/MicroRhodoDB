@@ -37,10 +37,12 @@ v1.6.1 (2026-10-24) made identical sequences share one membership status and one
 `releases/v1.6.0/RELEASE_NOTES_v1.6.0.md` and its full report `releases/v1.6.0/report_microrhododb_v1.6.0.md`.
 
 **MicroRhodoDB-Env** is a separate companion database (accessions `MRDBE#######`) of the rhodopsin-family sequences
-found by scanning genome collections outside UniProtKB, scored with the frozen MicroRhodoDB scorer. v0.2.0 holds
+found by scanning genome collections outside UniProtKB, scored with the frozen MicroRhodoDB scorer. It holds
 23,834 sequences from GTDB R232 and ten MGnify catalogues (including soil), 1,504 of them identical to a MicroRhodoDB
-record. It is not part of MicroRhodoDB membership or counts; it is attached to the v1.7.0 Release
-(`releases_env/`, `BINARIES.md`).
+record. It is not part of MicroRhodoDB membership or counts. v0.3.0, released with v2.0.0, has the same content as
+v0.2.0 in the v2 layout: 23,834 environmental records, 25,429 occurrences and 218,953 genomes, joined to MicroRhodoDB
+records by sequence hash (`docs/DATA_MODEL.md` section 7). It is attached to the v2.0.0 Release and offered on the
+website's Downloads page; v0.1.0 and v0.2.0 are attached to the v1.7.0 Release (`releases_env/`, `BINARIES.md`).
 
 **How to read the evidence levels.** E1-E5 are levels of *evidence*, not of accuracy. E1 records have direct
 experimental characterisation. In a blind re-annotation of 40 records per level, the stored call was reproduced
@@ -59,7 +61,8 @@ Membership needs a score of at least 0.86, while the command-line scorer's recom
 
 ## Getting the data
 
-The SQLite databases are not in git. The v2.0.0 files are attached to the GitHub Release v2.0.0 and the v1.x
+The SQLite databases are not in git. The v2.0.0 files are attached to the GitHub Release
+[v2.0.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.0.0) (mirror: https://microrhododb.org/downloads/v2.0.0/) and the v1.x
 databases to the GitHub Release [v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0);
 `BINARIES.md` lists every file with its size and SHA-256.
 
@@ -72,10 +75,11 @@ python web/scripts/fetch_release_db.py    # downloads releases/v2.0.0/db/microrh
 
 ## Quick start
 
-**Browser.** The hosted browser is at https://congjianl.github.io/MicroRhodoDB/site/ (see `MAINTENANCE.md`).
+**Browser.** The hosted website is at https://microrhododb.org/, mirrored at
+https://congjianl.github.io/MicroRhodoDB/site/ (see `MAINTENANCE.md`).
 A self-contained copy of the v1.6.0 browser is in `site/`: open `site/index.html` in any modern browser (no server
 needed). Routes: `#/record/<MRDB or UniProt accession>`, `#/search` (Smith-Waterman/BLOSUM62 against all 5,466
-records, top 10 hits), `#/novel`, `#/about`. The website for v1.7.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
+records, top 10 hits), `#/novel`, `#/about`. The website for v2.0.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
 
 **Command-line search** (full membership score, nearest neighbour and appended identification verdicts; needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 from the pinned env):
 
@@ -84,10 +88,9 @@ conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux
 python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
-**Python API (v2.0.0, unreleased).** For the v1.7.0 download above, install
-`microrhododb==1.7.3`. The package in this checkout reads the v2 core file.
-Install it with `pip install -e .` and set `MRDB_DB` to the core file you built
-([build instructions](docs/BUILD_PIPELINE.md#v200-python-api)).
+**Python API (v2.0.0).** Install `pip install microrhododb==2.0.0` and download the core file with the fetch
+command above, or set `MRDB_DB` to a core file you built
+([build instructions](docs/BUILD_PIPELINE.md#v200-python-api)). For v1.x databases, install `microrhododb==1.7.3`.
 
 Each record is one unique sequence with an MRDB accession. Each UniProtKB protein
 with that sequence is a source entry. The 5,299 records have 5,466 source entries.
@@ -112,7 +115,7 @@ The API opens files read-only. `db_path` takes precedence over `MRDB_DB`.
 The default is `releases/v2.0.0/db/microrhododb_v2.0.0.sqlite`.
 A missing path raises an error. For `loco_validation()` and `novel_family_funnel()`,
 pass `audit_path` or set `MRDB_AUDIT` to `microrhododb_v2.0.0_audit.sqlite`.
-The audit file also contains the blind audit. See the [method changes](CHANGELOG.md#200---unreleased).
+The audit file also contains the blind audit. See the [method changes](CHANGELOG.md#200---2026-12-17).
 
 **SQL (v1.7.0).** The database is plain SQLite. Start from the view `v_master` (one row per record) or `v_counted`
 (engineered constructs excluded). Every table and column is described in the `data_dictionary` table, also
@@ -204,6 +207,7 @@ Each release is built from the database of the release before it plus signed cur
 |---|---|---|
 | v1.7.0: `snakemake -c 1 all_v170` (byte-identical to the shipped DB; 12 release tests) | v1.6.2 (on the v1.7.0 GitHub Release), `envpkg/gtdb_r232`, `refpkg/MR_RT_004` | Yes; the genome scan and trees behind the packages were run on a cluster (`pipeline/env_scan/README.md`) |
 | MicroRhodoDB-Env v0.1.0 / v0.2.0: `snakemake -c 1 all_envdb_v010 all_envdb_v020` (byte-identical) | v1.6.2, `envpkg/` | Yes (as above) |
+| MicroRhodoDB-Env v0.3.0: part of `snakemake -c 4 all_v200` (rule `rebuild_env_v030`) | Env v0.2.0 | Yes (SHA-256 in `BINARIES.md`) |
 | v1.6.2: `snakemake -c 1 all_v162` (about a minute; 94/94 objects identical to the shipped DB) | v1.6.1 (on the v1.6.1 GitHub Release) | Yes |
 | v1.6.1: `snakemake -c 1 all_v161` (seconds; 93/93 objects identical to the shipped DB) | v1.6.0 (on the v1.6.1 GitHub Release) | Yes |
 | v1.6.0: `snakemake -c 4` (about 1 minute; 91/91 objects identical) | v1.5.0 | Not yet: the v1.5.0 database is not published (checksum in `BINARIES.md`) |
@@ -228,7 +232,7 @@ the repository does not contain for the releases before v1.5.0.
 |---|---|
 | `releases/v1.7.0/` | current release: tables, scorer files, build log, notes, `SHA256SUMS` (DB on the GitHub Release) |
 | `releases/v1.6.2/`, `releases/v1.6.1/`, `releases/v1.6.0/` | previous releases (each the base of the next): tables, scorer files, validation, notes |
-| `releases_env/` | MicroRhodoDB-Env v0.1.0 and v0.2.0: data dictionaries and `SHA256SUMS` (DBs on the v1.7.0 GitHub Release) |
+| `releases_env/` | MicroRhodoDB-Env v0.1.0 and v0.2.0: data dictionaries and `SHA256SUMS` (DBs on the v1.7.0 GitHub Release; v0.3.0 is on the v2.0.0 Release and keeps its dictionary in the database) |
 | `envpkg/` | frozen genome-scan packages (GTDB R232, MGnify), inputs of v1.7.0 and MicroRhodoDB-Env |
 | `releases/v1.5.0/`, `releases/v1.4.0/`, `releases/v1.3.0/`, `releases/v1.0/` | immutable earlier releases (base of v1.6.0; read by the historical tests) |
 | `curation/v170/`, `curation/envdb_v0*/`, `curation/v162/`, `curation/v161/`, `curation/v160/` | signed curator decisions, publication metadata, data-dictionary definitions, audit inputs |
