@@ -14,12 +14,12 @@ interface CatalogFile {
   description: string;
 }
 export const databaseFiles: CatalogFile[] = [
-  { path: "microrhododb_v2.0.0_sequences.fasta", label: "All sequences (FASTA)", description: "Protein sequence of every record, with its UniProtKB source entries." },
-  { path: "db/microrhododb_v2.0.0.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
-  { path: "db/microrhododb_v2.0.0_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
-  { path: "microrhododb_v2.0.0_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 45 tables and their checksums in one archive." },
-  { path: "data_dictionary_v200.tsv", label: "Core data dictionary", description: "Definitions of the core tables and columns." },
-  { path: "data_dictionary_audit_v200.tsv", label: "Audit data dictionary", description: "Definitions of the audit tables and columns." },
+  { path: "microrhododb_v2.0.1_sequences.fasta", label: "All sequences (FASTA)", description: "Protein sequence of every record, with its UniProtKB source entries." },
+  { path: "db/microrhododb_v2.0.1.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
+  { path: "db/microrhododb_v2.0.1_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
+  { path: "microrhododb_v2.0.1_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 45 tables and their checksums in one archive." },
+  { path: "data_dictionary_v201.tsv", label: "Core data dictionary", description: "Definitions of the core tables and columns." },
+  { path: "data_dictionary_audit_v201.tsv", label: "Audit data dictionary", description: "Definitions of the audit tables and columns." },
   { path: "db/microrhododb_env_v0.3.0.sqlite", label: "Environmental database (MicroRhodoDB-Env v0.3.0)",
     description: "23,834 rhodopsin-family sequences from GTDB R232 and ten MGnify genome catalogues. A separate database, not counted in MicroRhodoDB." },
 ];

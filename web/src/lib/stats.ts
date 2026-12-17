@@ -157,7 +157,7 @@ export interface ReconRow {
 
 /** Recount each RECOUNTABLE distribution from the index (one representative row per record) and compare every category with summary.json. */
 export function reconcile(summary: Summary, rows: readonly IndexRow[]): ReconRow[] {
-  // v2.0.0: statistics count records (unique sequences). Every call is made once per record, so the record's
+  // From v2.0.0, statistics count records (unique sequences). Every call is made once per record, so the record's
   // representative source entry carries the record's values.
   const records = rows.filter((r) => r.is_mrdb_representative);
   const scoped: Record<Scope, readonly IndexRow[]> = {

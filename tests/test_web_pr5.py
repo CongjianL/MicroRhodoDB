@@ -3,8 +3,8 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5.py
 
-Every statistic the website charts is read from web/public/data/v2.0.0 (the files the browser loads) and
-re-derived here from the read-only v2.0.0 SQLite, with independent hand-written queries for the frozen G5
+Every statistic the website charts is read from web/public/data/v2.0.1 (the files the browser loads) and
+re-derived here from the read-only v2.0.1 SQLite, with independent hand-written queries for the frozen G5
 targets. Nothing is recomputed by the website itself: these tests guard the exporter and the committed copy.
 """
 import collections
@@ -22,9 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web/scripts"))
 import summary_reconcile as R  # noqa: E402
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"))
-DATA = REPO / "web/public/data/v2.0.0"
-DB_SHA = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"))
+DATA = REPO / "web/public/data/v2.0.1"
+DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
 
 
 def sha(p):
@@ -133,11 +133,11 @@ def test_downloads_checksums_match_files_on_disk():
     assets = d["release_files"]
     assert len(assets) == len({f["path"] for f in assets}) == 7
     pins = (REPO / "BINARIES.md").read_text()
-    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.0_audit.sqlite"))
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.1_audit.sqlite"))
     for f in assets:
         assert not f["in_git_at_tag"]
-        assert f"| `releases/v2.0.0/{f['path']}` | {f['bytes']} | `{f['sha256']}` |" in pins
-        assert f["url"].endswith("/releases/download/v2.0.0/" + Path(f["path"]).name)
+        assert f"| `releases/v2.0.1/{f['path']}` | {f['bytes']} | `{f['sha256']}` |" in pins
+        assert f["url"].endswith("/releases/download/v2.0.1/" + Path(f["path"]).name)
         path = DB.parent.parent / f["path"]
         if path.name == DB.name:
             path = DB

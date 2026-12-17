@@ -89,7 +89,7 @@ test.describe("Browse record mode and unit labels", () => {
 test.describe("clade pages, Structures and Methods", () => {
   test("clade labels: tips in the corpus vs records assigned via a tip; subclades show counted E1 records", async ({ page }) => {
     await page.goto("#/clade/MR_CLD3_009");
-    await expect(page.getByTestId("clade-ntips")).toContainText("50 in the v2.0.0 corpus");
+    await expect(page.getByTestId("clade-ntips")).toContainText("50 in the v2.0.1 corpus");
     await expect(page.getByTestId("clade-formal-summary")).toContainText("47 records assigned via a reference tip");
     await expect(page.getByTestId("clade-formal")).toContainText("Records assigned via a reference tip");
     await expect(page.getByTestId("clade-ne1")).toContainText("10");
@@ -115,15 +115,15 @@ test.describe("clade pages, Structures and Methods", () => {
 });
 
 test.describe("release date: the publication day, with the database build date shown apart", () => {
-  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-13", async ({ page, watch }) => {
+  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-17", async ({ page, watch }) => {
     const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m.exec(readFileSync("../CITATION.cff", "utf8"))![1];
     await page.goto("#/");
-    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.0.0 (${released})`);
-    await expect(page.getByTestId("footer-release")).toContainText(`v2.0.0 (${released})`);
-    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-13");
+    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.0.1 (${released})`);
+    await expect(page.getByTestId("footer-release")).toContainText(`v2.0.1 (${released})`);
+    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-17");
     await page.goto("#/about");
-    await expect(page.getByText(`Release v2.0.0 (${released})`)).toBeVisible();
-    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-13");
+    await expect(page.getByText(`Release v2.0.1 (${released})`)).toBeVisible();
+    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-17");
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-fields")).toContainText(`Date released${released}`);
     expect(watch.errors).toEqual([]);

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Write the v2.0.0 sequences FASTA: one entry per record (unique sequence), ordered by MRDB accession.
+"""Write the v2.0.1 sequences FASTA: one entry per record (unique sequence), ordered by MRDB accession.
 
-    python tools/export_sequences_fasta.py --core releases/v2.0.0/db/microrhododb_v2.0.0.sqlite \
-        --out releases/v2.0.0/microrhododb_v2.0.0_sequences.fasta
+    python tools/export_sequences_fasta.py --core releases/v2.0.1/db/microrhododb_v2.0.1.sqlite \
+        --out releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta
 
 Header (the v1.7.0 sequences_v170.fasta fields, keyed by the record instead of the source entry):
 
@@ -73,7 +73,7 @@ def build(core):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--core", required=True, help="v2.0.0 core SQLite file")
+    ap.add_argument("--core", required=True, help="v2.0.1 core SQLite file")
     ap.add_argument("--out", required=True, help="FASTA file to write")
     a = ap.parse_args(argv)
     text, n = build(a.core)

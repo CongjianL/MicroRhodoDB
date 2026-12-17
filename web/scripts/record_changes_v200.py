@@ -5,7 +5,8 @@ The v1.7.0 side reads the published v1.7.0 tables and v_master. The v2.0.0 side 
 audit file for the retired func_class_v14) through web/scripts/audit_queries.py; neither side imports the exporter.
 Every difference must follow from ADR 0005: a non-representative source entry takes its record's value, the record's
 E1 call is made once (MRDB001659 and MRDB001838 become E1 at record level), and the two pointers that v2 no longer
-stores per entry (exact_duplicate_of, e1_representative) are derived from the record. `explain()` checks that and
+stores per entry (exact_duplicate_of, e1_representative) are derived from the record. From v2.0.1, a value set by a
+signed v2 correction (audit.curation_decision, release 2.0.1 or later) is also explained. `explain()` checks that and
 returns the reason for each changed cell.
 
     python web/scripts/record_changes_v200.py --v170 OLD.sqlite --db CORE.sqlite --audit AUDIT.sqlite \
@@ -40,6 +41,11 @@ JOIN membership m USING (mrdb_acc) JOIN novel_family_flag n USING (mrdb_acc)
 DERIVED = {"exact_duplicate_of", "e1_representative"}
 E1_FIELDS = {"evidence_level", "function_basis", "e2_ref", "e2_identity"}
 E1_RECORDS = {"MRDB001659", "MRDB001838"}
+# Signed corrections to record values after v2.0.0: {mrdb_acc: {field: (decision_id, new_value)}}.
+SIGNED_SQL = """
+SELECT mrdb_acc, field, release || ':' || decision_id, new_value FROM audit.curation_decision
+WHERE table_name = 'function_call' AND release NOT LIKE '1.%' AND release <> '2.0.0'
+"""
 
 
 def _norm(v):
@@ -63,6 +69,11 @@ def load(v170, core, audit):
     b = {r["source_acc"]: dict(r) for r in new.execute(SOURCE_FIELDS)}
     for r in new.execute(V200_EXTRA_SQL):
         b[r["source_acc"]].update(dict(r))
+    signed = {}
+    for mrdb, field, decision, value in new.execute(SIGNED_SQL):
+        signed.setdefault(mrdb, {})[field] = (decision, value)
+    for row in b.values():
+        row["signed_corrections"] = signed.get(row["mrdb_acc"], {})
     return a, b
 
 
@@ -84,8 +95,11 @@ def explain(a, b, ch):
     for s, fields in ch.items():
         rep = b[s]["representative_source_acc"]
         for f, v in fields.items():
+            correction = b[s]["signed_corrections"].get(f)
             if f in DERIVED:
                 why = "pointer derived from the record (v1.7.0 stored it per entry)"
+            elif correction and _same(correction[1], v):
+                why = f"signed correction {correction[0]}"
             elif f in E1_FIELDS and b[s]["mrdb_acc"] in E1_RECORDS and b[s]["evidence_level"] == "E1":
                 why = "record-level E1 call (ADR 0005)"
             elif f in E1_FIELDS and b[s]["evidence_level"] == "E1" and a[s]["evidence_level"] == "E2":

@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5a.py
 
-* D3: summary.json is reconciled against the frozen v2.0.0 SQLite with a keyed comparison
+* D3: summary.json is reconciled against the frozen v2.0.1 SQLite with a keyed comparison
   (59 SQL-replayed items + 1 independently derived item), and adversarial mutations of the exported
   distributions, crosstabs and metrics -- swapped category counts, swapped crosstab cells, renamed
   null categories, duplicate keys, extra zero categories -- are each rejected.
@@ -26,9 +26,9 @@ sys.path.insert(0, str(REPO / "web/scripts"))
 import pr5a_drilldown_golden as G  # noqa: E402
 import summary_reconcile as R  # noqa: E402
 
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite")
-DATA = REPO / "web/public/data/v2.0.0"
-DB_SHA = "ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite")
+DATA = REPO / "web/public/data/v2.0.1"
+DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
 GOLDEN = REPO / "tests/data/web_drilldown_golden_v200.json"
 
 

@@ -141,11 +141,11 @@ test.describe("PR-5 section pages", () => {
     await expect(page.locator("main section h2")).toHaveText(["Database", "Discovery kit", "Structures", "Phylogenetic tree"]);
     await expect(database.locator("li > div:first-child a")).toHaveText(databaseFiles.map(f => f.label));
     for (const file of databaseFiles) {
-      const path = `v2.0.0/${file.path.split("/").pop()}`;
+      const path = `v2.0.1/${file.path.split("/").pop()}`;
       await expect(database.getByRole("link", { name: file.label, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${path}`);
       await expect(database.getByRole("link", { name: `Mirror for ${file.label}`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${path}`);
     }
-    await expect(database).toContainText("pip install microrhododb==2.0.0");
+    await expect(database).toContainText("pip install microrhododb==2.0.1");
     await expect(structures.locator("li > div:first-child a")).toHaveText([
       "Structure index", "Experimental structures archive", "AlphaFold fetch script",
     ]);
@@ -170,7 +170,7 @@ test.describe("PR-5 section pages", () => {
       await expect(row.getByRole("link", { name: `Mirror for ${label} FASTA`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${asset}`);
     }
     await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${raw}/refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile`);
-    await expect(checksums.getByRole("link", { name: "BINARIES.md", exact: true })).toHaveAttribute("href", `${repo}/blob/v2.0.0/BINARIES.md`);
+    await expect(checksums.getByRole("link", { name: "BINARIES.md", exact: true })).toHaveAttribute("href", `${repo}/blob/v2.0.1/BINARIES.md`);
     await expect(checksums.getByRole("link", { name: "GitHub releases", exact: true })).toHaveAttribute("href", `${repo}/releases`);
     await expect(page.getByTestId("dl-license")).toContainText("CC BY 4.0");
     await expect(page.locator('main a[href*="export_manifest.json"]')).toHaveCount(0);
@@ -184,9 +184,9 @@ test.describe("PR-5 section pages", () => {
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-doi")).toContainText("none minted");
     const bib = await page.getByTestId("cite-bibtex").innerText();
-    // From v2.0.0 the dataset release and the website software share the number 2.0.0.
-    expect(bib).toContain("version = {2.0.0}");
-    expect(bib).toMatch(/^@misc\{li_microrhododb_200_2026,/);
+    // From v2.0.0 the dataset release and the website software share one number (now 2.0.1).
+    expect(bib).toContain("version = {2.0.1}");
+    expect(bib).toMatch(/^@misc\{li_microrhododb_201_2026,/);
     expect(bib).not.toMatch(/doi\s*=/);
   });
 });

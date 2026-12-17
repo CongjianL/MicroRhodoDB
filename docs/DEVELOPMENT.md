@@ -4,12 +4,12 @@ Maintainer-facing material moved out of the top-level `README.md`. Users of the 
 
 ## Website 2.0 (`web/`)
 
-The website (React + TypeScript + Vite, "website 2.0") lives in `web/` and serves **dataset v2.0.0**. It is built
-from static JSON exported from the official v2.0.0 core and audit SQLite files. The legacy static browser in `site/`
+The website (React + TypeScript + Vite, "website 2.0") lives in `web/` and serves **dataset v2.0.1**. It is built
+from static JSON exported from the official v2.0.1 core and audit SQLite files. The legacy static browser in `site/`
 (dataset v1.6.0) is kept as the rollback target.
 
 Requirements: Node >= 22 and the `mrdb` conda environment (Python with both release files present; the fetch
-script downloads them from the GitHub Release v2.0.0 and verifies them against `BINARIES.md`).
+script downloads them from the GitHub Release v2.0.1 and verifies them against `BINARIES.md`).
 
 ```bash
 # 0. Get the core and audit files

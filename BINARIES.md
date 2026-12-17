@@ -1,26 +1,40 @@
 # Binary files not committed to git
 
-## v2.0.0
+## v2.0.1
 
 The website reads both SQLite files. The Python API needs the core file and optionally the audit file.
-The release assets below are staged locally for the maintainer to publish on GitHub Release `v2.0.0`
-and at `https://microrhododb.org/downloads/v2.0.0/` by basename. Env v0.3.0 is a separate database.
-The Parquet archive contains the 45 core tables and their MANIFEST.tsv. The sequences FASTA has one entry per
-record (5,299), with its UniProtKB source entries in the header.
+v2.0.1 corrects one value of v2.0.0 (CHANGELOG.md). The release assets below are staged locally for the maintainer
+to publish on GitHub Release `v2.0.1` and at `https://microrhododb.org/downloads/v2.0.1/` by basename. Env v0.3.0
+is a separate database, unchanged from v2.0.0 and attached to both Releases.
 
 ```bash
 python web/scripts/fetch_release_db.py            # core file, verified against the table below
 python web/scripts/fetch_release_db.py --audit    # audit file
 ```
 
-The sequences FASTA and the Parquet archive are reproducible from the core file (the third command packs the
-Parquet tables with fixed timestamps and ownership, so it gives the SHA-256 below):
+The core and audit files are rebuilt from the v2.0.0 files with `snakemake -c 1 all_v201`
+(`pipeline/v201/build_v201.py`). The sequences FASTA and the Parquet archive are reproducible from the core file:
 
 ```bash
-python tools/export_sequences_fasta.py --core releases/v2.0.0/db/microrhododb_v2.0.0.sqlite --out releases/v2.0.0/microrhododb_v2.0.0_sequences.fasta
-python pipeline/v200/export_parquet_v200.py --core releases/v2.0.0/db/microrhododb_v2.0.0.sqlite --out-dir work/v200_rebuild/parquet
-python tools/pack_parquet_archive.py work/v200_rebuild/parquet releases/v2.0.0/microrhododb_v2.0.0_parquet.tar.gz
+python tools/export_sequences_fasta.py --core releases/v2.0.1/db/microrhododb_v2.0.1.sqlite --out releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta
+python pipeline/v200/export_parquet_v200.py --core releases/v2.0.1/db/microrhododb_v2.0.1.sqlite --out-dir work/v201_rebuild/parquet
+python tools/pack_parquet_archive.py work/v201_rebuild/parquet releases/v2.0.1/microrhododb_v2.0.1_parquet.tar.gz
 ```
+
+| Path | Bytes | SHA-256 |
+|---|---|---|
+| `releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta` | 2426752 | `20408d9ab0ce45f6b4050225d2e0acb1d2788fbbec28a7a320974a4c6fdcfdce` |
+| `releases/v2.0.1/db/microrhododb_v2.0.1.sqlite` | 99725312 | `b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3` |
+| `releases/v2.0.1/db/microrhododb_v2.0.1_audit.sqlite` | 20078592 | `ad4cbfc895394dcb088127a6514b0671f64ed67ea8d67a464fbed87e129d411f` |
+| `releases/v2.0.1/microrhododb_v2.0.1_parquet.tar.gz` | 11475054 | `d2da07d5f211d63759c8569a6d92cd1f5d0f0976376d485dae41e49712b605db` |
+| `releases/v2.0.1/data_dictionary_v201.tsv` | 207224 | `25710f71e01a24a2dd12e3039903a489cd642490ba5841a529dd21aaad882b75` |
+| `releases/v2.0.1/data_dictionary_audit_v201.tsv` | 142642 | `2e26eab22954eb7fda5d4c5787035a795b2052047532f45644e0346b3ad6e515` |
+| `releases/v2.0.1/db/microrhododb_env_v0.3.0.sqlite` | 107700224 | `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3` |
+
+## v2.0.0
+
+Superseded by v2.0.1. The files stay on GitHub Release `v2.0.0` and at `https://microrhododb.org/downloads/v2.0.0/`;
+v2.0.1 is rebuilt from the two SQLite files below. They are rebuilt from v1.7.0 with `snakemake -c 4 all_v200`.
 
 | Path | Bytes | SHA-256 |
 |---|---|---|

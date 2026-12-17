@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite")
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite")
 OUT = REPO / "tests/data/web_drilldown_golden_v200.json"
 PHYLUM = re.compile(r"(?:^|, )([^,]+?) \(phylum\)")
 MOTIF_LINKABLE = re.compile(r"^[A-Z-]{1,5}$")

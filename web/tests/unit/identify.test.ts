@@ -66,9 +66,9 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     expect(parseVerdictFile("[1, 2]", SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
   });
   it("another schema version", () => {
-    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.0.0"; }), SERVED);
+    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.0.1"; }), SERVED);
     expect(r).toMatchObject({ ok: false, kind: "schema_version" });
-    if (!r.ok) expect(r.reason).toContain("2.0.0");
+    if (!r.ok) expect(r.reason).toContain("2.0.1");
   });
   it("a file made against another release, naming both releases", () => {
     const r = parseVerdictFile(edit((d) => { d.dataset_release = "1.6.2"; }), SERVED);

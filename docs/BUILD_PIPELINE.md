@@ -14,6 +14,17 @@ export MRDB_AUDIT=work/v200_rebuild/db/microrhododb_v2.0.0_audit.sqlite
 MRDB_DB200="$MRDB_DB" MRDB_AUDIT200="$MRDB_AUDIT" pytest -q tests/test_api_v200.py
 ```
 
+v2.0.1 is built from the two v2.0.0 files (`pipeline/v201/`, `curation/v201/`). With the v2.0.0 files from the
+step above, or from the v2.0.0 GitHub Release:
+
+```bash
+snakemake -s workflow/Snakefile --cores 1 all_v201 --omit-from parquet_v201 --config \
+  v200_core=work/v200_rebuild/db/microrhododb_v2.0.0.sqlite \
+  v200_audit=work/v200_rebuild/db/microrhododb_v2.0.0_audit.sqlite v170_db="$MRDB_DB170"
+export MRDB_DB=work/v201_rebuild/db/microrhododb_v2.0.1.sqlite
+export MRDB_AUDIT=work/v201_rebuild/db/microrhododb_v2.0.1_audit.sqlite
+```
+
 `MRDB_DB` selects the core file. Only audit queries require `MRDB_AUDIT`.
 The query package ships without either database. See [the data model](DATA_MODEL.md)
 for the full build, including Parquet exports.

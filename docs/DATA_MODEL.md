@@ -1,6 +1,6 @@
 # MicroRhodoDB Data Model, v2 (schema `v200.1`)
 
-> **Status: implemented for v2.0.0.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema (section 2).** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
 ## 1. Principles
@@ -9,9 +9,9 @@
   and every call is made once per record. A **source entry** is one UniProtKB protein whose sequence is a record's
   sequence; it carries what differs between proteins: organism, cross-references, PDB and AlphaFold DB links, tree
   tips.
-- **Two files per release.** `microrhododb_v2.0.0.sqlite` (core) holds current facts. `microrhododb_v2.0.0_audit.sqlite`
+- **Two files per release.** `microrhododb_v2.0.1.sqlite` (core) holds current facts. `microrhododb_v2.0.1_audit.sqlite`
   (audit) holds superseded values, legacy tables, curation decisions and validation results, with the same keys, so
-  `ATTACH 'microrhododb_v2.0.0_audit.sqlite' AS audit` joins them.
+  `ATTACH 'microrhododb_v2.0.1_audit.sqlite' AS audit` joins them.
 - **Declared structure.** Every table is `STRICT`, has a primary key, and declares its foreign keys. Flags are
   `INTEGER` 0/1 with a `CHECK`. Names are `snake_case`; no column carries a release suffix.
 - **Controlled values are listed.** Membership status, function class and evidence level have definition tables that
@@ -37,6 +37,13 @@ files deterministically.
   entry), whichever entry is the representative.
 - **Nothing is dropped.** Per-entry values that differ from the record's go to `compat_entry_v1` (core) when a
   compatibility view needs them, otherwise to `entry_divergence` (audit).
+
+
+**v2.0.1.** `pipeline/v201/build_v201.py` copies the v2.0.0 core and audit files (SHA-256 checked) and applies the
+signed decisions in `curation/v201/`. Each decision changes one record value only if the current value equals the
+recorded old value; the decision is added to `curation_decision` with release `2.0.1`. When a corrected value is
+shown by a v1.7.0 compatibility view, `compat_entry_v1.overrides` keeps each source entry's v1.7.0 value, so the
+views and the v1.7.0 reconstruction do not change. The schema, row counts and every other value stay as in v2.0.0.
 
 ## 3. Core file
 

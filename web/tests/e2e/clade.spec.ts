@@ -51,7 +51,7 @@ test.describe("Clade Explorer pages", () => {
     await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(4);
     await expect(cp.getByTestId("clade-ne1")).toContainText("4");
     // PR-4a: formal assignments (tips + placements passing QC) are shown apart from the placement table
-    // v2.0.0 record counts (v1.7.0 source entries: 1,646 = 100 + 1,546; 597 long pendant)
+    // v2.0.1 record counts (v1.7.0 source entries: 1,646 = 100 + 1,546; 597 long pendant)
     await expect(cp.getByTestId("clade-formal-total")).toHaveText("1,583");
     await expect(cp.getByTestId("clade-formal-tips")).toHaveText("100");
     await expect(cp.getByTestId("clade-formal-placements")).toHaveText("1,483");

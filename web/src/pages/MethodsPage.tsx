@@ -62,7 +62,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
   const [m, s, v, c, ev, st, wl, dl] = d;
   const repo = dl.citation["repository-code"] ?? "https://github.com/CongjianL/MicroRhodoDB";
   const doc = (p: string) => `${repo}/blob/${dl.release.tag}/${p}`;
-  // v2.0.0 has no releases/v2.0.0/ directory in git: its notes are on the GitHub Release page.
+  // v2.0.1 has no releases/v2.0.1/ directory in git: its notes are on the GitHub Release page.
   const notes = dl.release_history.find((h) => h.release === dl.release.tag)?.release_notes ?? null;
   const den = s.denominators;
   const val = ev.validation;
@@ -181,7 +181,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
       <Sec id="docs" title="Documentation">
         <ul className="list-disc space-y-1.5 pl-5">
           <li><Ext href={doc("docs/SCIENTIFIC_SCOPE.md")}>Scientific scope</Ext> (design history and current-state notes)</li>
-          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.0.0/data_dictionary_v200.tsv"}>data dictionary</Ext></li>
+          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.0.1/data_dictionary_v201.tsv"}>data dictionary</Ext></li>
           <li><Ext href={doc("docs/BUILD_PIPELINE.md")}>Build pipeline</Ext> and <Ext href={doc("docs/LEGACY_AND_MISSING_COMPONENTS.md")}>legacy and missing components</Ext></li>
           <li>{notes
             ? <Ext href={doc(`releases/${dl.release.tag}/${notes}`)}>Release notes {dl.release.tag}</Ext>

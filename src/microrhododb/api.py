@@ -1,11 +1,11 @@
-"""Read-only Python API for MicroRhodoDB v2.0.0.
+"""Read-only Python API for MicroRhodoDB v2.0.1.
 
 A record is one unique sequence with an MRDB accession. Each UniProtKB protein
 with that sequence is a source entry. Queries return pandas DataFrames unless
 the method specifies a different result.
 
 Pass db_path, set MRDB_DB, or put the core file at
-releases/v2.0.0/db/microrhododb_v2.0.0.sqlite in the checkout.
+releases/v2.0.1/db/microrhododb_v2.0.1.sqlite in the checkout.
 Pass audit_path or set MRDB_AUDIT to use the optional audit file.
 Arguments take precedence. A missing file raises FileNotFoundError.
 
@@ -32,10 +32,10 @@ from pathlib import Path
 
 import pandas as pd
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 SCHEMA_REVISION = "v200.1"
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "releases/v2.0.0/db/microrhododb_v2.0.0.sqlite"
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"
 
 MEMBER_STATUSES = ("typeI_member_core", "typeI_member_architecture_supported", "typeI_member_curated")
 CANDIDATE_STATUSES = ("typeI_candidate", "typeI_candidate_architecture_supported", "typeI_candidate_unresolved")

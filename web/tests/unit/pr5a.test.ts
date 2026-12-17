@@ -8,7 +8,7 @@
  *  D3  Reconciliation: keyed comparison incl. null categories and duplicate keys.
  *  D4  Clade-state drilldowns keep the 4,335 member + candidate records population.
  *
- * v2.0.0: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
+ * v2.0.1: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
  * representative source entry of each record; Search -> Browse still works on source entries.
  *
  * Accession sets are compared, not only counts: every drilldown is checked against (a) its per-record
@@ -71,7 +71,7 @@ const dist = (id: string) => summary().distributions.find((d) => d.id === id)!;
 
 describe("D1/D4 Statistics and Home drilldowns return exactly the counted records", () => {
   it("the DB-derived golden is for the frozen database", () => {
-    expect(golden.db_sha256).toBe("ba05fcac5acaea4fd0a660351da18f5acf0bd7861cdbe7fc8b416aa423c86cca");
+    expect(golden.db_sha256).toBe("b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3");
     expect(golden.items.length).toBeGreaterThan(400);
   });
 

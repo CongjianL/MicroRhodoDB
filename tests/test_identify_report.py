@@ -83,7 +83,7 @@ def test_cli_places_and_aligns_the_queries_in_one_batch_per_model(tmp_path, monk
     assert (branch["edge"], branch["lwr"]) == ("E0517", 1.0)
     assert branch["pendant_length"] == pytest.approx(0.0572, abs=0.0001)
     # The website's reference-tree explorer (current release; MR_RT_003 and its edges are the same in v1.7.0 and
-    # v2.0.0) must map the v1.7.0 verdict edge onto the tip it shows.
+    # v2.0.1) must map the v1.7.0 verdict edge onto the tip it shows.
     current = json.loads((REPO / "web/public/data/current.json").read_text())
     explorer = json.loads((REPO / "web/public" / current["path"] / "phylogeny/explorer.json").read_text())
     tip = explorer["tips"]["A0A411LJN5"]
