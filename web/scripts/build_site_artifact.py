@@ -141,7 +141,8 @@ def build(out: Path, production: bool, tarball: Path | None, skip_export: bool, 
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copyfile(REPO / "index.html", out / "index.html")
-    shutil.copytree(dist, out / "site")
+    # macOS Finder writes .DS_Store into folders it shows; they are not site files (V1 rejects hidden paths).
+    shutil.copytree(dist, out / "site", ignore=shutil.ignore_patterns(".DS_Store"))
 
     ver = contract["dataset_release"]
     em_rel = f"site/data/v{ver}/export_manifest.json"

@@ -885,7 +885,10 @@ class _FaultServer:
                     with outer.lock:
                         outer.in_flight -= 1
 
-        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        # Listen backlog as in web/scripts/serve_artifact.py: with the default of 5, macOS resets connections under
+        # the verifier's parallel requests, and the client retries count as extra requests.
+        server_class = type("FaultHTTPServer", (http.server.ThreadingHTTPServer,), {"request_queue_size": 128})
+        self.srv = server_class(("127.0.0.1", 0), H)
         self.srv.daemon_threads = True
         self.base = f"http://127.0.0.1:{self.srv.server_address[1]}/MicroRhodoDB/"
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
