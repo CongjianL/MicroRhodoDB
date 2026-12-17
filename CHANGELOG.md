@@ -5,7 +5,7 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-17
 
 ### Database
 
