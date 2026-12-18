@@ -17,6 +17,7 @@ ORIGINALS = {
     "scorer_v140.py": "pipeline/v140/scorer_v140.py",
     "family_flag.py": "tools/family_flag.py",
     "helixc_motif.py": "tools/helixc_motif.py",
+    "rhodopsin_domains.py": "tools/rhodopsin_domains.py",
 }
 
 

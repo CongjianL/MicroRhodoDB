@@ -24,7 +24,8 @@ def scan_domains(seqs, hmms, *, search_space=SEARCH_SPACE):
                 "evalue": float(hit.evalue),
                 "doms": [{"score": float(domain.score),
                           "ali_hmm": (domain.alignment.hmm_from, domain.alignment.hmm_to),
-                          "env": (domain.env_from, domain.env_to)} for domain in hit.domains],
+                          "env": (domain.env_from, domain.env_to),
+                          "i_evalue": float(domain.i_evalue)} for domain in hit.domains],
                 "best_dom_score": float(hit.best_domain.score),
             }
             for hit in pipeline.search_hmm(hmm, block)

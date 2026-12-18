@@ -5,6 +5,25 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
+## [Unreleased]
+
+### Identification
+
+- The reported rhodopsin domain (`domain_start`, `domain_end`) is the whole domain where HMMER reports it in pieces
+  (`tools/rhodopsin_domains.py`, ADR 0006); before, it was the best piece.
+- Nearest records and TM helices are found from the query's rhodopsin domain (+/- 15 residues) instead of the whole
+  protein. A fusion partner no longer adds hits or helices, and the server's 1,500-residue TM limit now applies to
+  the domain, so long fusion proteins get a prediction. Verdicts against v1.7.0 are unchanged.
+- Against releases from v2.1.0 on, placement trims to the merged domain, the helix-C motif and E1 neighbours read the
+  domain, and a heliorhodopsin needs a lysine at the retinal site of some domain (`run.domain_rules`).
+
+### Database (for v2.1.0, not applied)
+
+- `pipeline/v210/`: a `record_domain` table with every domain of every record and its retinal-site residue, a trim
+  that keeps the pieces of a domain, and the heliorhodopsin lysine rule as unsigned curation decisions. On v2.0.1:
+  52 records have a domain in pieces (5 tree tips), 7 have two domains (MRDB001935's lysine is only in the second),
+  and 35 heliorhodopsins have no retinal lysine.
+
 ## [2.0.1] - 2026-12-17
 
 ### Database

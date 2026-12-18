@@ -180,7 +180,7 @@ If the alignment step fails, the job still publishes verdicts and records the re
 | Proteome uploads and validations in progress across all addresses | 2 | `MRDB_PROTEOME_UPLOADS` | `503 busy`, with `Retry-After` |
 | Proteome jobs waiting | 20 | `MRDB_PROTEOME_QUEUE_LIMIT` | `503 busy`, with `Retry-After` |
 | Run time per job | 30 minutes | `MRDB_JOB_TIMEOUT` (seconds) | job `failed` |
-| TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
+| TM-helix predictions per job | first 50 queries with a rhodopsin domain, up to 1,500 residues of domain and flanks each | `MRDB_TM_MAX`, `MRDB_TM_MAX_LENGTH` | others `not_run` |
 | Retention | 7 days after submission | `MRDB_RETENTION_DAYS` | `404 not_found` afterwards |
 
 Other errors: `400 invalid_fasta` (no header first, or not UTF-8), `no_sequences`, `empty_id`, `duplicate_id`
