@@ -852,3 +852,54 @@ rule parquet_v201:
     shell:
         "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
         "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"
+
+# ================================================================ v2.1.0 release (target all_v210)
+# First v2 release that changes science: the immutable v2.0.1 core and audit, the signed decisions and definitions in
+# curation/v210/, and the record_domain table (docs/adr/0006). Set the release date at the release step:
+#   snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD
+V210_OUT = config.get("v210_out", "work/v210_rebuild")
+V201_CORE = config.get("v201_core", rules.rebuild_v201.output.core)
+V201_AUDIT = config.get("v201_audit", rules.rebuild_v201.output.audit)
+V210_SRC = f"{RP}pipeline/v210"
+V210_CUR = f"{RP}curation/v210"
+
+rule all_v210:
+    input:
+        f"{V210_OUT}/.tests_v210_passed"
+
+rule rebuild_v210:
+    input:
+        core=V201_CORE, audit=V201_AUDIT, script=f"{V210_SRC}/build_v210.py", domains=f"{V210_SRC}/record_domain.py",
+        lib=f"{RP}tools/rhodopsin_domains.py", decisions=f"{V210_CUR}/curation_v210_signed.tsv",
+        definitions=f"{V210_CUR}/definitions_v210.tsv", sites=f"{V210_CUR}/retinal_site_exceptions_v210.tsv"
+    output:
+        core=f"{V210_OUT}/db/microrhododb_v2.1.0.sqlite", audit=f"{V210_OUT}/db/microrhododb_v2.1.0_audit.sqlite",
+        dd=f"{V210_OUT}/data_dictionary_v210.tsv", dda=f"{V210_OUT}/data_dictionary_audit_v210.tsv",
+        log=f"{V210_OUT}/build_log_v210.txt"
+    params:
+        date=config.get("v210_release_date", "")
+    threads: 4
+    shell:
+        "test -n '{params.date}' || {{ echo 'set --config v210_release_date=YYYY-MM-DD' >&2; exit 1; }}; "
+        "python {input.script:q} --core {input.core:q} --audit {input.audit:q} --decisions {input.decisions:q} "
+        "--out-core {output.core:q} --out-audit {output.audit:q} --release-date {params.date} --threads {threads} "
+        "--dict-tsv {output.dd:q} --audit-dict-tsv {output.dda:q} --log {output.log:q}"
+
+rule lossless_v210:
+    input:
+        base=V200_BASE, core=rules.rebuild_v210.output.core, audit=rules.rebuild_v210.output.audit,
+        script=f"{V200_SRC}/reconstruct_v170.py"
+    output:
+        report=f"{V210_OUT}/lossless_v210.tsv"
+    shell:
+        "python {input.script:q} --base {input.base:q} --core {input.core:q} --audit {input.audit:q} --out {output.report:q}"
+
+rule test_v210:
+    input:
+        core=rules.rebuild_v210.output.core, audit=rules.rebuild_v210.output.audit, core201=V201_CORE,
+        audit201=V201_AUDIT, lossless=rules.lossless_v210.output.report, tests=f"{RP}tests/test_v210_release.py"
+    output:
+        touch(f"{V210_OUT}/.tests_v210_passed")
+    shell:
+        "MRDB_DB210={input.core:q} MRDB_AUDIT210={input.audit:q} MRDB_BASE_DB201={input.core201:q} "
+        "MRDB_BASE_AUDIT201={input.audit201:q} MRDB_LOSSLESS210={input.lossless:q} python -m pytest -q {input.tests:q}"
