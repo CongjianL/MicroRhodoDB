@@ -2,16 +2,18 @@
 """Proposed v2.1.0 rule: a heliorhodopsin needs its retinal Schiff-base lysine.
 
 Up to v2.0.1 every record whose PF18761 score beats its PF01036 score is a heliorhodopsin (pipeline/v150/wp2_status.py
-passes the v1.4 status through), with no score, fragment or lysine gate. 38 heliorhodopsins in v2.0.1 have no lysine
-at the retinal site, among them MRDB005189 (3,449 aa), which v1.4 had rejected as a possible family false positive.
-Type-I records without the lysine are never members; this rule treats heliorhodopsins the same way:
+passes the v1.4 status through), with no score, fragment or lysine gate. v2.0.1 records 38 heliorhodopsins without a
+lysine at the retinal site (record_qc); read domain by domain (record_domain), 29 of them have none, while 9 carry one
+that the release's single-path alignment of the whole protein did not reach (MRDB005189's K1488 is in the second piece
+of its domain). Type-I records without the lysine are never members; this rule treats heliorhodopsins the same way:
 
-    a heliorhodopsin with no lysine at the retinal site of any of its domains (record_domain.retinal_site_residue)
-    becomes decoy_or_rejected, keeping its status_reason (possible_family_false_positive or possible_fragment), as
-    Type-I fragments without the lysine already are.
+    a heliorhodopsin with no lysine at the retinal site of any of its PF18761 domains
+    (record_domain.retinal_site_residue) becomes decoy_or_rejected, keeping its status_reason
+    (possible_family_false_positive or possible_fragment), as Type-I fragments without the lysine already are.
 
 Checking every domain matters: in MRDB005067, MRDB005070 and MRDB005071 HMMER's best hit ends before match state 230,
-and an overlapping second hit carries the lysine. Identification applies the same test (mrdb_identify.run).
+and an overlapping second hit carries the lysine. A Type-I domain's lysine does not count. Identification applies the
+same test (mrdb_identify.run).
 
 record_domain must be complete: a missing row is missing evidence, not a missing lysine. The script reads
 record_domain.tsv only with the manifest record_domain.py --report writes beside it (same release, every record, the
@@ -43,10 +45,12 @@ class MissingEvidence(ValueError):
 
 
 def domain_lysine(record_domain_rows):
-    """{mrdb_acc: whether any of its domains has a lysine at the retinal site}, for the records the rows cover."""
+    """{mrdb_acc: whether any of its PF18761 domains has a lysine at the retinal site}, for the records the rows cover.
+    A Type-I (PF01036) domain's lysine does not make a heliorhodopsin."""
     out = {}
     for r in record_domain_rows:
-        out[r["mrdb_acc"]] = out.get(r["mrdb_acc"], False) or r["retinal_site_residue"] == "K"
+        k = r["model"] == "PF18761" and r["retinal_site_residue"] == "K"
+        out[r["mrdb_acc"]] = out.get(r["mrdb_acc"], False) or k
     return out
 
 
@@ -97,7 +101,12 @@ def check_manifest(con, tsv):
     path = Path(tsv).with_name("record_domain.manifest.json")
     if not path.is_file():
         raise MissingEvidence(f"no {path.name} beside {tsv}; write both with record_domain.py --report")
-    m = json.loads(path.read_text())
+    try:
+        m = json.loads(path.read_text())
+    except (OSError, ValueError) as e:
+        raise MissingEvidence(f"{path.name} cannot be read ({e})") from e
+    if not isinstance(m, dict):
+        raise MissingEvidence(f"{path.name} is not a manifest object")
     try:
         values = [v for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")]
     except sqlite3.OperationalError:
@@ -123,7 +132,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     with a.record_domain.open(newline="") as f:
         lysine = domain_lysine(csv.DictReader(f, delimiter="\t"))
-    with closing(sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)) as con:
+    with closing(sqlite3.connect(a.db.resolve().as_uri() + "?mode=ro", uri=True)) as con:
         try:
             check_manifest(con, a.record_domain)
             rows = proposals(con, lysine)

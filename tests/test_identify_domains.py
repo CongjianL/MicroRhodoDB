@@ -18,6 +18,9 @@ Constructed queries (tests/data/domains/constructed.faa, from the PR #43 review)
   mixed   MRDB000002 + MRDB004909: a Type-I domain (one 147.4-bit hit) and a heliorhodopsin domain in two pieces that
           sum to more
   tail    the last 30 residues of MRDB005070: one weak PF18761 hit and no domain
+  helio_lysine_in_piece_MRDB005068  a heliorhodopsin domain in two pieces whose lysine (K339) is in the second piece,
+          which hmmalign does not reach when the merged domain is aligned whole
+  mixed_MRDB004996_MRDB000009  a lysine-less heliorhodopsin (the best single hit) fused to a Type-I domain with K426
 Alignment (tests/data/domains/alignment.faa, v1.7.0), each its own nearest record: MRDB001392, whose hmmalign path
 differs between the whole protein and its domain segment, and the repeated proteins MRDB003333 (PF01036, domain
 594-789) and MRDB005071 (PF18761, 14-235), which are aligned as their selected domain.
@@ -34,6 +37,7 @@ from mrdb_identify.run import domain_rules, release_version, resolve, run_identi
 
 DATA = Path(__file__).resolve().parent / "data" / "domains"
 TANDEM, MIXED, TAIL = "tandem_MRDB000009_MRDB001248", "mixed_MRDB000002_MRDB004909", "MRDB005070_last30"
+PIECE, HELIO_TYPEI = "helio_lysine_in_piece_MRDB005068", "mixed_MRDB004996_MRDB000009"
 
 
 def identify(fasta, workdir, **opts):
@@ -235,3 +239,26 @@ def test_a_query_aligns_as_its_identical_record_does(aligned, rules):
         rows = alignment_rows(result, query, text=True)
         assert rows["query"] == rows[query] and rows["query"][0] == starts[query] == v.domain_start, query
     assert found["MRDB001392"].helixC_motif == "LL-"
+
+
+def test_v21_reads_a_heliorhodopsin_lysine_from_the_piece_that_covers_the_site(constructed):
+    assert by_query(constructed["release"][0])[PIECE].detection == "heliorhodopsin"
+    v = by_query(constructed["v21"][0])[PIECE]
+    assert (v.detection, v.retinal_lysine, v.retinal_lysine_position) == ("heliorhodopsin", True, 339)
+
+
+def test_v21_a_type_i_lysine_does_not_make_a_heliorhodopsin(constructed):
+    assert by_query(constructed["release"][0])[HELIO_TYPEI].detection == "heliorhodopsin"
+    v = by_query(constructed["v21"][0])[HELIO_TYPEI]
+    assert (v.detection, v.domain_model, v.retinal_lysine) == ("rhodopsin_like_not_type_I", "PF18761", False)
+
+
+def test_v21_e1_neighbours_read_the_selected_domain(constructed):
+    """The E1 search reads the selected domain +/- 15 from v2.1 (the second repeat of the tandem query), and the
+    whole protein before."""
+    seq = next(line for line in (DATA / "constructed.faa").read_text().split(">") if line.startswith(TANDEM))
+    seq = "".join(seq.splitlines()[1:])
+    for rules, expected in (("release", seq), ("v21", seq[242:519])):
+        _, workdir = constructed[rules]
+        e1 = (Path(workdir) / "e1_queries.faa").read_text().split(">")[1].splitlines()
+        assert e1[1] == expected, rules

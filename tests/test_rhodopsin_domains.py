@@ -79,6 +79,22 @@ def test_at_most_max_gap_residues_may_lie_between_two_pieces():
     assert [len(rd.logical_domains(pieces(g))) for g in (rd.MAX_GAP - 1, rd.MAX_GAP, rd.MAX_GAP + 1)] == [1, 1, 2]
 
 
+def test_pieces_must_move_forward_in_sequence_and_model():
+    """A hit starting earlier in the model, or ending inside the previous hit, does not continue it."""
+    earlier_in_model = [hit("PF01036", (10, 50), (100, 110), 10.0, 1e-2), hit("PF01036", (60, 260), (95, 220), 150.0)]
+    nested = [hit("PF01036", (10, 200), (3, 120), 90.0), hit("PF01036", (50, 180), (110, 200), 20.0)]
+    assert spans(rd.logical_domains(earlier_in_model)) == [("PF01036", 60, 260, 1)]
+    assert spans(rd.logical_domains(nested)) == [("PF01036", 10, 200, 1)]
+
+
+def test_the_retinal_site_is_read_from_the_piece_that_covers_it():
+    """MRDB005068: the second piece (model 139-240) covers match state 230; a one-piece domain is its own piece."""
+    (d,) = rd.logical_domains([hit("PF18761", (12, 231), (6, 140), 47.8), hit("PF18761", (213, 350), (139, 240), 28.4)])
+    assert (rd.site_piece(d).env_from, rd.site_piece(d).env_to) == (213, 350)
+    (short,) = rd.logical_domains([hit("PF01036", (20, 200), (3, 180), 80.0)])   # does not reach 210: nearest piece
+    assert rd.site_piece(short) is short.pieces[0]
+
+
 def test_hits_below_the_piece_score_are_ignored():
     hits = [hit("PF01036", (20, 150), (3, 120), 80.0), hit("PF01036", (160, 240), (121, 222), 1.5)]
     assert spans(rd.logical_domains(hits)) == [("PF01036", 20, 150, 1)]
@@ -180,7 +196,7 @@ def test_record_domains_and_their_retinal_sites(domain_rows):
         "MRDB004909": [(8, 313, 2, 1, "K", 301)],
         "MRDB005035": [(14, 219, 1, 1, None, None)],
         "MRDB005070": [(7, 228, 1, 1, None, None), (235, 344, 1, 0, "K", 333)],
-        "MRDB005189": [(1190, 1499, 2, 1, None, None)],
+        "MRDB005189": [(1190, 1499, 2, 1, "K", 1488)],                      # the lysine is in the second piece
     }
 
 
@@ -264,15 +280,15 @@ def test_heliorhodopsin_rule_proposes_unsigned_decisions(tmp_path):
         INSERT INTO source_entry VALUES ('H4', 'P_H4');
         INSERT INTO tree_node VALUES ('P_H4');
     """)
-    domains = [{"mrdb_acc": "H1", "retinal_site_residue": "K"}, {"mrdb_acc": "H2", "retinal_site_residue": ""},
-               {"mrdb_acc": "H3", "retinal_site_residue": ""}, {"mrdb_acc": "H3", "retinal_site_residue": "K"},
-               {"mrdb_acc": "H4", "retinal_site_residue": "R"}]
+    def row(acc, residue, model="PF18761"):
+        return {"mrdb_acc": acc, "model": model, "retinal_site_residue": residue}
+    domains = [row("H1", "K"), row("H2", ""), row("H2", "K", "PF01036"), row("H3", ""), row("H3", "K"), row("H4", "R")]
     rows = rule.proposals(con, rule.domain_lysine(domains))
     assert [(r["mrdb_acc"], r["old_value"], r["new_value"], r["decided_by"]) for r in rows] == [
-        ("H2", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED"),     # H3's lysine is in its second domain
-        ("H4", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED")]
+        ("H2", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED"),     # a Type-I domain's lysine does not count
+        ("H4", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED")]     # H3's lysine is in its second domain
     with pytest.raises(rule.MissingEvidence, match="H2, H4"):      # missing rows are missing evidence, not no lysine
-        rule.proposals(con, rule.domain_lysine(domains[:1] + domains[2:4]))
+        rule.proposals(con, rule.domain_lysine([r for r in domains if r["mrdb_acc"] not in ("H2", "H4")]))
     assert "a tip of a release tree" in rows[1]["rationale"]
     assert tuple(rows[0]) == rule.FIELDS
     out = tmp_path / "proposed.tsv"
@@ -327,6 +343,10 @@ def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_ro
     con.execute("INSERT INTO release_metadata VALUES ('version', NULL)")
     with pytest.raises(rule.MissingEvidence, match="not major.minor.patch"):
         rule.check_manifest(con, tsv)
+    for broken in ("{not json", "[]"):
+        manifest.write_text(broken)
+        with pytest.raises(rule.MissingEvidence, match="cannot be read|not a manifest"):
+            rule.check_manifest(con, tsv)
     manifest.unlink()
     with pytest.raises(rule.MissingEvidence, match="no record_domain.manifest.json"):
         rule.check_manifest(con, tsv)

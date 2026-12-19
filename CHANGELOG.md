@@ -27,7 +27,8 @@ detail.
 - `pipeline/v210/`: a `record_domain` table with every domain of every record and its retinal-site residue, a trim
   that keeps the pieces of a domain, and the heliorhodopsin lysine rule as unsigned curation decisions. On v2.0.1:
   52 records have a domain in pieces (5 tree tips), 7 have two domains (MRDB001935's lysine is only in the second),
-  and 35 heliorhodopsins have no retinal lysine.
+  20 records called lysine-less have a lysine in a domain the release's alignment did not reach, and 29
+  heliorhodopsins have no retinal lysine.
 
 ## [2.0.1] - 2026-12-17
 

@@ -11,5 +11,5 @@ record_domain	bits	Summed bit score of the domain's pieces.	bits
 record_domain	best_i_evalue	Best independent E-value among the domain's pieces, for a fixed search space of 5,466 sequences.	E-value
 record_domain	n_pieces	Number of HMMER hits merged into the domain (collinear hits of one model with at most 150 residues between them).	integer >= 1
 record_domain	is_primary	1 for the record's primary domain: the best-scoring domain of the model with the best single hit, the model the membership scorer detects with. Trees are built from it.	0/1
-record_domain	retinal_site_residue	Residue at the retinal Schiff-base site (match state 210 of PF01036, 230 of PF18761); K is the retinal lysine. Empty where the domain does not reach the site.	one-letter amino acid / empty
+record_domain	retinal_site_residue	Residue at the retinal Schiff-base site (match state 210 of PF01036, 230 of PF18761), from hmmalign of the piece of the domain that covers the site with 15 residues each side; K is the retinal lysine. Empty where the alignment does not reach the site.	one-letter amino acid / empty
 record_domain	retinal_site_position	Position of that residue in the record's sequence.	residue number, 1-based / empty

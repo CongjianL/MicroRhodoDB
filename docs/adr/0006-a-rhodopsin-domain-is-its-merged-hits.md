@@ -9,8 +9,10 @@ over-long proteins in v2.0.1 (2026-12-18) showed what that misses: HMMER reports
 trim cut them short, five MR_RT_003/MR_RT_004 tips among them (18-40% of the domain lost); the second domain of
 tandem proteins is ignored, so MRDB001935, whose only retinal lysine is in its second domain, is a boundary-family
 record; no release stores domain coordinates; identification searched nearest records and predicted TM helices on
-whole proteins, fusion partners included; and 38 heliorhodopsins have no retinal lysine, among them MRDB005189, which
-v1.4 had rejected.
+whole proteins, fusion partners included; and 38 heliorhodopsins have no retinal lysine, which no rule required. The
+reviews of this decision (2026-12-19) added that a single hmmalign path cannot bridge the loop that splits a domain
+either: the release's lysine calls miss the lysine of 20 records whose site lies in a later piece or a second domain
+(MRDB005189 among them, K1488), including 9 of those 38 heliorhodopsins.
 
 From v2.1.0 a protein's rhodopsin domains are its PF01036/PF18761 hits with the pieces of each domain merged
 (`tools/rhodopsin_domains.py`): collinear hits of one model with at most 150 residues between them are one domain,
@@ -60,4 +62,9 @@ so a query and its identical record always share one row.
 - Five tips change when the next reference tree is built; that tree and its bundle switch identification to the v2.1
   trim together.
 - `record_domain` lists HMMER's evidence as is: five proteins under 450 aa show a partial second domain that
-  overlaps the first, which curation should read as possible internal repeats rather than as tandem proteins.
+  overlaps the first by more than 20 model states. MRDB005067, MRDB005070 and MRDB005071 are paralogs of
+  heliorhodopsins whose pieces do merge (MRDB005064, MRDB005066, MRDB005068, MRDB005073), so curation should read
+  them as one domain whose pieces HMMER let overlap, not as tandem proteins.
+- A domain's retinal site is read from the piece that covers it, with 15 residues each side. The 20 records whose
+  release calls miss a lysine this way are listed for curation (`lysine_missed.tsv`); their calls change only by
+  signed decision.

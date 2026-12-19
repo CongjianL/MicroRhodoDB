@@ -443,10 +443,10 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
                                for q, ps in motif_positions.items()}
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
         # The residue at the retinal site of every domain: the report shows the selected domain's, and from v2.1 a
-        # heliorhodopsin needs a lysine in one of its domains (a query with no domain has none).
+        # heliorhodopsin needs a lysine in one of its PF18761 domains (a query with no domain has none).
         sites = rd.retinal_sites(seqs, {q: ds for q, (ds, _) in found.items()}, dict(zip(("PF01036", "PF18761"), hmms)),
                                  os.path.join(wd, "score")) if any(ds for ds, _ in found.values()) else {}
-        helio_lysine = {q: any(sites[q, i][0] == "K" for i in range(1, len(ds) + 1))
+        helio_lysine = {q: any(sites[q, i][0] == "K" for i, d in enumerate(ds, 1) if d.model == "PF18761")
                         for q, (ds, _) in found.items() if v21 and bool(S.loc[q].is_helio_primary)}
         con = connect_ro(db)
         try:
@@ -510,7 +510,8 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
                 # domain that carries it (MRDB005070), so the report shows the check the detection applied.
                 lysine = helio_lysine[v.query]
                 own = sites[v.query, ds.index(shown) + 1] if shown in ds else (None, None)
-                others = [sites[v.query, i][1] for i in range(1, len(ds) + 1) if sites[v.query, i][0] == "K"]
+                others = [sites[v.query, i][1] for i, d in enumerate(ds, 1)
+                          if d.model == "PF18761" and sites[v.query, i][0] == "K"]
                 position = own[1] if own[0] == "K" else others[0] if others else None
             report.append(replace(
                 v, nearest_records=records.get(v.query, ()) if nearest is not None else None,

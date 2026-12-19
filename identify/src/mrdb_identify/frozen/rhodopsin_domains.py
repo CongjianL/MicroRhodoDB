@@ -22,7 +22,10 @@ Pieces need DOM_SCORE_MIN bits (as the frozen hmm_cov union, pipeline/v140/featu
 when its best piece reaches DOMAIN_EVALUE, so a weak piece can extend a domain but never makes one on its own.
 
 retinal_sites() reads the residue at the retinal Schiff-base site (match state 210 of PF01036, 230 of PF18761) of each
-domain, so a lysine is found in whichever domain carries it.
+domain, so a lysine is found in whichever domain carries it. It aligns the piece that covers the site, with
+SITE_FLANK residues each side: hmmalign follows one path per sequence and cannot bridge the loop that made HMMER
+report a domain in pieces, so aligning a merged domain whole leaves its later piece unaligned and misses the site
+(MRDB005068's K339, MRDB005189's K1488).
 
 Release builds (pipeline/v210/) and identification run the same code: identification uses a byte-identical copy
 (identify/src/mrdb_identify/frozen/, tests/test_identify_frozen.py).
@@ -40,6 +43,7 @@ HMM_OVERLAP_MAX = 20      # match states two pieces of one domain may share
 MAX_GAP = 150             # residues between two pieces of one domain (largest seen in v2.0.1: 83)
 SEQ_OVERLAP_MIN = 30      # residues a PF01036 and a PF18761 domain must share to be the same region
 RETINAL_MATCH_STATE = {"PF01036": 210, "PF18761": 230}   # as pipeline/v140/features_v140.py
+SITE_FLANK = 15           # residues each side of the piece retinal_sites() aligns (the placement flank)
 SEARCH_SPACE = 5466       # fixed HMMER search space (tools/family_flag.py Z_FIXED, docs/adr/0001), so the domains of a
                           # protein do not depend on what it is searched with
 
@@ -100,15 +104,21 @@ def _merge(pieces):
 
 
 def _collinear(prev, nxt):
-    return (nxt.env_from > prev.env_from and nxt.env_from - prev.env_to - 1 <= MAX_GAP
-            and nxt.hmm_from > prev.hmm_to - HMM_OVERLAP_MAX and nxt.hmm_to > prev.hmm_to)
+    """Whether `nxt` continues `prev`: later in the sequence and along the model, overlapping it by at most
+    HMM_OVERLAP_MAX states, with at most MAX_GAP residues between them."""
+    return (nxt.env_from > prev.env_from and nxt.env_to > prev.env_to and nxt.env_from - prev.env_to - 1 <= MAX_GAP
+            and nxt.hmm_from >= prev.hmm_from and nxt.hmm_from > prev.hmm_to - HMM_OVERLAP_MAX
+            and nxt.hmm_to > prev.hmm_to)
 
 
 def model_domains(hits):
     """Domains of one model's hits."""
     groups = []
-    for h in sorted((h for h in hits if h.bits >= DOM_SCORE_MIN), key=lambda h: (h.env_from, h.env_to)):
-        # join the latest domain whose last piece this hit continues; otherwise start a domain
+    for h in sorted((h for h in hits if h.bits >= DOM_SCORE_MIN), key=lambda h: (h.env_from, -h.env_to)):
+        # a hit inside another hit's residues adds nothing; otherwise join the latest domain whose last piece this hit
+        # continues, or start a domain
+        if any(p.env_from <= h.env_from and h.env_to <= p.env_to for g in groups for p in g):
+            continue
         for g in reversed(groups):
             if _collinear(g[-1], h):
                 g.append(h)
@@ -197,24 +207,32 @@ def segment(seq, domain, flank=0):
     return seq[start - 1:min(len(seq), domain.env_to + flank)], start
 
 
+def site_piece(domain):
+    """The piece of a domain whose model range is nearest the retinal match state (covering it if one does), the
+    stronger on a tie; a domain without pieces is its own piece."""
+    state = RETINAL_MATCH_STATE[domain.model]
+    pieces = domain.pieces or (domain,)
+    return min(pieces, key=lambda p: (max(p.hmm_from - state, state - p.hmm_to, 0), -p.bits, p.env_from))
+
+
 def retinal_sites(seqs, domains, hmms, workdir):
     """{(acc, domain_index): (residue, position)} at the retinal match state of each domain, from hmmalign of the
-    domain's residues against its model. `domains` is {acc: [Domain]} (index 1-based, in list order), `hmms` is
-    {model: path}; position is 1-based in the full sequence. (None, None) where the alignment leaves the state empty."""
+    piece that covers it (site_piece) with SITE_FLANK residues each side. `domains` is {acc: [Domain]} (index 1-based,
+    in list order), `hmms` is {model: path}; position is 1-based in the full sequence. (None, None) where the
+    alignment leaves the state empty."""
     from features_v140 import run_hmmalign
     hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
     out = {}
     for model, hmm in hmms.items():
-        segments = {f"{acc}#{i}": (acc, i, d) for acc, ds in domains.items() for i, d in enumerate(ds, 1)
-                    if d.model == model}
+        segments = {f"{acc}#{i}": (acc, i, segment(seqs[acc], site_piece(d), SITE_FLANK))
+                    for acc, ds in domains.items() for i, d in enumerate(ds, 1) if d.model == model}
         if not segments:
             continue
-        aligned, ref = run_hmmalign(hmmer_bin, str(hmm), {k: segment(seqs[acc], d)[0]
-                                                          for k, (acc, i, d) in segments.items()},
+        aligned, ref = run_hmmalign(hmmer_bin, str(hmm), {k: part for k, (_, _, (part, _)) in segments.items()},
                                     str(workdir), f"retinal_{model}")
         column = [c for c, state in enumerate(ref) if state == "x"][RETINAL_MATCH_STATE[model] - 1]
-        for key, (acc, i, d) in segments.items():
+        for key, (acc, i, (_, start)) in segments.items():
             residue = aligned[key][column]
-            out[acc, i] = ((residue, d.env_from - 1 + sum(c.isalpha() for c in aligned[key][:column + 1]))
+            out[acc, i] = ((residue, start - 1 + sum(c.isalpha() for c in aligned[key][:column + 1]))
                            if residue.isalpha() and residue.isupper() else (None, None))
     return out

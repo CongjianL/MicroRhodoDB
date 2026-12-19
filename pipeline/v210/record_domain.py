@@ -134,21 +134,24 @@ def report(con, rows, out_dir, *, releases=(), records=None):
                           the primary domain lacks (MRDB001935)
     merged_domain.tsv     records whose primary domain HMMER reports in pieces, so the v1.5 trim kept only one piece,
                           and whether the record is a tip of a release tree (MR_RT_003, MR_RT_004)
+    lysine_missed.tsv     records the release calls lysine-less (record_qc.has_retinal_lysine 0) that have a lysine
+                          at the retinal site of a domain of their primary model: the release's single-path alignment
+                          of the whole protein did not reach it, so their calls need curation
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     write_table(out, rows, releases=releases, records=records)
     meta = {r[0]: r[1:] for r in con.execute(
-        "SELECT r.mrdb_acc, r.length, m.membership_status, q.has_retinal_lysine, m.retinal_site_residue "
-        "FROM record r JOIN membership m USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)")}
+        "SELECT r.mrdb_acc, r.length, m.membership_status, q.has_retinal_lysine, m.retinal_site_residue, "
+        "m.status_reason FROM record r JOIN membership m USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)")}
     tips = {r[0] for r in con.execute(
         "SELECT DISTINCT e.mrdb_acc FROM tree_node n JOIN source_entry e ON e.source_acc = n.tip_accession")}
     by_acc = {}
     for r in rows:
         by_acc.setdefault(r["mrdb_acc"], []).append(r)
-    multi, merged = [], []
+    multi, merged, missed = [], [], []
     for acc, ds in by_acc.items():
-        length, status, lysine, site = meta[acc]
+        length, status, lysine, site, reason = meta[acc]
         primary = next(d for d in ds if d["is_primary"])
         common = dict(mrdb_acc=acc, length=length, membership_status=status, record_has_retinal_lysine=lysine,
                       record_retinal_site_residue=site, is_reference_tip=int(acc in tips))
@@ -160,6 +163,12 @@ def report(con, rows, out_dir, *, releases=(), records=None):
                                                 for d in ds),
                               lysine_only_outside_primary=int(primary["retinal_site_residue"] != "K"
                                                               and bool(other_k))))
+        found = [d for d in ds if d["model"] == primary["model"] and d["retinal_site_residue"] == "K"]
+        if not lysine and found:
+            missed.append(dict(common, status_reason=reason, model=primary["model"],
+                               lysine="; ".join(f"K{d['retinal_site_position']} (domain {d['domain_index']}, "
+                                                f"{d['env_from']}-{d['env_to']}, {d['n_pieces']} piece(s))"
+                                                for d in found)))
         if primary["n_pieces"] > 1:
             merged.append(dict(common, primary=f"{primary['model']} {primary['env_from']}-{primary['env_to']}",
                                hmm_cov=primary["hmm_cov"], n_pieces=primary["n_pieces"]))
@@ -168,8 +177,10 @@ def report(con, rows, out_dir, *, releases=(), records=None):
                                                 "record_retinal_site_residue", "is_reference_tip"])
     write_tsv(out / "merged_domain.tsv", merged, ["mrdb_acc", "length", "membership_status", "primary", "hmm_cov",
                                                   "n_pieces", "is_reference_tip"])
-    return dict(records=len(by_acc), domains=len(rows), multi_domain=len(multi), merged_primary=len(merged),
-                reference_tips_merged=sum(r["is_reference_tip"] for r in merged))
+    write_tsv(out / "lysine_missed.tsv", missed, ["mrdb_acc", "length", "membership_status", "status_reason", "model",
+                                                  "lysine", "is_reference_tip"])
+    return dict(records=len(meta), domains=len(rows), multi_domain=len(multi), merged_primary=len(merged),
+                reference_tips_merged=sum(r["is_reference_tip"] for r in merged), lysine_missed=len(missed))
 
 
 def main(argv=None):
@@ -179,7 +190,7 @@ def main(argv=None):
     p.add_argument("--report", type=Path, help="write review tables here instead of changing the database")
     p.add_argument("--threads", type=int, default=4)
     a = p.parse_args(argv)
-    uri = f"file:{a.db}?mode=ro" if a.report else str(a.db)
+    uri = a.db.resolve().as_uri() + "?mode=ro" if a.report else str(a.db)
     with closing(sqlite3.connect(uri, uri=bool(a.report))) as con:
         releases = releases_of(con)
         if not a.report and not writable(releases):

@@ -66,7 +66,8 @@ export function Parameters({ file, api, id, options, nearestTsv, searched, prote
             Reference tree of {release}{verdicts.some(referenceTip) ? " · identical reference-tree tips use their existing clade" : ""}
           </Analysis>
           <Analysis name="Retinal lysine and helix-C motif" tool="MicroRhodoDB rules" ran={lysineCount}>
-            Bacteriorhodopsin positions 216 and 85/89/96
+            Bacteriorhodopsin positions 216 and 85/89/96{verdicts.some((v) => v.domain_model === "PF18761" && v.retinal_lysine != null)
+              ? " · heliorhodopsin retinal site (PF18761 match state 230)" : ""}
           </Analysis>
           <Analysis name="Function hint" tool="MicroRhodoDB rules" ran={outOf(verdicts.filter((v) => Boolean(v.clade_id)).length)}>
             Nearest E1 record in the clade with a matching helix-C motif
