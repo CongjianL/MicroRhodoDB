@@ -3,7 +3,7 @@
 
 Up to v2.0.1 a release stores no domain coordinates, and every domain-based step keeps only the best-scoring HMMER hit
 of a record. That cuts short domains HMMER reports in pieces (52 records in v2.0.1, five of them MR_RT_003 tips) and
-drops the second domain of tandem proteins (MRDB001935, MRDB003333). This step scans each record with PF01036 and
+drops the second domain of two-domain proteins (MRDB001935, MRDB003333). This step scans each record with PF01036 and
 PF18761, merges the pieces of each domain (tools/rhodopsin_domains.py) and records each domain with its coordinates,
 model coverage and the residue at the retinal Schiff-base site (match state 210 of PF01036, 230 of PF18761).
 

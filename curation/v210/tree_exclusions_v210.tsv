@@ -1,0 +1,5 @@
+mrdb_acc	source_acc	reason
+MRDB001935	A0A164TIQ7	gene_model_fusion: two adjacent genes joined; MRDB001964 and MRDB001965 represent them
+MRDB003109	A0A8H4RC24	gene_model_missing_exon: TM6 is missing from the deposited sequence
+MRDB005035	A0A9E8S8N4	no retinal lysine: decoy_or_rejected by signed decision V210-D2, leaves the heliorhodopsin outgroup
+MRDB005189	L1IIR4	gene_model_fusion: the heliorhodopsin is a separate gene inside a 3,449-residue model
