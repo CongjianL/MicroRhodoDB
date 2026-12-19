@@ -1,0 +1,187 @@
+"""Identification against v2 core files: the current-value adapter (bundle.V2_ROWS) and the bundles built from them.
+
+A v2 core file keys every call on the record, and its v_master is a compatibility view that keeps the v1.7.0 values
+(docs/adr/0005). Identification must read the current values, from the file itself and from its bundle alike.
+
+Environment:
+    MRDB_DB210              v2.1.0 core file (snakemake all_v210); the tests on real data are skipped without it
+    MRDB_IDENTIFY_GATE=1    also identify every record against the v2.1.0 bundle (several minutes; pinned tools)
+"""
+import json
+import os
+import shutil
+import sqlite3
+import sys
+import tarfile
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "identify" / "src"))
+from mrdb_identify import bundle as B  # noqa: E402
+from mrdb_identify import reference_sets, run  # noqa: E402
+
+CORE = os.environ.get("MRDB_DB210")
+SCORER, REFPKG = REPO / "releases" / "v1.7.0", REPO / "refpkg" / "MR_RT_003"
+TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
+needs_core = pytest.mark.skipif(not CORE, reason="set MRDB_DB210 to a v2.1.0 core file")
+
+SMALL_CORE = """
+    CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);
+    INSERT INTO release_metadata VALUES ('version', '2.1.0'), ('schema_revision', 'v210.1');
+    CREATE TABLE record (mrdb_acc TEXT PRIMARY KEY, sequence TEXT, is_engineered INTEGER);
+    INSERT INTO record VALUES ('R1', 'MKAA', 0), ('R2', 'MKCC', 0), ('R3', 'MKDD', 0), ('R4', 'MKEE', 0);
+    CREATE TABLE source_entry (source_acc TEXT PRIMARY KEY, mrdb_acc TEXT);
+    INSERT INTO source_entry VALUES ('P02945', 'R1'), ('B2', 'R1'), ('C1', 'R2'), ('D1', 'R3'), ('E1', 'R4');
+    CREATE TABLE membership (mrdb_acc TEXT PRIMARY KEY, membership_status TEXT);
+    INSERT INTO membership VALUES ('R1', 'typeI_member_core'), ('R2', 'typeI_candidate'),
+        ('R3', 'heliorhodopsin'), ('R4', 'decoy_or_rejected');
+    CREATE TABLE function_call (mrdb_acc TEXT PRIMARY KEY, func_class TEXT, evidence_level TEXT, helixc_motif TEXT);
+    INSERT INTO function_call VALUES ('R1', 'proton_pump', 'E1', 'DTD'), ('R2', 'unresolved', 'E5', 'DVQ'),
+        ('R3', 'unresolved', 'E5', NULL), ('R4', 'unresolved', 'E5', NULL);
+    CREATE TABLE clade_assignment (mrdb_acc TEXT, tree_id TEXT, basis TEXT, clade_id TEXT, clade_label TEXT,
+        subclade_id TEXT, subclade_label TEXT, is_current INTEGER);
+    INSERT INTO clade_assignment VALUES ('R1', 'MR_RT_003', 'reference_tip', 'C1', NULL, 'C1.01', NULL, 1),
+        ('R2', 'MR_RT_003', 'placement', NULL, NULL, NULL, NULL, 1),
+        ('R2', 'MR_RT_004', 'placement', 'OTHER', NULL, NULL, NULL, 0),
+        ('R3', 'MR_RT_003', 'outgroup_tip', NULL, 'outgroup', NULL, NULL, 1),
+        ('R4', 'MR_RT_003', 'placement', NULL, NULL, NULL, NULL, 1);
+    CREATE TABLE clade_tip (tree_id TEXT, source_acc TEXT);
+    INSERT INTO clade_tip VALUES ('MR_RT_003', 'P02945');
+    CREATE TABLE tree_node (tree_id TEXT, tip_accession TEXT);
+    INSERT INTO tree_node VALUES ('MR_RT_003', 'P02945'), ('MR_RT_003', 'D1'), ('MR_RT_004', 'C1');
+    CREATE TABLE record_domain (mrdb_acc TEXT, domain_index INTEGER, model TEXT, retinal_site_residue TEXT,
+        retinal_site_position INTEGER, site_source TEXT);
+    INSERT INTO record_domain VALUES ('R1', 1, 'PF01036', 'K', 2, 'alignment'), ('R3', 1, 'PF18761', 'K', 3, 'curated');
+    CREATE VIEW v_master AS SELECT source_acc, mrdb_acc, 'STALE v1.7.0 VALUE' AS membership_status FROM source_entry;
+"""
+MASTER = [   # source_acc, mrdb_acc, status, function, level, clade, subclade, motif, engineered
+    ("B2", "R1", "typeI_member_core", "proton_pump", "E1", "C1", "C1.01", "DTD", 0),
+    ("C1", "R2", "typeI_candidate", "unresolved", "E5", None, None, "DVQ", 0),
+    ("D1", "R3", "heliorhodopsin", "unresolved", "E5", None, None, None, 0),
+    ("E1", "R4", "decoy_or_rejected", "unresolved", "E5", None, None, None, 0),
+    ("P02945", "R1", "typeI_member_core", "proton_pump", "E1", "C1", "C1.01", "DTD", 0)]
+
+
+@pytest.fixture
+def small_core(tmp_path):
+    path = tmp_path / "core.sqlite"
+    with closing(sqlite3.connect(path)) as con:
+        con.executescript(SMALL_CORE)
+    return path
+
+
+def rows(db, table):
+    columns = ", ".join(B.SLIM_TABLES[table])
+    with closing(B.connect_ro(db)) as con:
+        return con.execute(f"SELECT {columns} FROM {table} ORDER BY 1").fetchall()
+
+
+def unpack(archive, dest):
+    with tarfile.open(archive) as t:
+        t.extractall(dest, filter="data")
+    return dest / archive.name[: -len(".tar.gz")]
+
+
+def test_a_v2_core_is_read_at_its_current_values(small_core, tmp_path):
+    slim = tmp_path / "slim.sqlite"
+    B.build_slim_db(small_core, slim)
+    for db in (small_core, slim):
+        assert rows(db, "v_master") == MASTER                      # not the compatibility view's
+        assert rows(db, "protein")[0] == ("B2", "MKAA")
+        # P02945 is the tree tip; its identical entry B2 is not, and the outgroup tip D1 has no clade row.
+        assert rows(db, "record_clade") == [("B2", "placement"), ("C1", "placement"), ("E1", "placement"),
+                                            ("P02945", "reference_tip")]
+        assert run.curated_sites(db) == {"R3": ("PF18761", "K", 3)}
+        assert (B.dataset_release(db), run.release_version(db)) == ("2.1.0", (2, 1, 0))
+        assert B.br_sequence(db) == "MKAA"
+        with closing(B.connect_ro(db)) as con:
+            assert [m[0] for m in reference_sets.members(con, "E5")] == ["R1", "R2", "R3"]   # rejected R4 is left out
+            (same,) = run.identical_records(con, {"q": "MKAA"}).values()
+            assert [(r.source_acc, r.is_reference_tip) for r in same] == [("B2", False), ("P02945", True)]
+
+
+def test_a_core_before_record_domain_has_no_curated_sites(small_core, tmp_path):
+    with closing(sqlite3.connect(small_core)) as con:
+        con.executescript("DROP TABLE record_domain; UPDATE release_metadata SET value = '2.0.1' WHERE key = 'version'")
+    B.build_slim_db(small_core, tmp_path / "slim.sqlite")
+    assert run.curated_sites(tmp_path / "slim.sqlite") == run.curated_sites(small_core) == {}
+
+
+def test_a_v2_bundle_has_its_own_format_version(small_core, tmp_path):
+    """Package versions that know only format 1.0.0 would apply the v1.7.0 rules, so they must refuse it."""
+    archive = B.build(tmp_path / "no-scorer-here", small_core, REFPKG, tmp_path / "out", scorer_dir=SCORER)
+    assert archive.name == "mrdb-identify-bundle_v2.1.0.tar.gz"
+    root = unpack(archive, tmp_path)
+    b = B.Bundle.open(root)
+    assert b.provenance()["format_version"] == b.format_version == B.FORMAT_VERSION_V2 != B.FORMAT_VERSION
+    assert run.domain_rules(b) is True
+    manifest = json.loads((root / "MANIFEST.json").read_text())
+    (root / "MANIFEST.json").write_text(json.dumps({**manifest, "format_version": "1.2.0"}))
+    with pytest.raises(B.BundleError):
+        B.Bundle.open(root)
+
+
+# ------------------------------------------------------------------------------------------------------- v2.1.0 data
+
+@pytest.fixture(scope="module")
+def v210(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("v210")
+    return unpack(B.build(tmp, CORE, REFPKG, tmp, scorer_dir=SCORER), tmp)
+
+
+@needs_core
+def test_the_v210_bundle_holds_the_current_calls(v210):
+    for table in ("protein", "v_master", "record_clade"):
+        assert rows(v210 / B.DB_FILE, table) == rows(CORE, table), table
+    with closing(sqlite3.connect(f"file:{CORE}?mode=ro", uri=True)) as con:
+        status = dict(con.execute("SELECT mrdb_acc, membership_status FROM membership"))
+        stale = dict(con.execute("SELECT mrdb_acc, membership_status FROM v_master"))
+    found = {r[1]: r[2] for r in rows(v210 / B.DB_FILE, "v_master")}
+    assert found == status
+    assert sum(found[a] != stale[a] for a in found) == 39          # the status changes the signed decisions make
+    assert run.curated_sites(v210 / B.DB_FILE) == {"MRDB005113": ("PF18761", "K", 329)}
+
+
+@needs_core
+@pytest.mark.skipif(os.environ.get("MRDB_IDENTIFY_GATE") != "1", reason="opt-in: set MRDB_IDENTIFY_GATE=1")
+@pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
+def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
+    """A query identical to a record gets its score, helix-C motif, retinal lysine and family, and its clade except at
+    the placement cut-offs (the tolerance of tests/test_identify_release_gate.py)."""
+    with closing(sqlite3.connect(f"file:{CORE}?mode=ro", uri=True)) as con:
+        records = {r[0]: r[1:] for r in con.execute("""
+            SELECT m.mrdb_acc, r.sequence, m.membership_status, m.membership_score, q.has_retinal_lysine,
+                   f.helixc_motif, CASE WHEN a.basis <> 'outgroup_tip' THEN coalesce(a.clade_id, a.clade_label) END,
+                   a.clade_lwr, a.lwr_weighted_pendant
+            FROM membership m JOIN record r USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)
+            LEFT JOIN function_call f USING (mrdb_acc)
+            LEFT JOIN clade_assignment a
+                ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1""")}
+    queries = tmp_path / "records.faa"
+    run.write_fasta(queries, {acc: r[0] for acc, r in records.items()})
+    result = run.run_identification(queries, release_dir=str(v210), nearest=None, tm_mode="none",
+                                    threads=int(os.environ.get("MRDB_THREADS", "8")))
+    verdicts = {v.query: v for v in result.verdicts}
+    assert verdicts.keys() == records.keys()
+    wrong, at_cutoff = [], []
+    for acc, (_, status, score, lysine, motif, clade, lwr, pendant) in records.items():
+        v = verdicts[acc]
+        checks = {
+            "status": any(r.mrdb_acc == acc and r.membership_status == status for r in v.identical_records),
+            "score": abs(v.membership_score - score) <= 1e-3
+            and all((v.membership_score >= t) == (score >= t) for t in (0.70, 0.86)),
+            "heliorhodopsin": (v.detection == "heliorhodopsin") == (status == "heliorhodopsin"),
+            "type_I": v.detection == "type_I_rhodopsin" if status.startswith("typeI_member") else
+            v.detection != "type_I_rhodopsin" or status.startswith("typeI_candidate"),
+            "lysine": bool(v.retinal_lysine) == bool(lysine),
+            "motif": v.helixC_motif is None or v.helixC_motif == motif,
+        }
+        wrong += [(acc, name) for name, ok in checks.items() if not ok]
+        if v.detection == "type_I_rhodopsin" and (v.clade_id or None) != (clade or None):
+            near = lwr is not None and abs(lwr - 0.9) <= 0.02 or pendant is not None and abs(pendant - 1.0) <= 0.05
+            (at_cutoff if near else wrong).append((acc, "clade"))
+    print(f"\n{len(records)} records identified; clade differs at a cut-off for {at_cutoff}")
+    assert wrong == []

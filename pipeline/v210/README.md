@@ -69,9 +69,9 @@ Not part of this build, and needed before v2.1.0 can be published:
 - the next reference trees, from `domain_trim_v210.py` (five tips gain the rest of their domain), without the
   sequences in `curation/v210/tree_exclusions_v210.tsv` (MRDB005035 leaves the outgroup; apply the list when choosing
   the tips, the trim does not read it), and clade assignments for the records the decisions promote;
-- an identification bundle for v2.1.0. Identification reads `v_master`, a v1.7.0 compatibility view that keeps the
-  v1.7.0 statuses, so a v2.1 bundle needs current-value adapters (and `record_domain`, for the curated sites) before
-  `run.domain_rules` switches identification to the v2.1 rules;
+- the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file, with the
+  current calls and the curated retinal sites (`bundle.V2_ROWS`), but it ships the reference tree, so build and pin the
+  final one after the new trees. Until then a trial bundle places queries on MR_RT_003;
 - the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
 
 The gene-model checks of MRDB001935, MRDB003109 and MRDB005189 are done (`curation/v210/gene_model_checks_v210.md`): the

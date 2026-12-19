@@ -14,6 +14,9 @@ detail.
   retinal lysine describe that domain. The query alignment aligns the whole protein as before, and only the selected
   domain when the protein has another domain of the same model, so a tandem query's alignment is no longer empty; a
   nearest record identical to the query gets the same row.
+- Identification reads v2 core files and bundles built from them: the current calls, not the v1.7.0 compatibility
+  views, and the curated retinal sites of `record_domain`. These bundles have format 1.1.0, which earlier package
+  versions refuse. The v1.7.0 bundle is byte-identical.
 - The website marks a reported heliorhodopsin lysine as checked (from v2.1) and labels its PF18761 site, noting
   when the lysine lies in another domain of the query.
 - Nearest records and TM helices are found from the query's rhodopsin domain (+/- 15 residues) instead of the whole

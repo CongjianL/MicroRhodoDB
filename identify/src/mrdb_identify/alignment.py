@@ -4,7 +4,7 @@ from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 
-from .bundle import connect_ro
+from .bundle import br_sequence, connect_ro
 from .reference_sets import members
 
 
@@ -21,7 +21,6 @@ def align_queries(verdicts, queries, db, level, hmms, workdir, names, *, starts=
     a tandem protein; positions are reported in protein coordinates. A nearest record identical to the whole query
     (`proteins`) is aligned from the same segment, so that it gets the query's row rather than another path."""
     from features_v140 import run_hmmalign
-    from helixc_motif import br_sequence
 
     groups = defaultdict(list)
     for verdict in verdicts:

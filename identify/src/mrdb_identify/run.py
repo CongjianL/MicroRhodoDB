@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
-from .bundle import release_versions
+from .bundle import br_sequence, release_versions
 from . import alignment, domain_trim, reference_sets, scoring, tm
 from ._frozen import FROZEN
 import rhodopsin_domains as rd  # frozen copy of tools/rhodopsin_domains.py
@@ -355,7 +355,7 @@ def motif_report(seqs, hmm, db, workdir):
         return pd.DataFrame(columns=hc.COLUMNS), {}
     hmmer_bin = os.path.dirname(shutil.which("hmmalign") or "hmmalign")
     os.makedirs(workdir, exist_ok=True)
-    alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: hc.br_sequence(db), **seqs}, workdir, "helixc_pf01036")
+    alignment, _ = fx.run_hmmalign(hmmer_bin, hmm, {hc.BR_ROW: br_sequence(db), **seqs}, workdir, "helixc_pf01036")
     columns = hc.br_columns(alignment[hc.BR_ROW])
     motif_sites = ("D85", "T89", "D96")
     rows, positions = [], {}
