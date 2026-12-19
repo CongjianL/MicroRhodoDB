@@ -8,6 +8,7 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 | Review against a release | `record_domain.py --report DIR` | `record_domain.tsv` with `record_domain.manifest.json`, `multi_domain.tsv`, `merged_domain.tsv`, `lysine_missed.tsv` (read-only) |
 | Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only, and only from a `record_domain.tsv` its manifest shows is complete for the release (release, record and domain counts, SHA-256) |
 | Trim for the next tree | `domain_trim_v210.py` | trimmed FASTA and coordinates; `--all-domains` gives tandem domains their own tips |
+| Next reference tree, MR_RT_005 | `assemble_tips_v210.py`, then `build_tree_v210.sh` | the MR_RT_003 tips without `tree_exclusions_v210.tsv` (471); alignment, the ML tree and two replicate searches by the MR_RT_003 recipe |
 | Build v2.1.0 | `build_v210.py` (`snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD`) | v2.1.0 core and audit files from the published v2.0.1 pair, the signed decisions and `record_domain` |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries
@@ -66,9 +67,9 @@ absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` che
 
 Not part of this build, and needed before v2.1.0 can be published:
 
-- the next reference trees, from `domain_trim_v210.py` (five tips gain the rest of their domain), without the
-  sequences in `curation/v210/tree_exclusions_v210.tsv` (MRDB005035 leaves the outgroup; apply the list when choosing
-  the tips, the trim does not read it), and clade assignments for the records the decisions promote;
+- the rest of the MR_RT_005 work: clades from the finished tree, placement of every record on it, and the clade
+  assignments and names that follow. Its tips are those of MR_RT_003 without MRDB005035, so that the clades can be
+  compared; the v2.1 trim gives five tips the rest of their domain and leaves the other 466 unchanged;
 - the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file, with the
   current calls and the curated retinal sites (`bundle.V2_ROWS`), but it ships the reference tree, so build and pin the
   final one after the new trees. Until then a trial bundle places queries on MR_RT_003;
