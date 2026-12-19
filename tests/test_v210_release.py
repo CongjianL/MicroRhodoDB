@@ -114,7 +114,8 @@ def test_the_decisions_change_exactly_their_cells(core, decisions):
         assert ("" if new is None else str(new)) == d["new_value"] or float(new) == float(d["new_value"]), key
     flags = set(core.execute("SELECT mrdb_acc, flag FROM main.record_architecture_flag EXCEPT "
                              "SELECT mrdb_acc, flag FROM old.record_architecture_flag").fetchall())
-    assert flags == {(d["mrdb_acc"], d["new_value"]) for d in decisions if d["table_name"] == "record_architecture_flag"}
+    assert flags == {(d["mrdb_acc"], d["new_value"]) for d in decisions
+                     if d["table_name"] == "record_architecture_flag"}
 
 
 def test_status_counts(core):
