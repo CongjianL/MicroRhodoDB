@@ -245,7 +245,9 @@ def test_cli_positions_provenance_and_progress(tmp_path, monkeypatch, query, opt
     else:
         assert all(verdict[key] is None for key in ("domain_start", "domain_end", "motif_positions"))
     if "tm" in expected:
-        assert (verdict["tm_status"], verdict["tm_helices"], verdict["tm_segments"]) == ("predicted", 2, [[22, 44], [54, 75]])
+        # The predictor reads the domain (20-243 +/- 15, from residue 5), so its 22-44 and 54-75 are residues 26-48
+        # and 58-79 of the protein.
+        assert (verdict["tm_status"], verdict["tm_helices"], verdict["tm_segments"]) == ("predicted", 2, [[26, 48], [58, 79]])
     else:
         assert verdict["tm_segments"] is None
     if "--no-nearest" in options:

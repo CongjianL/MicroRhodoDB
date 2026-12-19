@@ -37,6 +37,16 @@ def test_detection_heliorhodopsin_primary_is_heliorhodopsin_whatever_the_score()
     assert decide(evidence(heliorhodopsin_primary=True, positive_typeI_margin=False)).detection == "heliorhodopsin"
 
 
+def test_detection_heliorhodopsin_needs_a_retinal_lysine_only_where_the_release_says_so():
+    """heliorhodopsin_lysine is None against releases before v2.1.0, which call every PF18761-primary record a
+    heliorhodopsin; from v2.1.0 a heliorhodopsin without the lysine is rhodopsin-like, like a Type-I query."""
+    helio = dict(heliorhodopsin_primary=True, positive_typeI_margin=False)
+    assert decide(evidence(**helio)).detection == "heliorhodopsin"
+    assert decide(evidence(**helio, heliorhodopsin_lysine=True)).detection == "heliorhodopsin"
+    assert decide(evidence(**helio, heliorhodopsin_lysine=False)).detection == "rhodopsin_like_not_type_I"
+    assert decide(evidence(**helio, heliorhodopsin_lysine=False)).classification == "not_classified"
+
+
 def test_detection_without_a_rhodopsin_domain_is_not_a_rhodopsin():
     assert decide(evidence(has_domain=False, membership_score=0.0)).detection == "not_a_rhodopsin"
 

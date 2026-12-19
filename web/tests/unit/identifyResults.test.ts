@@ -41,6 +41,15 @@ describe("identification step states", () => {
     });
   });
 
+  it("reports the heliorhodopsin lysine that v2.1 rules check, and never a PF18761 motif", () => {
+    const v21 = { ...helio, domain_model: "PF18761" as const, helixC_motif: null };
+    expect(stepStates({ ...v21, retinal_lysine: true, retinal_lysine_position: 301 }, true))
+      .toMatchObject({ lysine: "passed", motif: "not_applicable" });
+    expect(stepStates({ ...v21, detection: "rhodopsin_like_not_type_I", retinal_lysine: false,
+      retinal_lysine_position: null }, true)).toMatchObject({ lysine: "failed", motif: "not_applicable" });
+    expect(stepStates({ ...v21, retinal_lysine: undefined }, true).lysine).toBe("not_applicable");
+  });
+
   it("reports an inherited clade for the identical reference-tree tip", () => {
     expect(identical.clade_lwr).toBeNull();
     expect(referenceTip(identical)?.mrdb_acc).toBe("MRDB000001");

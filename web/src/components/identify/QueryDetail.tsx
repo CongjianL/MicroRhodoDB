@@ -77,6 +77,8 @@ function QueryReport({ v, index, file, id, searched, alignment, hasAlignment, tm
   const clade = v.clade_id ? <CladeLink clade={v.clade_id} subclade={v.subclade_id} />
     : v.classification === "unassigned" ? "Unassigned" : "Not classified";
   const segments = v.tm_segments?.map(([start, end], i) => `${helixLetter(i)} ${start}–${end}`).join(", ");
+  const lysineElsewhere = v.retinal_lysine && v.retinal_lysine_position != null && v.domain_start != null
+    && v.domain_end != null && (v.retinal_lysine_position < v.domain_start || v.retinal_lysine_position > v.domain_end);
   const positions = v.motif_positions?.map((pos, i) => pos == null ? `site ${[85, 89, 96][i]} ${UNAVAILABLE.toLowerCase()}`
     : `${v.helixC_motif?.[i] ?? ""}${pos}`).join(", ");
   const search = file.nearest_search;
@@ -95,7 +97,8 @@ function QueryReport({ v, index, file, id, searched, alignment, hasAlignment, tm
     </> : v.tm_note,
     lysine: v.retinal_lysine == null ? null : <>
       {v.retinal_lysine ? "Lysine" : "No lysine"}{v.retinal_lysine_position != null ? ` at residue ${v.retinal_lysine_position}` : " at the aligned site"}
-      {" · bacteriorhodopsin position 216"}
+      {v.domain_model === "PF18761" ? " · heliorhodopsin retinal site (PF18761 match state 230)" : " · bacteriorhodopsin position 216"}
+      {lysineElsewhere ? <div>In another rhodopsin domain of the query, outside residues {v.domain_start}–{v.domain_end}</div> : null}
     </>,
     motif: v.helixC_motif ? <>
       {v.helixC_motif}{v.motif_class ? ` · ${functionLabel(v.motif_class)}` : ""}
@@ -158,7 +161,7 @@ function QueryReport({ v, index, file, id, searched, alignment, hasAlignment, tm
       domain: [v.domain_model, v.domain_score == null ? null : `${v.domain_score.toFixed(1)} bits`],
       tm: [v.tm_helices?.toString(), v.tm_predictor],
       lysine: [v.retinal_lysine ? `K${v.retinal_lysine_position ?? ""}` : null,
-        v.retinal_lysine == null ? null : "BR K216"],
+        v.retinal_lysine == null ? null : v.domain_model === "PF18761" ? "PF18761 site" : "BR K216"],
       motif: [v.helixC_motif, v.helixC_motif ? "BR 85/89/96" : null],
       clade: [v.clade_id ?? (v.classification === "unassigned" ? "Unassigned" : null),
         [v.subclade_id?.replace(v.clade_id ?? "", ""), v.clade_lwr == null ? (tip ? "Reference tip" : null) : `LWR ${v.clade_lwr.toFixed(3)}`].filter(Boolean).join(" · ")],

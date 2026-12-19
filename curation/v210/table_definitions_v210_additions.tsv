@@ -1,0 +1,2 @@
+table_name	group	description
+record_domain	core	Every rhodopsin domain (PF01036 or PF18761) of each record, with the pieces HMMER reports for one domain merged, and the residue at its retinal Schiff-base site.

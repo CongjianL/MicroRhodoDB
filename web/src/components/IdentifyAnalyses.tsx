@@ -22,7 +22,7 @@ export function IdentifyAnalyses({ health, options, fields, disabled, onOptions,
   }, [fields.evalue]);
   const tmLimits = [
     tm_max_queries ? `First ${tm_max_queries.toLocaleString("en-US")} queries with a rhodopsin domain` : null,
-    tm_max_length ? `up to ${tm_max_length.toLocaleString("en-US")} residues each` : null,
+    tm_max_length ? `domains of up to ${tm_max_length.toLocaleString("en-US")} residues each` : null,
   ].filter(Boolean);
 
   function toggle(key: keyof JobOptions, label: string) {
@@ -62,7 +62,8 @@ export function IdentifyAnalyses({ health, options, fields, disabled, onOptions,
             Reference tree of release v{health.dataset_release} · clade and likelihood weight ratio (LWR)
           </Analysis>
           <Analysis name="Retinal lysine and helix-C motif" tool="MicroRhodoDB rules">
-            Lysine at bacteriorhodopsin position 216 · motif at positions 85, 89 and 96
+            Lysine at bacteriorhodopsin position 216 · motif at positions 85, 89 and 96 · from release 2.1, a heliorhodopsin's
+            lysine at PF18761 match state 230
           </Analysis>
           <Analysis name="Function hint" tool="MicroRhodoDB rules">
             Function of the nearest experimentally characterised (E1) record in the same clade, when the motifs match

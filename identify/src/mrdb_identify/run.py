@@ -19,13 +19,30 @@ from pathlib import Path
 from typing import Any
 
 from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from .bundle import release_versions
 from . import alignment, domain_trim, reference_sets, scoring, tm
 from ._frozen import FROZEN
+import rhodopsin_domains as rd  # frozen copy of tools/rhodopsin_domains.py
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
 
 DEFAULT_TAG = "v1.7.0"
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
+# Releases from v2.1.0 on are built with merged rhodopsin domains (pipeline/v210/, docs/adr/0006): their trees are
+# trimmed with the v2.1 trim, their helix-C motifs and E2 transfers read the domain, and a heliorhodopsin needs its
+# retinal lysine. Queries follow the rules of the release they are identified against (docs/adr/0001), so verdicts
+# against earlier releases do not change.
+DOMAIN_RULES_FROM = (2, 1)
+
+
+def release_version(db):
+    """The release a database is, as a version tuple (bundle.release_versions; unreadable releases are refused)."""
+    return max(release_versions(db))
+
+
+def domain_rules(bundle):
+    """Whether the release of `bundle` uses the v2.1 domain rules."""
+    return release_version(bundle.db)[:2] >= DOMAIN_RULES_FROM
 
 
 def _checkout():
@@ -159,9 +176,10 @@ def placement_branches(jplace):
     return result
 
 
-def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE):
+def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE, segments=None):
     """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
-    placement_assign.py. Query keys are internal and cannot clash with reference tips."""
+    placement_assign.py. Query keys are internal and cannot clash with reference tips. `segments` ({query: (residues,
+    start)}) are the trimmed queries to place, the v2.1 trim of the selected domain; without them the v1.5 trim runs."""
     import pandas as pd
     from placement_assign import assign, edge_sets, parse_jplace
     if not seqs:
@@ -171,8 +189,14 @@ def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE):
     rp, src = Path(refpkg), FROZEN
     py = [sys.executable, "-I"]
     w = lambda f: os.path.join(workdir, f)
-    domain_trim.trim(w("q.faa"), (rp / "hmm/PF01036.25.hmm", rp / "hmm/PF18761.8.hmm"),
-                     w("q.dom.faa"), w("q.dom_coords.tsv"), DOMAIN_FLANK, threads, search_space=search_space)
+    if segments is None:
+        domain_trim.trim(w("q.faa"), (rp / "hmm/PF01036.25.hmm", rp / "hmm/PF18761.8.hmm"),
+                         w("q.dom.faa"), w("q.dom_coords.tsv"), DOMAIN_FLANK, threads, search_space=search_space)
+    else:
+        write_fasta(w("q.dom.faa"), {q: segments[q][0] for q in seqs})
+        pd.DataFrame([(q, len(seqs[q]), segments[q][1], segments[q][1] + len(segments[q][0]) - 1) for q in seqs],
+                     columns=["acc", "length", "trim_start", "trim_end"]).to_csv(
+            w("q.dom_coords.tsv"), sep="\t", index=False)
     with open(w("ref_plus_q.msa.faa"), "w") as out, open(w("mafft.log"), "w") as log:
         subprocess.run(["mafft", "--thread", str(threads), "--addfragments", w("q.dom.faa"), "--keeplength",
                         str(rp / "alignment/MR_RT_003.msa.faa")], check=True, stdout=out, stderr=log)
@@ -275,6 +299,39 @@ def domain_envelopes(seqs, hits):
     return envelopes
 
 
+def query_domains(seqs, hits, v21=False):
+    """{query: (rhodopsin domains, selected domain)} for queries with a hit to the model the frozen scorer detects with.
+    Every step that reads a domain reads the selected one, a domain of that model with the pieces HMMER reports for
+    it merged (tools/rhodopsin_domains.py): from v2.1 (`v21`) its best domain, as the release's records and tree
+    take; before, the domain holding its best single hit, the one the frozen pipeline read, so that the report
+    describes the domain the verdict was made from. Where no domain of that model reaches the domain E-value, it is
+    the best single hit, a Domain without pieces, which reports a position but carries no domain evidence
+    (domain_evidence)."""
+    import features_v140 as fx
+
+    out = {}
+    for query, seq in seqs.items():
+        model = fx.domain_features(query, seq, hits)["primary_model"]
+        hit = hits[model].get(query)
+        if not hit:
+            continue
+        domains = rd.logical_domains([h for m in ("PF01036", "PF18761") if query in hits[m]
+                                      for h in rd.from_scan(hits[m][query]["doms"], m)])
+        best = (rd.best_of(domains, model) if v21 else
+                max((d for d in domains if d.model == model), key=lambda d: (d.best_piece_bits, -d.env_from),
+                    default=None))
+        if best is None:
+            top = max(hit["doms"], key=lambda domain: domain["score"])
+            best = rd.Domain(model, *top["env"], *top["ali_hmm"], 0.0, round(top["score"], 1), top["i_evalue"])
+        out[query] = (domains, best)
+    return out
+
+
+def domain_evidence(domain):
+    """Whether a selected domain is a real domain (not the single-hit fallback of query_domains)."""
+    return bool(domain.pieces)
+
+
 def motif_report(seqs, hmm, db, workdir):
     """Derive the frozen helix-C motif and its query positions from one PF01036 alignment."""
     import features_v140 as fx
@@ -340,9 +397,24 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
     ids = list(seqs)
     hmms = (f"{sd}/PF01036.25.hmm", f"{sd}/PF18761.8.hmm")
     hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=search_space)
-    envelopes = domain_envelopes(seqs, hits)
-    domain_seqs = {q: seqs[q] for q in envelopes}
-    fitting = any(tm_max_length is None or len(seqs[q]) <= tm_max_length for q in envelopes)
+    v21 = domain_rules(b)
+    found = query_domains(seqs, hits, v21)
+    # Queries with a rhodopsin domain, whole, and their selected domain (+/- the placement flank) with its start.
+    # Nearest records and TM helices always read the domain; E1 neighbours read it from v2.1 on (domain_rules).
+    with_domain = {q: seqs[q] for q in found}
+    segments = {q: rd.segment(seqs[q], best, DOMAIN_FLANK) for q, (_, best) in found.items()}
+    domain_seqs = {q: part for q, (part, _) in segments.items()}
+    starts = {q: start for q, (_, start) in segments.items()}
+    # hmmalign aligns one domain per sequence, and the residues around a domain can change its path, so the steps
+    # built on it (the query alignment; from v2.1 the helix-C motif) read the whole protein, as the release's records
+    # and nearest records were read, unless the protein has another domain of the selected domain's model, which
+    # hmmalign could align instead; then they read the selected domain.
+    repeated = {q for q, (ds, best) in found.items() if sum(d.model == best.model for d in ds) > 1}
+    hmm_seqs = {q: domain_seqs[q] if q in repeated else seqs[q] for q in found}
+    hmm_starts = {q: starts[q] if q in repeated else 1 for q in found}
+    hint_seqs = hmm_seqs if v21 else with_domain
+    e1_seqs = domain_seqs if v21 else with_domain
+    fitting = any(tm_max_length is None or len(domain_seqs[q]) <= tm_max_length for q in domain_seqs)
     run_tm = predictor is not None and tm_max != 0 and fitting
     stages = ["scoring", "placement"]
     if nearest is not None:
@@ -365,17 +437,27 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
             scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
                                      os.path.join(wd, "score"), search_space=search_space, hits=hits)
             family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
-        motif, motif_positions = motif_report(domain_seqs, hmms[0], db, os.path.join(wd, "motif"))
+        motif, motif_positions = motif_report(hint_seqs, hmms[0], db, os.path.join(wd, "motif"))
+        if v21:   # motif positions in protein coordinates
+            motif_positions = {q: tuple(None if p is None else p + hmm_starts[q] - 1 for p in ps)
+                               for q, ps in motif_positions.items()}
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
+        # The residue at the retinal site of every domain: the report shows the selected domain's, and from v2.1 a
+        # heliorhodopsin needs a lysine in one of its PF18761 domains (a query with no domain has none).
+        sites = rd.retinal_sites(seqs, {q: ds for q, (ds, _) in found.items()}, dict(zip(("PF01036", "PF18761"), hmms)),
+                                 os.path.join(wd, "score")) if any(ds for ds, _ in found.values()) else {}
+        helio_lysine = {q: any(sites[q, i][0] == "K" for i, d in enumerate(ds, 1) if d.model == "PF18761")
+                        for q, (ds, _) in found.items() if v21 and bool(S.loc[q].is_helio_primary)}
         con = connect_ro(db)
         try:
             same = identical_records(con, seqs)
             e1 = {}
-            domain_fasta = Path(wd) / "domains.faa"
+            domain_fasta, e1_fasta = Path(wd) / "domains.faa", Path(wd) / "e1_queries.faa"
             if domain_seqs:
                 write_fasta(domain_fasta, domain_seqs)
+                write_fasta(e1_fasta, e1_seqs)
                 os.makedirs(os.path.join(wd, "e1"), exist_ok=True)
-                e1 = e1_neighbours(con, domain_fasta, os.path.join(wd, "e1"), threads)
+                e1 = e1_neighbours(con, e1_fasta, os.path.join(wd, "e1"), threads)
         finally:
             con.close()
 
@@ -391,14 +473,15 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
                         helixC_motif=None if m is None else none_if_blank(m.helixC_motif),
                         motif_class=None if m is None else none_if_blank(m.motif_class),
                         e1_neighbours=tuple(e1.get(q, ())),
-                        novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None)
+                        novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None,
+                        heliorhodopsin_lysine=helio_lysine.get(q))
 
         first = {q: decide(Evidence(**base(q))) for q in ids}
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         start("placement")
-        placed = (place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=search_space)
-                  if to_place else {})
+        placed = (place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=search_space,
+                        segments=segments if v21 else None) if to_place else {})
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
         records, search = {}, None
         if nearest is not None:
@@ -412,17 +495,32 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
         for v in verdicts:
             r = S.loc[v.query]
             domain = bool(r.gate_has_domain)
-            lysine_applicable = domain and not bool(r.is_helio_primary)
+            lysine_applicable = domain and (not bool(r.is_helio_primary) or v.query in helio_lysine)
             p = placed.get(v.query)
-            domain_start, domain_end = envelopes[v.query] if domain else (None, None)
+            # The report describes the selected domain: its bounds, score, coverage and retinal site. A query whose
+            # best hit is not a domain (query_domains) shows the frozen scorer's values instead.
+            score, coverage, lysine, position = float(r.dom_score), float(r.hmm_cov), bool(r.has_retinal_lysine), (
+                int(r.retinal_pos) if pd.notna(r.retinal_pos) else None)
+            ds, shown = found[v.query] if domain else ((), None)
+            if shown is not None and domain_evidence(shown):
+                residue, position = sites[v.query, ds.index(shown) + 1]
+                score, coverage, lysine = shown.bits, shown.hmm_cov, residue == "K"
+            if v.query in helio_lysine:
+                # From v2.1 the lysine a heliorhodopsin needs is reported: the selected domain's, or that of the
+                # domain that carries it (MRDB005070), so the report shows the check the detection applied.
+                lysine = helio_lysine[v.query]
+                own = sites[v.query, ds.index(shown) + 1] if shown in ds else (None, None)
+                others = [sites[v.query, i][1] for i, d in enumerate(ds, 1)
+                          if d.model == "PF18761" and sites[v.query, i][0] == "K"]
+                position = own[1] if own[0] == "K" else others[0] if others else None
             report.append(replace(
                 v, nearest_records=records.get(v.query, ()) if nearest is not None else None,
                 sequence_length=len(seqs[v.query]), domain_model=r.primary_model if domain else None,
-                domain_start=domain_start, domain_end=domain_end,
-                domain_score=float(r.dom_score) if domain else None,
-                domain_coverage=float(r.hmm_cov) if domain else None,
-                retinal_lysine=bool(r.has_retinal_lysine) if lysine_applicable else None,
-                retinal_lysine_position=int(r.retinal_pos) if lysine_applicable and pd.notna(r.retinal_pos) else None,
+                domain_start=shown.env_from if shown else None, domain_end=shown.env_to if shown else None,
+                domain_score=score if domain else None,
+                domain_coverage=coverage if domain else None,
+                retinal_lysine=lysine if lysine_applicable else None,
+                retinal_lysine_position=position if lysine_applicable else None,
                 motif_positions=motif_positions[v.query] if v.helixC_motif is not None else None,
                 clade_lwr=reported_clade_lwr(v, p),
                 placement_branches=p.branches if p else None,
@@ -431,15 +529,16 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
         alignment_note = None
         if include_alignment and nearest is not None:
             try:
-                aligned = (alignment.align_queries(report, domain_seqs, db, nearest.reference_set,
-                                                   dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment", names)
+                aligned = (alignment.align_queries(report, hmm_seqs, db, nearest.reference_set,
+                                                   dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment",
+                                                   names, starts=hmm_starts, proteins=seqs)
                            if domain_seqs else "")
             except Exception as exc:
                 alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"
         if run_tm:
             start("tm")
-        verdicts = tm.annotate(report, seqs, threads, wd, selection=selection, max_queries=tm_max,
-                               max_length=tm_max_length)
+        verdicts = tm.annotate(report, {**seqs, **domain_seqs}, threads, wd, selection=selection,
+                               max_queries=tm_max, max_length=tm_max_length, starts=starts)
     start("writing")
     return Identification(db, [replace(v, query=names[v.query]) for v in verdicts], b,
                           scores.assign(source_acc=scores.source_acc.map(names)),

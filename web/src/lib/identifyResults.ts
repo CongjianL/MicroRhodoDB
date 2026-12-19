@@ -47,14 +47,17 @@ export function referenceTip(v: Verdict) {
 export function stepStates(v: Verdict, searched: boolean | undefined): Record<Step, StepState> {
   const negative = v.detection === "not_a_rhodopsin";
   const typeI = v.detection === "type_I_rhodopsin";
-  const motifApplicable = !negative && v.detection !== "heliorhodopsin";
+  // The helix-C motif is read on PF01036 only; the retinal lysine wherever the verdict file reports it (Type-I
+  // queries, and from v2.1 heliorhodopsins, which then need it).
+  const motifApplicable = !negative && v.detection !== "heliorhodopsin" && v.domain_model !== "PF18761";
   return {
     domain: v.domain_model === undefined ? "unavailable" : v.domain_model ? "passed" : "failed",
     tm: v.tm_status === "predicted"
       ? v.tm_helices == null ? "unavailable" : v.tm_helices === 7 ? "passed" : "warning"
       : v.tm_status ?? (negative ? "not_applicable" : "unavailable"),
-    lysine: !motifApplicable || v.retinal_lysine === null ? "not_applicable"
-      : v.retinal_lysine === undefined ? "unavailable" : v.retinal_lysine ? "passed" : "failed",
+    lysine: negative || v.retinal_lysine === null ? "not_applicable"
+      : v.retinal_lysine === undefined ? (motifApplicable ? "unavailable" : "not_applicable")
+      : v.retinal_lysine ? "passed" : "failed",
     motif: !motifApplicable ? "not_applicable" : v.helixC_motif && !v.helixC_motif.includes("-") ? "passed" : "warning",
     clade: !typeI || v.classification === "not_classified" ? "not_applicable"
       : v.classification !== "assigned" || v.placement_flag ? "warning" : "passed",

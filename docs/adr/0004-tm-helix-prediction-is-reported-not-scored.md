@@ -20,5 +20,7 @@ otherwise a TMHMM 2.0 the user has installed under their own licence; it never i
   the frozen scorer (ADR 0001) is untouched. Seven helices is "consistent with a rhodopsin"; other counts are warnings.
 - TMbed runs only on queries with a rhodopsin domain, and the identification container needs about 6 GB of memory
   while the model is loaded.
+- The predictor reads the rhodopsin domain with 15 residues each side, not the whole protein (2026-12-19, ADR 0006),
+  so a fusion partner's helices do not count and a long fusion protein is not skipped for its length.
 
 Decided 2026-12-10, after a review of the website's identification results.
