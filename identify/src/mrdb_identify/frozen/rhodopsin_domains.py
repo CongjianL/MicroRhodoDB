@@ -6,10 +6,17 @@ model. Taking the single best-scoring hit (pipeline/v150/domain_trim.py) cuts th
 domain of the second kind. logical_domains() tells them apart:
 
 - hits of one model are pieces of the same domain when they are collinear: each starts after the previous one in the
-  sequence, within MAX_GAP residues, and continues forward along the model, overlapping it by at most
-  HMM_OVERLAP_MAX match states;
+  sequence, with at most MAX_GAP residues between them, and continues forward along the model, overlapping it by at
+  most HMM_OVERLAP_MAX match states;
 - hits that cover the same model states again start a new domain (a tandem repeat);
-- where a PF01036 and a PF18761 domain cover the same residues, the one with the higher summed score is kept.
+- where a PF01036 and a PF18761 domain cover the same residues, the one with the better single hit is kept (PF01036 on
+  a tie), the rule by which the frozen scorer picks a protein's model (pipeline/v140/features_v140.py).
+
+The primary domain is the best-scoring domain of the model whose best single hit is highest: the model the frozen
+scorer detects with, so placement, motif and the report read a domain of the family the verdict is about.
+
+Hits are compared at the precision hmmsearch --domtblout prints (bits to 0.1, E-values to two significant digits), so
+a release build reading domtblout and identification reading pyhmmer admit the same domains.
 
 Pieces need DOM_SCORE_MIN bits (as the frozen hmm_cov union, pipeline/v140/features_v140.py), and a domain is kept only
 when its best piece reaches DOMAIN_EVALUE, so a weak piece can extend a domain but never makes one on its own.
@@ -49,6 +56,12 @@ class Hit:
     i_evalue: float
 
 
+def hit(model, env_from, env_to, hmm_from, hmm_to, bits, i_evalue):
+    """A Hit with bits and E-value at domtblout precision."""
+    return Hit(model, int(env_from), int(env_to), int(hmm_from), int(hmm_to), round(float(bits), 1),
+               float(f"{float(i_evalue):.1e}"))
+
+
 @dataclass(frozen=True)
 class Domain:
     """One rhodopsin domain: a hit, or collinear pieces of one domain merged."""
@@ -70,6 +83,10 @@ class Domain:
     def length(self):
         return self.env_to - self.env_from + 1
 
+    @property
+    def best_piece_bits(self):
+        return max((h.bits for h in self.pieces), default=self.bits)
+
 
 def _merge(pieces):
     states = set()
@@ -83,7 +100,7 @@ def _merge(pieces):
 
 
 def _collinear(prev, nxt):
-    return (nxt.env_from > prev.env_from and nxt.env_from - prev.env_to <= MAX_GAP
+    return (nxt.env_from > prev.env_from and nxt.env_from - prev.env_to - 1 <= MAX_GAP
             and nxt.hmm_from > prev.hmm_to - HMM_OVERLAP_MAX and nxt.hmm_to > prev.hmm_to)
 
 
@@ -105,26 +122,41 @@ def _shared(a, b):
     return min(a.env_to, b.env_to) - max(a.env_from, b.env_from) + 1
 
 
+def _rank(d):
+    """Order for resolving a region two models cover: best single hit, PF01036 on a tie, then summed score."""
+    return (-d.best_piece_bits, d.model != "PF01036", -d.bits, d.env_from)
+
+
 def logical_domains(hits):
     """The rhodopsin domains of one protein, in sequence order."""
     candidates = [d for model in MODEL_LEN for d in model_domains([h for h in hits if h.model == model])]
     kept = []
-    for d in sorted(candidates, key=lambda d: (-d.bits, d.env_from, d.model)):
+    for d in sorted(candidates, key=_rank):
         if all(_shared(d, k) < SEQ_OVERLAP_MIN or d.model == k.model for k in kept):
             kept.append(d)
     return sorted(kept, key=lambda d: d.env_from)
 
 
+def primary_model(domains):
+    """The model of the best single hit among `domains` (PF01036 on a tie), or None."""
+    return min(domains, key=_rank).model if domains else None
+
+
+def best_of(domains, model):
+    """The best-scoring domain of `model` (the earlier one on a tie), or None."""
+    return max((d for d in domains if d.model == model), key=lambda d: (d.bits, -d.env_from), default=None)
+
+
 def primary(domains):
-    """The best-scoring domain (the earlier one on a tie), or None."""
-    return max(domains, key=lambda d: (d.bits, -d.env_from), default=None)
+    """The best-scoring domain of the primary model, or None."""
+    return best_of(domains, primary_model(domains))
 
 
 def from_scan(doms, model):
     """Hits from one model's pyhmmer hit dict (pipeline/v140/features_v140.scan_domains, with 'i_evalue' added by
     identify/src/mrdb_identify/scoring.scan_domains)."""
-    return [Hit(model, d["env"][0], d["env"][1], d["ali_hmm"][0], d["ali_hmm"][1], d["score"],
-                d.get("i_evalue", 0.0)) for d in doms]
+    return [hit(model, d["env"][0], d["env"][1], d["ali_hmm"][0], d["ali_hmm"][1], d["score"], d["i_evalue"])
+            for d in doms]
 
 
 def model_name(name):
@@ -140,8 +172,7 @@ def read_domtblout(path):
             if line.startswith("#"):
                 continue
             x = line.split()
-            out.setdefault(x[0], []).append(Hit(model_name(x[4]), int(x[19]), int(x[20]), int(x[15]), int(x[16]),
-                                                float(x[13]), float(x[12])))
+            out.setdefault(x[0], []).append(hit(model_name(x[4]), x[19], x[20], x[15], x[16], x[13], x[12]))
     return out
 
 

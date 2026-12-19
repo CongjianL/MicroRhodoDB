@@ -65,7 +65,8 @@ def build_parser(scan=False):
     ap.add_argument("--tm-max", type=int, metavar="N", default=None,
                     help="predict TM helices for at most N queries with a rhodopsin domain (default: all)")
     ap.add_argument("--tm-max-length", type=int, metavar="N", default=None,
-                    help="predict TM helices only for sequences of up to N residues (default: any length)")
+                    help="predict TM helices only where the rhodopsin domain with its 15-residue flanks has "
+                         "at most N residues (default: any length)")
     ap.add_argument("--tmhmm", metavar="PATH", help="TMHMM 2.0 executable (default: MRDB_TMHMM, else tmhmm on PATH)")
     ap.add_argument("--reference-set", choices=refs.LEVELS, default="E5", help="cumulative evidence level (E3 = E1-E3)")
     ap.add_argument("--max-nearest", type=int, default=10, help="nearest records per query (1-50, default 10)")

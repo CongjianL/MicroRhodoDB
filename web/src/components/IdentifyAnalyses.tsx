@@ -22,7 +22,7 @@ export function IdentifyAnalyses({ health, options, fields, disabled, onOptions,
   }, [fields.evalue]);
   const tmLimits = [
     tm_max_queries ? `First ${tm_max_queries.toLocaleString("en-US")} queries with a rhodopsin domain` : null,
-    tm_max_length ? `up to ${tm_max_length.toLocaleString("en-US")} residues each` : null,
+    tm_max_length ? `domains of up to ${tm_max_length.toLocaleString("en-US")} residues each` : null,
   ].filter(Boolean);
 
   function toggle(key: keyof JobOptions, label: string) {

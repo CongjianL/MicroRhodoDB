@@ -13,18 +13,25 @@ whole proteins, fusion partners included; and 38 heliorhodopsins have no retinal
 v1.4 had rejected.
 
 From v2.1.0 a protein's rhodopsin domains are its PF01036/PF18761 hits with the pieces of each domain merged
-(`tools/rhodopsin_domains.py`): collinear hits of one model within 150 residues are one domain, hits that cover the
-model again are another, and of two models covering the same residues the better one is kept, all at the fixed
-search space of ADR 0001. A release stores them in `record_domain` with each domain's residue at the retinal site
-(`pipeline/v210/record_domain.py`); trees are trimmed to the merged domain (`pipeline/v210/domain_trim_v210.py`);
-and a heliorhodopsin needs a lysine at the retinal site of some domain, as a Type-I member does
-(`pipeline/v210/heliorhodopsin_rule.py`, applied only as signed curation decisions).
+(`tools/rhodopsin_domains.py`): collinear hits of one model with at most 150 residues between them are one domain,
+hits that cover the model again are another, and of two models covering the same residues the one with the better
+single hit is kept, all at the fixed search space of ADR 0001 and at the precision domtblout prints. A protein's
+primary domain is the best domain of the model with the best single hit, the model the frozen scorer detects with,
+so the domain a tree, a motif or a report reads is always of the family the call is about. A release stores the
+domains in `record_domain` with each domain's residue at the retinal site (`pipeline/v210/record_domain.py`); trees
+are trimmed to the primary domain (`pipeline/v210/domain_trim_v210.py`); and a heliorhodopsin needs a lysine at the
+retinal site of some domain, as a Type-I member does (`pipeline/v210/heliorhodopsin_rule.py`, applied only as signed
+curation decisions).
 
-Identification reports the merged domain and reads it for nearest records and TM helices against every release,
-because neither changes a verdict (ADR 0003, ADR 0004). What does change a verdict — the trim before placement,
-the helix-C motif and E1 neighbours read from the domain, and the heliorhodopsin lysine — follows the release
-identified against (`run.domain_rules`: v2.1.0 and later), so a query keeps meeting the rules its release's records
-were built with (ADR 0001) and verdicts against v1.7.0 do not change.
+Identification selects one domain per query and every step that reads a domain reads it: the report (bounds,
+score, coverage, retinal site), the query alignment, nearest records and TM helices against every release, because
+none of these changes a verdict (ADR 0003, ADR 0004). Before v2.1 the selected domain is the one holding the frozen
+best hit, merged with its own pieces, so the report describes the domain the verdict was made from. What does change
+a verdict follows the release identified against (`run.domain_rules`: v2.1.0 and later, read from either layout of
+`release_metadata`; a database whose release cannot be read is refused): the selected domain becomes the primary
+domain as above, placement trims to it, the helix-C motif and E1 neighbours read it, and a heliorhodopsin needs a
+lysine at the retinal site of one of its domains (a query without a domain has none). A query thus keeps meeting
+the rules its release's records were built with (ADR 0001), and verdicts against v1.7.0 do not change.
 
 ## Considered options
 

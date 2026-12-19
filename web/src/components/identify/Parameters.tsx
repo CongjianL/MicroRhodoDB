@@ -28,7 +28,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched, prote
   const tmSettings = tm ? [
     `Mode ${tm.mode}`,
     tm.max_queries != null ? `first ${fmtInt(tm.max_queries)} eligible queries` : "no query limit",
-    tm.max_length != null ? `up to ${fmtInt(tm.max_length)} residues per query` : "no length limit",
+    tm.max_length != null ? `domains of up to ${fmtInt(tm.max_length)} residues` : "no length limit",
   ].join(" · ") : options?.tm === false ? "Off" : UNAVAILABLE;
   const thresholds = [
     file.detection_threshold != null ? `detection ≥ ${file.detection_threshold.toFixed(2)}` : null,

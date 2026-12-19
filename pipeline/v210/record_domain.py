@@ -10,8 +10,9 @@ model coverage and the residue at the retinal Schiff-base site (match state 210 
     record_domain.py --db BUILD.sqlite --hmm-dir refpkg/MR_RT_003/hmm            add the table to a build copy
     record_domain.py --db RELEASE.sqlite --hmm-dir ... --report OUT_DIR          compare with a release, read-only
 
-Writing refuses a database whose release_metadata names a published release; it is meant for the next release's
-build copy. --report opens the database read-only and writes review tables (see report()).
+Writing refuses a database whose release_metadata names a published release, or names none; it is meant for the
+next release's build copy, after the build has set its version. --report opens the database read-only and
+writes review tables (see report()).
 """
 import argparse
 import csv
@@ -71,12 +72,12 @@ def domain_rows(seqs, hmm_dir, threads=4, workdir=None):
     return rows
 
 
-def release_of(con):
+def releases_of(con):
+    """Every version a database's release_metadata names (v1 layouts keep the versions they descend from)."""
     try:
-        row = con.execute("SELECT value FROM release_metadata WHERE key = 'version'").fetchone()
+        return {str(v) for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")}
     except sqlite3.OperationalError:
-        return None
-    return row and row[0]
+        return set()
 
 
 def add_table(con, rows):
@@ -148,9 +149,11 @@ def main(argv=None):
     a = p.parse_args(argv)
     uri = f"file:{a.db}?mode=ro" if a.report else str(a.db)
     with closing(sqlite3.connect(uri, uri=bool(a.report))) as con:
-        if not a.report and release_of(con) in PUBLISHED:
-            sys.exit(f"{a.db} is published release {release_of(con)}; add record_domain to a build copy of the "
-                     f"next release, or pass --report")
+        releases = releases_of(con)
+        if not a.report and (not releases or releases & PUBLISHED):
+            named = ", ".join(sorted(releases & PUBLISHED)) or "none"
+            sys.exit(f"{a.db}: release_metadata names published release(s) {named}; add record_domain to a build "
+                     f"copy of the next release after setting its version, or pass --report")
         seqs = dict(con.execute("SELECT mrdb_acc, sequence FROM record"))
         rows = domain_rows(seqs, a.hmm_dir, a.threads)
         if a.report:

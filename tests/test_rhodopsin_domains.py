@@ -72,6 +72,12 @@ def test_pieces_far_apart_are_not_merged():
     assert spans(rd.logical_domains(hits)) == [("PF01036", 12, 104, 1)]
 
 
+def test_at_most_max_gap_residues_may_lie_between_two_pieces():
+    def pieces(gap):   # `gap` residues between the pieces
+        return [hit("PF01036", (1, 100), (3, 110), 60.0), hit("PF01036", (101 + gap, 200 + gap), (111, 222), 50.0)]
+    assert [len(rd.logical_domains(pieces(g))) for g in (rd.MAX_GAP - 1, rd.MAX_GAP, rd.MAX_GAP + 1)] == [1, 1, 2]
+
+
 def test_hits_below_the_piece_score_are_ignored():
     hits = [hit("PF01036", (20, 150), (3, 120), 80.0), hit("PF01036", (160, 240), (121, 222), 1.5)]
     assert spans(rd.logical_domains(hits)) == [("PF01036", 20, 150, 1)]
@@ -81,6 +87,26 @@ def test_the_better_model_keeps_a_region_both_models_cover():
     hits = [hit("PF01036", (10, 230), (3, 220), 40.0), hit("PF18761", (12, 240), (2, 240), 90.0),
             hit("PF01036", (400, 620), (3, 220), 120.0)]
     assert spans(rd.logical_domains(hits)) == [("PF18761", 12, 240, 1), ("PF01036", 400, 620, 1)]
+
+
+def test_the_primary_domain_is_of_the_model_with_the_best_single_hit():
+    """A Type-I domain (one 147.4-bit hit) and a heliorhodopsin domain in two pieces (202.2 bits summed) in one protein
+    (MRDB000002 followed by MRDB004909): the frozen scorer detects it by its best single hit, PF01036, so the primary
+    domain, which placement and the motif read, is the PF01036 one."""
+    hits = [hit("PF01036", (28, 246), (3, 223), 147.4, 1.2e-43), hit("PF18761", (258, 419), (1, 143), 115.6, 6.7e-34),
+            hit("PF18761", (457, 563), (145, 241), 86.6, 4.6e-25)]
+    ds = rd.logical_domains(hits)
+    assert spans(ds) == [("PF01036", 28, 246, 1), ("PF18761", 258, 563, 2)]
+    assert rd.primary_model(ds) == "PF01036"
+    assert rd.primary(ds) is ds[0]
+
+
+def test_a_region_two_models_cover_goes_to_the_better_single_hit():
+    """The pieces of a PF18761 domain sum to more than the single PF01036 hit over the same residues, but the PF01036
+    hit is the better single hit, as the frozen scorer's model choice."""
+    hits = [hit("PF01036", (10, 240), (3, 220), 100.0), hit("PF18761", (12, 120), (2, 120), 70.0),
+            hit("PF18761", (125, 240), (125, 240), 60.0)]
+    assert spans(rd.logical_domains(hits)) == [("PF01036", 10, 240, 1)]
 
 
 def test_primary_prefers_the_earlier_domain_on_a_tie():
@@ -104,9 +130,12 @@ def test_read_domtblout(tmp_path):
     assert rd.read_domtblout(path) == {"MRDB000001": [rd.Hit("PF01036", 20, 243, 3, 222, 250.1, 4.7e-75)]}
 
 
-def test_from_scan_reads_pyhmmer_domains():
-    doms = [{"score": 30.0, "ali_hmm": (5, 100), "env": (2, 110), "i_evalue": 1e-6}]
-    assert rd.from_scan(doms, "PF01036") == [rd.Hit("PF01036", 2, 110, 5, 100, 30.0, 1e-6)]
+def test_from_scan_reads_pyhmmer_domains_at_domtblout_precision():
+    """pyhmmer's exact values are rounded as domtblout prints them, so the last 92 residues of MRDB004912 (raw
+    i-Evalue 0.00100288529, printed 0.001) have the same domain in identification as in the release build."""
+    doms = [{"score": 30.04, "ali_hmm": (5, 100), "env": (2, 110), "i_evalue": 0.00100288529}]
+    assert rd.from_scan(doms, "PF01036") == [rd.Hit("PF01036", 2, 110, 5, 100, 30.0, 0.001)]
+    assert len(rd.logical_domains(rd.from_scan(doms, "PF01036"))) == 1
 
 
 # ------------------------------------------------------------------------------------- with HMMER (v2.1 build steps)
@@ -169,14 +198,20 @@ def test_record_domain_table(domain_rows, tmp_path):
                         "1, 0, NULL, NULL)")
 
 
-def test_record_domain_refuses_a_published_release(tmp_path):
+@pytest.mark.parametrize("metadata", [
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
+    "('version', '2.0.1')",                                              # v2 core
+    "CREATE TABLE release_metadata (release TEXT, key TEXT, value TEXT); INSERT INTO release_metadata VALUES "
+    "('1.6.0', 'version', '1.6.0'), ('1.7.0', 'version', '1.7.0')",     # v1.7.0, which keeps the 1.6.0 row first
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT)",  # no version: cannot tell
+    "",                                                                  # no release_metadata
+])
+def test_record_domain_refuses_a_published_or_unknown_release(tmp_path, metadata):
     import record_domain
     db = tmp_path / "published.sqlite"
     with sqlite3.connect(db) as con:
-        con.execute("CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT)")
-        con.execute("INSERT INTO release_metadata VALUES ('version', '2.0.1')")
-        con.execute("CREATE TABLE record (mrdb_acc TEXT PRIMARY KEY, sequence TEXT)")
-    with pytest.raises(SystemExit, match="published release 2.0.1"):
+        con.executescript(metadata + "; CREATE TABLE record (mrdb_acc TEXT PRIMARY KEY, sequence TEXT)")
+    with pytest.raises(SystemExit, match="published release"):
         record_domain.main(["--db", str(db), "--hmm-dir", str(HMM_DIR)])
     with sqlite3.connect(db) as con:
         assert con.execute("SELECT name FROM sqlite_master WHERE name = 'record_domain'").fetchone() is None
@@ -216,10 +251,15 @@ def test_heliorhodopsin_rule_proposes_unsigned_decisions(tmp_path):
         INSERT INTO source_entry VALUES ('H4', 'P_H4');
         INSERT INTO tree_node VALUES ('P_H4');
     """)
-    rows = rule.proposals(con, rule.lysine_domains([{"mrdb_acc": "H3", "retinal_site_residue": "K"}]))
+    domains = [{"mrdb_acc": "H1", "retinal_site_residue": "K"}, {"mrdb_acc": "H2", "retinal_site_residue": ""},
+               {"mrdb_acc": "H3", "retinal_site_residue": ""}, {"mrdb_acc": "H3", "retinal_site_residue": "K"},
+               {"mrdb_acc": "H4", "retinal_site_residue": "R"}]
+    rows = rule.proposals(con, rule.domain_lysine(domains))
     assert [(r["mrdb_acc"], r["old_value"], r["new_value"], r["decided_by"]) for r in rows] == [
-        ("H2", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED"),
+        ("H2", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED"),     # H3's lysine is in its second domain
         ("H4", "heliorhodopsin", "decoy_or_rejected", "UNSIGNED")]
+    with pytest.raises(rule.MissingEvidence, match="H2, H4"):      # missing rows are missing evidence, not no lysine
+        rule.proposals(con, rule.domain_lysine(domains[:1] + domains[2:4]))
     assert "a tip of a release tree" in rows[1]["rationale"]
     assert tuple(rows[0]) == rule.FIELDS
     out = tmp_path / "proposed.tsv"

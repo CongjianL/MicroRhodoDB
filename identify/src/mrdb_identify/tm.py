@@ -168,8 +168,8 @@ def capped_note(max_queries):
 
 
 def too_long_note(max_length):
-    return (f"TM helices are predicted for sequences of up to {max_length:,} residues in a run; "
-            "run mrdb-identify locally for longer ones.")
+    return (f"TM helices are predicted for rhodopsin domains (with 15-residue flanks) of up to {max_length:,} "
+            "residues in a run; run mrdb-identify locally for longer ones.")
 
 
 def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None, max_length=None,

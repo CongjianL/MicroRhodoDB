@@ -4,9 +4,9 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 
 | Step | Script | Writes |
 |---|---|---|
-| Domains of every record | `record_domain.py` | `record_domain` in the build copy of the next release; refuses a published release |
+| Domains of every record | `record_domain.py` | `record_domain` in the build copy of the next release, after its version is set; refuses a database that names a published release or none |
 | Review against a release | `record_domain.py --report DIR` | `record_domain.tsv`, `multi_domain.tsv`, `merged_domain.tsv` (read-only) |
-| Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format) |
+| Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only and stops if it misses a heliorhodopsin |
 | Trim for the next tree | `domain_trim_v210.py` | trimmed FASTA and coordinates; `--all-domains` gives tandem domains their own tips |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries

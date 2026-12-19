@@ -1,7 +1,7 @@
 table_name	column_name	definition	units_or_values
 record_domain	mrdb_acc	Record the domain belongs to.	MRDB + 6 digits
 record_domain	domain_index	Position of the domain in the record, counted from the N-terminus.	1, 2, ...
-record_domain	model	Pfam model the domain matches; where both match the same residues, the one with the higher summed score.	PF01036 / PF18761
+record_domain	model	Pfam model the domain matches; where both match the same residues, the one with the better single hit (PF01036 on a tie).	PF01036 / PF18761
 record_domain	env_from	First residue of the domain (HMMER envelope; the first piece's start when HMMER reports it in pieces).	residue number, 1-based
 record_domain	env_to	Last residue of the domain (the last piece's end).	residue number, 1-based
 record_domain	hmm_from	First model match state the domain's alignment covers.	match state
@@ -9,7 +9,7 @@ record_domain	hmm_to	Last model match state the domain's alignment covers.	match
 record_domain	hmm_cov	Fraction of the model's match states covered by the domain's alignments (PF01036 224, PF18761 242 states).	fraction 0-1
 record_domain	bits	Summed bit score of the domain's pieces.	bits
 record_domain	best_i_evalue	Best independent E-value among the domain's pieces, for a fixed search space of 5,466 sequences.	E-value
-record_domain	n_pieces	Number of HMMER hits merged into the domain (collinear hits of one model within 150 residues).	integer >= 1
-record_domain	is_primary	1 for the record's best-scoring domain, the one trees are built from.	0/1
+record_domain	n_pieces	Number of HMMER hits merged into the domain (collinear hits of one model with at most 150 residues between them).	integer >= 1
+record_domain	is_primary	1 for the record's primary domain: the best-scoring domain of the model with the best single hit, the model the membership scorer detects with. Trees are built from it.	0/1
 record_domain	retinal_site_residue	Residue at the retinal Schiff-base site (match state 210 of PF01036, 230 of PF18761); K is the retinal lysine. Empty where the domain does not reach the site.	one-letter amino acid / empty
 record_domain	retinal_site_position	Position of that residue in the record's sequence.	residue number, 1-based / empty

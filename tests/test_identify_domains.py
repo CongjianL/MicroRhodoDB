@@ -1,15 +1,23 @@
-"""Identification with merged rhodopsin domains (tools/rhodopsin_domains.py).
+"""Identification with merged rhodopsin domains (tools/rhodopsin_domains.py, docs/adr/0006).
 
-Against every release, the reported domain is the merged domain, and nearest records and TM helices read it. Verdicts
-change only against releases built with the v2.1 domain rules (run.domain_rules): the merged trim for placement,
-motif and E1 neighbours from the domain, and a heliorhodopsin needs its retinal lysine. No such release exists yet, so
-those tests switch the rules on for the v1.7.0 release.
+Every step that reads a domain reads one selected domain: the report (bounds, score, coverage, retinal site), the
+query alignment, nearest records and TM helices against every release, and from the v2.1 domain rules on
+(run.domain_rules) also placement, the helix-C motif and E1 neighbours. Before v2.1 the selected domain is the one
+holding the frozen best hit, so verdicts against v1.7.0 do not change; from v2.1 it is the best merged domain, and a
+heliorhodopsin needs a lysine at the retinal site of one of its domains. No v2.1 release exists yet, so those tests
+switch the rules on for the v1.7.0 release.
 
-Queries (tests/data/domains/queries.faa, v1.7.0 proteins):
+Release proteins (tests/data/domains/queries.faa, v1.7.0):
   MRDB001248  Type-I candidate, score 0.8598, domain split by HMMER at 26-116 / 130-272, not a tree tip
   MRDB004909  heliorhodopsin, MR_RT_003 outgroup tip, domain split at 8-169 / 207-313, lysine
   MRDB005035  heliorhodopsin without a lysine at the retinal site
   MRDB005070  heliorhodopsin whose lysine is in a second, overlapping hit (235-344), not in the best one
+Constructed queries (tests/data/domains/constructed.faa, from the PR #43 review):
+  tandem  MRDB000009 + MRDB001248: two Type-I domains; the first has the best single hit (112.1 bits), the second
+          the best merged domain (258-504)
+  mixed   MRDB000002 + MRDB004909: a Type-I domain (one 147.4-bit hit) and a heliorhodopsin domain in two pieces that
+          sum to more
+  tail    the last 30 residues of MRDB005070: one weak PF18761 hit and no domain
 """
 import sqlite3
 from pathlib import Path
@@ -18,19 +26,40 @@ import pytest
 
 from test_identify import DB, pytestmark  # noqa: F401
 from mrdb_identify import run
-from mrdb_identify.run import domain_rules, resolve, run_identification
+from mrdb_identify.run import domain_rules, release_version, resolve, run_identification
 
-QUERIES = Path(__file__).resolve().parent / "data" / "domains" / "queries.faa"
+DATA = Path(__file__).resolve().parent / "data" / "domains"
+TANDEM, MIXED, TAIL = "tandem_MRDB000009_MRDB001248", "mixed_MRDB000002_MRDB004909", "MRDB005070_last30"
 
 
-def verdicts(**opts):
-    result = run_identification(QUERIES, db_path=DB, threads=2, tm_mode="none", **opts)
+def identify(fasta, workdir, **opts):
+    return run_identification(fasta, db_path=DB, threads=2, tm_mode="none", workdir=str(workdir), **opts)
+
+
+def by_query(result):
     return {v.query.split()[0]: v for v in result.verdicts}
 
 
+def alignment_rows(result, query):
+    """{label: (start, aligned residues)} of one query's alignment block."""
+    rows = {}
+    for block in result.alignment_fasta.split(">")[1:]:
+        head, sequence = block.split("\n", 1)
+        name, rest = head.split("|", 1)
+        if name == query:
+            label, start = rest.split(" start=")
+            rows[label] = (int(start), sum(c.isupper() for c in sequence))
+    return rows
+
+
+def trimmed(workdir):
+    lines = (Path(workdir) / "place" / "q.dom_coords.tsv").read_text().splitlines()
+    return [tuple(map(int, line.split("\t")[-2:])) for line in lines[1:]]
+
+
 @pytest.fixture(scope="module")
-def release_rules():
-    return verdicts()
+def release_rules(tmp_path_factory):
+    return by_query(identify(DATA / "queries.faa", tmp_path_factory.mktemp("release")))
 
 
 @pytest.fixture(scope="module")
@@ -38,20 +67,58 @@ def v21_rules(tmp_path_factory):
     workdir = tmp_path_factory.mktemp("v21")
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(run, "domain_rules", lambda bundle: True)
-        return verdicts(workdir=str(workdir)), workdir
+        return by_query(identify(DATA / "queries.faa", workdir)), workdir
+
+
+@pytest.fixture(scope="module")
+def constructed(tmp_path_factory):
+    out = {}
+    for rules in ("release", "v21"):
+        workdir = tmp_path_factory.mktemp(f"constructed_{rules}")
+        with pytest.MonkeyPatch.context() as mp:
+            if rules == "v21":
+                mp.setattr(run, "domain_rules", lambda bundle: True)
+            out[rules] = identify(DATA / "constructed.faa", workdir, include_alignment=True), workdir
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- release detection
+
+def metadata_db(path, script):
+    with sqlite3.connect(path) as con:
+        con.executescript(script)
+    return run.Bundle(scorer_root=path.parent, refpkg=path.parent, db=path)
 
 
 def test_releases_before_v21_keep_their_rules(tmp_path):
+    assert release_version(DB) == (1, 7, 0)          # its release_metadata also keeps the 1.6.0 row
     assert domain_rules(resolve(db_path=DB)) is False
-    db = tmp_path / "v210.sqlite"
-    with sqlite3.connect(db) as con:
-        con.execute("CREATE TABLE release_metadata (release TEXT, key TEXT, value TEXT)")
-        con.execute("INSERT INTO release_metadata VALUES ('2.1.0', 'version', '2.1.0')")
-    assert domain_rules(run.Bundle(scorer_root=tmp_path, refpkg=tmp_path, db=db)) is True
+    slim = metadata_db(tmp_path / "slim.sqlite", "CREATE TABLE release_metadata (release TEXT, key TEXT, value TEXT);"
+                       "INSERT INTO release_metadata VALUES ('2.0.1', 'version', '2.0.1'),"
+                       " ('2.1.0', 'version', '2.1.0')")
+    core = metadata_db(tmp_path / "core.sqlite", "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);"
+                       "INSERT INTO release_metadata VALUES ('version', '2.1.0')")
+    assert domain_rules(slim) is domain_rules(core) is True
 
+
+@pytest.mark.parametrize("script", [
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT)",
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
+    "('version', NULL)",
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
+    "('version', '2.1')",
+    "CREATE TABLE other (x)",
+])
+def test_a_release_that_cannot_be_read_is_refused(tmp_path, script):
+    with pytest.raises(ValueError):
+        domain_rules(metadata_db(tmp_path / "bad.sqlite", script))
+
+
+# ------------------------------------------------------------------------------------------------ release proteins
 
 def test_the_report_shows_the_merged_domain(release_rules):
-    assert (release_rules["MRDB004909"].domain_start, release_rules["MRDB004909"].domain_end) == (8, 313)
+    v = release_rules["MRDB004909"]
+    assert (v.domain_start, v.domain_end, v.domain_score) == (8, 313, 205.5)   # both pieces, as record_domain
     assert (release_rules["MRDB001248"].domain_start, release_rules["MRDB001248"].domain_end) == (26, 272)
 
 
@@ -70,11 +137,47 @@ def test_v21_heliorhodopsin_needs_a_retinal_lysine_in_some_domain(v21_rules):
     assert found["MRDB004909"].detection == "heliorhodopsin"
 
 
-def test_v21_places_and_reads_the_motif_from_the_merged_domain(v21_rules, release_rules):
+def test_v21_places_the_merged_domain(v21_rules):
     found, workdir = v21_rules
-    coords = (workdir / "place" / "q.dom_coords.tsv").read_text().splitlines()
-    assert len(coords) == 2   # the one Type-I query
-    assert coords[1].split("\t")[-2:] == ["11", "287"]   # 26-272 +/- 15; the v1.5 trim keeps 115-287
+    assert trimmed(workdir) == [(11, 287)]   # 26-272 +/- 15; the v1.5 trim keeps 115-287
     assert found["MRDB001248"].detection == "type_I_rhodopsin"
-    assert found["MRDB001248"].helixC_motif == release_rules["MRDB001248"].helixC_motif == "DTD"
-    assert found["MRDB001248"].motif_positions == release_rules["MRDB001248"].motif_positions
+
+
+# --------------------------------------------------------------------------------------------- constructed queries
+
+def test_release_rules_read_the_domain_of_the_frozen_best_hit(constructed):
+    """Against v1.7.0 a tandem query keeps the domain its verdict was made from, and its alignment is not empty."""
+    result, _ = constructed["release"]
+    v = by_query(result)[TANDEM]
+    assert (v.domain_start, v.domain_end, v.retinal_lysine_position) == (2, 218, 205)
+    assert v.helixC_motif == "DSY" and all(2 <= p <= 218 for p in v.motif_positions)
+    rows = alignment_rows(result, TANDEM)
+    assert rows["query"] == (2, 209) and rows["bacteriorhodopsin"][1] > 200
+
+
+def test_v21_reads_one_selected_domain_everywhere(constructed):
+    """From v2.1 the tandem query's best merged domain is the second repeat: the report, retinal site, alignment,
+    nearest records, motif and placement all read it (the whole-protein motif is DSY, from the first repeat)."""
+    result, workdir = constructed["v21"]
+    v = by_query(result)[TANDEM]
+    assert (v.domain_start, v.domain_end, v.domain_score, v.retinal_lysine_position) == (258, 504, 116.8, 490)
+    assert (v.helixC_motif, v.motif_positions) == ("DTD", (343, 365, 372))
+    assert v.nearest_records[0].mrdb_acc == "MRDB001248"
+    rows = alignment_rows(result, TANDEM)
+    assert rows["query"][0] == 258 and rows["query"][1] > 200
+    assert trimmed(workdir) == [(243, 519), (13, 261)]
+
+
+def test_v21_places_the_domain_of_the_detected_family(constructed):
+    """A Type-I query with a stronger (summed) heliorhodopsin domain is placed and motif-read on its PF01036 domain."""
+    result, workdir = constructed["v21"]
+    v = by_query(result)[MIXED]
+    assert (v.detection, v.domain_model, v.domain_start, v.domain_end, v.helixC_motif) == (
+        "type_I_rhodopsin", "PF01036", 28, 246, "DTE")
+    assert trimmed(workdir)[1] == (13, 261)
+
+
+def test_v21_heliorhodopsin_without_any_domain_is_not_one(constructed):
+    """The fragment's whole-protein alignment puts a lysine at the site, but it has no domain to carry it."""
+    assert by_query(constructed["release"][0])[TAIL].detection == "heliorhodopsin"
+    assert by_query(constructed["v21"][0])[TAIL].detection == "rhodopsin_like_not_type_I"
