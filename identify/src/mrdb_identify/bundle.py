@@ -167,10 +167,38 @@ def connect_ro(db):
     return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
 
 
+def parse_version(value):
+    """'2.1.0' or 'v2.1.0' -> (2, 1, 0); ValueError for anything else (NULL, '', '2.1', 'abc')."""
+    parts = str(value).removeprefix("v").split(".") if isinstance(value, str) else []
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"release version {value!r} is not major.minor.patch")
+    return tuple(map(int, parts))
+
+
+def release_versions(db):
+    """{version: stored value} for every 'version' row of a database's release_metadata, which has the columns
+    (release, key, value) in v1 releases and identification bundles and (key, value) in v2 core files. A database
+    whose release cannot be read raises ValueError, so it is never identified under the wrong release's rules."""
+    try:
+        with closing(connect_ro(db)) as con:
+            columns = {row[1] for row in con.execute("PRAGMA table_info(release_metadata)")}
+            if not {"key", "value"} <= columns:
+                raise ValueError(f"{db}: no release_metadata table with key and value columns")
+            values = [v for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")]
+    except sqlite3.Error as e:
+        raise ValueError(f"{db}: cannot read the release version ({e})") from e
+    if not values:
+        raise ValueError(f"{db}: release_metadata names no version")
+    try:
+        return {parse_version(v): v for v in values}
+    except ValueError as e:
+        raise ValueError(f"{db}: {e}") from e
+
+
 def dataset_release(db):
-    with closing(connect_ro(db)) as con:
-        return con.execute("select value from release_metadata where key='version' "
-                           "order by release desc limit 1").fetchone()[0]
+    """The release a database is: its newest version (v1 layouts also keep the versions they descend from)."""
+    versions = release_versions(db)
+    return versions[max(versions)]
 
 
 def build(release_dir, db, refpkg, out_dir):

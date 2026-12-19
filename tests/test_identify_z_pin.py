@@ -125,7 +125,15 @@ def test_detection_first_matches_the_full_run(monkeypatch, tmp_path):
     opts = dict(db_path=DB, threads=2, tm_mode="none", include_alignment=True)
     filtered = run_identification(FASTA, **opts)
 
-    monkeypatch.setattr(run.reference_sets, "nearest", lambda b, _, *args: nearest(b, full_fasta, *args))
+    # Nearest records read each query's domain; add the query without one, whole.
+    (no_domain,) = [k for k, s in seqs.items() if s == queries["q_ubiquitin"]]
+
+    def nearest_with_all(b, fasta, *args):
+        everything = tmp_path / "nearest_all.faa"
+        everything.write_text(Path(fasta).read_text() + f">{no_domain}\n{seqs[no_domain]}\n")
+        return nearest(b, everything, *args)
+
+    monkeypatch.setattr(run.reference_sets, "nearest", nearest_with_all)
     monkeypatch.setattr(run, "e1_neighbours", lambda db, _, *args: neighbours(db, full_fasta, *args))
     monkeypatch.setattr(run, "motif_report", lambda _, *args: motif(seqs, *args))
     full = run_identification(FASTA, **opts)

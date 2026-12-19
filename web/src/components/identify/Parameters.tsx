@@ -28,7 +28,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched, prote
   const tmSettings = tm ? [
     `Mode ${tm.mode}`,
     tm.max_queries != null ? `first ${fmtInt(tm.max_queries)} eligible queries` : "no query limit",
-    tm.max_length != null ? `up to ${fmtInt(tm.max_length)} residues per query` : "no length limit",
+    tm.max_length != null ? `domains of up to ${fmtInt(tm.max_length)} residues` : "no length limit",
   ].join(" · ") : options?.tm === false ? "Off" : UNAVAILABLE;
   const thresholds = [
     file.detection_threshold != null ? `detection ≥ ${file.detection_threshold.toFixed(2)}` : null,
@@ -66,7 +66,8 @@ export function Parameters({ file, api, id, options, nearestTsv, searched, prote
             Reference tree of {release}{verdicts.some(referenceTip) ? " · identical reference-tree tips use their existing clade" : ""}
           </Analysis>
           <Analysis name="Retinal lysine and helix-C motif" tool="MicroRhodoDB rules" ran={lysineCount}>
-            Bacteriorhodopsin positions 216 and 85/89/96
+            Bacteriorhodopsin positions 216 and 85/89/96{verdicts.some((v) => v.domain_model === "PF18761" && v.retinal_lysine != null)
+              ? " · heliorhodopsin retinal site (PF18761 match state 230)" : ""}
           </Analysis>
           <Analysis name="Function hint" tool="MicroRhodoDB rules" ran={outOf(verdicts.filter((v) => Boolean(v.clade_id)).length)}>
             Nearest E1 record in the clade with a matching helix-C motif

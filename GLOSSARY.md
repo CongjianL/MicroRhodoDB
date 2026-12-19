@@ -58,6 +58,13 @@ The part of identification that decides which family a query belongs to: Type-I 
 rhodopsin-like (not Type-I), or not a rhodopsin.
 _Avoid_: membership (reserved for records)
 
+**Rhodopsin domain**:
+The part of a protein that matches the PF01036 (Type-I) or PF18761 (heliorhodopsin) model. HMMER may report one
+domain as several hits when a long loop interrupts it; those pieces are one domain. A protein with the model matched
+again, over the same part of the model, has two domains (a tandem protein). Each domain has its own residue at the
+retinal Schiff-base site (`record_domain`, from v2.1.0).
+_Avoid_: hit, envelope (one hit's boundaries), core (the domain's 7-TM part)
+
 **Detection outcome**:
 One of four: **Type-I rhodopsin**, **heliorhodopsin**, **rhodopsin-like, not Type-I** (a rhodopsin domain, but not
 detected as Type-I), or **not a rhodopsin** (no rhodopsin domain).
@@ -117,5 +124,5 @@ The steps behind one identification, shown with it: rhodopsin domain, TM helices
 _Avoid_: pipeline output, annotation
 
 **TM-helix count**:
-The number of transmembrane α-helices a predictor finds in a query, and which predictor found them. Seven is what a rhodopsin is expected to have; any other count is a warning, never a different identification.
+The number of transmembrane α-helices a predictor finds in a query's rhodopsin domain, and which predictor found them. Seven is what a rhodopsin is expected to have; any other count is a warning, never a different identification. Helices of a fusion partner are not counted.
 _Avoid_: topology (unless the predicted orientation is meant), TM check

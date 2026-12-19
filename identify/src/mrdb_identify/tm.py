@@ -168,14 +168,16 @@ def capped_note(max_queries):
 
 
 def too_long_note(max_length):
-    return (f"TM helices are predicted for sequences of up to {max_length:,} residues in a run; "
-            "run mrdb-identify locally for longer ones.")
+    return (f"TM helices are predicted for rhodopsin domains (with 15-residue flanks) of up to {max_length:,} "
+            "residues in a run; run mrdb-identify locally for longer ones.")
 
 
 def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_queries=None, max_length=None,
-             selection=None):
+             selection=None, starts=None):
     """Add TM-helix fields to verdicts with a rhodopsin domain, in input order. Sequences longer than max_length are
     skipped (TMbed's memory grows with length); of the rest, the first max_queries are predicted.
+    `seqs` may hold each query's domain segment rather than the whole protein, with `starts` giving the 1-based
+    position of each segment in its protein; helix positions are reported in protein coordinates.
     Only the tm_* fields change, so an identification never depends on the predictor."""
     eligible = [v.query for v in verdicts if v.detection != "not_a_rhodopsin"]
     if not eligible:
@@ -189,7 +191,8 @@ def annotate(verdicts, seqs, threads, workdir, *, mode=None, tmhmm=None, max_que
     capped, out = set(fitting) - set(run), []
     for v in verdicts:
         if v.query in segments:
-            helices = segments[v.query]
+            shift = (starts or {}).get(v.query, 1) - 1
+            helices = tuple((a + shift, b + shift) for a, b in segments[v.query])
             v = replace(v, tm_status="predicted", tm_helices=len(helices), tm_segments=helices,
                         tm_predictor=predictor.name)
         elif predictor and v.query in too_long:

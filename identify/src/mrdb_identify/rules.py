@@ -82,6 +82,10 @@ class Evidence:
     motif_class: Optional[str] = None
     e1_neighbours: Tuple[E1Neighbour, ...] = ()
     novel_family_hit: Optional[str] = None
+    # Whether a PF18761-primary query has a lysine at the retinal site of any domain. None for releases up to v2.0.x,
+    # where a heliorhodopsin needs no lysine; from v2.1.0 on a heliorhodopsin needs one (pipeline/v210/
+    # heliorhodopsin_rule.py), as a Type-I member does.
+    heliorhodopsin_lysine: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -126,7 +130,7 @@ def detection(e):
     if not e.has_domain:
         return "not_a_rhodopsin"
     if e.heliorhodopsin_primary:
-        return "heliorhodopsin"
+        return "rhodopsin_like_not_type_I" if e.heliorhodopsin_lysine is False else "heliorhodopsin"
     if e.positive_typeI_margin and e.membership_score >= DETECTION_THRESHOLD:
         return "type_I_rhodopsin"
     return "rhodopsin_like_not_type_I"
