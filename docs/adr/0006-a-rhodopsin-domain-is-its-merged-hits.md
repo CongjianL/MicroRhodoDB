@@ -7,7 +7,7 @@ status: accepted
 Up to v2.0.1 every domain-based step takes a protein's single best-scoring PF01036 or PF18761 hit. Two reviews of the
 over-long proteins in v2.0.1 (2026-12-18) showed what that misses: HMMER reports 52 domains in pieces, so the v1.5
 trim cut them short, five MR_RT_003/MR_RT_004 tips among them (18-40% of the domain lost); the second domain of
-tandem proteins is ignored, so MRDB001935, whose only retinal lysine is in its second domain, is a boundary-family
+two-domain proteins is ignored, so MRDB001935, whose only retinal lysine is in its second domain, is a boundary-family
 record; no release stores domain coordinates; identification searched nearest records and predicted TM helices on
 whole proteins, fusion partners included; and 38 heliorhodopsins have no retinal lysine, which no rule required. The
 reviews of this decision (2026-12-19) added that a single hmmalign path cannot bridge the loop that splits a domain
@@ -59,6 +59,9 @@ so a query and its identical record always share one row.
 
 - A tandem protein can be reviewed domain by domain; whether a record's call should come from its best intact domain
   (MRDB001935) is decided by curation for v2.1.0, not by this rule.
+- Two domains in a deposited sequence are not proof of a natural tandem. The gene-model checks of 2026-12-19
+  (`curation/v210/gene_model_checks_v210.md`) found that MRDB001935 joins two adjacent genes. The call still describes
+  the deposited sequence (ADR 0005); a gene-model flag says that the model is wrong.
 - Five tips change when the next reference tree is built; that tree and its bundle switch identification to the v2.1
   trim together.
 - `record_domain` lists HMMER's evidence as is: five proteins under 450 aa show a partial second domain that

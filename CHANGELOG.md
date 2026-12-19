@@ -29,7 +29,7 @@ detail.
   52 records have a domain in pieces (5 tree tips), 7 have two domains (MRDB001935's lysine is only in the second),
   20 records called lysine-less have a lysine in a domain the release's alignment did not reach, and 29
   heliorhodopsins have no retinal lysine.
-- `curation/v210/`: 190 signed field decisions for 51 records from the curation review of that dry run (ten Type-I
+- `curation/v210/`: 193 signed field decisions for 51 records, 190 of them from the curation review of that dry run (ten Type-I
   promotions, MRDB001935 a member through its second domain, 7 heliorhodopsin relatives without the lysine to a new
   boundary subtype, 21 to `decoy_or_rejected`), their vocabulary, and a curated retinal site for MRDB005113. The code
   adds the PF18761 overlap exception, the call domain and curated sites to `record_domain`, and from v2.1
@@ -38,6 +38,10 @@ detail.
   v2.0.1 pair, the signed decisions and `record_domain`, keeping the v1.7.0 compatibility views and all 100 v1.7.0
   objects exact; `tests/test_v210_release.py` checks it. The reference trees and the identification bundle for
   v2.1.0 are still to be built.
+- Gene-model checks of MRDB001935, MRDB003109 and MRDB005189 (`curation/v210/gene_model_checks_v210.md`): the three
+  retinal lysines are genuine and the signed statuses hold, but the deposited gene models are wrong. MRDB001935 joins
+  two adjacent genes and is not a natural tandem protein. Signed decisions flag the records (`gene_model_fusion`,
+  `gene_model_missing_exon`), and the sequences stay out of the next trees.
 
 ## [2.0.1] - 2026-12-17
 

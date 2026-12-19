@@ -22,7 +22,8 @@ python pipeline/v210/heliorhodopsin_rule.py --db microrhododb_v2.0.1.sqlite \
 ```
 
 The curation review of this dry run (2026-12-19) produced the signed decisions in
-`curation/v210/curation_v210_signed.tsv` (190 field decisions for 51 records), the new vocabulary in
+`curation/v210/curation_v210_signed.tsv` (193 field decisions for 51 records, three of them gene-model
+flags added after `gene_model_checks_v210.md`), the new vocabulary in
 `curation/v210/definitions_v210.tsv`, and three rules now in the code:
 
 - the PF18761 overlap exception (`tools/rhodopsin_domains.py`), which reads MRDB005067, MRDB005070 and
@@ -36,7 +37,8 @@ With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
 
 - 55 records whose domain HMMER reports in pieces, so the v1.5 trim cut it short. Five are tree tips:
   MRDB001738, MRDB001873, MRDB002740 and the outgroup tips MRDB004909 and MRDB005063.
-- 4 records with two domains: the tandem proteins MRDB001935 (call domain 2) and MRDB003333, and MRDB001872 and
+- 4 records with two domains: MRDB001935 (call domain 2), whose deposited model joins two adjacent genes; MRDB003333,
+  whose domains are 98.7% identical over 155 residues (a duplication or an assembly error); and MRDB001872 and
   MRDB002741, which carry an exact internal repeat (flag `internal_partial_repeat`).
 - 21 records the release calls lysine-less that have a lysine at the retinal site of a domain (`lysine_missed.tsv`):
   16 whose site is in a later piece of a split domain, which a single hmmalign path does not reach (7
@@ -49,13 +51,13 @@ With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
 
 ## Building v2.1.0
 
-`build_v210.py` verifies the published v2.0.1 checksums, copies both files, applies the 190 signed decisions (each only
+`build_v210.py` verifies the published v2.0.1 checksums, copies both files, applies the 193 signed decisions (each only
 if the current value equals its recorded old value), adds the new vocabulary and status definitions and the
 `record_domain` table, and keeps v1.7.0 exact: a compatibility-view cell a decision changes keeps its v1.7.0 value as a
 source-entry override, and a reconstructed v1.7.0 cell keeps it in `audit.value_history` (a new flag row is marked
 absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` checks the result; on 2026-12-19:
 
-- all 190 decisions applied and no other cell changed; status counts 2,619 core members, 373 architecture-supported
+- all 193 decisions applied and no other cell changed; status counts 2,619 core members, 373 architecture-supported
   members, 4 curated members, 214 / 273 / 856 candidates (plain / architecture-supported / unresolved), 487 boundary,
   353 heliorhodopsins, 120 rejected;
 - `record_domain`: 5,303 domains; the records credited with a lysine are exactly those whose call domain has one;
@@ -64,10 +66,13 @@ absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` che
 
 Not part of this build, and needed before v2.1.0 can be published:
 
-- the next reference trees, from `domain_trim_v210.py` (five tips gain the rest of their domain; MRDB005035 leaves the
-  outgroup), and clade assignments for the records the decisions promote;
+- the next reference trees, from `domain_trim_v210.py` (five tips gain the rest of their domain), without the
+  sequences in `curation/v210/tree_exclusions_v210.tsv` (MRDB005035 leaves the outgroup; apply the list when choosing
+  the tips, the trim does not read it), and clade assignments for the records the decisions promote;
 - an identification bundle for v2.1.0. Identification reads `v_master`, a v1.7.0 compatibility view that keeps the
   v1.7.0 statuses, so a v2.1 bundle needs current-value adapters (and `record_domain`, for the curated sites) before
   `run.domain_rules` switches identification to the v2.1 rules;
-- the gene-model checks of MRDB001935, MRDB003109 and MRDB005189;
 - the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
+
+The gene-model checks of MRDB001935, MRDB003109 and MRDB005189 are done (`curation/v210/gene_model_checks_v210.md`): the
+lysines and the signed statuses hold, the deposited gene models are wrong, and the records carry a gene-model flag.
