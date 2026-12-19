@@ -20,18 +20,28 @@ python pipeline/v210/heliorhodopsin_rule.py --db microrhododb_v2.0.1.sqlite \
     --record-domain out/record_domain.tsv --out out/proposed_heliorhodopsin.tsv
 ```
 
-On v2.0.1 (2026-12-19) this gives 5,306 domains for 5,299 records:
+The curation review of this dry run (2026-12-19) produced the signed decisions in
+`curation/v210/curation_v210_signed.tsv` (190 field decisions for 51 records), the new vocabulary in
+`curation/v210/definitions_v210.tsv`, and three rules now in the code:
 
-- 52 records whose domain HMMER reports in pieces, so the v1.5 trim cut it short. Five are tree tips:
+- the PF18761 overlap exception (`tools/rhodopsin_domains.py`), which reads MRDB005067, MRDB005070 and
+  MRDB005071 as one domain each;
+- the call domain (`rhodopsin_domains.call_domain`, `record_domain.is_call_domain`): the best domain of the primary
+  model with a retinal lysine, so MRDB001935's call comes from domain 2 (K603);
+- curated retinal sites (`curation/v210/retinal_site_exceptions_v210.tsv`, `record_domain.site_source`), for
+  MRDB005113's K329 beyond its PF18761 hit.
+
+With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
+
+- 55 records whose domain HMMER reports in pieces, so the v1.5 trim cut it short. Five are tree tips:
   MRDB001738, MRDB001873, MRDB002740 and the outgroup tips MRDB004909 and MRDB005063.
-- 7 records with two domains. MRDB001935 and MRDB003333 are tandem proteins with two complete domains;
-  MRDB001935's only retinal lysine is in its second domain (K603; R229 in the first). MRDB001872, MRDB002741,
-  MRDB005067, MRDB005070 and MRDB005071 (313-436 aa) have a partial second domain over the same part of the model.
-  The last three are paralogs of heliorhodopsins whose pieces merge (MRDB005064/66/68/73), so probably one domain
-  whose pieces overlap by more than 20 states; their lysine is only in that second part.
-- 20 records the release calls lysine-less that have a lysine at the retinal site of a domain (`lysine_missed.tsv`):
+- 4 records with two domains: the tandem proteins MRDB001935 (call domain 2) and MRDB003333, and MRDB001872 and
+  MRDB002741, which carry an exact internal repeat (flag `internal_partial_repeat`).
+- 21 records the release calls lysine-less that have a lysine at the retinal site of a domain (`lysine_missed.tsv`):
   16 whose site is in a later piece of a split domain, which a single hmmalign path does not reach (7
-  `typeI_candidate_unresolved`, 3 `decoy_or_rejected`, 6 heliorhodopsins, MRDB005189 among them), and 4 with it in a
-  second domain (MRDB001935, MRDB005067, MRDB005070, MRDB005071). Their calls need curation.
-- 29 heliorhodopsins without a retinal lysine in any PF18761 domain, proposed as `decoy_or_rejected`: the 38
-  without one in `record_qc`, less the 9 above. MRDB005035 is an MR_RT_003 tip.
+  `typeI_candidate_unresolved`, 3 `decoy_or_rejected`, 6 heliorhodopsins, MRDB005189 among them), 4 more whose
+  lysine is in a second domain or a merged PF18761 piece (MRDB001935, MRDB005067, MRDB005070, MRDB005071), and
+  MRDB005113 by its curated site. The signed decisions correct them.
+- 28 heliorhodopsins without a retinal lysine in any PF18761 domain. The signed decisions move 7 to
+  `boundary_family` (`heliorhodopsin_retinal_site_lacking_homolog`) and 21 to `decoy_or_rejected`. MRDB005035 is a
+  tip of MR_RT_003 and MR_RT_004; the next trees leave it out of the outgroup.

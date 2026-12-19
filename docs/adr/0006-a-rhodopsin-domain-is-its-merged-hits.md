@@ -68,3 +68,10 @@ so a query and its identical record always share one row.
 - A domain's retinal site is read from the piece that covers it, with 15 residues each side. The 20 records whose
   release calls miss a lysine this way are listed for curation (`lysine_missed.tsv`); their calls change only by
   signed decision.
+- The curation review of the dry run (2026-12-19; `curation/v210/`) added three rules. A PF18761 piece that reaches
+  the retinal site may share up to 64 model states with a piece that ends before it, within 380 residues. A record's
+  call is made from its call domain, the best domain of the primary model with a retinal lysine (MRDB001935: domain
+  2). A signed decision may set a retinal site the alignment cannot place (MRDB005113: K329), recorded as curated.
+  From v2.1, identification reads a query's lysine the same way, from the domains of its primary model, curated sites
+  of an identical record included, and rescores it with the frozen weights, so a query scores as its corrected record
+  does.

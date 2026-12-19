@@ -53,9 +53,24 @@ def test_tandem_domains_stay_separate():
 
 
 def test_hits_that_cover_the_model_again_start_a_new_domain():
-    """MRDB005070: the second hit re-covers states 151-204, so it is not a continuation (overlap > HMM_OVERLAP_MAX)."""
-    hits = [hit("PF18761", (7, 228), (6, 204), 60.4), hit("PF18761", (235, 344), (151, 240), 34.1)]
+    """MRDB002741 (Channelopsin 1): an exact internal repeat; the second hit re-covers states 139-223."""
+    hits = [hit("PF01036", (25, 175), (93, 223), 96.7), hit("PF01036", (190, 279), (139, 223), 61.1)]
     assert len(rd.logical_domains(hits)) == 2
+
+
+def test_a_pf18761_piece_reaching_the_site_may_overlap_more():
+    """MRDB005070: the second piece re-covers states 151-204 (54 shared states) but is the part with the retinal site
+    (230) after a piece that ends before it, within 380 residues; it continues the domain (curation decision V210-D4).
+    The exception does not apply to PF01036, beyond 64 shared states or 380 residues, to a weak second piece, or when
+    the first piece already reaches the site."""
+    first, second = hit("PF18761", (7, 228), (6, 204), 60.4), hit("PF18761", (235, 344), (151, 240), 34.1, 4.9e-9)
+    assert spans(rd.logical_domains([first, second])) == [("PF18761", 7, 344, 2)]
+    for variant in ([hit("PF01036", (7, 228), (6, 204), 60.4), hit("PF01036", (235, 344), (151, 224), 34.1)],
+                    [first, hit("PF18761", (235, 344), (140, 240), 34.1)],              # 65 shared states
+                    [first, hit("PF18761", (300, 420), (151, 240), 34.1)],              # spans 414 residues
+                    [first, hit("PF18761", (235, 344), (151, 240), 9.0, 0.02)],         # weak second piece
+                    [hit("PF18761", (7, 300), (6, 232), 80.0), hit("PF18761", (305, 400), (190, 240), 30.0)]):
+        assert all(d.n_pieces == 1 for d in rd.logical_domains(variant)), variant
 
 
 def test_a_weak_piece_extends_a_domain_but_is_never_one_alone():
@@ -124,6 +139,17 @@ def test_a_region_two_models_cover_goes_to_the_better_single_hit():
     hits = [hit("PF01036", (10, 240), (3, 220), 100.0), hit("PF18761", (12, 120), (2, 120), 70.0),
             hit("PF18761", (125, 240), (125, 240), 60.0)]
     assert spans(rd.logical_domains(hits)) == [("PF01036", 10, 240, 1)]
+
+
+def test_the_call_domain_is_the_best_domain_with_a_retinal_lysine():
+    """MRDB001935: domain 1 scores higher but has R229; the call is made from domain 2 (K603, curation decision
+    V210-D3). Without a lysine anywhere, the call domain is the primary domain; another model's lysine does not
+    count."""
+    ds = rd.logical_domains([hit("PF01036", (13, 241), (4, 218), 96.2), hit("PF01036", (385, 615), (4, 218), 92.7)])
+    assert rd.call_domain(ds, ["R", "K"]) is ds[1]
+    assert rd.call_domain(ds, ["R", "R"]) is rd.primary(ds) is ds[0]
+    mixed = rd.logical_domains([hit("PF01036", (28, 246), (3, 223), 147.4), hit("PF18761", (300, 560), (1, 241), 90.0)])
+    assert rd.call_domain(mixed, [None, "K"]) is mixed[0]
 
 
 def test_primary_prefers_the_earlier_domain_on_a_tie():
@@ -195,7 +221,7 @@ def test_record_domains_and_their_retinal_sites(domain_rows):
         "MRDB003333": [(82, 253, 1, 0, "K", 241), (594, 789, 1, 1, "K", 776)],
         "MRDB004909": [(8, 313, 2, 1, "K", 301)],
         "MRDB005035": [(14, 219, 1, 1, None, None)],
-        "MRDB005070": [(7, 228, 1, 1, None, None), (235, 344, 1, 0, "K", 333)],
+        "MRDB005070": [(7, 344, 2, 1, "K", 333)],                         # one domain (PF18761 exception)
         "MRDB005189": [(1190, 1499, 2, 1, "K", 1488)],                      # the lysine is in the second piece
     }
 
@@ -209,10 +235,13 @@ def test_record_domain_table(domain_rows, tmp_path):
         record_domain.add_table(con, domain_rows)
         con.execute("PRAGMA foreign_keys = ON")
         assert con.execute("PRAGMA foreign_key_check").fetchall() == []
-        assert con.execute("SELECT count(*), sum(is_primary) FROM record_domain").fetchone() == (12, 9)
+        assert con.execute("SELECT count(*), sum(is_primary), sum(is_call_domain) FROM record_domain"
+                           ).fetchone() == (11, 9, 9)
+        assert con.execute("SELECT mrdb_acc, domain_index FROM record_domain WHERE is_call_domain AND NOT is_primary"
+                           ).fetchall() == [("MRDB001935", 2)]
         with pytest.raises(sqlite3.IntegrityError):
             con.execute("INSERT INTO record_domain VALUES ('MRDB000001', 2, 'PF00001', 1, 2, 1, 2, 0.1, 1.0, 1.0, "
-                        "1, 0, NULL, NULL)")
+                        "1, 0, NULL, NULL, NULL, 0)")
 
 
 def test_record_domain_writes_only_to_a_release_after_the_last_published_one():
@@ -258,7 +287,7 @@ def test_v21_trim_keeps_every_piece_and_can_emit_every_domain(tmp_path):
     rows = trim.trim(RECORDS, hmms, tmp_path / "a.faa", tmp_path / "a.tsv", 15, all_domains=True, threads=2)
     ids = [line[1:].strip() for line in open(tmp_path / "a.faa") if line.startswith(">")]
     assert [i for i in ids if i.startswith("MRDB001935")] == ["MRDB001935#d1", "MRDB001935#d2"]
-    assert "MRDB000001" in ids and len(ids) == 12
+    assert "MRDB000001" in ids and len(ids) == 11
 
 
 # ------------------------------------------------------------------------------------------- heliorhodopsin rule
@@ -309,8 +338,8 @@ def test_record_domain_has_a_definition_for_every_column():
 
 
 def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_rows, tmp_path):
-    """A table missing a row (here MRDB005070's second domain, which carries its lysine) would turn missing evidence
-    into a rejection; the manifest record_domain.py --report writes lets the rule refuse it."""
+    """A table missing a row (here MRDB001935's second domain, which carries its lysine) would turn missing evidence
+    into a wrong call; the manifest record_domain.py --report writes lets the rule refuse it."""
     import heliorhodopsin_rule as rule
     import record_domain
     con = sqlite3.connect(":memory:")
@@ -327,14 +356,14 @@ def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_ro
         rule.check_manifest(con, tsv)
     con.execute("UPDATE release_metadata SET value = '2.0.1'")
     tsv.write_text("".join(line for line in tsv.read_text().splitlines(keepends=True)
-                           if not line.startswith("MRDB005070\t2\t")))
+                           if not line.startswith("MRDB001935\t2\t")))
     with pytest.raises(rule.MissingEvidence, match="differs"):
         rule.check_manifest(con, tsv)
     manifest = tmp_path / "record_domain.manifest.json"
     record_domain.write_table(tmp_path, domain_rows, releases=["2.0.1"], records=len(by_acc(domain_rows)))
     m = json.loads(manifest.read_text())
     manifest.write_text(json.dumps({**m, "domains": m["domains"] - 1}))      # the count is checked, not informational
-    with pytest.raises(rule.MissingEvidence, match="names 11 domains"):
+    with pytest.raises(rule.MissingEvidence, match="names 10 domains"):
         rule.check_manifest(con, tsv)
     manifest.write_text(json.dumps({**m, "releases": []}))
     con.execute("DELETE FROM release_metadata")                               # no release on either side
@@ -350,3 +379,20 @@ def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_ro
     manifest.unlink()
     with pytest.raises(rule.MissingEvidence, match="no record_domain.manifest.json"):
         rule.check_manifest(con, tsv)
+
+
+def test_a_curated_retinal_site_replaces_the_aligned_one(tmp_path):
+    """MRDB005113's K329 lies beyond its PF18761 hit, so no alignment places it; a signed decision does
+    (curation/v210/retinal_site_exceptions_v210.tsv), and record_domain says where the site came from."""
+    import record_domain
+    assert record_domain.read_exceptions()["MRDB005113"] == ("PF18761", "K", 329)
+    if any(shutil.which(t) is None for t in ("hmmsearch", "hmmalign")):
+        pytest.skip("HMMER not on PATH")
+    seqs = {k: v for k, v in read_fasta(RECORDS).items() if k in ("MRDB005035", "MRDB000001")}
+    rows = record_domain.domain_rows(seqs, HMM_DIR, threads=2, exceptions={"MRDB005035": ("PF18761", "K", 200)})
+    by = {r["mrdb_acc"]: r for r in rows}
+    assert (by["MRDB005035"]["retinal_site_residue"], by["MRDB005035"]["retinal_site_position"],
+            by["MRDB005035"]["site_source"]) == ("K", 200, "curated")
+    assert by["MRDB000001"]["site_source"] == "alignment"
+    with pytest.raises(ValueError, match="no PF01036 domain"):
+        record_domain.domain_rows(seqs, HMM_DIR, threads=2, exceptions={"MRDB005035": ("PF01036", "K", 200)})
