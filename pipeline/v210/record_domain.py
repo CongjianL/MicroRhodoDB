@@ -41,11 +41,25 @@ CREATE TABLE record_domain (
     hmm_cov REAL NOT NULL, bits REAL NOT NULL, best_i_evalue REAL NOT NULL,
     n_pieces INTEGER NOT NULL CHECK (n_pieces >= 1), is_primary INTEGER NOT NULL CHECK (is_primary IN (0, 1)),
     retinal_site_residue TEXT, retinal_site_position INTEGER,
+    site_source TEXT CHECK (site_source IN ('alignment', 'curated')),
+    is_call_domain INTEGER NOT NULL CHECK (is_call_domain IN (0, 1)),
     PRIMARY KEY (mrdb_acc, domain_index), CHECK (env_from <= env_to)
 ) STRICT
 """
 COLUMNS = ("mrdb_acc", "domain_index", "model", "env_from", "env_to", "hmm_from", "hmm_to", "hmm_cov", "bits",
-           "best_i_evalue", "n_pieces", "is_primary", "retinal_site_residue", "retinal_site_position")
+           "best_i_evalue", "n_pieces", "is_primary", "retinal_site_residue", "retinal_site_position", "site_source",
+           "is_call_domain")
+EXCEPTIONS = ROOT / "curation" / "v210" / "retinal_site_exceptions_v210.tsv"
+
+
+def read_exceptions(path=EXCEPTIONS):
+    """{mrdb_acc: (model, residue, position)}: retinal sites set by signed curation decisions, for sites the alignment
+    cannot place (MRDB005113's K329 lies beyond its PF18761 hit)."""
+    if path is None or not Path(path).is_file():
+        return {}
+    with open(path, newline="") as f:
+        return {r["mrdb_acc"]: (r["model"], r["residue"], int(r["position"]))
+                for r in csv.DictReader(f, delimiter="\t")}
 
 
 def write_fasta(path, seqs):
@@ -54,8 +68,9 @@ def write_fasta(path, seqs):
             f.write(f">{k}\n{s}\n")
 
 
-def domain_rows(seqs, hmm_dir, threads=4, workdir=None):
-    """record_domain rows for {mrdb_acc: sequence}, ordered by accession and domain."""
+def domain_rows(seqs, hmm_dir, threads=4, workdir=None, exceptions=None):
+    """record_domain rows for {mrdb_acc: sequence}, ordered by accession and domain. A curated site (`exceptions`,
+    read_exceptions) replaces the aligned site of the record's best domain of its model."""
     hmms = {m: Path(hmm_dir) / f for m, f in HMM_FILES.items()}
     with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         fasta = Path(tmp) / "records.faa"
@@ -63,15 +78,25 @@ def domain_rows(seqs, hmm_dir, threads=4, workdir=None):
         hits = rd.scan(fasta, hmms.values(), threads)
         domains = {acc: rd.logical_domains(hits.get(acc, [])) for acc in seqs}
         sites = rd.retinal_sites(seqs, domains, hmms, tmp)
+    source = {key: "alignment" for key in sites}
+    for acc, (model, residue, position) in (exceptions or {}).items():
+        target = rd.best_of(domains.get(acc, []), model)
+        if target is None:
+            raise ValueError(f"curated retinal site for {acc}: no {model} domain")
+        key = (acc, domains[acc].index(target) + 1)
+        sites[key], source[key] = (residue, position), "curated"
     rows = []
     for acc in sorted(domains):
-        best = rd.primary(domains[acc])
-        for i, d in enumerate(domains[acc], 1):
+        ds = domains[acc]
+        best = rd.primary(ds)
+        call = rd.call_domain(ds, [sites[acc, i][0] for i in range(1, len(ds) + 1)])
+        for i, d in enumerate(ds, 1):
             residue, position = sites[acc, i]
             rows.append(dict(mrdb_acc=acc, domain_index=i, model=d.model, env_from=d.env_from, env_to=d.env_to,
                              hmm_from=d.hmm_from, hmm_to=d.hmm_to, hmm_cov=d.hmm_cov, bits=d.bits,
                              best_i_evalue=d.i_evalue, n_pieces=d.n_pieces, is_primary=int(d is best),
-                             retinal_site_residue=residue, retinal_site_position=position))
+                             retinal_site_residue=residue, retinal_site_position=position,
+                             site_source=source[acc, i] if residue else None, is_call_domain=int(d is call)))
     return rows
 
 
@@ -187,6 +212,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--db", required=True, type=Path)
     p.add_argument("--hmm-dir", required=True, type=Path)
+    p.add_argument("--exceptions", type=Path, default=EXCEPTIONS, help="curated retinal sites (signed decisions)")
     p.add_argument("--report", type=Path, help="write review tables here instead of changing the database")
     p.add_argument("--threads", type=int, default=4)
     a = p.parse_args(argv)
@@ -199,7 +225,7 @@ def main(argv=None):
                      f"{'.'.join(map(str, LAST_PUBLISHED))}; add record_domain to a build copy of the next release "
                      f"after setting its version, or pass --report")
         seqs = dict(con.execute("SELECT mrdb_acc, sequence FROM record"))
-        rows = domain_rows(seqs, a.hmm_dir, a.threads)
+        rows = domain_rows(seqs, a.hmm_dir, a.threads, exceptions=read_exceptions(a.exceptions))
         if a.report:
             print(report(con, rows, a.report, releases=releases, records=len(seqs)))
         else:

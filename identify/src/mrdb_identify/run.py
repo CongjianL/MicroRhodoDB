@@ -327,6 +327,19 @@ def query_domains(seqs, hits, v21=False):
     return out
 
 
+def curated_sites(db):
+    """{mrdb_acc: (model, residue, position)}: retinal sites set by signed curation decisions (record_domain rows with
+    site_source 'curated', from v2.1.0), which identification applies to a query identical to the record. Empty for a
+    database without them."""
+    with contextlib.closing(connect_ro(db)) as con:
+        columns = {row[1] for row in con.execute("PRAGMA table_info(record_domain)")}
+        if "site_source" not in columns:
+            return {}
+        return {acc: (model, residue, position) for acc, model, residue, position in con.execute(
+            "SELECT mrdb_acc, model, retinal_site_residue, retinal_site_position FROM record_domain "
+            "WHERE site_source = 'curated'")}
+
+
 def domain_evidence(domain):
     """Whether a selected domain is a real domain (not the single-hit fallback of query_domains)."""
     return bool(domain.pieces)
@@ -399,6 +412,28 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
     hits = scoring.scan_domains(seqs, fx.load_hmms(hmms), search_space=search_space)
     v21 = domain_rules(b)
     found = query_domains(seqs, hits, v21)
+    models = dict(zip(("PF01036", "PF18761"), hmms))
+    # The residue at the retinal site of every domain (tools/rhodopsin_domains.retinal_sites): the report shows the
+    # selected domain's. From v2.1 a curated site of an identical record applies, the selected domain is the call
+    # domain, and a query's lysine is read from the domains of its primary model (credit_lysine below).
+    with tempfile.TemporaryDirectory(prefix="mrdb_sites_") as tmp:
+        sites = (rd.retinal_sites(seqs, {q: ds for q, (ds, _) in found.items()}, models, tmp)
+                 if any(ds for ds, _ in found.values()) else {})
+    with contextlib.closing(connect_ro(db)) as con:
+        same = identical_records(con, seqs)
+    if v21:
+        curated = curated_sites(db)
+        for q, (ds, best) in list(found.items()):
+            for record in same[q]:
+                if record.mrdb_acc in curated:
+                    model, residue, position = curated[record.mrdb_acc]
+                    target = rd.best_of(ds, model)
+                    if target is not None:
+                        sites[q, ds.index(target) + 1] = (residue, position)
+            if ds:
+                found[q] = (ds, rd.call_domain(ds, [sites[q, i][0] for i in range(1, len(ds) + 1)]))
+    lysine = {q for q, (ds, best) in found.items()
+              if any(sites[q, i][0] == "K" for i, d in enumerate(ds, 1) if d.model == best.model)}
     # Queries with a rhodopsin domain, whole, and their selected domain (+/- the placement flank) with its start.
     # Nearest records and TM helices always read the domain; E1 neighbours read it from v2.1 on (domain_rules).
     with_domain = {q: seqs[q] for q in found}
@@ -436,21 +471,19 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
             write_fasta(fasta, sequences)
             scores = scoring.compute(fasta, f"{sd}/seeds.faa", f"{sd}/seed_meta.tsv", *hmms,
                                      os.path.join(wd, "score"), search_space=search_space, hits=hits)
+            if v21:
+                scores = scoring.credit_lysine(scores, lysine)
             family = family_flag.flags(fasta, R, workdir=os.path.join(wd, "family"), threads=threads)
         motif, motif_positions = motif_report(hint_seqs, hmms[0], db, os.path.join(wd, "motif"))
         if v21:   # motif positions in protein coordinates
             motif_positions = {q: tuple(None if p is None else p + hmm_starts[q] - 1 for p in ps)
                                for q, ps in motif_positions.items()}
         S, F, M = scores.set_index("source_acc"), family.set_index("query"), motif.set_index("source_acc")
-        # The residue at the retinal site of every domain: the report shows the selected domain's, and from v2.1 a
-        # heliorhodopsin needs a lysine in one of its PF18761 domains (a query with no domain has none).
-        sites = rd.retinal_sites(seqs, {q: ds for q, (ds, _) in found.items()}, dict(zip(("PF01036", "PF18761"), hmms)),
-                                 os.path.join(wd, "score")) if any(ds for ds, _ in found.values()) else {}
+        # From v2.1 a heliorhodopsin needs a lysine in one of its PF18761 domains (a query with no domain has none).
         helio_lysine = {q: any(sites[q, i][0] == "K" for i, d in enumerate(ds, 1) if d.model == "PF18761")
                         for q, (ds, _) in found.items() if v21 and bool(S.loc[q].is_helio_primary)}
         con = connect_ro(db)
         try:
-            same = identical_records(con, seqs)
             e1 = {}
             domain_fasta, e1_fasta = Path(wd) / "domains.faa", Path(wd) / "e1_queries.faa"
             if domain_seqs:
