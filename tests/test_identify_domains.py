@@ -18,8 +18,9 @@ Constructed queries (tests/data/domains/constructed.faa, from the PR #43 review)
   mixed   MRDB000002 + MRDB004909: a Type-I domain (one 147.4-bit hit) and a heliorhodopsin domain in two pieces that
           sum to more
   tail    the last 30 residues of MRDB005070: one weak PF18761 hit and no domain
-Alignment (tests/data/domains/alignment.faa, v1.7.0): MRDB001392, whose hmmalign path differs between the whole protein
-and its domain segment; its nearest record is itself.
+Alignment (tests/data/domains/alignment.faa, v1.7.0), each its own nearest record: MRDB001392, whose hmmalign path
+differs between the whole protein and its domain segment, and the repeated proteins MRDB003333 (PF01036, domain
+594-789) and MRDB005071 (PF18761, 14-235), which are aligned as their selected domain.
 """
 import sqlite3
 from pathlib import Path
@@ -223,11 +224,14 @@ def test_v21_heliorhodopsin_without_any_domain_is_not_one(constructed):
 
 @pytest.mark.parametrize("rules", ["release", "v21"])
 def test_a_query_aligns_as_its_identical_record_does(aligned, rules):
-    """A protein with one domain is aligned whole, as its nearest records are, so a query and its identical record
-    get the same row (cutting MRDB001392 to its domain moves its D96 column); the motif agrees with the record's."""
+    """A query and its identical record get the same row. A protein with one domain is aligned whole, as its
+    nearest records are (cutting MRDB001392 to its domain moves its D96 column, and its motif agrees with the
+    record's); a repeated protein is aligned as its selected domain, and so is its identical record."""
     result = aligned[rules]
-    (v,) = result.verdicts
-    assert v.nearest_records[0].mrdb_acc == "MRDB001392" and v.nearest_records[0].identity == 1.0
-    rows = alignment_rows(result, v.query, text=True)
-    assert rows["query"] == rows["MRDB001392"] and rows["query"][0] == 50
-    assert v.helixC_motif == "LL-"
+    found = by_query(result)
+    starts = {"MRDB001392": 50, "MRDB003333": 594, "MRDB005071": 14}
+    for query, v in found.items():
+        assert v.nearest_records[0].mrdb_acc == query and v.nearest_records[0].identity == 1.0
+        rows = alignment_rows(result, query, text=True)
+        assert rows["query"] == rows[query] and rows["query"][0] == starts[query] == v.domain_start, query
+    assert found["MRDB001392"].helixC_motif == "LL-"

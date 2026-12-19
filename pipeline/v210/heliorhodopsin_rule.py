@@ -77,20 +77,40 @@ def proposals(con, lysine):
     return out
 
 
+def versions(values):
+    """Sorted 'major.minor.patch' strings (an optional leading 'v' dropped); MissingEvidence for an absent or
+    malformed version, since the table's release could then not be established."""
+    out = []
+    for v in values:
+        parts = v.removeprefix("v").split(".") if isinstance(v, str) else []
+        if len(parts) != 3 or not all(p.isdigit() for p in parts):
+            raise MissingEvidence(f"release version {v!r} is not major.minor.patch")
+        out.append(".".join(str(int(p)) for p in parts))
+    if not out:
+        raise MissingEvidence("no release version")
+    return sorted(out)
+
+
 def check_manifest(con, tsv):
-    """Raise MissingEvidence unless `tsv` is the complete record_domain.tsv of this database's release."""
+    """Raise MissingEvidence unless `tsv` is the complete record_domain.tsv of this database's release: its manifest
+    names the database's release and record count, the file's SHA-256 and its number of domains."""
     path = Path(tsv).with_name("record_domain.manifest.json")
     if not path.is_file():
         raise MissingEvidence(f"no {path.name} beside {tsv}; write both with record_domain.py --report")
     m = json.loads(path.read_text())
     try:
-        releases = sorted(str(v) for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'"))
+        values = [v for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")]
     except sqlite3.OperationalError:
-        releases = []
+        values = []
+    releases = versions(values)
     (records,) = con.execute("SELECT count(*) FROM record").fetchone()
-    if hashlib.sha256(Path(tsv).read_bytes()).hexdigest() != m.get("record_domain_sha256"):
+    data = Path(tsv).read_bytes()
+    if hashlib.sha256(data).hexdigest() != m.get("record_domain_sha256"):
         raise MissingEvidence(f"{tsv} differs from the file {path.name} describes")
-    if m.get("records") != records or m.get("releases") != releases:
+    if m.get("domains") != len(data.decode().splitlines()) - 1:
+        raise MissingEvidence(f"{path.name} names {m.get('domains')} domains, {tsv} holds "
+                              f"{len(data.decode().splitlines()) - 1}")
+    if m.get("records") != records or versions(m.get("releases") or []) != releases:
         raise MissingEvidence(f"{path.name} describes {m.get('records')} records of release(s) {m.get('releases')}, "
                               f"not the {records} records of release(s) {releases}")
 

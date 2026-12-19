@@ -38,7 +38,8 @@ hmmalign aligns one domain per sequence, and the residues around a domain can ch
 its domain moves match states in 205 of 4,810 PF01036 proteins of v1.7.0. The steps built on hmmalign (the query
 alignment, and from v2.1 the helix-C motif) therefore read the whole protein, as the records and nearest records are
 read, and read the selected domain only when the protein has another domain of the same model, which hmmalign could
-align instead (a tandem protein).
+align instead (a tandem protein). A nearest record identical to such a query is then aligned from the same segment,
+so a query and its identical record always share one row.
 
 ## Considered options
 

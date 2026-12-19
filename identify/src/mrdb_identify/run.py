@@ -530,7 +530,7 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
             try:
                 aligned = (alignment.align_queries(report, hmm_seqs, db, nearest.reference_set,
                                                    dict(zip(("PF01036", "PF18761"), hmms)), Path(wd) / "alignment",
-                                                   names, starts=hmm_starts)
+                                                   names, starts=hmm_starts, proteins=seqs)
                            if domain_seqs else "")
             except Exception as exc:
                 alignment_note = f"Query alignment failed ({type(exc).__name__}): {exc}"

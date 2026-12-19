@@ -2,6 +2,7 @@
 (pipeline/v210/). The hit coordinates in the pure tests are the real HMMER hits of the records named, at the fixed
 search space; the tool-based tests run HMMER on tests/data/domains/records.faa (those records, from v2.0.1)."""
 import csv
+import json
 import shutil
 import sqlite3
 import sys
@@ -313,6 +314,19 @@ def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_ro
                            if not line.startswith("MRDB005070\t2\t")))
     with pytest.raises(rule.MissingEvidence, match="differs"):
         rule.check_manifest(con, tsv)
-    (tmp_path / "record_domain.manifest.json").unlink()
+    manifest = tmp_path / "record_domain.manifest.json"
+    record_domain.write_table(tmp_path, domain_rows, releases=["2.0.1"], records=len(by_acc(domain_rows)))
+    m = json.loads(manifest.read_text())
+    manifest.write_text(json.dumps({**m, "domains": m["domains"] - 1}))      # the count is checked, not informational
+    with pytest.raises(rule.MissingEvidence, match="names 11 domains"):
+        rule.check_manifest(con, tsv)
+    manifest.write_text(json.dumps({**m, "releases": []}))
+    con.execute("DELETE FROM release_metadata")                               # no release on either side
+    with pytest.raises(rule.MissingEvidence, match="no release version"):
+        rule.check_manifest(con, tsv)
+    con.execute("INSERT INTO release_metadata VALUES ('version', NULL)")
+    with pytest.raises(rule.MissingEvidence, match="not major.minor.patch"):
+        rule.check_manifest(con, tsv)
+    manifest.unlink()
     with pytest.raises(rule.MissingEvidence, match="no record_domain.manifest.json"):
         rule.check_manifest(con, tsv)
