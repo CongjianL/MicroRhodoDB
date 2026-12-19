@@ -33,5 +33,5 @@ transcripts were detected). Expression under other conditions is not excluded.
 a recent duplication or an assembly error; it should not serve as a precedent. MRDB001935's route2 assignment rests on
 the curator's decision V210-D3.
 
-The flags proposed from this are in `curation_v210_gene_models_unsigned.tsv`; `build_v210.py` does not read that file.
+The flags from this are signed decisions V210-D5-001 to V210-D5-003 in `curation_v210_signed.tsv`.
 `tree_exclusions_v210.tsv` lists the deposited sequences to leave out of the next reference trees.
