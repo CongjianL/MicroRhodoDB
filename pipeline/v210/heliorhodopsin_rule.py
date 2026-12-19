@@ -13,8 +13,10 @@ Type-I records without the lysine are never members; this rule treats heliorhodo
 Checking every domain matters: in MRDB005067, MRDB005070 and MRDB005071 HMMER's best hit ends before match state 230,
 and an overlapping second hit carries the lysine. Identification applies the same test (mrdb_identify.run).
 
-record_domain must cover every heliorhodopsin: a missing record is missing evidence, not a missing lysine, so the
-script stops and names them (a heliorhodopsin without any domain needs a decision by hand).
+record_domain must be complete: a missing row is missing evidence, not a missing lysine. The script reads
+record_domain.tsv only with the manifest record_domain.py --report writes beside it (same release, every record, the
+file's SHA-256), and stops if any heliorhodopsin has no rows (a heliorhodopsin without a domain needs a decision by
+hand).
 
 The rule changes calls, so it is not applied here. This script writes the changes as unsigned curation decisions in
 the curation_v201_signed.tsv format, for a curator to review and sign before the v2.1.0 build applies them:
@@ -23,6 +25,8 @@ the curation_v201_signed.tsv format, for a curator to review and sign before the
 """
 import argparse
 import csv
+import hashlib
+import json
 import sqlite3
 import sys
 from contextlib import closing
@@ -73,6 +77,24 @@ def proposals(con, lysine):
     return out
 
 
+def check_manifest(con, tsv):
+    """Raise MissingEvidence unless `tsv` is the complete record_domain.tsv of this database's release."""
+    path = Path(tsv).with_name("record_domain.manifest.json")
+    if not path.is_file():
+        raise MissingEvidence(f"no {path.name} beside {tsv}; write both with record_domain.py --report")
+    m = json.loads(path.read_text())
+    try:
+        releases = sorted(str(v) for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'"))
+    except sqlite3.OperationalError:
+        releases = []
+    (records,) = con.execute("SELECT count(*) FROM record").fetchone()
+    if hashlib.sha256(Path(tsv).read_bytes()).hexdigest() != m.get("record_domain_sha256"):
+        raise MissingEvidence(f"{tsv} differs from the file {path.name} describes")
+    if m.get("records") != records or m.get("releases") != releases:
+        raise MissingEvidence(f"{path.name} describes {m.get('records')} records of release(s) {m.get('releases')}, "
+                              f"not the {records} records of release(s) {releases}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--db", required=True, type=Path)
@@ -83,6 +105,7 @@ def main(argv=None):
         lysine = domain_lysine(csv.DictReader(f, delimiter="\t"))
     with closing(sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)) as con:
         try:
+            check_manifest(con, a.record_domain)
             rows = proposals(con, lysine)
         except MissingEvidence as e:
             sys.exit(f"{a.record_domain}: {e}; run record_domain.py on the whole release, or decide them by hand")

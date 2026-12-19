@@ -198,9 +198,21 @@ def test_record_domain_table(domain_rows, tmp_path):
                         "1, 0, NULL, NULL)")
 
 
+def test_record_domain_writes_only_to_a_release_after_the_last_published_one():
+    import record_domain
+    assert record_domain.writable(["2.1.0"]) and record_domain.writable(["v2.1.0"])
+    for releases in ([], ["2.0.1"], ["v2.0.1"], ["1.6.2"], ["1.6.0", "1.7.0"], ["2.1.0", "2.0.1"], [None], [""],
+                     ["abc"], ["2.1"]):
+        assert not record_domain.writable(releases), releases
+
+
 @pytest.mark.parametrize("metadata", [
     "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
     "('version', '2.0.1')",                                              # v2 core
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
+    "('version', 'v2.0.1')",
+    "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT); INSERT INTO release_metadata VALUES "
+    "('version', NULL)",
     "CREATE TABLE release_metadata (release TEXT, key TEXT, value TEXT); INSERT INTO release_metadata VALUES "
     "('1.6.0', 'version', '1.6.0'), ('1.7.0', 'version', '1.7.0')",     # v1.7.0, which keeps the 1.6.0 row first
     "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT)",  # no version: cannot tell
@@ -211,7 +223,7 @@ def test_record_domain_refuses_a_published_or_unknown_release(tmp_path, metadata
     db = tmp_path / "published.sqlite"
     with sqlite3.connect(db) as con:
         con.executescript(metadata + "; CREATE TABLE record (mrdb_acc TEXT PRIMARY KEY, sequence TEXT)")
-    with pytest.raises(SystemExit, match="published release"):
+    with pytest.raises(SystemExit, match="not only versions after the last published release 2.0.1"):
         record_domain.main(["--db", str(db), "--hmm-dir", str(HMM_DIR)])
     with sqlite3.connect(db) as con:
         assert con.execute("SELECT name FROM sqlite_master WHERE name = 'record_domain'").fetchone() is None
@@ -277,3 +289,30 @@ def test_record_domain_has_a_definition_for_every_column():
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert tuple(r["column_name"] for r in rows) == record_domain.COLUMNS
     assert all(r["table_name"] == "record_domain" and r["definition"] for r in rows)
+
+
+def test_heliorhodopsin_rule_reads_only_a_complete_record_domain_table(domain_rows, tmp_path):
+    """A table missing a row (here MRDB005070's second domain, which carries its lysine) would turn missing evidence
+    into a rejection; the manifest record_domain.py --report writes lets the rule refuse it."""
+    import heliorhodopsin_rule as rule
+    import record_domain
+    con = sqlite3.connect(":memory:")
+    con.executescript("""
+        CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);
+        INSERT INTO release_metadata VALUES ('version', '2.0.1');
+        CREATE TABLE record (mrdb_acc TEXT PRIMARY KEY);""")
+    con.executemany("INSERT INTO record VALUES (?)", [(a,) for a in by_acc(domain_rows)])
+    record_domain.write_table(tmp_path, domain_rows, releases=["2.0.1"], records=len(by_acc(domain_rows)))
+    tsv = tmp_path / "record_domain.tsv"
+    rule.check_manifest(con, tsv)
+    with pytest.raises(rule.MissingEvidence, match="describes 9 records"):   # another release's table
+        con.execute("UPDATE release_metadata SET value = '2.1.0'")
+        rule.check_manifest(con, tsv)
+    con.execute("UPDATE release_metadata SET value = '2.0.1'")
+    tsv.write_text("".join(line for line in tsv.read_text().splitlines(keepends=True)
+                           if not line.startswith("MRDB005070\t2\t")))
+    with pytest.raises(rule.MissingEvidence, match="differs"):
+        rule.check_manifest(con, tsv)
+    (tmp_path / "record_domain.manifest.json").unlink()
+    with pytest.raises(rule.MissingEvidence, match="no record_domain.manifest.json"):
+        rule.check_manifest(con, tsv)

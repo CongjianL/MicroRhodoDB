@@ -4,9 +4,9 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 
 | Step | Script | Writes |
 |---|---|---|
-| Domains of every record | `record_domain.py` | `record_domain` in the build copy of the next release, after its version is set; refuses a database that names a published release or none |
-| Review against a release | `record_domain.py --report DIR` | `record_domain.tsv`, `multi_domain.tsv`, `merged_domain.tsv` (read-only) |
-| Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only and stops if it misses a heliorhodopsin |
+| Domains of every record | `record_domain.py` | `record_domain` in the build copy of the next release, after its version is set; refuses a database unless every version it names is after 2.0.1 |
+| Review against a release | `record_domain.py --report DIR` | `record_domain.tsv` with `record_domain.manifest.json`, `multi_domain.tsv`, `merged_domain.tsv` (read-only) |
+| Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only, and only from a `record_domain.tsv` its manifest shows is complete for the release |
 | Trim for the next tree | `domain_trim_v210.py` | trimmed FASTA and coordinates; `--all-domains` gives tandem domains their own tips |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries

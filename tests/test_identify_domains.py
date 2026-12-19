@@ -18,6 +18,8 @@ Constructed queries (tests/data/domains/constructed.faa, from the PR #43 review)
   mixed   MRDB000002 + MRDB004909: a Type-I domain (one 147.4-bit hit) and a heliorhodopsin domain in two pieces that
           sum to more
   tail    the last 30 residues of MRDB005070: one weak PF18761 hit and no domain
+Alignment (tests/data/domains/alignment.faa, v1.7.0): MRDB001392, whose hmmalign path differs between the whole protein
+and its domain segment; its nearest record is itself.
 """
 import sqlite3
 from pathlib import Path
@@ -26,6 +28,7 @@ import pytest
 
 from test_identify import DB, pytestmark  # noqa: F401
 from mrdb_identify import run
+from mrdb_identify.bundle import dataset_release
 from mrdb_identify.run import domain_rules, release_version, resolve, run_identification
 
 DATA = Path(__file__).resolve().parent / "data" / "domains"
@@ -40,15 +43,16 @@ def by_query(result):
     return {v.query.split()[0]: v for v in result.verdicts}
 
 
-def alignment_rows(result, query):
-    """{label: (start, aligned residues)} of one query's alignment block."""
+def alignment_rows(result, query, *, text=False):
+    """{label: (start, aligned residues)} of one query's alignment block, or (start, row) with `text`."""
     rows = {}
     for block in result.alignment_fasta.split(">")[1:]:
         head, sequence = block.split("\n", 1)
         name, rest = head.split("|", 1)
         if name == query:
             label, start = rest.split(" start=")
-            rows[label] = (int(start), sum(c.isupper() for c in sequence))
+            sequence = sequence.replace("\n", "")
+            rows[label] = (int(start), sequence if text else sum(c.isupper() for c in sequence))
     return rows
 
 
@@ -82,6 +86,18 @@ def constructed(tmp_path_factory):
     return out
 
 
+@pytest.fixture(scope="module")
+def aligned(tmp_path_factory):
+    out = {}
+    for rules in ("release", "v21"):
+        with pytest.MonkeyPatch.context() as mp:
+            if rules == "v21":
+                mp.setattr(run, "domain_rules", lambda bundle: True)
+            out[rules] = identify(DATA / "alignment.faa", tmp_path_factory.mktemp(f"aligned_{rules}"),
+                                  include_alignment=True)
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- release detection
 
 def metadata_db(path, script):
@@ -99,6 +115,17 @@ def test_releases_before_v21_keep_their_rules(tmp_path):
     core = metadata_db(tmp_path / "core.sqlite", "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);"
                        "INSERT INTO release_metadata VALUES ('version', '2.1.0')")
     assert domain_rules(slim) is domain_rules(core) is True
+
+
+def test_provenance_names_the_newest_release_in_either_layout(tmp_path):
+    slim = metadata_db(tmp_path / "slim.sqlite", "CREATE TABLE release_metadata (release TEXT, key TEXT, value TEXT);"
+                       "INSERT INTO release_metadata VALUES ('1.9.0', 'version', '1.9.0'),"
+                       " ('1.10.0', 'version', '1.10.0')")
+    core = metadata_db(tmp_path / "core.sqlite", "CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);"
+                       "INSERT INTO release_metadata VALUES ('version', '2.1.0')")
+    assert (dataset_release(slim.db), release_version(slim.db)) == ("1.10.0", (1, 10, 0))
+    assert dataset_release(core.db) == "2.1.0"
+    assert dataset_release(DB) == "1.7.0"
 
 
 @pytest.mark.parametrize("script", [
@@ -135,6 +162,15 @@ def test_v21_heliorhodopsin_needs_a_retinal_lysine_in_some_domain(v21_rules):
     assert found["MRDB005035"].detection == "rhodopsin_like_not_type_I"
     assert found["MRDB005070"].detection == "heliorhodopsin"   # the lysine is in its second hit
     assert found["MRDB004909"].detection == "heliorhodopsin"
+
+
+def test_v21_reports_the_heliorhodopsin_lysine_it_checks(release_rules, v21_rules):
+    """Before v2.1 a heliorhodopsin's lysine is not part of identification and not reported; from v2.1 the report
+    shows it: the selected domain's (MRDB004909), the one a second domain carries (MRDB005070), or none."""
+    found, _ = v21_rules
+    lysine = {q: (v.retinal_lysine, v.retinal_lysine_position) for q, v in found.items() if q != "MRDB001248"}
+    assert lysine == {"MRDB004909": (True, 301), "MRDB005035": (False, None), "MRDB005070": (True, 333)}
+    assert all(release_rules[q].retinal_lysine is None for q in lysine)
 
 
 def test_v21_places_the_merged_domain(v21_rules):
@@ -181,3 +217,17 @@ def test_v21_heliorhodopsin_without_any_domain_is_not_one(constructed):
     """The fragment's whole-protein alignment puts a lysine at the site, but it has no domain to carry it."""
     assert by_query(constructed["release"][0])[TAIL].detection == "heliorhodopsin"
     assert by_query(constructed["v21"][0])[TAIL].detection == "rhodopsin_like_not_type_I"
+
+
+# ------------------------------------------------------------------------------------------------------ alignment
+
+@pytest.mark.parametrize("rules", ["release", "v21"])
+def test_a_query_aligns_as_its_identical_record_does(aligned, rules):
+    """A protein with one domain is aligned whole, as its nearest records are, so a query and its identical record
+    get the same row (cutting MRDB001392 to its domain moves its D96 column); the motif agrees with the record's."""
+    result = aligned[rules]
+    (v,) = result.verdicts
+    assert v.nearest_records[0].mrdb_acc == "MRDB001392" and v.nearest_records[0].identity == 1.0
+    rows = alignment_rows(result, v.query, text=True)
+    assert rows["query"] == rows["MRDB001392"] and rows["query"][0] == 50
+    assert v.helixC_motif == "LL-"

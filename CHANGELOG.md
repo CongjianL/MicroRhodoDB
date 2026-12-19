@@ -11,8 +11,8 @@ detail.
 
 - The reported rhodopsin domain is the whole domain where HMMER reports it in pieces (`tools/rhodopsin_domains.py`,
   ADR 0006); before, it was the best piece. `domain_start`, `domain_end`, `domain_score`, `domain_coverage` and the
-  retinal lysine describe that domain, and the query alignment aligns it, so a tandem query's alignment is no longer
-  empty.
+  retinal lysine describe that domain. The query alignment aligns the whole protein as before, and only the selected
+  domain when the protein has another domain of the same model, so a tandem query's alignment is no longer empty.
 - Nearest records and TM helices are found from the query's rhodopsin domain (+/- 15 residues) instead of the whole
   protein. A fusion partner no longer adds hits or helices, and the server's 1,500-residue TM limit now applies to
   the domain, so long fusion proteins get a prediction. Verdicts against v1.7.0 are unchanged.

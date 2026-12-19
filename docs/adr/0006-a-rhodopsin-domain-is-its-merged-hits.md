@@ -30,8 +30,15 @@ best hit, merged with its own pieces, so the report describes the domain the ver
 a verdict follows the release identified against (`run.domain_rules`: v2.1.0 and later, read from either layout of
 `release_metadata`; a database whose release cannot be read is refused): the selected domain becomes the primary
 domain as above, placement trims to it, the helix-C motif and E1 neighbours read it, and a heliorhodopsin needs a
-lysine at the retinal site of one of its domains (a query without a domain has none). A query thus keeps meeting
-the rules its release's records were built with (ADR 0001), and verdicts against v1.7.0 do not change.
+lysine at the retinal site of one of its domains (a query without a domain has none), which the report then shows.
+A query thus keeps meeting the rules its release's records were built with (ADR 0001), and verdicts against v1.7.0
+do not change.
+
+hmmalign aligns one domain per sequence, and the residues around a domain can change its path: cutting a protein to
+its domain moves match states in 205 of 4,810 PF01036 proteins of v1.7.0. The steps built on hmmalign (the query
+alignment, and from v2.1 the helix-C motif) therefore read the whole protein, as the records and nearest records are
+read, and read the selected domain only when the protein has another domain of the same model, which hmmalign could
+align instead (a tandem protein).
 
 ## Considered options
 

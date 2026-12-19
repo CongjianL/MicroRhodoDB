@@ -10,12 +10,14 @@ model coverage and the residue at the retinal Schiff-base site (match state 210 
     record_domain.py --db BUILD.sqlite --hmm-dir refpkg/MR_RT_003/hmm            add the table to a build copy
     record_domain.py --db RELEASE.sqlite --hmm-dir ... --report OUT_DIR          compare with a release, read-only
 
-Writing refuses a database whose release_metadata names a published release, or names none; it is meant for the
-next release's build copy, after the build has set its version. --report opens the database read-only and
-writes review tables (see report()).
+Writing needs every version row of release_metadata to be a version newer than the last published release
+(LAST_PUBLISHED); it is meant for the next release's build copy, after the build has set its version. --report opens
+the database read-only and writes review tables, with a manifest that heliorhodopsin_rule.py checks (see report()).
 """
 import argparse
 import csv
+import hashlib
+import json
 import sqlite3
 import sys
 import tempfile
@@ -28,7 +30,8 @@ sys.path.insert(0, str(ROOT / "pipeline" / "v140"))
 import rhodopsin_domains as rd  # noqa: E402
 
 HMM_FILES = {"PF01036": "PF01036.25.hmm", "PF18761": "PF18761.8.hmm"}
-PUBLISHED = {"1.7.0", "2.0.0", "2.0.1"}
+LAST_PUBLISHED = (2, 0, 1)
+MANIFEST = "record_domain.manifest.json"
 
 DDL = """
 CREATE TABLE record_domain (
@@ -73,11 +76,24 @@ def domain_rows(seqs, hmm_dir, threads=4, workdir=None):
 
 
 def releases_of(con):
-    """Every version a database's release_metadata names (v1 layouts keep the versions they descend from)."""
+    """Every version value a database's release_metadata names (v1 layouts keep the versions they descend from)."""
     try:
-        return {str(v) for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")}
+        return [v for (v,) in con.execute("SELECT value FROM release_metadata WHERE key = 'version'")]
     except sqlite3.OperationalError:
-        return set()
+        return []
+
+
+def parse_version(value):
+    """'2.1.0' or 'v2.1.0' -> (2, 1, 0); None for anything else."""
+    parts = value.removeprefix("v").split(".") if isinstance(value, str) else []
+    return tuple(map(int, parts)) if len(parts) == 3 and all(p.isdigit() for p in parts) else None
+
+
+def writable(releases):
+    """Whether a database with these version values may get record_domain: it names at least one version, and every
+    one is a version newer than the last published release."""
+    versions = [parse_version(v) for v in releases]
+    return bool(versions) and all(v is not None and v > LAST_PUBLISHED for v in versions)
 
 
 def add_table(con, rows):
@@ -94,10 +110,26 @@ def write_tsv(path, rows, columns):
         w.writerows(rows)
 
 
-def report(con, rows, out_dir):
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def write_table(out_dir, rows, *, releases, records):
+    """record_domain.tsv and its manifest (MANIFEST) in `out_dir`."""
+    out = Path(out_dir)
+    write_tsv(out / "record_domain.tsv", rows, COLUMNS)
+    (out / MANIFEST).write_text(json.dumps(dict(
+        releases=sorted(map(str, releases)), records=records, domains=len(rows),
+        record_domain_sha256=sha256(out / "record_domain.tsv")), indent=1) + "\n")
+
+
+def report(con, rows, out_dir, *, releases=(), records=None):
     """Review tables for a release (no changes are made):
 
     record_domain.tsv     every domain (the table the next release adds)
+    record_domain.manifest.json
+                          the release, record and domain counts and the SHA-256 of record_domain.tsv, so a consumer
+                          (heliorhodopsin_rule.py) can tell a complete table from a truncated or edited one
     multi_domain.tsv      records with more than one domain, and whether a non-primary domain has the retinal lysine
                           the primary domain lacks (MRDB001935)
     merged_domain.tsv     records whose primary domain HMMER reports in pieces, so the v1.5 trim kept only one piece,
@@ -105,7 +137,7 @@ def report(con, rows, out_dir):
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    write_tsv(out / "record_domain.tsv", rows, COLUMNS)
+    write_table(out, rows, releases=releases, records=records)
     meta = {r[0]: r[1:] for r in con.execute(
         "SELECT r.mrdb_acc, r.length, m.membership_status, q.has_retinal_lysine, m.retinal_site_residue "
         "FROM record r JOIN membership m USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)")}
@@ -150,14 +182,15 @@ def main(argv=None):
     uri = f"file:{a.db}?mode=ro" if a.report else str(a.db)
     with closing(sqlite3.connect(uri, uri=bool(a.report))) as con:
         releases = releases_of(con)
-        if not a.report and (not releases or releases & PUBLISHED):
-            named = ", ".join(sorted(releases & PUBLISHED)) or "none"
-            sys.exit(f"{a.db}: release_metadata names published release(s) {named}; add record_domain to a build "
-                     f"copy of the next release after setting its version, or pass --report")
+        if not a.report and not writable(releases):
+            named = ", ".join(map(repr, releases)) or "no version"
+            sys.exit(f"{a.db}: release_metadata names {named}, not only versions after the last published release "
+                     f"{'.'.join(map(str, LAST_PUBLISHED))}; add record_domain to a build copy of the next release "
+                     f"after setting its version, or pass --report")
         seqs = dict(con.execute("SELECT mrdb_acc, sequence FROM record"))
         rows = domain_rows(seqs, a.hmm_dir, a.threads)
         if a.report:
-            print(report(con, rows, a.report))
+            print(report(con, rows, a.report, releases=releases, records=len(seqs)))
         else:
             with con:
                 add_table(con, rows)
