@@ -34,6 +34,10 @@ detail.
   boundary subtype, 21 to `decoy_or_rejected`), their vocabulary, and a curated retinal site for MRDB005113. The code
   adds the PF18761 overlap exception, the call domain and curated sites to `record_domain`, and from v2.1
   identification credits the lysine read from a query's domains, so queries score as the corrected records.
+- `pipeline/v210/build_v210.py` (Snakefile target `all_v210`) builds the v2.1.0 core and audit files from the published
+  v2.0.1 pair, the signed decisions and `record_domain`, keeping the v1.7.0 compatibility views and all 100 v1.7.0
+  objects exact; `tests/test_v210_release.py` checks it. The reference trees and the identification bundle for
+  v2.1.0 are still to be built.
 
 ## [2.0.1] - 2026-12-17
 
