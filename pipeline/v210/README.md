@@ -8,6 +8,7 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 | Review against a release | `record_domain.py --report DIR` | `record_domain.tsv` with `record_domain.manifest.json`, `multi_domain.tsv`, `merged_domain.tsv`, `lysine_missed.tsv` (read-only) |
 | Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only, and only from a `record_domain.tsv` its manifest shows is complete for the release (release, record and domain counts, SHA-256) |
 | Trim for the next tree | `domain_trim_v210.py` | trimmed FASTA and coordinates; `--all-domains` gives tandem domains their own tips |
+| Build v2.1.0 | `build_v210.py` (`snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD`) | v2.1.0 core and audit files from the published v2.0.1 pair, the signed decisions and `record_domain` |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries
 for `record_domain` are in `curation/v210/`.
@@ -45,3 +46,28 @@ With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
 - 28 heliorhodopsins without a retinal lysine in any PF18761 domain. The signed decisions move 7 to
   `boundary_family` (`heliorhodopsin_retinal_site_lacking_homolog`) and 21 to `decoy_or_rejected`. MRDB005035 is a
   tip of MR_RT_003 and MR_RT_004; the next trees leave it out of the outgroup.
+
+## Building v2.1.0
+
+`build_v210.py` verifies the published v2.0.1 checksums, copies both files, applies the 190 signed decisions (each only
+if the current value equals its recorded old value), adds the new vocabulary and status definitions and the
+`record_domain` table, and keeps v1.7.0 exact: a compatibility-view cell a decision changes keeps its v1.7.0 value as a
+source-entry override, and a reconstructed v1.7.0 cell keeps it in `audit.value_history` (a new flag row is marked
+absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` checks the result; on 2026-12-19:
+
+- all 190 decisions applied and no other cell changed; status counts 2,619 core members, 373 architecture-supported
+  members, 4 curated members, 214 / 273 / 856 candidates (plain / architecture-supported / unresolved), 487 boundary,
+  353 heliorhodopsins, 120 rejected;
+- `record_domain`: 5,303 domains; the records credited with a lysine are exactly those whose call domain has one;
+- every v1.7.0 compatibility view unchanged, and all 100 v1.7.0 objects rebuilt exactly from the new pair;
+- the build is deterministic (the same SHA-256 from the script and from the Snakefile target).
+
+Not part of this build, and needed before v2.1.0 can be published:
+
+- the next reference trees, from `domain_trim_v210.py` (five tips gain the rest of their domain; MRDB005035 leaves the
+  outgroup), and clade assignments for the records the decisions promote;
+- an identification bundle for v2.1.0. Identification reads `v_master`, a v1.7.0 compatibility view that keeps the
+  v1.7.0 statuses, so a v2.1 bundle needs current-value adapters (and `record_domain`, for the curated sites) before
+  `run.domain_rules` switches identification to the v2.1 rules;
+- the gene-model checks of MRDB001935, MRDB003109 and MRDB005189;
+- the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
