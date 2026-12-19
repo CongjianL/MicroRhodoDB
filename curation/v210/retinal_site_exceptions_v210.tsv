@@ -1,0 +1,2 @@
+mrdb_acc	model	residue	position	decisions	evidence
+MRDB005113	PF18761	K	329	V210-D2-040;V210-D2-041;V210-D2-042	beyond the PF18761 hit (5-196); aligns with heliorhodopsin 48C12 K241 under MAFFT L/G/E-INS-i and with 32 deposited retinal lysines (DIAMOND)

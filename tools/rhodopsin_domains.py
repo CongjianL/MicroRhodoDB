@@ -8,12 +8,17 @@ domain of the second kind. logical_domains() tells them apart:
 - hits of one model are pieces of the same domain when they are collinear: each starts after the previous one in the
   sequence, with at most MAX_GAP residues between them, and continues forward along the model, overlapping it by at
   most HMM_OVERLAP_MAX match states;
-- hits that cover the same model states again start a new domain (a tandem repeat);
+- hits that cover the same model states again start a new domain (a tandem repeat), except that a PF18761 piece that
+  reaches the retinal site may share up to PF18761_OVERLAP_MAX states with a piece that ends before it, within
+  PF18761_SPAN_MAX residues (three Cymbomonas heliorhodopsins whose single domain HMMER lets overlap; curation
+  decision V210-D4);
 - where a PF01036 and a PF18761 domain cover the same residues, the one with the better single hit is kept (PF01036 on
   a tie), the rule by which the frozen scorer picks a protein's model (pipeline/v140/features_v140.py).
 
 The primary domain is the best-scoring domain of the model whose best single hit is highest: the model the frozen
-scorer detects with, so placement, motif and the report read a domain of the family the verdict is about.
+scorer detects with, so placement, motif and the report read a domain of the family the verdict is about. The call
+domain (call_domain) is the domain a record's call is made from: the best domain of that model with a lysine at the
+retinal site, or the primary domain when none has one (MRDB001935: domain 2, K603; curation decision V210-D3).
 
 Hits are compared at the precision hmmsearch --domtblout prints (bits to 0.1, E-values to two significant digits), so
 a release build reading domtblout and identification reading pyhmmer admit the same domains.
@@ -40,6 +45,8 @@ MODEL_LEN = {"PF01036": 224, "PF18761": 242}     # as pipeline/v140/features_v14
 DOM_SCORE_MIN = 2.0       # bits a hit needs to be a piece of a domain
 DOMAIN_EVALUE = 1e-3      # independent E-value the best piece of a domain needs
 HMM_OVERLAP_MAX = 20      # match states two pieces of one domain may share
+PF18761_OVERLAP_MAX = 64  # ... for a PF18761 piece reaching the retinal site after one that ends before it
+PF18761_SPAN_MAX = 380    # residues such a PF18761 domain may span
 MAX_GAP = 150             # residues between two pieces of one domain (largest seen in v2.0.1: 83)
 SEQ_OVERLAP_MIN = 30      # residues a PF01036 and a PF18761 domain must share to be the same region
 RETINAL_MATCH_STATE = {"PF01036": 210, "PF18761": 230}   # as pipeline/v140/features_v140.py
@@ -103,11 +110,23 @@ def _merge(pieces):
                   i_evalue=min(h.i_evalue for h in pieces), pieces=tuple(pieces))
 
 
-def _collinear(prev, nxt):
-    """Whether `nxt` continues `prev`: later in the sequence and along the model, overlapping it by at most
-    HMM_OVERLAP_MAX states, with at most MAX_GAP residues between them."""
+def _overlap_allowed(prev, nxt, start):
+    """Model states `nxt` may share with `prev`: HMM_OVERLAP_MAX, or PF18761_OVERLAP_MAX when a PF18761 piece reaches
+    the retinal site after one that ends before it, the domain then spans at most PF18761_SPAN_MAX residues and the
+    later piece passes the domain E-value."""
+    site = RETINAL_MATCH_STATE["PF18761"]
+    if (nxt.model == "PF18761" and prev.hmm_to < site <= nxt.hmm_to and nxt.env_to - start + 1 <= PF18761_SPAN_MAX
+            and nxt.i_evalue <= DOMAIN_EVALUE):
+        return PF18761_OVERLAP_MAX
+    return HMM_OVERLAP_MAX
+
+
+def _collinear(prev, nxt, start=None):
+    """Whether `nxt` continues `prev` (the last piece of a domain starting at residue `start`): later in the sequence
+    and along the model, overlapping it by at most the allowed states, with at most MAX_GAP residues between them."""
+    start = prev.env_from if start is None else start
     return (nxt.env_from > prev.env_from and nxt.env_to > prev.env_to and nxt.env_from - prev.env_to - 1 <= MAX_GAP
-            and nxt.hmm_from >= prev.hmm_from and nxt.hmm_from > prev.hmm_to - HMM_OVERLAP_MAX
+            and nxt.hmm_from >= prev.hmm_from and nxt.hmm_from > prev.hmm_to - _overlap_allowed(prev, nxt, start)
             and nxt.hmm_to > prev.hmm_to)
 
 
@@ -120,7 +139,7 @@ def model_domains(hits):
         if any(p.env_from <= h.env_from and h.env_to <= p.env_to for g in groups for p in g):
             continue
         for g in reversed(groups):
-            if _collinear(g[-1], h):
+            if _collinear(g[-1], h, g[0].env_from):
                 g.append(h)
                 break
         else:
@@ -160,6 +179,15 @@ def best_of(domains, model):
 def primary(domains):
     """The best-scoring domain of the primary model, or None."""
     return best_of(domains, primary_model(domains))
+
+
+def call_domain(domains, residues):
+    """The domain a record's call is made from: the best-scoring domain of the primary model with a lysine at the
+    retinal site, or the primary domain when none has one. `residues` gives each domain's retinal-site residue, in
+    the order of `domains`."""
+    model = primary_model(domains)
+    intact = [d for d, residue in zip(domains, residues) if d.model == model and residue == "K"]
+    return max(intact, key=lambda d: (d.bits, -d.env_from)) if intact else primary(domains)
 
 
 def from_scan(doms, model):

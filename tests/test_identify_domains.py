@@ -31,6 +31,9 @@ from pathlib import Path
 import pytest
 
 from test_identify import DB, pytestmark  # noqa: F401
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "v210"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from mrdb_identify import run
 from mrdb_identify.bundle import dataset_release
 from mrdb_identify.run import domain_rules, release_version, resolve, run_identification
@@ -262,3 +265,49 @@ def test_v21_e1_neighbours_read_the_selected_domain(constructed):
         _, workdir = constructed[rules]
         e1 = (Path(workdir) / "e1_queries.faa").read_text().split(">")[1].splitlines()
         assert e1[1] == expected, rules
+
+
+# ------------------------------------------------------------------------------- v2.1 parity with curated records
+
+def signed(field, table="membership"):
+    """{mrdb_acc: new value} of one field in the signed v2.1.0 decisions."""
+    import csv
+    path = Path(__file__).resolve().parents[1] / "curation" / "v210" / "curation_v210_signed.tsv"
+    with path.open(newline="") as f:
+        return {r["mrdb_acc"]: r["new_value"] for r in csv.DictReader(f, delimiter="\t")
+                if (r["table_name"], r["field"]) == (table, field)}
+
+
+@pytest.fixture(scope="module")
+def parity(tmp_path_factory):
+    """v2.1 rules on records whose calls the signed decisions correct; the curated sites come from the decisions'
+    exception file, as a v2.1.0 release's record_domain carries them."""
+    import record_domain
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(run, "domain_rules", lambda bundle: True)
+        mp.setattr(run, "curated_sites", lambda db: record_domain.read_exceptions())
+        return by_query(identify(DATA / "parity.faa", tmp_path_factory.mktemp("parity"), nearest=None))
+
+
+def test_v21_queries_score_as_their_corrected_records(parity):
+    """A query identical to a corrected record gets the record's new score: its lysine is read from the domains of its
+    primary model (MRDB000146 K232 and MRDB000425 K167 in a later piece; decisions V210-D1), from its call domain
+    (MRDB001935 domain 2, K603; V210-D3), or from a curated site (MRDB005113 K329; V210-D2)."""
+    score = signed("membership_score")
+    assert {q: v.membership_score for q, v in parity.items()} == {q: float(score[q]) for q in parity}
+    v = parity["MRDB001935"]
+    assert (v.detection, v.domain_start, v.domain_end, v.retinal_lysine_position) == ("type_I_rhodopsin", 385, 615, 603)
+    assert v.helixC_motif == signed("helixc_motif", "function_call")["MRDB001935"] == "DVQ"
+    assert (parity["MRDB005113"].detection, parity["MRDB005113"].retinal_lysine_position) == ("heliorhodopsin", 329)
+
+
+def test_curated_sites_come_from_a_v21_record_domain(tmp_path):
+    from mrdb_identify.run import curated_sites
+    assert curated_sites(DB) == {}                      # v1.7.0 has no record_domain
+    db = tmp_path / "v210.sqlite"
+    with sqlite3.connect(db) as con:
+        con.execute("CREATE TABLE record_domain (mrdb_acc TEXT, model TEXT, retinal_site_residue TEXT, "
+                    "retinal_site_position INTEGER, site_source TEXT)")
+        con.executemany("INSERT INTO record_domain VALUES (?, ?, ?, ?, ?)", [
+            ("MRDB005113", "PF18761", "K", 329, "curated"), ("MRDB000001", "PF01036", "K", 229, "alignment")])
+    assert curated_sites(db) == {"MRDB005113": ("PF18761", "K", 329)}

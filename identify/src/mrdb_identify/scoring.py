@@ -86,3 +86,26 @@ def compute(query_faa, seeds_faa, seed_meta_tsv, hmm01036, hmm18761, workdir, *,
         for r in out.itertuples()
     ]
     return out.reset_index()
+
+
+def credit_lysine(scores, queries):
+    """`scores` (compute()) with the retinal lysine credited to `queries` that lack it, rescored with the frozen weights
+    and categories. From v2.1 a query's lysine is read from the domains of its primary model
+    (tools/rhodopsin_domains.py), which the whole-protein alignment of the frozen features can miss; the release's
+    records were corrected the same way (curation decisions V210-D1, V210-D3), so a query scores as its identical
+    record does."""
+    out = scores.copy()
+    hit = out.source_acc.isin(set(queries)) & (out.has_retinal_lysine == 0) & out.gate_has_domain
+    if not hit.any():
+        return out
+    out.loc[hit, "has_retinal_lysine"] = 1
+    ev = sv.evidence_vector(out[hit])
+    out.loc[hit, ev.columns] = ev
+    unrounded, rounded = sv.score_from_evidence(ev)
+    out.loc[hit, "score_unrounded"], out.loc[hit, "membership_score"] = unrounded, rounded
+    out.loc[hit, "membership_category"] = [
+        sv.categorize(r.score_unrounded, r.gate_has_domain, r.is_helio_primary, True, r.gate_complete_core,
+                      r.gate_positive_typeI_margin, False)
+        for r in out[hit].itertuples()
+    ]
+    return out
