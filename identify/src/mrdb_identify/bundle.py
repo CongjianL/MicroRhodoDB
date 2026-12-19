@@ -6,7 +6,8 @@ A bundle is a directory
     scorer/...                     the release's frozen scorer files (seeds, Pfam HMMs, family HMMs)
     refpkg/MR_RT_003/...           the reference tree files placement reads
     db/identify.sqlite             the slim identification database: the rows identification reads, copied from
-                                   the release database unchanged
+                                   the release database unchanged (v1 releases) or read from its current record
+                                   tables (v2 core files, V2_ROWS)
 
 shipped as mrdb-identify-bundle_<tag>.tar.gz. build() makes one from a repository checkout; fetch() downloads one,
 checks it against the SHA-256 pinned in bundles.json and unpacks it into the cache; Bundle.open() checks every file
@@ -30,7 +31,9 @@ from importlib import resources
 from pathlib import Path
 
 FORMAT = "microrhododb-identify-bundle"
-FORMAT_VERSION = "1.0.0"
+FORMAT_VERSION = "1.0.0"      # bundles of v1 releases
+FORMAT_VERSION_V2 = "1.1.0"   # bundles of v2 core files: the same layout, but package versions that do not know the
+                              # v2.1 domain rules (run.domain_rules) must refuse them, not apply the v1.7.0 rules
 MANIFEST = "MANIFEST.json"
 DB_FILE = "db/identify.sqlite"
 REFPKG = "refpkg/MR_RT_003"
@@ -57,6 +60,41 @@ SLIM_TABLES = {
     "record_clade": ("source_acc", "source"),
     "release_metadata": ("release", "key", "value"),
 }
+
+# The same tables for a v2 core file, which keys every call on the record (docs/adr/0005): its current values, one row
+# per source entry. The file's own v_master is not used, because it is a compatibility view that keeps the v1.7.0
+# values. {s} is the schema that holds the core file. record_domain supplies the curated retinal sites (from v2.1.0).
+V2_ROWS = {
+    "protein": "SELECT s.source_acc, r.sequence FROM {s}.source_entry s JOIN {s}.record r USING (mrdb_acc)",
+    "v_master": """
+        SELECT s.source_acc, s.mrdb_acc, m.membership_status, f.func_class, f.evidence_level,
+               CASE WHEN a.basis <> 'outgroup_tip' THEN coalesce(a.clade_id, a.clade_label) END AS clade_id,
+               CASE WHEN a.basis <> 'outgroup_tip' THEN coalesce(a.subclade_id, a.subclade_label) END AS subclade_id,
+               f.helixc_motif AS helixC_motif, r.is_engineered
+        FROM {s}.source_entry s JOIN {s}.record r USING (mrdb_acc) JOIN {s}.membership m USING (mrdb_acc)
+        LEFT JOIN {s}.function_call f USING (mrdb_acc)
+        LEFT JOIN {s}.clade_assignment a ON a.mrdb_acc = s.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1""",
+    # Being a tree tip is a fact of one source entry, not of its record: an identical protein may be the tip.
+    "record_clade": """
+        SELECT s.source_acc, CASE WHEN t.source_acc IS NOT NULL THEN 'reference_tip' ELSE 'placement' END AS source
+        FROM {s}.source_entry s
+        LEFT JOIN {s}.clade_tip t ON t.tree_id = 'MR_RT_003' AND t.source_acc = s.source_acc
+        LEFT JOIN {s}.tree_node n ON n.tree_id = 'MR_RT_003' AND n.tip_accession = s.source_acc
+        WHERE t.source_acc IS NOT NULL OR n.tip_accession IS NULL""",
+}
+V2_SLIM_ROWS = {
+    **V2_ROWS,
+    "release_metadata": "SELECT value AS release, key, value FROM {s}.release_metadata WHERE key = 'version'",
+    "record_domain": """
+        SELECT mrdb_acc, model, retinal_site_residue, retinal_site_position, site_source
+        FROM {s}.record_domain WHERE site_source = 'curated'""",
+}
+
+
+def is_v2_core(con, schema="main"):
+    """Whether `schema` of a connection is a v2 core file (record-keyed tables), not a v1 release or a slim database."""
+    tables = {name for (name,) in con.execute(f"SELECT name FROM {schema}.sqlite_schema WHERE type = 'table'")}
+    return {"record", "source_entry", "membership", "clade_assignment"} <= tables
 
 
 def sha256_file(path):
@@ -89,6 +127,7 @@ class Bundle:
     db: Path
     manifest_sha256: str = None
     _source_db_sha256: str = None
+    format_version: str = FORMAT_VERSION
 
     @property
     def scorer(self):
@@ -103,7 +142,7 @@ class Bundle:
         """The verdict file's `bundle` field (schema 1.1.0)."""
         if self.manifest_sha256 is None:
             return None
-        return {"format_version": FORMAT_VERSION, "manifest_sha256": self.manifest_sha256}
+        return {"format_version": self.format_version, "manifest_sha256": self.manifest_sha256}
 
     @classmethod
     def from_release_dir(cls, release_dir, db, refpkg):
@@ -120,8 +159,8 @@ class Bundle:
         try:
             raw = mpath.read_bytes()
             m = json.loads(raw)
-            if m["format"] != FORMAT or m["format_version"] != FORMAT_VERSION:
-                raise BundleError(f"{mpath}: not a {FORMAT} {FORMAT_VERSION} manifest")
+            if m["format"] != FORMAT or m["format_version"] not in (FORMAT_VERSION, FORMAT_VERSION_V2):
+                raise BundleError(f"{mpath}: not a {FORMAT} {FORMAT_VERSION} or {FORMAT_VERSION_V2} manifest")
             if set(m["files"]) != want:
                 raise BundleError(f"{mpath}: unexpected file list")
             source_sha = m["source_database"]["sha256"]
@@ -136,23 +175,34 @@ class Bundle:
             raise BundleError(f"{mpath}: cannot verify identification bundle; fetch the bundle again") from e
         return cls(scorer_root=root, refpkg=root / REFPKG, db=root / DB_FILE,
                    manifest_sha256=hashlib.sha256(raw).hexdigest(),
-                   _source_db_sha256=source_sha)
+                   _source_db_sha256=source_sha, format_version=m["format_version"])
 
 
 # ------------------------------------------------------------------------------------------------------------ build
 
 def build_slim_db(src, dest):
-    """The slim identification database: the SLIM_TABLES rows of `src`, unchanged, in a fixed order."""
+    """The slim identification database, its rows in a fixed order: the SLIM_TABLES rows of a v1 release unchanged, or
+    the current values of a v2 core file (V2_SLIM_ROWS)."""
     dest = Path(dest)
     if dest.exists():
         dest.unlink()
     con = sqlite3.connect(dest)
     try:
         con.execute("attach database ? as s", (Path(src).resolve().as_uri() + "?mode=ro",))
-        for t, cols in SLIM_TABLES.items():
-            c = ", ".join(cols)
-            con.execute(f"create table {t} ({c})")
-            con.execute(f"insert into {t} select {c} from s.{t} order by {c}")
+        if is_v2_core(con, "s"):
+            has_domains = con.execute("select 1 from s.sqlite_schema where name = 'record_domain'").fetchone()
+            for t, sql in V2_SLIM_ROWS.items():
+                if t == "record_domain" and not has_domains:
+                    continue
+                with closing(con.execute(f"select * from ({sql.format(s='s')}) limit 0")) as rows:
+                    c = ", ".join(column[0] for column in rows.description)
+                con.execute(f"create table {t} ({c})")
+                con.execute(f"insert into {t} select {c} from ({sql.format(s='s')}) order by {c}")
+        else:
+            for t, cols in SLIM_TABLES.items():
+                c = ", ".join(cols)
+                con.execute(f"create table {t} ({c})")
+                con.execute(f"insert into {t} select {c} from s.{t} order by {c}")
         con.execute("create index protein_source_acc on protein(source_acc)")
         con.execute("create index v_master_source_acc on v_master(source_acc)")
         con.execute("create index record_clade_source_acc on record_clade(source_acc)")
@@ -164,7 +214,24 @@ def build_slim_db(src, dest):
 
 
 def connect_ro(db):
-    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
+    """A read-only connection to a release or slim database. On a v2 core file, the tables identification reads
+    (protein, v_master, record_clade) are temporary views of its current values (V2_ROWS), the rows its bundle holds."""
+    con = sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)
+    if is_v2_core(con):
+        for name, sql in V2_ROWS.items():
+            con.execute(f"CREATE TEMP VIEW {name} AS {sql.format(s='main')}")
+    return con
+
+
+def br_sequence(db):
+    """The bacteriorhodopsin sequence of a database, as tools/helixc_motif.br_sequence reads it from a v1 release."""
+    from . import _frozen  # noqa: F401 (makes the frozen modules importable)
+    from helixc_motif import BR_ACC
+    with closing(connect_ro(db)) as con:
+        row = con.execute("select upper(sequence) from protein where source_acc = ?", (BR_ACC,)).fetchone()
+    if not row:
+        raise ValueError(f"{db}: no {BR_ACC} (bacteriorhodopsin) sequence")
+    return row[0]
 
 
 def parse_version(value):
@@ -201,9 +268,12 @@ def dataset_release(db):
     return versions[max(versions)]
 
 
-def build(release_dir, db, refpkg, out_dir):
+def build(release_dir, db, refpkg, out_dir, *, scorer_dir=None):
     """Write mrdb-identify-bundle_<tag>.tar.gz for the release database `db` into `out_dir`; returns its path.
-    The archive is a function of its inputs: entries sorted, fixed mtimes, owners and modes, gzip without a time."""
+    `scorer_dir` is the release directory whose scorer/ to ship, when `release_dir` has none (v2 releases keep the
+    frozen v1.7.0 scorer). The archive is a function of its inputs: entries sorted, fixed mtimes, owners and modes,
+    gzip without a time."""
+    scorer_dir = Path(scorer_dir or release_dir)
     release_dir, refpkg, out_dir = Path(release_dir), Path(refpkg), Path(out_dir)
     release = dataset_release(db)
     tag = tag_of(release)
@@ -212,7 +282,7 @@ def build(release_dir, db, refpkg, out_dir):
     with tempfile.TemporaryDirectory(prefix="mrdb_bundle_") as tmp:
         stage = Path(tmp) / top
         for rel in SCORER_FILES:
-            _copy(release_dir / "scorer" / rel, stage / "scorer" / rel)
+            _copy(scorer_dir / "scorer" / rel, stage / "scorer" / rel)
         for rel in REFPKG_FILES:
             _copy(refpkg / rel, stage / REFPKG / rel)
         (stage / DB_FILE).parent.mkdir(parents=True)
@@ -221,7 +291,9 @@ def build(release_dir, db, refpkg, out_dir):
         for p in sorted(stage.rglob("*")):
             if p.is_file():
                 files[p.relative_to(stage).as_posix()] = {"sha256": sha256_file(p), "size": p.stat().st_size}
-        manifest = {"format": FORMAT, "format_version": FORMAT_VERSION, "release_tag": tag, "dataset_release": release,
+        with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as con:
+            version = FORMAT_VERSION_V2 if is_v2_core(con) else FORMAT_VERSION
+        manifest = {"format": FORMAT, "format_version": version, "release_tag": tag, "dataset_release": release,
                     "source_database": {"file": Path(db).name, "sha256": sha256_file(db),
                                         "size": Path(db).stat().st_size},
                     "files": files}

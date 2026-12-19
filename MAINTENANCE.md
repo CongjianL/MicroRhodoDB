@@ -51,7 +51,13 @@ release database is final:
    `work/identify_bundles/mrdb-identify-bundle_v<version>.tar.gz` and records its size and SHA-256 in
    `identify/src/mrdb_identify/bundles.json`. Build with the `workflow/envs` environment: another SQLite version may
    write the slim database with other bytes.
-2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`.
+   A v2 release is built from its core file with the frozen v1.7.0 scorer:
+   `python tools/build_identify_bundle.py releases/v2.1.0 --db <core file> --scorer releases/v1.7.0 --pin`.
+   Its bundle holds the current calls (not those of the v1.7.0 compatibility views) and has format 1.1.0, which
+   `mrdb-identify` 1.7.3 and earlier refuse, so publish a package version that reads it first.
+2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`, and for a v2 release
+   `MRDB_IDENTIFY_GATE=1 MRDB_DB210=<core file> pytest tests/test_identify_bundle_v2.py`, which also identifies every
+   record against the bundle.
 3. Attach the archive to the release's GitHub Release and list it in `BINARIES.md`.
 
 For each release, run `mrdb-identify reference-sets --release v<version> --export work/reference_sets`.
