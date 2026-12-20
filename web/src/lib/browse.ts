@@ -133,8 +133,8 @@ export function parseBrowse(params: URLSearchParams): ParseResult {
       case "q": s.q = raw.slice(0, 200); break;
       case "func": FUNC_ORDER.includes(v as FuncClass) ? (s.func = v as FuncClass) : bad(k, v); break;
       case "evidence": EVIDENCE_LEVELS.includes(v as EvidenceLevel) ? (s.evidence = v as EvidenceLevel) : bad(k, v); break;
-      case "clade": /^MR_CLD3_(\d{3}|B\d{2})$/.test(v) ? (s.clade = v) : bad(k, v); break;
-      case "sub": /^MR_CLD3_(\d{3}|B\d{2})\.\d{2}$/.test(v) ? (s.sub = v) : bad(k, v); break;
+      case "clade": /^MR_CLD5_(\d{3}|B\d{2})$/.test(v) ? (s.clade = v) : bad(k, v); break;
+      case "sub": /^MR_CLD5_(\d{3}|B\d{2})\.\d{2}$/.test(v) ? (s.sub = v) : bad(k, v); break;
       case "state": CLADE_STATES.includes(v as CladeState) ? (s.state = v as CladeState) : bad(k, v); break;
       case "domain": (DOMAINS as readonly string[]).includes(v) ? (s.domain = v as DomainFilter) : bad(k, v); break;
       case "motif": /^[A-Z\-]{1,5}$/i.test(v) ? (s.motif = v.toUpperCase()) : bad(k, v); break;

@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 import microrhododb as mrdb  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.1 core file")
+pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.1.0 core file")
 
 
 @pytest.fixture
@@ -30,17 +30,17 @@ def db(core):
 @pytest.fixture
 def audit():
     if not os.getenv("MRDB_AUDIT200"):
-        pytest.skip("Set MRDB_AUDIT200 to the v2.0.1 audit file")
+        pytest.skip("Set MRDB_AUDIT200 to the v2.1.0 audit file")
     return Path(os.environ["MRDB_AUDIT200"]).resolve()
 
 
 def test_release_and_read_only_connection(core):
-    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"
+    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"
     with mrdb.MicroRhodoDB(core) as db:
         md = dict(db.release_metadata().itertuples(index=False, name=None))
-        assert md["schema_revision"] == mrdb.SCHEMA_REVISION == "v200.1"
-        assert md["version"] == mrdb.__version__ == "2.0.1"
-        assert db.version() == {"api": "2.0.1", "database_release": "2.0.1", "schema_revision": "v200.1"}
+        assert md["schema_revision"] == mrdb.SCHEMA_REVISION == "v210.1"
+        assert md["version"] == mrdb.__version__ == "2.1.0"
+        assert db.version() == {"api": "2.1.0", "database_release": "2.1.0", "schema_revision": "v210.1"}
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             db.con.execute("CREATE TABLE probe(x)")
     with pytest.raises(sqlite3.ProgrammingError, match="closed"):
@@ -67,6 +67,17 @@ def test_core_path_precedence_and_uri_escaping(core, monkeypatch, tmp_path):
     assert db.db_path == str(core)
     db.close()
     assert not missing.exists()
+
+
+def test_v201_files_are_read(monkeypatch):
+    """v2.0.x files have the older schema revision and every table the API reads."""
+    monkeypatch.delenv("MRDB_AUDIT", raising=False)
+    path = os.getenv("MRDB_BASE_DB201")
+    if not path:
+        pytest.skip("Set MRDB_BASE_DB201 to the v2.0.1 core file")
+    with mrdb.MicroRhodoDB(path) as db:
+        assert db.version() == {"api": "2.1.0", "database_release": "2.0.1", "schema_revision": "v200.1"}
+        assert len(db.records()) == 5299 and len(db.members()) == 2995
 
 
 def test_v170_requires_older_package(monkeypatch):

@@ -4,12 +4,12 @@ Maintainer-facing material moved out of the top-level `README.md`. Users of the 
 
 ## Website 2.0 (`web/`)
 
-The website (React + TypeScript + Vite, "website 2.0") lives in `web/` and serves **dataset v2.0.1**. It is built
-from static JSON exported from the official v2.0.1 core and audit SQLite files. The legacy static browser in `site/`
+The website (React + TypeScript + Vite, "website 2.0") lives in `web/` and serves **dataset v2.1.0**. It is built
+from static JSON exported from the official v2.1.0 core and audit SQLite files. The legacy static browser in `site/`
 (dataset v1.6.0) is kept as the rollback target.
 
 Requirements: Node >= 22 and the `mrdb` conda environment (Python with both release files present; the fetch
-script downloads them from the GitHub Release v2.0.1 and verifies them against `BINARIES.md`).
+script downloads them from the GitHub Release v2.1.0 and verifies them against `BINARIES.md`).
 
 ```bash
 # 0. Get the core and audit files
@@ -52,7 +52,7 @@ python web/scripts/verify_site_artifact.py /tmp/mrdb-site --repo .
 # Preview it exactly as Pages would serve it: http://127.0.0.1:4173/MicroRhodoDB/site/
 python web/scripts/serve_artifact.py /tmp/mrdb-site 4173
 
-# Browser smoke tests against the artifact (routes, deep links, structures, MR_CLD3_017, a11y, outages)
+# Browser smoke tests against the artifact (routes, deep links, structures, clades, a11y, outages)
 cd web && SMOKE_ARTIFACT=/tmp/mrdb-site npx playwright test -c playwright.smoke.config.ts && cd ..
 
 # Release-blocker checklist (report mode never blocks; production mode exits 3 while blockers are open)

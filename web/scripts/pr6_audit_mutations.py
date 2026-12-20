@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-EXP = REPO / "web" / "public" / "data" / "v2.0.1"
+EXP = REPO / "web" / "public" / "data" / "v2.1.0"
 AUDIT = REPO / "web" / "scripts" / "pr6_scientific_audit.py"
 
 
@@ -56,12 +56,12 @@ def place_edge(d):
 
 
 def tip_group(d):
-    k = next(k for k, t in d["tips"].items() if t["level1"] == "MR_CLD3_007")
-    d["tips"][k]["level1"] = "MR_CLD3_004"
+    k = next(k for k, t in d["tips"].items() if t["level1"] == "MR_CLD5_018")
+    d["tips"][k]["level1"] = "MR_CLD5_004"
 
 
-def audit_017(d):
-    c = next(c for c in d["level1"] if c["clade_id"] == "MR_CLD3_017")
+def audit_018(d):
+    c = next(c for c in d["level1"] if c["clade_id"] == "MR_CLD5_018")   # 91 in run1
     c["support_audit"]["iqtree_run1_meets_support_thresholds"] = True
 
 
@@ -88,13 +88,13 @@ def first_placed(exp: Path) -> Path:
 MUTATIONS = [
     ("evidence level of P02945 E1 -> E2 (records-index)", "records-index.json", ri_set("evidence_level", "P02945", "E2")),
     ("membership status swapped to candidate (records-index)", "records-index.json", ri_set("membership_status", "P02945", "typeI_candidate")),
-    ("clade_id of a placed record changed (records-index)", "records-index.json", ri_set("clade_id", "B0R5N9", "MR_CLD3_017")),
+    ("clade_id of a placed record changed (records-index)", "records-index.json", ri_set("clade_id", "B0R5N9", "MR_CLD5_017")),
     ("engineered flag cleared for A0ABF7PQA2", "records-index.json", ri_set("is_engineered", "A0ABF7PQA2", False)),
     ("one source record dropped", "records-index.json", drop_row),
     ("SH-aLRT values of two tree nodes swapped", "phylogeny/explorer.json", swap_support),
     ("tip moved to another level-1 clade", "phylogeny/explorer.json", tip_group),
     ("edge map points to the wrong rooted node", "phylogeny/explorer.json", edge_map),
-    ("MR_CLD3_017 marked as meeting the support thresholds", "clades.json", audit_017),
+    ("MR_CLD5_018 marked as meeting the thresholds in run1", "clades.json", audit_018),
     ("PDB 1AP9 linked to the wrong source record", "structures-index.json", pdb_link),
     ("accession map points to the wrong MRDB record", "accessions.json", acc_map),
     ("placement best edge changed in a record file", None, place_edge),
@@ -130,7 +130,7 @@ def main() -> None:
     a = ap.parse_args()
     res = []
     with tempfile.TemporaryDirectory(prefix="mrdb_pr6_mut_", dir=scratch_root(a.tmp_root)) as td:
-        base = Path(td) / "v2.0.1"
+        base = Path(td) / "v2.1.0"
         shutil.copytree(EXP, base)
         scratch = Path(td) / "o"
         res.append({"mutation": "none (unmodified copy)", **run(base, scratch), "expected": 0})

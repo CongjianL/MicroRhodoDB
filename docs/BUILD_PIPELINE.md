@@ -2,7 +2,7 @@
 
 ## v2.0.0 Python API
 
-The API reads schema `v200.1`. The build needs the frozen v1.7.0 and Env v0.2.0
+The API reads schemas `v200.1` and `v210.1`. The v2.0.0 build needs the frozen v1.7.0 and Env v0.2.0
 databases. Set `MRDB_DB170` and `MRDB_ENV020` to those files. Run these commands
 from the repository root in the workflow environment.
 
@@ -24,6 +24,19 @@ snakemake -s workflow/Snakefile --cores 1 all_v201 --omit-from parquet_v201 --co
 export MRDB_DB=work/v201_rebuild/db/microrhododb_v2.0.1.sqlite
 export MRDB_AUDIT=work/v201_rebuild/db/microrhododb_v2.0.1_audit.sqlite
 ```
+
+v2.1.0 is built from the two v2.0.1 files (`pipeline/v210/`, `curation/v210/`, `refpkg/MR_RT_005/`) and needs HMMER. With
+the v2.0.1 files from the step above, or from the v2.0.1 GitHub Release:
+
+```bash
+snakemake -s workflow/Snakefile --cores 4 all_v210 --omit-from parquet_v210 --config \
+  v201_core=work/v201_rebuild/db/microrhododb_v2.0.1.sqlite \
+  v201_audit=work/v201_rebuild/db/microrhododb_v2.0.1_audit.sqlite v170_db="$MRDB_DB170" v210_release_date=2026-12-20
+export MRDB_DB=work/v210_rebuild/db/microrhododb_v2.1.0.sqlite
+export MRDB_AUDIT=work/v210_rebuild/db/microrhododb_v2.1.0_audit.sqlite
+```
+
+The release date is the build date stored in the database; with 2026-12-20 the files have the checksums in `BINARIES.md`.
 
 `MRDB_DB` selects the core file. Only audit queries require `MRDB_AUDIT`.
 The query package ships without either database. See [the data model](DATA_MODEL.md)

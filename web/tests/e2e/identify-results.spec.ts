@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { VerdictFile } from "../../src/data/identifyTypes";
+import { IDENTIFY_DATABASE, IDENTIFY_RELEASE, TREE_ID, treeOfRelease } from "../../src/data/release";
 import { IDENTIFY_E2E_URL, MOCK_IDENTIFY_ORIGIN } from "../identifyE2eConfig";
 
 const ID = "result-test".padEnd(32, "x");
@@ -391,21 +392,49 @@ function placementFile(): VerdictFile {
   } : { ...v, placement_branches: null }) };
 }
 
-test("placement shows the release branch, opens it in Phylogeny and exports SVG", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+/** A placement on the tree this website shows. Until identification moves to such a release, placements are listed only. */
+const DRAWN = treeOfRelease(IDENTIFY_RELEASE) === TREE_ID;
+function served(file: VerdictFile): VerdictFile {
+  return { ...file, dataset_release: IDENTIFY_DATABASE.dataset_release, database_sha256: IDENTIFY_DATABASE.sha256 };
+}
+function drawnFile(): VerdictFile {
+  const file = served(placementFile());
+  Object.assign(file.verdicts[2], { clade_id: "MR_CLD5_010", subclade_id: "MR_CLD5_010.01",
+    placement_branches: [{ edge: "E0309", lwr: 1, pendant_length: 0.0516354422, distal_length: 0.0581149522 }] });
+  return file;
+}
+
+test("a placement on the tree of another release is listed, not drawn", async ({ page }) => {
+  test.skip(DRAWN, "identification uses the tree of this website");
   await mockJob(page, placementFile());
   await page.goto(BASE + "/query/3");
+  const other = page.getByTestId("placement-other-tree");
+  await expect(other).toContainText("MicroRhodoDB v1.7.0 uses reference tree MR_RT_003. This website shows MR_RT_005");
+  await expect(other.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0517 of MR_RT_003");
+  await expect(page.getByTestId("query-tree")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in Phylogeny" })).toHaveCount(0);
+  // the clade link opens the page that names the clades of this release
+  await other.getByRole("link", { name: "MR_CLD3_009", exact: true }).click();
+  await expect(page.getByTestId("published-clade-page")).toHaveAttribute("data-clade", "MR_CLD3_009");
+  await expect(page.getByTestId("clade-successors")).toContainText("MR_CLD5_010");
+});
+
+test("placement shows the release branch, opens it in Phylogeny and exports SVG", async ({ page }) => {
+  test.skip(!DRAWN, "identification uses the tree of another release");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mockJob(page, drawnFile());
+  await page.goto(BASE + "/query/3");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
-  await expect(tree.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "50");
-  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0517");
+  await expect(tree.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "42");
+  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0309");
   await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-best", "true");
   await expect(tree.getByText("LWR 1.000", { exact: true })).toHaveAttribute("paint-order", "stroke");
   await expect(tree.getByTestId("tree-tip-label").filter({ hasText: "A0A411LJN5" })).toHaveAttribute("data-nearest-tip", "true");
-  await expect(tree.locator("#query-tree-caption")).toContainText(/MR_CLD3_009\.02.*1\.000.*A0A411LJN5.*MRDB001838.*0\.057/);
-  await expect(tree.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0517");
+  await expect(tree.locator("#query-tree-caption")).toContainText(/MR_CLD5_010\.01.*1\.000.*A0A411LJN5.*MRDB001838.*0\.052/);
+  await expect(tree.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0309");
   const legend = tree.getByRole("list", { name: "Subclade colours" });
-  const strip = tree.locator('[data-group="MR_CLD3_009.02"] path');
-  const swatch = legend.getByRole("listitem").filter({ hasText: "MR_CLD3_009.02" }).locator("span");
+  const strip = tree.locator('[data-group="MR_CLD5_010.01"] path');
+  const swatch = legend.getByRole("listitem").filter({ hasText: "MR_CLD5_010.01" }).locator("span");
   const barColour = await strip.first().evaluate((el) => getComputedStyle(el).fill);
   await expect(swatch).toHaveCSS("background-color", barColour);
   const labels = tree.getByTestId("tree-tip-label");
@@ -417,43 +446,45 @@ test("placement shows the release branch, opens it in Phylogeny and exports SVG"
   expect(longest.text).not.toContain("…");
   const [download] = await Promise.all([page.waitForEvent("download"), tree.getByRole("button", { name: "Download SVG" }).click()]);
   const exported = readFileSync((await download.path())!, "utf8");
-  expect(exported).toContain("E0517");
+  expect(exported).toContain("E0309");
   expect(exported).toContain(longest.text);
   await tree.getByRole("link", { name: "Open in Phylogeny" }).click();
-  await expect(page).toHaveURL(/edge=E0517&label=q_A0ABR6K4I3/);
+  await expect(page).toHaveURL(/edge=E0309&label=q_A0ABR6K4I3/);
   await expect(page.getByTestId("tree-canvas").getByTestId("tree-query-marker")).toContainText("q_A0ABR6K4I3");
 });
 
 test("the root-split placement draws one best marker in the report and in Phylogeny", async ({ page }) => {
-  const file = placementFile();
-  Object.assign(file.verdicts[2].placement_branches![0], { edge: "E0397" });
+  test.skip(!DRAWN, "identification uses the tree of another release");
+  const file = drawnFile();
+  Object.assign(file.verdicts[2].placement_branches![0], { edge: "E0599" });
   await mockJob(page, file);
   await page.goto(BASE + "/query/3");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
   await expect(tree.getByTestId("tree-query-marker")).toHaveCount(1);
-  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0397");
+  await expect(tree.getByTestId("tree-query-marker")).toHaveAttribute("data-edge", "E0599");
   await expect(tree.getByRole("list", { name: "Placement branches" }).getByRole("listitem")).toHaveCount(1);
   await tree.getByRole("link", { name: "Open in Phylogeny" }).click();
   await expect(page.getByTestId("tree-canvas").getByTestId("tree-query-marker")).toHaveCount(1);
 });
 
 test("an identical reference tip without a clade has a scrollable 15-tip neighbourhood at 390 px", async ({ page }) => {
+  test.skip(!DRAWN, "identification uses the tree of another release");
   await page.setViewportSize({ width: 390, height: 844 });
-  const file = placementFile();
+  const file = drawnFile();
   const v = file.verdicts[3];
-  const tip = { ...v.identical_records.find((record) => record.is_reference_tip)!, source_acc: "B1YFV8",
-    mrdb_acc: "MRDB001607", clade_id: null, subclade_id: null };
-  Object.assign(v, { query: "q_B1YFV8", classification: "unassigned", clade_id: null, subclade_id: null,
+  const tip = { ...v.identical_records.find((record) => record.is_reference_tip)!, source_acc: "G3CEP6",
+    mrdb_acc: "MRDB001647", clade_id: null, subclade_id: null };
+  Object.assign(v, { query: "q_G3CEP6", classification: "unassigned", clade_id: null, subclade_id: null,
     function_hint: null, hint_reference: null, identical_records: [tip] });
   await mockJob(page, file);
   await page.goto(BASE + "/query/4");
   const placement = page.getByRole("region", { name: "Placement on the reference tree" });
-  await expect(placement.locator("#query-tree-caption")).toContainText("Identical to reference-tree tip B1YFV8; not placed");
+  await expect(placement.locator("#query-tree-caption")).toContainText("Identical to reference-tree tip G3CEP6; not placed");
   await expect(placement.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "15");
   await expect(placement.getByTestId("tree-highlight-tip")).toBeVisible();
   const area = placement.getByRole("region", { name: "Reference subtree scroll area" });
-  const tipLabel = placement.getByTestId("tree-tip-label").filter({ hasText: "B1YFV8" });
-  await expect(tipLabel).toHaveText("B1YFV8 Exiguobacterium sibiricum (strain DSM 17290 / CCUG 55495 / CIP 109462 / JCM 13490 / 255-15)");
+  const tipLabel = placement.getByTestId("tree-tip-label").filter({ hasText: "G3CEP6" });
+  await expect(tipLabel).toHaveText("G3CEP6 Acetabularia acetabulum (Mermaid's wine glass) (Acetabularia mediterranea)");
   await area.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   expect(await area.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(await tipLabel.evaluate((el) => el.getBoundingClientRect().right
@@ -489,11 +520,15 @@ test("query nearest table keeps record IDs, status and clade IDs on one line wit
 });
 
 test("reference tips and ineligible or older placements have individual explanations", async ({ page }) => {
-  await mockJob(page, currentFile());
+  await mockJob(page, served(currentFile()));
   await page.goto(BASE + "/query/4");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
-  await expect(tree.getByTestId("tree-highlight-tip")).toBeVisible();
-  await expect(tree.locator("#query-tree-caption")).toContainText(/P02945.*MRDB000001/);
+  if (DRAWN) {
+    await expect(tree.getByTestId("tree-highlight-tip")).toBeVisible();
+    await expect(tree.locator("#query-tree-caption")).toContainText(/P02945.*MRDB000001/);
+  } else {
+    await expect(tree.getByTestId("placement-other-tree")).toContainText("Identical to reference-tree tip P02945; not placed.");
+  }
   for (const [i, message] of [
     [1, "Rhodopsin-like queries are outside Type-I placement."],
     [2, "Heliorhodopsin queries are outside Type-I placement."],

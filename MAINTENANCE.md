@@ -16,14 +16,14 @@ maintainer on 2026-10-24.
   record (`sequence_source.source_release`), and reports InterPro counts with retrieval dates.
 - **Curation updates:** literature-driven E1 changes and error corrections reported by users are batched into
   the next minor release. Every curator decision is recorded with decider and date in the release database.
-- **Versioning:** `microrhododb` 2.0.1 reads the v2.0.1 database. `mrdb-identify` 1.7.3
+- **Versioning:** `microrhododb` 2.1.0 reads the v2.1.0 database and opens v2.0.x files. `mrdb-identify` 1.7.3
   uses the v1.7.0 bundle by default. Released databases are immutable. Dataset
   corrections go into a new release with a `CHANGELOG.md` entry.
 
 ## Release date (release step)
 
 A dataset release is dated by the day it is published, not by the day its database was built. The database keeps
-its build date in `release_metadata.release_date` (2026-12-13 for v2.0.0, 2026-12-17 for v2.0.1). The database is not rebuilt to change
+its build date in `release_metadata.release_date` (2026-12-13 for v2.0.0, 2026-12-17 for v2.0.1, 2026-12-20 for v2.1.0). The database is not rebuilt to change
 that date, so every SHA-256 pin stays valid. The website shows the publication day as the release date and the
 build date as "Database built".
 

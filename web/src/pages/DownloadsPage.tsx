@@ -53,8 +53,8 @@ function FileRow({ label, description, url, bytes, asset, tag }: {
   );
 }
 
-function AssetRow({ file }: { file: ReleaseAsset }) {
-  return <FileRow {...file} url={releaseAsset(file.name)} asset={file.name} />;
+function AssetRow({ file, tag }: { file: ReleaseAsset; tag?: string }) {
+  return <FileRow {...file} url={releaseAsset(file.name, tag)} asset={file.name} tag={tag} />;
 }
 
 function Command({ label, command }: typeof installCommands[number]) {
@@ -113,7 +113,7 @@ function Body({ data }: { data: Downloads }) {
         <p>Explore the reference tree on the <a href={href.phylogeny()}>Phylogeny</a> page.</p>
         <ul>
           {treeFiles.map((file) => <FileRow key={file.path} {...file} url={rawFile(`${TREE_DIR}/${file.path}`)} />)}
-          <AssetRow file={reference} />
+          <AssetRow file={reference} tag={RELEASE_LABEL} />
         </ul>
       </Section>
       <div className="mb-8 max-w-4xl space-y-3 text-sm" data-testid="dl-checksums">

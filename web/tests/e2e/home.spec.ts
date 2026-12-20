@@ -17,18 +17,18 @@ test.describe("Home", () => {
     for (const id of ["records_counted", "source_entries", "typeI_candidates", "records_with_pdb", "records_with_afdb", "call_conflict"]) {
       await expect(page.getByTestId(`ctx-${id}`)).toHaveText(fmt(metric(S, id)));
     }
-    // frozen v2.0.1 headline values: records (unique sequences) with their source entries beside them
+    // frozen v2.1.0 headline values: records (unique sequences) with their source entries beside them
     await expect(page.getByTestId("stat-records-value")).toHaveText("5,299");
     await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,293");
     await expect(page.getByTestId("ctx-source_entries")).toHaveText("5,466");
     await expect(page.getByTestId("context-metrics")).toContainText("5,460 source entries");
     await expect(page.getByTestId("release-line")).toContainText("5,299 records");
     await expect(page.getByTestId("release-line")).toContainText("5,466 UniProtKB source entries");
-    await expect(page.getByTestId("stat-tips")).toContainText("17 level-1 clades + 2 backbone groups");
+    await expect(page.getByTestId("stat-tips")).toContainText("18 level-1 clades + 2 backbone groups");
     await expect(page.getByTestId("stat-e1")).toContainText("of 5,293 counted records");
     await expect(page.getByTestId("stat-members")).toContainText("of 5,299 records");
-    await expect(page.getByTestId("release-line")).toContainText("v2.0.1");
-    await expect(page.getByTestId("footer-release")).toContainText("2.0.1");
+    await expect(page.getByTestId("release-line")).toContainText("v2.1.0");
+    await expect(page.getByTestId("footer-release")).toContainText("2.1.0");
     expect(watch.errors).toEqual([]);
   });
 
@@ -54,20 +54,19 @@ test.describe("Home", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("tree preview draws the real 472-tip MR_RT_003 tree and discloses MR_CLD3_017 uncertainty", async ({ page, watch }) => {
+  test("tree preview draws the real 471-tip MR_RT_005 tree; the legend gives support and passing searches", async ({ page, watch }) => {
     await page.goto("#/");
     const C = await dataJson<Clades>(page, "clades.json");
     const tree = page.getByTestId("tree-preview");
-    await expect(tree).toHaveAttribute("data-tips", "472");
+    await expect(tree).toHaveAttribute("data-tips", "471");
     await expect(tree.locator("path").first()).toBeVisible();
     const legend = page.getByTestId("clade-legend");
     await expect(legend.locator("tbody tr")).toHaveCount(C.level1.length);
-    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("50.3");
-    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("72");
-    await expect(legend).toContainText("fails thresholds");
+    // MR_CLD5_018 is below 95 in run1 and passes in the other two searches
+    await expect(page.getByTestId("legend-support-MR_CLD5_018")).toHaveText("95.7 / 91");
+    await expect(legend.locator("tbody tr").filter({ hasText: "MR_CLD5_018" })).toContainText("2 of 3 searches");
+    await expect(legend.locator("tbody tr").filter({ hasText: "MR_CLD5_009" })).toContainText("3 of 3 searches");
     await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
-    // the rooted-file labels are never shown: MR_CLD3_017's DB/rooted-file label is 100/100
-    await expect(page.getByTestId("legend-support-MR_CLD3_017")).not.toContainText("100");
     expect(watch.errors).toEqual([]);
   });
 
@@ -113,7 +112,7 @@ test.describe("Home", () => {
 test("About does not download the full database and states provenance", async ({ page, watch }) => {
   await page.goto("#/about");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("About");
-  await expect(page.locator("main")).toContainText("b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3");
+  await expect(page.locator("main")).toContainText("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
   await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   for (const f of watch.dataFiles()) for (const re of HEAVY) expect(f, `About requested ${f}`).not.toMatch(re);

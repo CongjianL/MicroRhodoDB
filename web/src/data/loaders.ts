@@ -1,10 +1,10 @@
 /**
  * Static data loaders for the export contract (WEB_DATA_CONTRACT.md, schema 1.5.0; PR-5 adds downloads.json and loaders for the
  * structures, watchlist and publication indexes used by the explorer pages; PR-4a adds formal assignment counts to clades.json; PR-4 adds
- * phylogeny/explorer.json, the IQ-TREE run1 support source and a clearly labelled DERIVED Newick).
+ * phylogeny/explorer.json, and the IQ-TREE run1 support source).
  *
  * Every file is fetched lazily, at most once per page load, from the release-versioned
- * directory named by data/current.json (e.g. data/v2.0.1/). URLs contain the release, so
+ * directory named by data/current.json (e.g. data/v2.1.0/). URLs contain the release, so
  * browser caching is release-keyed. Lightweight pages (Home, About) never call
  * loadRecordsIndex/loadAccessions/loadRecord/loadCorpusFasta.
  */
@@ -69,7 +69,7 @@ export const loadClades = () => json<Clades>("clades.json");
 export const loadVocabulary = () => json<Vocabulary>("vocabulary.json");
 export const loadCladeTips = () => json<CladeTips>("phylogeny/clade_tips.json");
 export const loadTips = () => json<Tips>("phylogeny/tips.json");
-export const loadNewick = () => text("phylogeny/MR_RT_003.rooted.treefile");
+export const loadNewick = () => text("phylogeny/MR_RT_005.rooted.treefile");
 /* Phylogeny explorer / clade pages (PR-4): node table aligned to the rooted Newick by preorder. */
 export const loadExplorer = () => json<Explorer>("phylogeny/explorer.json");
 

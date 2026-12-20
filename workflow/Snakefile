@@ -865,7 +865,8 @@ V210_CUR = f"{RP}curation/v210"
 
 rule all_v210:
     input:
-        f"{V210_OUT}/.tests_v210_passed"
+        f"{V210_OUT}/.tests_v210_passed",
+        f"{V210_OUT}/parquet"
 
 rule rebuild_v210:
     input:
@@ -906,3 +907,15 @@ rule test_v210:
     shell:
         "MRDB_DB210={input.core:q} MRDB_AUDIT210={input.audit:q} MRDB_BASE_DB201={input.core201:q} "
         "MRDB_BASE_AUDIT201={input.audit201:q} MRDB_LOSSLESS210={input.lossless:q} python -m pytest -q {input.tests:q}"
+
+rule parquet_v210:
+    input:
+        core=rules.rebuild_v210.output.core, script=f"{V200_SRC}/export_parquet_v200.py",
+        lib=f"{V200_SRC}/v200_lib.py", tests=f"{RP}tests/test_parquet_v200.py"
+    output:
+        directory(f"{V210_OUT}/parquet")
+    conda:
+        "envs/export.yml"
+    shell:
+        "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
+        "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"

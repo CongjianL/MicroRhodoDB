@@ -86,5 +86,5 @@ export const CLADE_STATE_LABEL: Record<CladeState, string> = {
 export const DOMAIN_NONE = "none";
 export const domainLabel = (d: string | null) => d ?? "No domain assigned";
 
-/** Short display of a clade id: MR_CLD3_006 -> "006", MR_CLD3_B01 -> "B01". */
-export const cladeShort = (id: string) => id.replace(/^MR_CLD3_/, "");
+/** Short display of a clade id: MR_CLD5_006 -> "006", MR_CLD5_B01 -> "B01". */
+export const cladeShort = (id: string) => id.replace(/^MR_CLD[35]_/, "");

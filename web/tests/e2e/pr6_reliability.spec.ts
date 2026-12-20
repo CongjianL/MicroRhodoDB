@@ -144,7 +144,7 @@ raw.describe("PR-6 failure injection (uncaught errors only)", () => {
   raw("data outage: summary.json 503 on Home shows an error with Retry; Retry recovers", async ({ page }) => {
     const errs = pageErrors(page);
     let fail = true;
-    await page.route("**/data/v2.0.1/summary.json", (r) => (fail ? r.fulfill({ status: 503, body: "down" }) : r.fallback()));
+    await page.route("**/data/v2.1.0/summary.json", (r) => (fail ? r.fulfill({ status: 503, body: "down" }) : r.fallback()));
     await page.goto("#/");
     const alert = page.getByRole("alert").filter({ hasText: /Could not load/ }).first();
     await rawExpect(alert).toBeVisible();
@@ -156,7 +156,7 @@ raw.describe("PR-6 failure injection (uncaught errors only)", () => {
 
   raw("truncated JSON (records-index) on Browse shows an error state, not a crash", async ({ page }) => {
     const errs = pageErrors(page);
-    await page.route("**/data/v2.0.1/records-index.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"columns":["a"' }));
+    await page.route("**/data/v2.1.0/records-index.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"columns":["a"' }));
     await page.goto("#/browse");
     await rawExpect(page.getByRole("alert").filter({ hasText: /Invalid or truncated data/ }).first()).toBeVisible();
     await rawExpect(page.getByRole("navigation", { name: "Primary", exact: true })).toBeVisible();
@@ -166,7 +166,7 @@ raw.describe("PR-6 failure injection (uncaught errors only)", () => {
   raw("hung data request times out into an error state (timeout shortened for the test)", async ({ page }) => {
     const errs = pageErrors(page);
     await page.addInitScript(() => { (window as unknown as { __MRDB_DATA_TIMEOUT_MS: number }).__MRDB_DATA_TIMEOUT_MS = 1500; });
-    await page.route("**/data/v2.0.1/structures-index.json", () => { /* never answer */ });
+    await page.route("**/data/v2.1.0/structures-index.json", () => { /* never answer */ });
     await page.goto("#/structures");
     await rawExpect(page.getByRole("alert").filter({ hasText: /Timed out/ }).first()).toBeVisible({ timeout: 10_000 });
     rawExpect(errs).toEqual([]);
@@ -174,7 +174,7 @@ raw.describe("PR-6 failure injection (uncaught errors only)", () => {
 
   raw("network failure of a record file shows an error; the rest of the site keeps working", async ({ page }) => {
     const errs = pageErrors(page);
-    await page.route("**/data/v2.0.1/records/MRDB000001.json", (r) => r.abort("internetdisconnected"));
+    await page.route("**/data/v2.1.0/records/MRDB000001.json", (r) => r.abort("internetdisconnected"));
     await page.goto("#/record/MRDB000001");
     await rawExpect(page.getByRole("alert").first()).toBeVisible();
     await page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Browse" }).click();
@@ -241,7 +241,7 @@ test.describe("PR-6 repeated interactions and resource use", () => {
   test("tree: 20 layout/colour toggles and 30 zoom steps stay consistent", async ({ page, watch }) => {
     await page.goto("#/phylogeny");
     const canvas = page.getByTestId("tree-canvas");
-    await expect(canvas).toHaveAttribute("data-visible-leaves", "472");
+    await expect(canvas).toHaveAttribute("data-visible-leaves", "471");
     for (let i = 0; i < 10; i++) {
       await page.getByTestId("layout-radial").click();
       await expect(canvas).toHaveAttribute("data-layout", "radial");
@@ -250,7 +250,7 @@ test.describe("PR-6 repeated interactions and resource use", () => {
     }
     for (let i = 0; i < 15; i++) await page.getByTestId("zoom-in").click();
     for (let i = 0; i < 15; i++) await page.getByTestId("zoom-out").click();
-    await expect(canvas).toHaveAttribute("data-visible-leaves", "472");
+    await expect(canvas).toHaveAttribute("data-visible-leaves", "471");
     expect(watch.errors).toEqual([]);
   });
 
@@ -297,14 +297,14 @@ test.describe("PR-6 keyboard and alternatives", () => {
     });
   }
 
-  test("tree canvas has a label and a text alternative; the Clade Explorer table lists all 19 groups", async ({ page, watch }) => {
+  test("tree canvas has a label and a text alternative; the Clade Explorer table lists all 20 groups", async ({ page, watch }) => {
     await page.goto("#/phylogeny");
     const canvas = page.getByTestId("tree-canvas");
     await expect(canvas).toHaveAttribute("aria-describedby", "tree-text-alt");
     await expect(page.getByTestId("tree-text-alt")).toContainText("Text alternative");
     await page.getByTestId("tree-text-alt").getByRole("button", { name: "Clade Explorer table" }).click();
     await expect(page.locator("#ce-h")).toBeFocused();
-    await expect(page.getByTestId("clade-explorer").locator("tbody tr")).toHaveCount(19);
+    await expect(page.getByTestId("clade-explorer").locator("tbody tr")).toHaveCount(20);
     expect(watch.errors).toEqual([]);
   });
 });

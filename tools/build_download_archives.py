@@ -1,4 +1,5 @@
-"""Build the two checksummed v1.7.0 download archives from the frozen repository files."""
+"""Build the checksummed download archives from the frozen repository files: the v1.7.0 detection profiles, and the
+reference packages of v1.7.0 (MR_RT_003) and v2.1.0 (MR_RT_005)."""
 import argparse
 import gzip
 import hashlib
@@ -8,6 +9,7 @@ from pathlib import Path
 
 
 TAG = "v1.7.0"
+REFERENCE_PACKAGES = (("MR_RT_003", "v1.7.0"), ("MR_RT_005", "v2.1.0"))
 DETECTION_README = """# Detection HMMs and seed sequences (MicroRhodoDB v1.7.0)
 
 PF01036.25.hmm and PF18761.8.hmm are the Pfam domain profiles used in detection.
@@ -87,12 +89,13 @@ def build(repo, out):
     detection["SHA256SUMS"] = "".join(
         f"{sha256(data)}  {name}\n" for name, data in sorted(detection.items())
     ).encode("utf-8")
-    refpkg = repo / "refpkg/MR_RT_003"
-    reference = checked_files(refpkg)
-    reference["SHA256SUMS"] = (refpkg / "SHA256SUMS").read_bytes()
     out.mkdir(parents=True, exist_ok=True)
     print(write_archive(out, f"mrdb-detection-hmms_{TAG}", detection), end="")
-    print(write_archive(out, f"mrdb-refpkg-MR_RT_003_{TAG}", reference), end="")
+    for tree, tag in REFERENCE_PACKAGES:
+        refpkg = repo / "refpkg" / tree
+        reference = checked_files(refpkg)
+        reference["SHA256SUMS"] = (refpkg / "SHA256SUMS").read_bytes()
+        print(write_archive(out, f"mrdb-refpkg-{tree}_{tag}", reference), end="")
 
 
 if __name__ == "__main__":

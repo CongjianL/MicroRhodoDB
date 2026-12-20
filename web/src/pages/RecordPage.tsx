@@ -73,7 +73,7 @@ function RecordNotFound({ accession, malformed = false }: { accession: string; m
         <code className="break-all text-ink">{accession}</code>{" "}
         {malformed
           ? "is not a valid accession. MRDB accessions look like MRDB000001; source (UniProt) accessions look like P02945 or A0A135LS53."
-          : "is not an MRDB accession or a source (UniProt) accession in release v2.0.1."}{" "}
+          : "is not an MRDB accession or a source (UniProt) accession in release v2.1.0."}{" "}
         Watchlist candidates are not database records.
       </p>
       <div className="mt-5 max-w-2xl">
@@ -206,7 +206,7 @@ function RecordView({ entry, focus, via, routeAcc, params, clades, vocab }: {
       ) : null}
       {cladeKey && caveats.has(cladeKey) ? (
         <p className="mb-4 max-w-4xl text-sm" data-testid="record-caveat-hint">
-          <FlagBadge tone="warn">support caveat</FlagBadge> {cladeKey} fails the corrected clade-support thresholds; see <a href={href.record(routeAcc, "section=phylogeny")} onClick={(e) => { e.preventDefault(); onNav("phylogeny"); }}>Phylogenetic placement</a>.
+          <FlagBadge tone="warn">support caveat</FlagBadge> {cladeKey} does not meet the clade rule; see <a href={href.record(routeAcc, "section=phylogeny")} onClick={(e) => { e.preventDefault(); onNav("phylogeny"); }}>Phylogenetic placement</a>.
         </p>
       ) : null}
 

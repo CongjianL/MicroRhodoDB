@@ -61,7 +61,7 @@ export default function AboutPage() {
 
             <h2>Reference phylogeny and clades</h2>
             <p>
-              Records are placed on the {S("tree_tips")}-tip MR_RT_003 reference tree, rooted on the heliorhodopsin outgroup. The classification comprises{" "}
+              Records are placed on the {S("tree_tips")}-tip MR_RT_005 reference tree, rooted on the heliorhodopsin outgroup. The classification comprises{" "}
               <strong>{c.display}</strong>. Level-1 clades are {r.level1.min_tips}–{r.level1.max_tips}-tip clades with {thresholdText(c)}; subclades are{" "}
               {r.subclade.min_tips}–{r.subclade.max_tips}-tip clades with SH-aLRT ≥ {r.subclade.min_sh_alrt} and UFBoot ≥ {r.subclade.min_ufboot}. {r.backbone_group}
             </p>
@@ -74,7 +74,7 @@ export default function AboutPage() {
             <dl className="not-prose grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
               <dt className="text-ink-2">Dataset release</dt><dd>v{m.dataset_release} ({m.release_date}), schema revision {m.schema_revision}</dd>
               <dt className="text-ink-2">Source database</dt><dd><span className="break-all font-mono text-xs leading-5">{m.source_db.file}<br />SHA-256 {m.source_db.sha256}</span><br /><span data-testid="about-database-built">Database built {m.database_built}</span></dd>
-              <dt className="text-ink-2">Reference tree</dt><dd className="break-all font-mono text-xs leading-5">MR_RT_003.rooted.treefile SHA-256 {m.refpkg.rooted_treefile_sha256}</dd>
+              <dt className="text-ink-2">Reference tree</dt><dd className="break-all font-mono text-xs leading-5">MR_RT_005.rooted.treefile SHA-256 {m.refpkg.rooted_treefile_sha256}</dd>
               <dt className="text-ink-2">Website data schema</dt><dd>{m.schema_version} (website {m.website_version})</dd>
               <dt className="text-ink-2" id="license">License</dt><dd>{m.license}</dd>
             </dl>

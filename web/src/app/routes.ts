@@ -163,8 +163,8 @@ export function routeTitle(r: Route): string {
 export const MRDB_RE = /^MRDB\d{6}$/;
 export const UNIPROT_RE = /^(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
 export const PDB_RE = /^[1-9][A-Z0-9]{3}$/;
-export const CLADE_RE = /^MR_CLD3_(?:\d{3}|B\d{2})$/;
-export const SUBCLADE_RE = /^MR_CLD3_(?:\d{3}|B\d{2})\.\d{2}$/;
+export const CLADE_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})$/;
+export const SUBCLADE_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})\.\d{2}$/;
 
 /**
  * Universal search routing (Home and header search). Pure function; unit tested.
@@ -176,6 +176,7 @@ export function routeForQuery(raw: string): string {
   if (!q) return href.browse();
   const up = q.toUpperCase();
   if (MRDB_RE.test(up) || UNIPROT_RE.test(up)) return href.record(up);
+  if (/^MR_CLD3_/.test(up) && (CLADE_RE.test(up) || SUBCLADE_RE.test(up))) return href.clade(up);   // earlier clades: their page names the successors
   const base = new URLSearchParams({ group: "all", eng: "1" });
   if (PDB_RE.test(up) && /[A-Z]/.test(up)) base.set("pdbid", up);
   else if (CLADE_RE.test(up)) base.set("clade", up);

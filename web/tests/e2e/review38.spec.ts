@@ -35,16 +35,25 @@ test.describe("record page: the call and the tree position belong to the record"
     expect(watch.errors).toEqual([]);
   });
 
-  test("A0A411LJN5 is a tip, but MRDB001838 is assigned by the placement of A0A0C9NB29", async ({ page, watch }) => {
-    await page.goto("#/record/A0A411LJN5?section=phylogeny");
-    await expect(page.getByTestId("ph-assigned-via")).toContainText("EPA-ng placement of the record");
-    await expect(page.getByTestId("ph-assigned-via")).toContainText("A0A0C9NB29");
-    await expect(page.getByTestId("ph-tip")).toContainText("Yes");
-    await expect(page.getByTestId("ph-tip")).toContainText("anchor_characterized");
-    await expect(page.getByTestId("record-own-tip-link")).toHaveAttribute("href", /tip=A0A411LJN5/);
-    await expect(page.getByTestId("placement-table")).toContainText("Best edge");
-    await expect(page.getByTestId("mini-tree-explorer")).toHaveAttribute("href", /placement=MRDB001838/);
-    await expect(page.getByTestId("mini-tree-own-tip")).toHaveAttribute("href", /tip=A0A411LJN5/);
+  test("MRDB001838 takes its position from the tip A0A411LJN5, which is not its representative A0A0C9NB29", async ({ page, watch }) => {
+    for (const [acc, own] of [["A0A0C9NB29", "No"], ["A0A411LJN5", "Yes"]]) {
+      await page.goto(`#/record/${acc}?section=phylogeny`);
+      await expect(page.getByTestId("ph-assigned-via")).toContainText("Reference tip A0A411LJN5");
+      await expect(page.getByTestId("ph-assigned-via")).toContainText("a source entry with the same sequence");
+      await expect(page.getByTestId("ph-tip")).toContainText(own);
+      await expect(page.getByTestId("placement-none")).toContainText("A0A411LJN5 is a tip of the reference tree");
+      await expect(page.getByTestId("mini-tree-explorer")).toHaveAttribute("href", /tip=A0A411LJN5/);
+    }
+    expect(watch.errors).toEqual([]);
+  });
+
+  test("a record with two tips keeps the representative's; the other source entry links to its own", async ({ page, watch }) => {
+    await page.goto("#/record/A0ABW8X909?section=phylogeny");
+    await expect(page.getByTestId("ph-assigned-via")).toContainText("Reference tip A0A8S9SVI8");
+    await expect(page.getByTestId("ph-assigned-via")).toContainText("the representative source entry");
+    await expect(page.getByTestId("ph-tip")).toContainText("the record assignment comes from reference tip A0A8S9SVI8");
+    await expect(page.getByTestId("record-own-tip-link")).toHaveAttribute("href", /tip=A0ABW8X909/);
+    await expect(page.getByTestId("mini-tree-own-tip")).toHaveAttribute("href", /tip=A0ABW8X909/);
     expect(watch.errors).toEqual([]);
   });
 });
@@ -88,14 +97,14 @@ test.describe("Browse record mode and unit labels", () => {
 
 test.describe("clade pages, Structures and Methods", () => {
   test("clade labels: tips in the corpus vs records assigned via a tip; subclades show counted E1 records", async ({ page }) => {
-    await page.goto("#/clade/MR_CLD3_009");
-    await expect(page.getByTestId("clade-ntips")).toContainText("50 in the v2.0.1 corpus");
-    await expect(page.getByTestId("clade-formal-summary")).toContainText("47 records assigned via a reference tip");
+    await page.goto("#/clade/MR_CLD5_018");
+    await expect(page.getByTestId("clade-ntips")).toContainText("83 in the v2.1.0 corpus");
+    await expect(page.getByTestId("clade-formal-summary")).toContainText("82 records assigned via a reference tip");
     await expect(page.getByTestId("clade-formal")).toContainText("Records assigned via a reference tip");
-    await expect(page.getByTestId("clade-ne1")).toContainText("10");
-    await page.goto("#/clade/MR_CLD3_007.02");
+    await expect(page.getByTestId("clade-ne1")).toContainText("14");
+    await page.goto("#/clade/MR_CLD5_018.02");
     await expect(page.getByTestId("clade-ne1")).toContainText("2");
-    await expect(page.getByTestId("clade-consensus-ne1")).toContainText("4");
+    await expect(page.getByTestId("clade-consensus-ne1")).toContainText("2");
     await expect(page.getByTestId("clade-e1-excluded")).toHaveCount(0);
   });
 
@@ -115,15 +124,15 @@ test.describe("clade pages, Structures and Methods", () => {
 });
 
 test.describe("release date: the publication day, with the database build date shown apart", () => {
-  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-17", async ({ page, watch }) => {
+  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-20", async ({ page, watch }) => {
     const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m.exec(readFileSync("../CITATION.cff", "utf8"))![1];
     await page.goto("#/");
-    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.0.1 (${released})`);
-    await expect(page.getByTestId("footer-release")).toContainText(`v2.0.1 (${released})`);
-    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-17");
+    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.1.0 (${released})`);
+    await expect(page.getByTestId("footer-release")).toContainText(`v2.1.0 (${released})`);
+    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-20");
     await page.goto("#/about");
-    await expect(page.getByText(`Release v2.0.1 (${released})`)).toBeVisible();
-    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-17");
+    await expect(page.getByText(`Release v2.1.0 (${released})`)).toBeVisible();
+    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-20");
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-fields")).toContainText(`Date released${released}`);
     expect(watch.errors).toEqual([]);

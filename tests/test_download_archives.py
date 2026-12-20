@@ -20,8 +20,7 @@ from tools.build_discovery_downloads import EXPERIMENTAL, FETCH, INDEX, METADATA
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "v1.7.0"
 RELEASE = ROOT / "releases" / TAG
-REFERENCE = ROOT / "refpkg/MR_RT_003"
-NAMES = [f"mrdb-detection-hmms_{TAG}", f"mrdb-refpkg-MR_RT_003_{TAG}"]
+NAMES = [f"mrdb-detection-hmms_{TAG}", f"mrdb-refpkg-MR_RT_003_{TAG}", "mrdb-refpkg-MR_RT_005_v2.1.0"]
 
 
 def digest(data):
@@ -69,7 +68,7 @@ def test_archive_contents(downloads, name):
         assert actual == {p.removeprefix("scorer/"): h for p, h in sums((RELEASE / "SHA256SUMS").read_text()).items()
                           if p.startswith("scorer/")}
     else:
-        assert manifest == (REFERENCE / "SHA256SUMS").read_bytes()
+        assert manifest == (ROOT / "refpkg" / name.split("-")[2][:9] / "SHA256SUMS").read_bytes()
 
 
 @pytest.mark.parametrize("name", NAMES)

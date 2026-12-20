@@ -1,11 +1,11 @@
 /**
- * PR-4a: keep formal v2.0.1 record assignments apart from EPA-ng placement counts on clade pages.
+ * PR-4a: keep formal v2.1.0 record assignments apart from EPA-ng placement counts on clade pages.
  *
- * Formal assignment (pipeline/v150/record_clades.py, exported as clades.json -> assignment_counts):
- *   reference tips in the corpus + placements whose call (clade_call for level-1 clades, subclade_call for
- *   subclades and backbone groups) is "assigned" AND placement_qc is "ok" (LWR-weighted pendant <= 1.0).
+ * Formal assignment (pipeline/v210/reference_tree_v210.py, exported as clades.json -> assignment_counts):
+ *   reference tips in the corpus + placements whose call (clade_call for level-1 clades and backbone groups,
+ *   subclade_call for subclades) is "assigned" AND placement_qc is "ok" (LWR-weighted pendant <= 1.0).
  * Placements with call "assigned" but placement_qc "long_pendant" are placements only: at level 1 they are the
- * tentative (distant_assigned) records; for subclades and backbone groups they carry no formal assignment.
+ * tentative (distant_assigned) records; for subclades they carry no formal assignment.
  */
 import type { CladeLevel1, Subclade } from "../../data/types";
 
@@ -29,7 +29,7 @@ export interface CladeCountModel {
   placementRows: PlacementRow[];
   /** placements with call = assigned that fail pendant QC (not formal assignments) */
   assignedCallFailingQc: number;
-  /** level-1 clades: those records are the tentative ones; elsewhere they have no formal assignment */
+  /** level-1 clades and backbone groups: those records are the tentative ones; elsewhere they have no formal assignment */
   failingQcMeaning: "tentative_level1" | "placement_only";
   /** E1 source entries listed for the group that are excluded from the official count (engineered constructs) */
   e1Excluded: { source_acc: string; mrdb_acc: string; is_engineered: boolean | null }[];
@@ -48,7 +48,6 @@ export function cladeCounts(c: CladeLike): CladeCountModel {
     })
     .sort((a, b) => (CALL_ORDER.indexOf(a.call) + 99 * +!CALL_ORDER.includes(a.call)) - (CALL_ORDER.indexOf(b.call) + 99 * +!CALL_ORDER.includes(b.call)) || a.call.localeCompare(b.call));
   const ac = c.assignment_counts;
-  const isLevel1Clade = c.level === 1 && "kind" in c && c.kind === "clade";
   const e1 = "e1_anchors" in c ? c.e1_anchors : [];
   return {
     callField: pc.call_field,
@@ -58,7 +57,7 @@ export function cladeCounts(c: CladeLike): CladeCountModel {
     placementsTotal: rows.reduce((s, r) => s + r.total, 0),
     placementRows: rows,
     assignedCallFailingQc: ac.placements_assigned_call_failing_qc,
-    failingQcMeaning: isLevel1Clade ? "tentative_level1" : "placement_only",
+    failingQcMeaning: c.level === 1 ? "tentative_level1" : "placement_only",
     e1Excluded: e1.filter((e) => e.counts_eligible === false).map((e) => ({ source_acc: e.source_acc, mrdb_acc: e.mrdb_acc, is_engineered: e.is_engineered })),
   };
 }

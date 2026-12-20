@@ -24,7 +24,7 @@ import { toRows, type IndexRow } from "../lib/browse";
 import { fmtInt } from "../lib/format";
 import { storeSearchFasta } from "../lib/identifyHandoff";
 
-const TEXT_EXAMPLES = ["P02945", "MRDB000001", "1C3W", "MR_CLD3_017", "DTE", "bacteriorhodopsin", "Halobacterium"];
+const TEXT_EXAMPLES = ["P02945", "MRDB000001", "1C3W", "MR_CLD5_017", "DTE", "bacteriorhodopsin", "Halobacterium"];
 
 /** records-index rows, converted once per page lifetime. */
 let rowsPromise: Promise<IndexRow[]> | null = null;
@@ -98,7 +98,7 @@ function TextHits({ rows, q }: { rows: IndexRow[]; q: string }) {
     return (
       <div className="mt-6" data-testid="text-status">
         <EmptyState title={`No corpus record matches “${r.query}”`}>
-          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v2.0.1 corpus (including watchlist candidates) are not found here.</p>
+          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v2.1.0 corpus (including watchlist candidates) are not found here.</p>
         </EmptyState>
       </div>
     );
@@ -297,7 +297,7 @@ function MethodCallout({ identifyLink }: { identifyLink: ReactNode }) {
         <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. The membership, evidence and function shown are those of the corpus records.</li>
         <li data-testid="seq-cli">
           {identifyLink} online. <LocalIdentification />{" "}
-          Identification reports detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint.
+          Identification reports detection at the gated 0.70 threshold, clade placement and a function hint.
           For the extended table with provisional status and a DIAMOND nearest neighbour over the whole release, run{" "}
           <code>tools/mrdb_search.py</code>. Both local commands use the pinned environment (HMMER 3.4,
           DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8). For your own all-against-all searches, download the release FASTA from{" "}

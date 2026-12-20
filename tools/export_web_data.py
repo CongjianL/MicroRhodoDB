@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.0.1).
+"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.1.0).
 
 Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonschema for the habitat sidecar).
 
@@ -7,8 +7,8 @@ Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonsc
     python tools/export_web_data.py --db PATH --repo . --out web/public/data
 
 Inputs (all opened read-only, all checksum-verified before anything is written):
-    releases/v2.0.1/db/microrhododb_v2.0.1.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
-    refpkg/MR_RT_003/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_003/SHA256SUMS
+    releases/v2.1.0/db/microrhododb_v2.1.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
+    refpkg/MR_RT_005/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_005/SHA256SUMS
     releases/*/structures/<acc>_esmfold.pdb            SHA-256 must equal PREDICTED_SHA256
 
 Habitat sidecar (PR-7c.2, additive): tools/habitat_export/build.py writes data/v<release>/habitat/ from the accepted
@@ -34,38 +34,43 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SCHEMA_VERSION = "1.5.0"  # 1.5.0: database_built (WEB_DATA_CONTRACT.md section 18)
-DATASET_RELEASE = "2.0.1"
-WEBSITE_VERSION = "2.0.1"
+SCHEMA_VERSION = "1.6.0"  # 1.6.0: MR_RT_005 / MR_CLD5, support per search, published clades (WEB_DATA_CONTRACT.md section 20)
+DATASET_RELEASE = "2.1.0"
+WEBSITE_VERSION = "2.1.0"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
-EXPECTED_DB_SHA256 = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
+EXPECTED_DB_SHA256 = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
 AUDIT_REL = DB_REL.replace(".sqlite", "_audit.sqlite")
-EXPECTED_AUDIT_SHA256 = "ad4cbfc895394dcb088127a6514b0671f64ed67ea8d67a464fbed87e129d411f"
-TREE_ID = "MR_RT_003"
-REFPKG = "refpkg/MR_RT_003"
-TREE_REL = f"{REFPKG}/tree/MR_RT_003.rooted.treefile"
-EXPECTED_TREE_SHA256 = "c56196970698decea8384c1cad97545794268e6d8a2df2b195e7d35d5ded9aef"
-REFPKG_INPUTS = ["tree/MR_RT_003.rooted.treefile", "tree/run1.treefile", "tips.tsv", "clades/MR_CLD3_tips.tsv",
-                 "tips_annot.tsv"]  # tips_annot.tsv added in schema 1.2.0 (PR-4 explorer annotations)
+EXPECTED_AUDIT_SHA256 = "3856cb1512d232a3d151728ad51722c5c1649f8eaf8d1e88fb1e3ce09264846e"
+TREE_ID, SCHEME = "MR_RT_005", "MR_CLD5"            # the canonical tree of the release (docs/adr/0007)
+OLD_TREE_ID, OLD_SCHEME = "MR_RT_003", "MR_CLD3"   # the canonical tree of v1.5.0 to v2.0.1
+REFPKG = f"refpkg/{TREE_ID}"
+ROOTED = f"tree/{TREE_ID}.rooted.treefile"
+WEB_TREE = f"phylogeny/{TREE_ID}.rooted.treefile"
+CLADE_TIPS = f"clades/{SCHEME}_tips.tsv"
+TREE_REL = f"{REFPKG}/{ROOTED}"
+EXPECTED_TREE_SHA256 = "7b7e52a9d58f89bc93df7619fcbf3bc8773c23ec1bf3db52401817f5b39687c0"
+REFPKG_INPUTS = [ROOTED, "tree/run1.treefile", "tips.tsv", CLADE_TIPS, "tips_annot.tsv", f"clades/{SCHEME}_clades.tsv",
+                 f"clades/{SCHEME}_subclades.tsv", "clades/clade_robustness_grid.tsv"]
 # predicted_structure.pdb_file is relative to a historical release directory (releases/v1.0/)
 PREDICTED_SHA256 = {
     "structures/A0A9X2L7U0_esmfold.pdb": "3089c414abb50907266fe397ca9cba925464a7129e72819194bdb2349f54198a",
     "structures/B0R633_esmfold.pdb": "e6edb5395e571c05517fd3c5d9820a3821c2551ec9579b5da04e3fabc2b29da4",
 }
 SUPPORT_RE = re.compile(r"^\d+(\.\d+)?/\d+(\.\d+)?$")
-LEVEL1_RE = re.compile(r"^MR_CLD3_0\d\d$")
-BACKBONE_GROUPS = ("MR_CLD3_B01", "MR_CLD3_B02")
-# MR_CLD3 clade-definition rule, copied verbatim from pipeline/v150/define_clades.py (PRIMARY / SUB) and
-# refpkg/MR_RT_003/README.md item 4. Used only to *report* whether a node's IQ-TREE run1 support meets the
-# predefined support thresholds; never to redefine or reclassify clades (schema 1.1.0, PR-2).
+LEVEL1_RE = re.compile(rf"^{SCHEME}_0\d\d$")
+BACKBONE_GROUPS = (f"{SCHEME}_B01", f"{SCHEME}_B02")
+N_SEARCHES, MIN_SEARCHES = 3, 2
+# The MR_CLD5 clade rule (pipeline/v210/define_clades_v210.py, docs/adr/0007). Used only to *report* in how many of the
+# three tree searches a branch meets both support thresholds; never to redefine or reclassify clades.
 CLADE_RULE = {
-    "source": ["pipeline/v150/define_clades.py (PRIMARY, SUB)", "refpkg/MR_RT_003/README.md (item 4)"],
+    "source": ["pipeline/v210/define_clades_v210.py", "docs/adr/0007", "refpkg/MR_RT_005/README.md (item 3)"],
+    "n_searches": N_SEARCHES, "min_searches": MIN_SEARCHES,
     "support_label_order": "SH-aLRT/UFBoot",
     "level1": {"rooting": "outgroup", "min_tips": 5, "max_tips": 100, "min_ufboot": 95, "min_sh_alrt": 80},
     "subclade": {"min_tips": 3, "max_tips": 40, "min_ufboot": 95, "min_sh_alrt": 80},
     "backbone_group": "well-supported backbone groups below the level-1 size floor (UFBoot >= 95 and SH-aLRT >= 80)",
-    "support_test": "sh_alrt >= 80 and ufboot >= 95 (both inclusive), evaluated on the IQ-TREE run1 label of the "
-                    "same bipartition",
+    "support_test": "sh_alrt >= 80 and ufboot >= 95 (both inclusive) together in the same tree search, in at least two "
+                    "of the three searches; support is read per bipartition",
 }
 # Index columns appended in schema 1.1.0 (PR-2) so Browse can filter on, and export, every legacy TSV field
 # without fetching 5,299 record files. Values are identical to the record files (full precision).
@@ -104,7 +109,7 @@ SELECT mrdb_acc,
     WHEN clade_call = 'tentative' THEN 'distant'
     ELSE 'UNMAPPED'
   END AS clade_state
-FROM clade_assignment WHERE is_current = 1 AND tree_id = 'MR_RT_003'
+FROM clade_assignment WHERE is_current = 1
 """
 CLADE_STATES = ["confident", "tentative", "reference_tip_unclustered", "outgroup_reference_tip",
                 "outgroup_placed", "unassigned", "distant"]
@@ -188,12 +193,9 @@ class Node:
         self.name, self.length, self.children, self.parent = "", None, [], None
 
 
-def parse_newick(s, spans=None):
-    """Parse Newick. If `spans` is a dict, spans[id(internal_node)] = (start, end) of the internal-node label in
-    `s` (end == start when unlabelled), so labels can be replaced without re-serialising branch lengths."""
+def parse_newick(s):
     require(s.strip().endswith(";"), "Newick does not end with ';'")
-    if spans is None:
-        s = s.strip()
+    s = s.strip()
     root = Node()
     cur, i, n = root, 0, len(s.rstrip()) - 1
     stack = []
@@ -208,8 +210,6 @@ def parse_newick(s, spans=None):
             cur = child; i += 1
         elif c == ")":
             cur = stack.pop(); i += 1
-            if spans is not None:
-                spans[id(cur)] = (i, i)
         elif c == ":":
             j = i + 1
             while j < n and s[j] not in ",();":
@@ -220,8 +220,6 @@ def parse_newick(s, spans=None):
             while j < n and s[j] not in ",():;":
                 j += 1
             cur.name = s[i:j].strip().strip("'")
-            if spans is not None and cur.children:
-                spans[id(cur)] = (i, j)
             i = j
     require(not stack, "unbalanced Newick")
     return root
@@ -232,6 +230,10 @@ def iter_nodes(root):
     while st:
         x = st.pop(); out.append(x); st.extend(reversed(x.children))
     return out
+
+
+def meets(sh_alrt, ufboot):
+    return sh_alrt >= CLADE_RULE["level1"]["min_sh_alrt"] and ufboot >= CLADE_RULE["level1"]["min_ufboot"]
 
 
 def tips_in_order(root):
@@ -280,8 +282,6 @@ def support_audit(rooted, run1):
     return out, run1_lab, ref, all_tips
 
 
-DERIVED_NWK = "MR_RT_003.rooted.run1-support.DERIVED.nwk"
-DERIVED_README = "MR_RT_003.rooted.run1-support.DERIVED.README.txt"
 REPRESENTATIVE_RULE = ("Up to 12 per group, deterministic: E1 records confidently assigned to the group "
                        "(reference tips first, then by MRDB accession), then reference tips of the group by tip_role "
                        "(anchor_characterized, seed, cl0.6_representative) and accession. Display aid only.")
@@ -290,23 +290,12 @@ ROOT_SPLIT_RULE = ("The two root branches (outgroup | ingroup) are one bipartiti
                    "itself has no support.")
 SUPPORT_DISPLAY_RULE = ("Support is the SH-aLRT/UFBoot label of the same bipartition in IQ-TREE run1.treefile (the "
                         "release tree before rerooting). Topology and branch lengths are those of the frozen rooted "
-                        "file. Rooted-file labels are kept as audit fields only (17 of 470 are attached to a "
-                        "different bipartition because rerooting moved node-attached labels).")
+                        "file, whose labels were checked against run1 branch by branch. A clade also shows its support in "
+                        "the two replicate searches.")
 PLACEMENT_RULE = ("EPA-ng placements are not tips of the reference tree. A placement is shown only as its best "
                   "reference branch (edge_map: DB tree_edge.edge_id = jplace edge_num on unrooted run1 -> rooted "
                   "node whose parent branch has the same bipartition); the position along the branch is not stored "
                   f"in v{DATASET_RELEASE} and is never drawn. Statuses are shown exactly as stored (clade_call_qc, subclade_call).")
-
-
-def derived_newick(text, root, spans, new_label):
-    """`text` with every internal-node label replaced by new_label[id(node)] ('' = no label). Branch-length
-    strings, tip names and topology are copied byte-for-byte from `text`."""
-    edits = sorted(((spans[id(x)], new_label.get(id(x)) or "") for x in iter_nodes(root) if x.children), reverse=True)
-    require(len({sp for sp, _ in edits}) == len(edits), "overlapping label spans")
-    out = text
-    for (a, z), lab in edits:
-        out = out[:a] + lab + out[z:]
-    return out
 
 
 def tree_preview_svg(root, tip_level1):
@@ -344,8 +333,8 @@ def tree_preview_svg(root, tip_level1):
         paths["#9A9A9A"].append(f"M{x1:.2f} {y[id(root.children[0])]:.2f}V{y[id(root.children[-1])]:.2f}")
     body = "".join(f'<path stroke="{c}" d="{"".join(paths[c])}"/>' for c in sorted(paths))
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" '
-            'role="img" aria-label="MR_RT_003 reference tree preview">'
-            '<title>MR_RT_003 reference tree (rooted on the heliorhodopsin outgroup)</title>'
+            f'role="img" aria-label="{TREE_ID} reference tree preview">'
+            f'<title>{TREE_ID} reference tree (rooted on the heliorhodopsin outgroup)</title>'
             f'<g fill="none" stroke-width="0.8" stroke-linecap="square">{body}</g></svg>\n')
 
 
@@ -373,7 +362,7 @@ def verify_inputs(repo, db, expected_sha):
         if sums.get(rel) != h:
             raise ExportError("BLOCKED_DATA_SOURCE", f"{rel} SHA-256 {h} does not match refpkg SHA256SUMS")
         refpkg[rel] = h
-    if refpkg["tree/MR_RT_003.rooted.treefile"] != EXPECTED_TREE_SHA256:
+    if refpkg[ROOTED] != EXPECTED_TREE_SHA256:
         raise ExportError("BLOCKED_DATA_SOURCE", "rooted treefile SHA-256 differs from the pinned value")
     return got, refpkg
 
@@ -455,18 +444,18 @@ def metric_defs():
          "SELECT COUNT(DISTINCT mrdb_acc) FROM afdb_model JOIN source_entry USING (source_acc) WHERE status = 'ok'", "all_records", "included"),
         ("predicted_models", "Other predicted models (ESMCFold2)", "SELECT COUNT(*) FROM predicted_structure",
          "all_records", "included"),
-        ("tree_tips", "Reference tree tips (MR_RT_003)",
-         "SELECT COUNT(*) FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'", "tree_tips", "included"),
+        ("tree_tips", f"Reference tree tips ({TREE_ID})",
+         f"SELECT COUNT(*) FROM tree_node WHERE tree_id = '{TREE_ID}' AND kind = 'tip'", "tree_tips", "included"),
         ("level1_clades", "Level-1 clades",
-         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_clade_id IS NULL AND parent_label IS NULL",
+         f"SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = '{TREE_ID}' AND parent_clade_id IS NULL AND parent_label IS NULL",
          "clade_level1_rows", "included"),
         ("backbone_groups", "Backbone groups",
-         "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003' AND parent_label = 'backbone'",
+         f"SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = '{TREE_ID}' AND parent_label = 'backbone'",
          "clade_level1_rows", "included"),
-        ("subclades", "Level-2 subclades", "SELECT COUNT(*) FROM clade WHERE level = 2 AND tree_id = 'MR_RT_003'",
+        ("subclades", "Level-2 subclades", f"SELECT COUNT(*) FROM clade WHERE level = 2 AND tree_id = '{TREE_ID}'",
          None, "included"),
-        ("placements_current", "Current placements on MR_RT_003",
-         "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'", "all_records", "included"),
+        ("placements_current", f"Current placements on {TREE_ID}",
+         "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1", "all_records", "included"),
         ("watchlist", "Novel-family watchlist entries (not part of the corpus)",
          "SELECT COUNT(*) FROM watchlist_candidate", "watchlist", "included"),
         # schema 1.4.0 (PR-5)
@@ -520,10 +509,10 @@ def distribution_defs():
         ("clade_state", "Phylogenetic placement state (all records)",
          f"SELECT clade_state, COUNT(*) FROM ({CLADE_STATE_SQL}) GROUP BY 1 ORDER BY 1", "all_records"),
         ("placement_clade_call", "Current placement call",
-         "SELECT clade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
+         "SELECT clade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 "
          "GROUP BY 1 ORDER BY 1", "placements_current"),
         ("clade_consensus_status", "Function consensus status (level-1 clades and backbone groups)",
-         "SELECT consensus_status, COUNT(*) FROM clade JOIN clade_function_consensus ON clade_id = group_id WHERE clade.level = 1 AND tree_id = 'MR_RT_003' GROUP BY 1 ORDER BY 1",
+         f"SELECT consensus_status, COUNT(*) FROM clade JOIN clade_function_consensus ON clade_id = group_id WHERE clade.level = 1 AND tree_id = '{TREE_ID}' GROUP BY 1 ORDER BY 1",
          "clade_level1_rows"),
         ("tip_role", "Reference tree tip role", None, "tree_tips"),
         ("watchlist_family", "Watchlist family", "SELECT family, COUNT(*) FROM watchlist_candidate GROUP BY 1 "
@@ -626,15 +615,15 @@ DENOMINATORS = {
     "all_records": ("All records", "SELECT COUNT(*) FROM function_call JOIN record USING (mrdb_acc)"),
     "counted_records": ("Counted records", "SELECT COUNT(*) FROM record WHERE is_engineered = 0"),
     "mrdb_accessions": ("MRDB accessions", "SELECT COUNT(*) FROM record"),
-    "tree_tips": ("Reference tree tips", "SELECT COUNT(*) FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'"),
+    "tree_tips": ("Reference tree tips", f"SELECT COUNT(*) FROM tree_node WHERE tree_id = '{TREE_ID}' AND kind = 'tip'"),
     "pdb_entries": ("Distinct PDB entries", "SELECT COUNT(DISTINCT pdb_id) FROM source_entry_pdb"),
     "pdb_links": ("Source entry–PDB links", "SELECT COUNT(*) FROM source_entry_pdb"),
     "publications": ("Publications", "SELECT COUNT(*) FROM publication"),
     "active_links": ("Active publication links", "SELECT COUNT(*) FROM measurement_publication WHERE is_active = 1"),
     "placements_current": ("Current placements",
-                           "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'"),
-    "clade_level1_rows": ("Level-1 clade rows (17 clades + 2 backbone groups)",
-                          "SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = 'MR_RT_003'"),
+                           "SELECT COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1"),
+    "clade_level1_rows": ("Level-1 clade rows (18 clades + 2 backbone groups)",
+                          f"SELECT COUNT(*) FROM clade WHERE level = 1 AND tree_id = '{TREE_ID}'"),
     "watchlist": ("Watchlist entries", "SELECT COUNT(*) FROM watchlist_candidate"),
     # schema 1.4.0
     "members_candidates": ("Type-I members and candidates (all records)",
@@ -706,8 +695,8 @@ WEBSITE_DERIVED = [
     ("structures-index.json", "PDB entries, AlphaFold DB template and predicted models"),
     ("publications.json", "Publications and record-publication links"),
     ("watchlist.json", "Novel-family watchlist (not admitted to the corpus)"),
-    ("clades.json", "MR_CLD3 clades and level-2 subclades"),
-    ("phylogeny/MR_RT_003.rooted.treefile", "Rooted reference tree (Newick), byte-identical to refpkg"),
+    ("clades.json", f"{SCHEME} clades and level-2 subclades"),
+    (WEB_TREE, "Rooted reference tree (Newick), byte-identical to refpkg"),
     ("vocabulary.json", "Status, function-class, evidence and clade-state definitions"),
     ("export_manifest.json", "SHA-256, size and record count of every website data file"),
 ]
@@ -814,7 +803,7 @@ def build_downloads(repo, md, db, db_sha):
         require(any(f"{RELEASE_DIR}/{p}" == rel and h == sha for p, _, h in pins),
                 f"BINARIES.md disagrees with verified database {rel}")
     refpkg_files = [{"path": p, "sha256": h,
-                     "url": f"{REPO_URL}/blob/v2.0.1/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
+                     "url": f"{REPO_URL}/blob/{RELEASE_TAG}/{REFPKG}/{p}"} for p, h in read_sums(repo / REFPKG / "SHA256SUMS")]
     # PR-7: repository documents are hashed from the checkout being exported, so their links must point at that
     # same commit (not at the release tag, whose copies may differ). Falls back to the tag when git is unavailable.
     head = git_state(repo)[0]
@@ -939,8 +928,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     # ---------------- tree
     tree_bytes = (repo / TREE_REL).read_bytes()
     tree_text = tree_bytes.decode("utf-8")
-    label_spans = {}
-    root = parse_newick(tree_text, label_spans)
+    root = parse_newick(tree_text)
     nodes = iter_nodes(root)
     tip_nodes = [x for x in nodes if not x.children]
     internal = [x for x in nodes if x.children]
@@ -956,28 +944,35 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     require(db_tips == set(tip_names), "DB tree_node tips differ from treefile tips")
     db_internal = [r[0] for r in con.execute("SELECT label FROM tree_node WHERE tree_id = ? AND kind != 'tip'", (TREE_ID,))]
     db_support = sorted(l for l in db_internal if l and SUPPORT_RE.match(l))
-    require(db_support == sorted(support), "DB tree_node support-label multiset differs from rooted file")
+    # The rooted file repeats the support of the root split on both root branches; the unrooted DB tree has it once.
+    root_labels = [x.name for x in root.children]
+    require(len(root_labels) == 2 and root_labels[0] == root_labels[1], "the two root branches differ in support")
+    require(sorted([*db_support, root_labels[0]]) == sorted(support), "DB tree_node support-label multiset differs from rooted file")
     run1_bytes = (repo / REFPKG / "tree/run1.treefile").read_bytes()
     run1_md5 = hashlib.md5(run1_bytes).hexdigest()
     audit, run1_lab, split_ref, all_tips = support_audit(root, parse_newick(run1_bytes.decode("utf-8")))
     n_disagree = sum(1 for a in audit if not a["is_root"] and not a["agrees"])
+    require(n_disagree == 0, f"{n_disagree} labels of {TREE_REL} are not those of the same branch in run1")
     ref_tree = rows(con, "SELECT *, checksum AS treefile_md5, role AS status FROM tree WHERE tree_id = ?", TREE_ID)[0]
     require(ref_tree["treefile_md5"] == run1_md5, "reference_tree.treefile_md5 is not the md5 of run1.treefile")
     clade_tip = rows(con, "SELECT source_acc, COALESCE(clade_id, clade_label) AS clade_id, subclade_id, tree_id FROM clade_tip WHERE tree_id = ? ORDER BY source_acc",
                      TREE_ID)
     refpkg_ct = sorted(tuple(l.split("\t")) for l in
-                       (repo / REFPKG / "clades/MR_CLD3_tips.tsv").read_text().splitlines()[1:] if l.strip())
-    require(sorted((r["clade_id"], r["source_acc"], r["subclade_id"] or "") for r in clade_tip) ==
-            [(a, s_, (c[0] if c else "")) for a, s_, *c in refpkg_ct], "clade_tip differs from refpkg MR_CLD3_tips.tsv")
+                       (repo / REFPKG / CLADE_TIPS).read_text().splitlines()[1:] if l.strip())
+    # The package names a backbone group in the subclade column, the database as the tip's clade.
+    pkg = sorted((sub[0], a, "") if c == "backbone_unassigned" and sub and sub[0] else (c, a, sub[0] if sub else "")
+                 for c, a, *sub in refpkg_ct)
+    require(sorted((r["clade_id"], r["source_acc"], r["subclade_id"] or "") for r in clade_tip) == pkg,
+            f"clade_tip differs from refpkg {CLADE_TIPS}")
     ct_by_tip = {r["source_acc"]: r for r in clade_tip}
     corpus_mrdb = dict(con.execute("SELECT source_acc, mrdb_acc FROM source_entry").fetchall())
     tips_json, tip_level1 = [], {}
     for name in sorted(tip_names):
         ct = ct_by_tip.get(name)
         l1 = ct["clade_id"] if ct and LEVEL1_RE.match(ct["clade_id"]) else None
-        bb = ct["subclade_id"] if ct and ct["clade_id"] == "backbone_unassigned" and ct["subclade_id"] in BACKBONE_GROUPS else None
+        bb = ct["clade_id"] if ct and ct["clade_id"] in BACKBONE_GROUPS else None
         if ct:
-            require(l1 or ct["clade_id"] == "backbone_unassigned", f"unexpected clade_tip.clade_id {ct['clade_id']}")
+            require(l1 or bb or ct["clade_id"] == "backbone_unassigned", f"unexpected clade_tip.clade_id {ct['clade_id']}")
         else:
             require(tip_roles[name] == "outgroup_heliorhodopsin", f"tip {name} lacks clade_tip and is not outgroup")
         tip_level1[name] = l1
@@ -986,7 +981,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                           "subclade": ct["subclade_id"] if ct and l1 else None, "backbone_group": bb,
                           "unclustered_backbone": bool(ct and not l1 and not bb)})
     tree_stats = {
-        "tree_id": TREE_ID, "file": "phylogeny/MR_RT_003.rooted.treefile", "source_path": TREE_REL,
+        "tree_id": TREE_ID, "file": WEB_TREE, "source_path": TREE_REL,
         "sha256": hashlib.sha256(tree_bytes).hexdigest(), "md5": hashlib.md5(tree_bytes).hexdigest(),
         "bytes": len(tree_bytes), "n_tips": len(tip_nodes), "n_internal_incl_root": len(internal),
         "n_support_labels": len(support), "n_unlabelled_internal": sum(1 for x in internal if not x.name),
@@ -1003,12 +998,10 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         "support_audit": {"file": "phylogeny/support_audit.json", "reference": f"{REFPKG}/tree/run1.treefile",
                           "n_nonroot_internal": len(audit) - 1, "n_agree": len(audit) - 1 - n_disagree,
                           "n_disagree": n_disagree,
-                          "finding": "Labels in the rooted file differ from the IQ-TREE run1 label of the same "
-                                     "bipartition on the branches between the original Newick top node and the "
-                                     "outgroup root (rerooting moved node-attached labels). Frozen files unchanged; "
-                                     "display choice is an owner decision."},
+                          "finding": "Every label of the rooted file is the IQ-TREE run1 label of the same bipartition. "
+                                     f"(In the rooted {OLD_TREE_ID} file, 17 labels stood one branch off.)"},
     }
-    put(R + "phylogeny/MR_RT_003.rooted.treefile", tree_bytes, len(tip_nodes))
+    put(R + WEB_TREE, tree_bytes, len(tip_nodes))
     put(R + "phylogeny/tips.json", dumps({"dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "tips": tips_json}),
         len(tips_json))
     put(R + "phylogeny/clade_tips.json", dumps({"dataset_release": DATASET_RELEASE, "tree_id": TREE_ID,
@@ -1066,45 +1059,6 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     require(plc_edges <= set(edge_map), "placement best_edge not in tree_edge")
     run1_sha = hashlib.sha256(run1_bytes).hexdigest()
     put(R + "phylogeny/run1.treefile", run1_bytes, len(tip_nodes))
-    new_label, changed = {}, []
-    for x, a in zip(internal, audit):
-        lab = None if (x.parent is None or x is ing) else a["iqtree_run1_label"]
-        new_label[id(x)] = lab
-        if (x.name or None) != lab:
-            changed.append({"preorder_index": a["preorder_index"], "n_tips": a["n_tips"], "first_tip": a["first_tip"],
-                            "last_tip": a["last_tip"], "rooted_label": x.name or None, "derived_label": lab})
-    derived = derived_newick(tree_text, root, label_spans, new_label)
-    derived_bytes = derived.encode("utf-8")
-    put(R + "phylogeny/" + DERIVED_NWK, derived_bytes, len(tip_nodes))
-    readme = "\n".join([
-        f"{DERIVED_NWK}",
-        "=" * len(DERIVED_NWK),
-        "DERIVED FILE - NOT A FROZEN RELEASE ARTEFACT. Generated by tools/export_web_data.py "
-        f"(schema {SCHEMA_VERSION}) for MicroRhodoDB v{DATASET_RELEASE}.",
-        "",
-        "What it is: the frozen rooted MR_RT_003 tree with its internal-node labels replaced by the IQ-TREE run1",
-        "SH-aLRT/UFBoot label of the same bipartition. Topology, tip names, tip order and every branch-length",
-        "string are copied byte-for-byte from the frozen file; only internal labels differ.",
-        "",
-        "Why: rerooting run1 on the heliorhodopsin outgroup moved node-attached labels on the path between the",
-        "original top node and the new root, so 17 of the 470 non-root internal nodes of the frozen rooted file",
-        "carry the label of a neighbouring bipartition (WEB_DATA_CONTRACT.md, phylogeny/support_audit.json).",
-        "",
-        "Rules: the root has no label. The two root branches are one unrooted bipartition; its single run1 label",
-        "is written on the outgroup child only (the ingroup child is unlabelled), so no support is counted twice.",
-        "No inference was run; no clade, topology, branch length or support value was re-estimated.",
-        "",
-        "Authoritative frozen files (unchanged):",
-        f"  {TREE_REL}  sha256 {tree_stats['sha256']}",
-        f"  {REFPKG}/tree/run1.treefile  sha256 {run1_sha}",
-        f"This derived file: sha256 {hashlib.sha256(derived_bytes).hexdigest()}",
-        "",
-        f"Internal labels that differ from the frozen rooted file ({len(changed)}), preorder index over internal nodes:",
-        *[f"  node {c['preorder_index']:>3} ({c['n_tips']} tips, {c['first_tip']}..{c['last_tip']}): "
-          f"{c['rooted_label'] or '(none)'} -> {c['derived_label'] or '(none)'}" for c in changed],
-        "",
-    ])
-    put(R + "phylogeny/" + DERIVED_README, readme, len(changed))
 
     # ---------------- per-record tables
     # Keep source-specific links and taxonomy in the index. Every source of a
@@ -1127,7 +1081,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         JOIN afdb_model af USING (source_acc)
         LEFT JOIN clade c ON c.clade_id = a.clade_id
         LEFT JOIN clade tc ON tc.clade_id = a.placement_clade_id AND a.clade_call_qc = 'distant_assigned'
-        WHERE a.is_current = 1 AND a.tree_id = 'MR_RT_003'
+        WHERE a.is_current = 1
         ORDER BY e.mrdb_acc, e.source_acc
     """)
     accs = [v["source_acc"] for v in V]
@@ -1154,7 +1108,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                 placement_subclade_id AS subclade_id, subclade_lwr, n_credible95, lwr_weighted_pendant,
                 clade_call, subclade_call, placement_qc, clade_call_qc, NULL AS track
                 FROM clade_assignment JOIN record USING (mrdb_acc)
-                WHERE is_current = 1 AND basis = 'placement' AND tree_id = 'MR_RT_003'""")
+                WHERE is_current = 1 AND basis = 'placement'""")
     states = dict(con.execute(CLADE_STATE_SQL))
     cstate = {a: states[ma] for a, ma in corpus_mrdb.items()}
     require(set(cstate.values()) <= set(CLADE_STATES), "UNMAPPED clade_state")
@@ -1166,7 +1120,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     history = defaultdict(dict)
     for table, key, field, value in con.execute("""
             SELECT table_name, key, field, value FROM audit.value_history
-            WHERE table_name IN ('function_evidence', 'clade', 'status_definition')"""):
+            WHERE table_name IN ('function_evidence', 'status_definition') AND release <> '1.7.0'"""):
         history[table, json.loads(key)[0]][field] = value
     # Prefer the representative if assayed, otherwise link to the assayed sibling.
     assays = dict(con.execute("""
@@ -1441,9 +1395,18 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     for x in iter_nodes(root):
         if x.children and x.parent is not None:
             rooted_lab.setdefault(split_key(br_[id(x)], all_tips, split_ref), x.name)
+    # Annotation summaries of the tips of each group, from the reference package
+    package = {}
+    for name, key in (("clades", "clade_id"), ("subclades", "subclade_id")):
+        lines = [l.split("\t") for l in (repo / REFPKG / f"clades/{SCHEME}_{name}.tsv").read_text().splitlines() if l]
+        package.update((row[lines[0].index(key)], dict(zip(lines[0], row))) for row in lines[1:])
     level1, sub = [], []
     mrca_of = defaultdict(list)
     vm_by_acc = {v["source_acc"]: v for v in V}
+    tips_by_record = defaultdict(list)
+    for t in tip_roles:
+        if t in corpus_mrdb:
+            tips_by_record[corpus_mrdb[t]].append(t)
     for c in rows(con, "SELECT * FROM clade WHERE tree_id = ? ORDER BY level, clade_id", TREE_ID):
         cid = c["clade_id"]
         f = cfc[cid]
@@ -1452,13 +1415,10 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         c["consensus_status"] = f["consensus_status"]
         c["e1_function_consensus"] = f["clade_function"]
         c["top_frac"] = f["top_frac"]
-        for field in ("dominant_domain", "dominant_helixC_motif", "dominant_phylum", "dominant_subfamily_v14",
-                      "e1_classes_tips"):
-            c[field] = history["clade", cid].get(field)
-        # e1_classes_records is the frozen consensus breakdown (clade_function_consensus.e1_classes) unless the audit
-        # history holds an explicit v1.7.0 value for the group (pipeline/v200/v170_projections.py, "clade").
-        c["e1_classes_records"] = (history["clade", cid]["e1_classes_records"]
-                                   if "e1_classes_records" in history["clade", cid] else f["e1_classes"])
+        for field in ("dominant_domain", "dominant_helixC_motif", "dominant_phylum", "dominant_subfamily_v14"):
+            c[field] = package[cid][field] or None
+        c["e1_classes_tips"] = package[cid]["e1_classes"] or None
+        c["e1_classes_records"] = f["e1_classes"]
         k = split_key(frozenset(clade_tipset[c["clade_id"]]), all_tips, split_ref)
         require(len(clade_tipset[c["clade_id"]]) == c["n_tips"] and k in run1_lab, f"clade {c['clade_id']} tip set "
                 "is not a bipartition of the tree")
@@ -1468,12 +1428,18 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         require(f is not None and f["consensus_status"] == c["consensus_status"], f"consensus mismatch {c['clade_id']}")
         d = dict(c)
         r1_sh, r1_uf = (float(x) for x in run1_lab[k].split("/"))
+        # Support in searches run1/run2/run3 (None where a search does not have the branch), as the clade rule reads it
+        uf_all, sh_all = ([None if x == "-" else float(x) for x in d.pop(f).split("/")]
+                          for f in ("ufboot_searches", "sh_alrt_searches"))
+        passed = sum(u is not None and meets(a_, u) for a_, u in zip(sh_all, uf_all))
+        require(len(uf_all) == N_SEARCHES and passed == d.pop("searches_passed") and (sh_all[0], uf_all[0]) == (r1_sh, r1_uf),
+                f"{cid}: support per search differs from the database or run1")
         d["support_audit"] = {"db_label": db_lab, "rooted_file_label": rooted_lab.get(k) or None,
                               "iqtree_run1_label": run1_lab[k], "db_matches_iqtree_run1": fmt(run1_lab[k]) == db_lab,
                               "iqtree_run1_sh_alrt": r1_sh, "iqtree_run1_ufboot": r1_uf,
-                              "iqtree_run1_meets_support_thresholds":
-                                  r1_sh >= CLADE_RULE["level1"]["min_sh_alrt"] and
-                                  r1_uf >= CLADE_RULE["level1"]["min_ufboot"]}
+                              "iqtree_run1_meets_support_thresholds": meets(r1_sh, r1_uf),
+                              "ufboot_searches": uf_all, "sh_alrt_searches": sh_all, "searches_passed": passed,
+                              "meets_clade_rule": passed >= MIN_SEARCHES}
         d["function_consensus"] = {k: (ne(f[k], "clade_function_consensus", k) if k == "E1_classes" else f[k])
                                    for k in ("level", "n_records", "n_E1", "top_frac", "consensus_status",
                                              "clade_function", "E1_classes")}
@@ -1485,22 +1451,22 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         is_bb = c["level"] == 1 and c["parent_clade_id"] == "backbone"
         pc = Counter()
         for pl in plc.values():
-            if c["level"] == 1 and not is_bb and pl["clade_id"] == c["clade_id"]:
+            if c["level"] == 1 and pl["clade_id"] == c["clade_id"]:
                 pc[pl["clade_call_qc"]] += 1
-            elif (c["level"] == 2 or is_bb) and pl["subclade_id"] == c["clade_id"]:
+            elif c["level"] == 2 and pl["subclade_id"] == c["clade_id"]:
                 pc[pl["subclade_call"]] += 1
         d["placement_counts"] = {
             "basis": ("current placements with clade_assignment.placement_subclade_id = this group, by clade_assignment.subclade_call"
-                      if c["level"] == 2 or is_bb else
+                      if c["level"] == 2 else
                       "current placements with clade_assignment.placement_clade_id = this clade, by clade_assignment.clade_call_qc"),
             "counts": dict(sorted(pc.items()))}
         d["n_reference_tips_in_corpus"] = sum(1 for t in clade_tipset[c["clade_id"]] if t in corpus_mrdb)
         # schema 1.3.0 (PR-4a): formal assignments (record_clade, via clade_assignment) kept apart from EPA-ng placements.
-        # Rule (pipeline/v150/record_clades.py): record clade/subclade = reference-tip membership, or a primary
-        # placement with call 'assigned' AND placement_qc 'ok' (LWR-weighted pendant <= 1.0); a backbone subclade
-        # call without a level-1 clade becomes the record's level-1 group (B01/B02).
+        # Rule (pipeline/v210/reference_tree_v210.py): record clade/subclade = reference-tip membership, or a primary
+        # placement with call 'assigned' AND placement_qc 'ok' (LWR-weighted pendant <= 1.0). A backbone group (B01/B02)
+        # is a level-1 group with its own placement weight and call.
         cid = c["clade_id"]
-        sub_level = c["level"] == 2 or is_bb
+        sub_level = c["level"] == 2
         call_f = "subclade_call" if sub_level else "clade_call"
         formal = [v for v in representatives if (v["subclade_id"] if c["level"] == 2 else v["clade_id"]) == cid]
         d["n_records_assigned"] = len(formal)
@@ -1521,27 +1487,30 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         d["assignment_counts"] = {
             "basis": (f"formal v{DATASET_RELEASE} record assignments (clade_assignment." + ("subclade_id" if c["level"] == 2 else "clade_id")
                       + " = this group): reference tips in the corpus plus placements with " + call_f
-                      + " = assigned and placement_qc = ok (pipeline/v150/record_clades.py)"),
+                      + " = assigned and placement_qc = ok (pipeline/v210/reference_tree_v210.py)"),
             "reference_tips": f_tip, "placements": f_plc, "total": len(formal),
             "placements_assigned_call_failing_qc": asg.get("long_pendant", 0)}
         if is_bb:
-            # Placements whose backbone subclade call is 'assigned' but fail pendant QC: preserved as placements only.
+            # Placements whose call for the backbone group is 'assigned' but fail pendant QC: preserved as placements only.
             d["placement_only_records"] = [
                 {"source_acc": pl["source_acc"], "mrdb_acc": corpus_mrdb[pl["source_acc"]],
-                 "subclade_call": pl["subclade_call"], "clade_call_qc": pl["clade_call_qc"],
+                 "clade_call": pl["clade_call"], "clade_call_qc": pl["clade_call_qc"],
                  "placement_qc": pl["placement_qc"], "lwr_weighted_pendant": pl["lwr_weighted_pendant"],
-                 "best_lwr": pl["best_lwr"], "subclade_lwr": pl["subclade_lwr"], "clade_state": cstate.get(pl["source_acc"])}
+                 "best_lwr": pl["best_lwr"], "clade_lwr": pl["clade_lwr"], "clade_state": cstate.get(pl["source_acc"])}
                 for pl in sorted(gpl, key=lambda x: x["source_acc"])
-                if pl["subclade_call"] == "assigned" and pl["placement_qc"] != "ok"]
+                if pl["clade_call"] == "assigned" and pl["placement_qc"] != "ok"]
         else:
             d["placement_only_records"] = None
         if c["level"] == 1:
             e1 = sorted((v for v in representatives if v["clade_id"] == c["clade_id"] and v["evidence_level"] == "E1"),
                         key=lambda v: (v["source_acc"] not in tip_roles, v["mrdb_acc"], v["source_acc"]))
+            def record_tip(v):   # a record is a tip through any of its source entries
+                own = [v["source_acc"], *sorted(tips_by_record[v["mrdb_acc"]])]
+                return next((t for t in own if t in tip_roles), None)
             d["e1_anchors"] = [{"source_acc": v["source_acc"], "mrdb_acc": v["mrdb_acc"], "func_class": v["func_class"],
                                 "protein_name": v["protein_name"], "organism": v["organism"],
                                 "counts_eligible": b(v["counts_eligible"]), "is_engineered": b(v["is_engineered"]),
-                                "is_reference_tip": v["source_acc"] in tip_roles}
+                                "is_reference_tip": record_tip(v) is not None, "reference_tip": record_tip(v)}
                                for v in e1]
             reps = [dict(a, reason="E1 record assigned to this group") for a in d["e1_anchors"]][:12]
             # One card per record: a reference tip that is another source entry of a record already shown is skipped.
@@ -1557,15 +1526,15 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
                 reps.append({"source_acc": t, "mrdb_acc": v["mrdb_acc"], "func_class": v["func_class"],
                              "protein_name": v["protein_name"], "organism": v["organism"],
                              "counts_eligible": b(v["counts_eligible"]), "is_engineered": b(v["is_engineered"]),
-                             "is_reference_tip": True,
+                             "is_reference_tip": True, "reference_tip": t,
                              "reason": f"reference tip ({tip_roles[t]})"})
             d["representatives"] = reps
         if c["level"] == 1:
             kind = "backbone_group" if c["parent_clade_id"] == "backbone" else "clade"
             require(kind == "backbone_group" or LEVEL1_RE.match(c["clade_id"]), f"bad level-1 id {c['clade_id']}")
             reasons = []
-            if c["min_cross_replicate_jaccard"] is not None and c["min_cross_replicate_jaccard"] < 0.8:
-                reasons.append("min_cross_replicate_jaccard < 0.8")
+            if passed < N_SEARCHES:
+                reasons.append(f"support passes in {passed} of {N_SEARCHES} searches")
             if c["consensus_status"] == "mixed":
                 reasons.append("consensus_status = mixed")
             d.update(kind=kind, n_tips_in_tree=tip_n.get(c["clade_id"], 0),
@@ -1575,15 +1544,30 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
             level1.append(d)
         else:
             sub.append(d)
-    put(R + "clades.json", dumps({"dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "scheme": "MR_CLD3",
-                                  "display": "17 level-1 clades + 2 backbone groups",
-                                  "robustness_caveat_rule": "display rule only: min_cross_replicate_jaccard < 0.8 or "
-                                                            "consensus_status = mixed; not a reclassification",
+    # The clades of the previous canonical tree and where their records are now, so that older links and papers resolve
+    published = []
+    for c in rows(con, "SELECT clade_id, level, name, coalesce(parent_clade_id, parent_label) AS parent_clade_id FROM clade "
+                       "WHERE tree_id = ? ORDER BY level, clade_id", OLD_TREE_ID):
+        column = "clade_id" if c["level"] == 1 else "subclade_id"
+        n = con.execute(f"SELECT count(*) FROM clade_assignment WHERE tree_id = ? AND model = 'Q_pfam_F_R9' AND {column} = ?",
+                        (OLD_TREE_ID, c["clade_id"])).fetchone()[0]
+        published.append(dict(c, n_records=n, successors=rows(con, """
+            SELECT other_id AS clade_id, n_shared, frac_of_mr_cld3 AS frac_of_published, frac_of_other AS frac_of_current
+            FROM clade_crosswalk WHERE clade_id = ? AND scheme = ? ORDER BY n_shared DESC, other_id""", c["clade_id"], SCHEME)))
+    require({x["clade_id"] for p in published for x in p["successors"]} <= {c["clade_id"] for c in level1 + sub},
+            "clade_crosswalk names an unknown clade")
+    put(R + "clades.json", dumps({"dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "scheme": SCHEME,
+                                  "display": f"{sum(c['kind'] == 'clade' for c in level1)} level-1 clades + "
+                                             f"{sum(c['kind'] == 'backbone_group' for c in level1)} backbone groups",
+                                  "published": {"tree_id": OLD_TREE_ID, "scheme": OLD_SCHEME, "releases": "v1.5.0 to v2.0.1",
+                                                "clades": published},
+                                  "robustness_caveat_rule": f"display rule only: support passes in {MIN_SEARCHES} of "
+                                                            f"{N_SEARCHES} searches or consensus_status = mixed; not a "
+                                                            "reclassification",
                                   "clade_rule": CLADE_RULE,
-                                  "support_display": "Display iqtree_run1_* (IQ-TREE run1 label of the same bipartition). "
-                                                     f"sh_alrt/ufboot are the frozen v{DATASET_RELEASE} DB values; where they differ "
-                                                     "from run1 (db_matches_iqtree_run1 = false) the assignment is a "
-                                                     f"legacy v{DATASET_RELEASE} assignment and is not changed here.",
+                                  "support_display": "Support is given for each of the three tree searches. sh_alrt/ufboot and "
+                                                     "iqtree_run1_* are those of the release tree (run1); a clade meets the rule "
+                                                     "when searches_passed is at least clade_rule.min_searches.",
                                   "representative_rule": REPRESENTATIVE_RULE,
                                   "level1": level1, "subclades": sub}), len(level1) + len(sub))
 
@@ -1636,15 +1620,13 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         "meta": {
             "tree_id": TREE_ID, "status": ref_tree["status"], "method": ref_tree["method"], "model": ref_tree["model"],
             "log_likelihood_run1": ref_tree["log_likelihood"], "release_run": "run1",
-            "rooting": "heliorhodopsin outgroup (15 tips); frozen rooted file = run1 rerooted on the outgroup",
+            "rooting": f"heliorhodopsin outgroup ({len(outgroup_tips)} tips); frozen rooted file = run1 rerooted on the outgroup",
             "reference_tree_note": ref_tree["note"],
             "tip_roles": dict(sorted(Counter(tip_roles.values()).items())),
-            "frozen_treefile": {"path": TREE_REL, "web_file": "phylogeny/MR_RT_003.rooted.treefile",
+            "frozen_treefile": {"path": TREE_REL, "web_file": WEB_TREE,
                                 "sha256": tree_stats["sha256"]},
             "support_source": {"path": f"{REFPKG}/tree/run1.treefile", "web_file": "phylogeny/run1.treefile",
                                "sha256": run1_sha, "md5": run1_md5},
-            "derived_newick": {"web_file": "phylogeny/" + DERIVED_NWK, "readme": "phylogeny/" + DERIVED_README,
-                               "sha256": hashlib.sha256(derived_bytes).hexdigest(), "n_labels_changed": len(changed)},
             "support_display_rule": SUPPORT_DISPLAY_RULE, "root_split_rule": ROOT_SPLIT_RULE,
             "placement_rule": PLACEMENT_RULE, "clade_rule": CLADE_RULE,
             "n_label_disagreements": n_disagree,
@@ -1656,13 +1638,14 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
         "root_split": {"edge_id": shared_edges[0], "nodes": edge_map[shared_edges[0]],
                        "displayed_on": pre[id(og)], "run1_label": audit[internal.index(og)]["iqtree_run1_label"]},
         "nodes": ex_nodes, "tips": dict(sorted(ex_tips.items())), "edge_map": edge_map}), len(nodes))
-    # MR_RT_003 grid only: v2.0.0 adds the supplementary MR_RT_004 grid, stored with tree = 'MR_RT_004/run<n>.treefile'
-    rob = rows(con, "SELECT * FROM audit.clade_robustness WHERE tree NOT LIKE '%/%' "
-                    "ORDER BY tree, rooting, min_size, max_size, ufb, alrt")
+    grid = [l.split("\t") for l in (repo / REFPKG / "clades/clade_robustness_grid.tsv").read_text().splitlines() if l]
+    integers = {"min_size", "max_size", "ufb", "alrt", "n_clades", "n_tips_in_clades"}
+    rob = [{k: v if k == "rule" else int(v) if k in integers else float(v) for k, v in zip(grid[0], row)} for row in grid[1:]]
     put(R + "phylogeny/robustness.json", dumps({
-        "dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "grid": rob,
-        "per_clade": [{k: c[k] for k in ("clade_id", "kind", "jaccard_run2", "jaccard_run3", "jaccard_midpoint_rooting",
-                                         "min_cross_replicate_jaccard")} for c in level1]}), len(rob))
+        "dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "source_file": f"{REFPKG}/clades/clade_robustness_grid.tsv",
+        "grid": rob,
+        "per_clade": [{k: c[k] for k in ("clade_id", "kind", "jaccard_run1", "jaccard_run2", "jaccard_run3",
+                                         "jaccard_midpoint_rooting", "min_cross_replicate_jaccard")} for c in level1]}), len(rob))
 
     # ---------------- publications, watchlist
     put(R + "publications.json", dumps({

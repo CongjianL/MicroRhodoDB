@@ -1,25 +1,42 @@
 # Binary files not committed to git
 
-## v2.0.1
+## v2.1.0
 
-The website reads both SQLite files. The Python API needs the core file and optionally the audit file.
-v2.0.1 corrects one value of v2.0.0 (CHANGELOG.md). The release assets below are staged locally for the maintainer
-to publish on GitHub Release `v2.0.1` and at `https://microrhododb.org/downloads/v2.0.1/` by basename. Env v0.3.0
-is a separate database, unchanged from v2.0.0 and attached to both Releases.
+The website reads both SQLite files. The Python API needs the core file and optionally the audit file. v2.1.0 brings
+the reference tree MR_RT_005, the domains of every record and 193 signed curation decisions (CHANGELOG.md). The assets
+below are staged locally for the maintainer to publish on GitHub Release `v2.1.0` and at
+`https://microrhododb.org/downloads/v2.1.0/` by basename. Env v0.3.0 is a separate database, unchanged from v2.0.0.
 
 ```bash
 python web/scripts/fetch_release_db.py            # core file, verified against the table below
 python web/scripts/fetch_release_db.py --audit    # audit file
 ```
 
-The core and audit files are rebuilt from the v2.0.0 files with `snakemake -c 1 all_v201`
-(`pipeline/v201/build_v201.py`). The sequences FASTA and the Parquet archive are reproducible from the core file:
+The core and audit files are rebuilt from the v2.0.1 files with
+`snakemake -c 4 all_v210 --config v210_release_date=2026-12-20` (`pipeline/v210/build_v210.py`; the date is the day the
+database was built). The sequences FASTA and the Parquet archive are reproducible from the core file:
 
 ```bash
-python tools/export_sequences_fasta.py --core releases/v2.0.1/db/microrhododb_v2.0.1.sqlite --out releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta
-python pipeline/v200/export_parquet_v200.py --core releases/v2.0.1/db/microrhododb_v2.0.1.sqlite --out-dir work/v201_rebuild/parquet
-python tools/pack_parquet_archive.py work/v201_rebuild/parquet releases/v2.0.1/microrhododb_v2.0.1_parquet.tar.gz
+python tools/export_sequences_fasta.py --core releases/v2.1.0/db/microrhododb_v2.1.0.sqlite --out releases/v2.1.0/microrhododb_v2.1.0_sequences.fasta
+python pipeline/v200/export_parquet_v200.py --core releases/v2.1.0/db/microrhododb_v2.1.0.sqlite --out-dir work/v210_rebuild/parquet
+python tools/pack_parquet_archive.py work/v210_rebuild/parquet releases/v2.1.0/microrhododb_v2.1.0_parquet.tar.gz
 ```
+
+| Path | Bytes | SHA-256 |
+|---|---|---|
+| `releases/v2.1.0/microrhododb_v2.1.0_sequences.fasta` | 2427370 | `9a00293e4b5bd1b5b03bb45c772aa056ad931fccc115201fc66f6b95e7caa09f` |
+| `releases/v2.1.0/db/microrhododb_v2.1.0.sqlite` | 103686144 | `f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46` |
+| `releases/v2.1.0/db/microrhododb_v2.1.0_audit.sqlite` | 20234240 | `3856cb1512d232a3d151728ad51722c5c1649f8eaf8d1e88fb1e3ce09264846e` |
+| `releases/v2.1.0/microrhododb_v2.1.0_parquet.tar.gz` | 11982735 | `348962377e116bdbbd1d0f88d2204c77f9d33fb3ab4449ce7afa23c5d4cbf4d3` |
+| `releases/v2.1.0/data_dictionary_v210.tsv` | 216440 | `8040032cb26a3926e10da65cdbad6948575c4f041802668c08579040b8604c69` |
+| `releases/v2.1.0/data_dictionary_audit_v210.tsv` | 142642 | `39af7e876ae47a8b51d69687167e75d3236c1423772c3a65dced3ab475935328` |
+| `releases/v2.1.0/db/microrhododb_env_v0.3.0.sqlite` | 107700224 | `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3` |
+
+## v2.0.1
+
+Superseded by v2.1.0. The files stay on GitHub Release `v2.0.1` and at `https://microrhododb.org/downloads/v2.0.1/`;
+v2.1.0 is rebuilt from the two SQLite files below. They are rebuilt from the v2.0.0 files with
+`snakemake -c 1 all_v201`.
 
 | Path | Bytes | SHA-256 |
 |---|---|---|
@@ -108,7 +125,7 @@ gh release upload v1.6.2 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mr
 gh release upload v1.7.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.7.0.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
 ```
 
-## Download archives (v1.7.0)
+## Download archives
 
 Build from the repository root with `python tools/build_download_archives.py --repo . --out work/downloads`.
 The builder verifies each input against the frozen release or reference-package SHA256SUMS. Each archive has
@@ -119,9 +136,10 @@ when the local gzip implementation produces different compressed bytes.
 |---|---:|---|---|
 | `mrdb-detection-hmms_v1.7.0.tar.gz` | 194864 | `5aef464ad0cd9478de9f3bc26fea803b1d70ba662d1e069b59050e2906e5f445` | `c74d61e68eef9f92779e951e314e37123d53fd50edfe3d98454013d94bdd9fc9` |
 | `mrdb-refpkg-MR_RT_003_v1.7.0.tar.gz` | 584156 | `6504e4d2a8dac2fa8fc0c362fca07a1d61d8ef3ced0b7083f792d3b3adb5cff8` | `0c9b26f540a58060f7559212a32cb663487974d998db46c68aa3567de7041ce3` |
+| `mrdb-refpkg-MR_RT_005_v2.1.0.tar.gz` | 2444860 | `a93480492fda78f64937354951c015c236757cd510a21940c564894cad41d8ad` | `4a55a1db0c5e4579a3bff1c1a478583525439749fc292b7cd9a1275b5a9ac873` |
 
-After release approval, publish the archives and sidecars to GitHub Release v1.7.0 and
-`https://microrhododb.org/downloads/v1.7.0/<asset>`:
+The MR_RT_005 package belongs to GitHub Release v2.1.0 and `https://microrhododb.org/downloads/v2.1.0/`. The other two are
+published on GitHub Release v1.7.0 and at `https://microrhododb.org/downloads/v1.7.0/<asset>`:
 
 ```bash
 gh release upload v1.7.0 work/downloads/mrdb-{detection-hmms,refpkg-MR_RT_003}_v1.7.0.tar.gz{,.sha256} --clobber=false -R CongjianL/MicroRhodoDB

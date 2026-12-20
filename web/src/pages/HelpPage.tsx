@@ -47,14 +47,14 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   {
     id: "cite",
     q: "How do I cite the data?",
-    a: <>Cite the data release (v2.0.1), not the website version. Copy-ready text is on <a href={href.section("citation")}>Citation</a>; checksummed files are on <a href={href.section("downloads")}>Downloads</a>.</>,
+    a: <>Cite the data release (v2.1.0), not the website version. Copy-ready text is on <a href={href.section("citation")}>Citation</a>; checksummed files are on <a href={href.section("downloads")}>Downloads</a>.</>,
   },
 ];
 
 const PAGES: [string, string, React.ReactNode][] = [
   ["Browse", href.browse(), "Filter all records by membership, function, evidence, clade, taxonomy, motif, structure and flags; export TSV or FASTA. Filters are kept in the URL, so a filtered view can be bookmarked or shared."],
   ["Record pages", href.record("MRDB000001"), "Everything stored for one MRDB accession and its source entries: classification, evidence and publications, phylogeny, sequence and structures."],
-  ["Phylogeny and clades", href.phylogeny(), "The MR_RT_003 reference tree, clade support and clade summary pages."],
+  ["Phylogeny and clades", href.phylogeny(), "The MR_RT_005 reference tree, clade support and clade summary pages."],
   ["Statistics", href.section("statistics"), "Charts with their denominators and SQL; the recount button re-derives the charts from the record index."],
   ["Evidence Explorer", href.section("evidence"), "E1–E5 records by basis, E1 publications, curated overrides, conflicts, rules and validation."],
   ["Structures", href.section("structures"), "PDB entries, AlphaFold DB models and release predicted models, with a 3D viewer."],

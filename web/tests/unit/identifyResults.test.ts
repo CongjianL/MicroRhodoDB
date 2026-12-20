@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryPlacement } from "../../src/components/identify/QueryPlacement";
+import { treeOfRelease } from "../../src/data/release";
 import type { Verdict, VerdictFile } from "../../src/data/identifyTypes";
 import {
   defaultStep, nearestParams, nearestWasSearched, overviewParams, readNearestState, readOverviewState, referenceTip,
@@ -60,10 +61,24 @@ describe("identification step states", () => {
     expect(referenceTip({ ...identical, clade_id: null, identical_records: [unclustered] })).toBe(unclustered);
   });
 
-  it("explains why a verdict from another release has no reference tree", () => {
-    const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "1.6.2" }));
-    expect(markup).toContain("This verdict uses v1.6.2. The reference tree is for v1.7.0.");
-    expect(markup).not.toContain("Loading reference tree");
+  it("lists a placement on another release's tree and never draws it", () => {
+    const branch = { edge: "E0517", lwr: 0.98, pendant_length: 0.05, distal_length: 0.01 };
+    for (const release of ["1.6.2", "1.7.0", "2.0.1"]) {
+      const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: { ...placed, placement_branches: [branch] }, release }));
+      expect(markup).toContain(`MicroRhodoDB v${release} uses reference tree MR_RT_003. This website shows MR_RT_005`);
+      expect(markup).toContain("Best branch E0517 of MR_RT_003");
+      expect(markup).not.toContain("Loading reference tree");
+    }
+    const tip = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "1.7.0" }));
+    expect(tip).toContain("Identical to reference-tree tip");
+    expect(tip).not.toContain("Loading reference tree");
+  });
+
+  it("draws a placement made on the tree this website shows", () => {
+    const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "2.1.0" }));
+    expect(markup).not.toContain("cannot be drawn here");
+    expect([treeOfRelease("2.1.0"), treeOfRelease("2.10.3"), treeOfRelease("3.0.0"), treeOfRelease("2.0.1")])
+      .toEqual(["MR_RT_005", "MR_RT_005", "MR_RT_005", "MR_RT_003"]);
   });
 
   it("warns for predicted counts other than seven, partial motifs and absent results from attempted steps", () => {

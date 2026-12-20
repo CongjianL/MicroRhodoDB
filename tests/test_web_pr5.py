@@ -3,8 +3,8 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5.py
 
-Every statistic the website charts is read from web/public/data/v2.0.1 (the files the browser loads) and
-re-derived here from the read-only v2.0.1 SQLite, with independent hand-written queries for the frozen G5
+Every statistic the website charts is read from web/public/data/v2.1.0 (the files the browser loads) and
+re-derived here from the read-only v2.1.0 SQLite, with independent hand-written queries for the frozen G5
 targets. Nothing is recomputed by the website itself: these tests guard the exporter and the committed copy.
 """
 import collections
@@ -22,9 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web/scripts"))
 import summary_reconcile as R  # noqa: E402
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"))
-DATA = REPO / "web/public/data/v2.0.1"
-DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
+DATA = REPO / "web/public/data/v2.1.0"
+DB_SHA = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
 
 
 def sha(p):
@@ -65,7 +65,7 @@ def test_frozen_g5_targets(con, summary):
     assert one(con, "SELECT COUNT(*) FROM record JOIN function_call USING (mrdb_acc) WHERE evidence_level = 'E1' AND is_engineered = 0") == m["e1_counted"] == 76
     assert one(con, "SELECT COUNT(*) FROM record JOIN function_call USING (mrdb_acc) WHERE evidence_level = 'E1'") == m["e1_total"] == 79
     assert one(con, "SELECT COUNT(*) FROM watchlist_candidate") == m["watchlist"] == 181
-    assert m["members_candidates"] == 4335 and m["clade_confident_members_candidates"] == 3712
+    assert m["members_candidates"] == 4339 and m["clade_confident_members_candidates"] == 3727
     assert m["typeI_members"] + m["typeI_candidates"] == m["members_candidates"]
 
 
@@ -133,11 +133,11 @@ def test_downloads_checksums_match_files_on_disk():
     assets = d["release_files"]
     assert len(assets) == len({f["path"] for f in assets}) == 7
     pins = (REPO / "BINARIES.md").read_text()
-    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.1_audit.sqlite"))
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.1.0_audit.sqlite"))
     for f in assets:
         assert not f["in_git_at_tag"]
-        assert f"| `releases/v2.0.1/{f['path']}` | {f['bytes']} | `{f['sha256']}` |" in pins
-        assert f["url"].endswith("/releases/download/v2.0.1/" + Path(f["path"]).name)
+        assert f"| `releases/v2.1.0/{f['path']}` | {f['bytes']} | `{f['sha256']}` |" in pins
+        assert f["url"].endswith("/releases/download/v2.1.0/" + Path(f["path"]).name)
         path = DB.parent.parent / f["path"]
         if path.name == DB.name:
             path = DB
@@ -146,7 +146,7 @@ def test_downloads_checksums_match_files_on_disk():
         if path.exists() or path in (DB, audit):
             assert sha(path) == f["sha256"] and path.stat().st_size == f["bytes"]
     for f in d["refpkg_files"]:
-        assert sha(REPO / "refpkg/MR_RT_003" / f["path"]) == f["sha256"], f["path"]
+        assert sha(REPO / "refpkg/MR_RT_005" / f["path"]) == f["sha256"], f["path"]
     for f in d["repository_documents"]:
         assert sha(REPO / f["path"]) == f["sha256"], f["path"]
     for f in d["website_derived"]:

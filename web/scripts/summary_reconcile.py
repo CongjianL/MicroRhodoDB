@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict, keyed reconciliation of summary.json against the read-only v2.0.1 SQLite (PR-5a).
+"""Strict, keyed reconciliation of summary.json against the read-only v2.1.0 SQLite (PR-5a).
 
 Every metric, distribution and crosstab in summary.json is checked:
 
@@ -11,7 +11,7 @@ Every metric, distribution and crosstab in summary.json is checked:
   ``ncbi_phylum_counted`` stores SQL that returns the raw lineage of each counted record; the stored
   derivation regex is applied to the replayed rows (one phylum per lineage at most);
 * crosstabs (2): keyed on (row, col) with the same rules;
-* ``tip_role`` (1, no SQL): independently derived from refpkg/MR_RT_003/tips.tsv (its stated
+* ``tip_role`` (1, no SQL): independently derived from refpkg/MR_RT_005/tips.tsv (its stated
   source_file), keyed the same way.
 
 Result: 59 SQL-replayed items + 1 independently derived item = 60 items. Comparing sorted value lists
@@ -97,8 +97,8 @@ def replay_distribution(con, d) -> list[tuple]:
 
 
 def derive_tip_role(repo: Path) -> list[tuple]:
-    """tip_role from refpkg/MR_RT_003/tips.tsv, one row per tree tip (duplicate tips are an error)."""
-    path = repo / "refpkg/MR_RT_003/tips.tsv"
+    """tip_role from refpkg/MR_RT_005/tips.tsv, one row per tree tip (duplicate tips are an error)."""
+    path = repo / "refpkg/MR_RT_005/tips.tsv"
     seen: set = set()
     counts: dict = {}
     with path.open(newline="") as fh:
@@ -143,7 +143,7 @@ def reconcile(con, summary: dict, repo: Path) -> list[dict]:
             add("distribution", d, "sql", p, d["total"])
         elif d["id"] == "tip_role":
             p += compare_keyed(derive_tip_role(repo), exp, d["total"])
-            add("distribution", d, "derived:refpkg/MR_RT_003/tips.tsv", p, d["total"])
+            add("distribution", d, "derived:refpkg/MR_RT_005/tips.tsv", p, d["total"])
         else:
             add("distribution", d, "none", p + ["no SQL and no independent derivation"], d["total"])
     for x in summary["crosstabs"]:

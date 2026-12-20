@@ -4,9 +4,9 @@ Run from the repository root:
     pytest -q tests/test_web_phylogeny.py
 
 The exporter is run once into a temporary directory. Every expected value is recomputed here from
-refpkg/MR_RT_003 and the read-only v2.0.1 database with a Newick parser and bipartition code written
-independently of tools/export_web_data.py. Includes the regression tests for the 17 rooted-file support-label
-discrepancies and for MR_CLD3_017 (legacy assignment, corrected run1 support 50.3/72).
+refpkg/MR_RT_005 and the read-only v2.1.0 database with a Newick parser and bipartition code written
+independently of tools/export_web_data.py. The rooted MR_RT_003 file of earlier releases, in which 17 support labels
+stand one branch off, shows that the label check here finds such errors.
 """
 import collections
 import hashlib
@@ -21,14 +21,15 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"))
-REFPKG = REPO / "refpkg/MR_RT_003"
-TREE = REFPKG / "tree/MR_RT_003.rooted.treefile"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
+REFPKG = REPO / "refpkg/MR_RT_005"
+TREE = REFPKG / "tree/MR_RT_005.rooted.treefile"
+OLD_REFPKG = REPO / "refpkg/MR_RT_003"
 RUN1 = REFPKG / "tree/run1.treefile"
-REL = "v2.0.1"
+REL = "v2.1.0"
 LABEL_RE = re.compile(r"^(\d+(?:\.\d+)?)/(\d+(?:\.\d+)?)$")
 
-# (internal preorder index, n_tips, frozen rooted-file label, IQ-TREE run1 label of the same bipartition).
+# MR_RT_003: (internal preorder index, n_tips, frozen rooted-file label, IQ-TREE run1 label of the same bipartition).
 # All 17 have last tip A0A3E2H811 (path from the outgroup root to the former run1 top node).
 DISCREPANCIES = [
     (15, 457, "92.1/96", "98.8/100"), (20, 452, "82.2/82", "92.1/96"), (56, 416, "76.7/84", "82.2/82"),
@@ -85,10 +86,6 @@ def bip(s, universe):
     return frozenset(universe - s) if ref in s else frozenset(s)
 
 
-def strip_internal_labels(text):
-    return re.sub(r"\)[^,():;]+", ")", text)
-
-
 def sha(p_or_b):
     return hashlib.sha256(p_or_b if isinstance(p_or_b, bytes) else Path(p_or_b).read_bytes()).hexdigest()
 
@@ -129,7 +126,12 @@ def rooted():
 
 @pytest.fixture(scope="module")
 def run1_support():
-    order = parse(RUN1.read_text())
+    return support_by_split(RUN1)
+
+
+def support_by_split(path):
+    """({bipartition: label}, all tips) of an unrooted tree as IQ-TREE wrote it."""
+    order = parse(path.read_text())
     ts = tipsets(order)
     universe = ts[id(order[0])]
     lab = {}
@@ -149,14 +151,14 @@ def con():
 
 
 # ----------------------------------------------------------------------------------------------- tips
-def test_472_unique_tips_reconcile(ex, rooted, run1_support):
+def test_471_unique_tips_reconcile(ex, rooted, run1_support):
     order, ts = rooted
     tips = [x.label for x in order if not x.kids]
-    assert len(tips) == len(set(tips)) == 472
+    assert len(tips) == len(set(tips)) == 471
     assert set(tips) == {r["source_acc"] for r in tsv(REFPKG / "tips.tsv")} == set(ex["tips"]) == run1_support[1]
-    assert ex["n_tips"] == 472 and ex["n_nodes"] == len(order) == 943 and ex["n_internal_incl_root"] == 471
+    assert ex["n_tips"] == 471 and ex["n_nodes"] == len(order) == 941 and ex["n_internal_incl_root"] == 470
     roles = collections.Counter(t["tip_role"] for t in ex["tips"].values())
-    assert roles == {"cl0.6_representative": 394, "anchor_characterized": 57, "outgroup_heliorhodopsin": 15,
+    assert roles == {"cl0.6_representative": 394, "anchor_characterized": 57, "outgroup_heliorhodopsin": 14,
                      "seed": 4, "boundary_schizorhodopsin": 2}
     assert ex["meta"]["tip_roles"] == dict(sorted(roles.items()))
 
@@ -169,12 +171,12 @@ def test_absent_and_outgroup_tips(ex, con):
         v = ex["tips"][t]
         assert t not in corpus and v["mrdb_acc"] is None and v["tip_role"] == "boundary_schizorhodopsin"
         assert v["func_class"] is None and v["evidence_level"] is None and v["clade_state"] is None
-        assert "not in the v2.0.1 corpus" in v["annotation_source"]
+        assert "not in the v2.1.0 corpus" in v["annotation_source"]
     for t, v in ex["tips"].items():
         if v["in_corpus"]:
             assert v["mrdb_acc"] == corpus[t]
     og = sorted(t for t, v in ex["tips"].items() if v["tip_role"] == "outgroup_heliorhodopsin")
-    assert len(og) == 15
+    assert len(og) == 14
     for t in og:
         v = ex["tips"][t]
         assert v["in_corpus"] and v["clade_state"] == "outgroup_reference_tip"
@@ -200,7 +202,7 @@ def test_nodes_align_with_frozen_rooted_preorder(ex, rooted):
     pre = {id(x): i for i, x in enumerate(order)}
     internal = [x for x in order if x.kids]
     tip_order = {x.label: i for i, x in enumerate(x for x in order if not x.kids)}
-    assert len(ex["nodes"]) == len(internal) == 471
+    assert len(ex["nodes"]) == len(internal) == 470
     for k, (x, n) in enumerate(zip(internal, ex["nodes"])):
         s = ts[id(x)]
         assert n["internal_index"] == k and n["pre"] == pre[id(x)]
@@ -221,7 +223,7 @@ def test_every_rooted_bipartition_exists_in_run1(rooted, run1_support):
     assert all(k in lab for k in splits)
     # the root's two children are the same unrooted split (outgroup | ingroup); nothing else repeats
     assert sorted(splits.values(), reverse=True)[:2] == [2, 1]
-    assert len(lab) == 469 and sum(1 for v in lab.values() if v) == 469
+    assert len(lab) == 468 and sum(1 for v in lab.values() if v) == 468
 
 
 # ----------------------------------------------------------------------------------------------- support
@@ -240,18 +242,27 @@ def test_all_support_values_equal_run1_by_bipartition(ex, rooted, run1_support):
         assert n["label_agrees"] == ((x.label or None) == want)
 
 
-def test_17_support_label_discrepancies_regression(ex):
-    got = [(n["internal_index"], n["n_tips"], n["rooted_label"], n["run1_label"])
-           for n in ex["nodes"] if not n["is_root"] and not n["label_agrees"]]
-    assert got == DISCREPANCIES
-    assert all(n["last_tip"] == "A0A3E2H811" for n in ex["nodes"] if not n["is_root"] and not n["label_agrees"])
-    assert ex["meta"]["n_label_disagreements"] == 17
-    assert sum(1 for n in ex["nodes"] if not n["is_root"] and n["label_agrees"]) == 453
+def label_errors(rooted, run1):
+    """[(internal preorder index, n_tips, label, run1 label of the same branch)] where a rooted file is wrong."""
+    order = parse(rooted.read_text())
+    ts = tipsets(order)
+    lab, universe = support_by_split(run1)
+    internal = [x for x in order if x.kids]
+    return [(i, len(ts[id(x)]), x.label or None, lab[bip(ts[id(x)], universe)]) for i, x in enumerate(internal)
+            if x.parent is not None and (x.label or None) != lab[bip(ts[id(x)], universe)]]
+
+
+def test_every_rooted_label_is_on_its_branch(ex):
+    """The check finds the 17 displaced labels of the rooted MR_RT_003 file and none in MR_RT_005."""
+    assert label_errors(OLD_REFPKG / "tree/MR_RT_003.rooted.treefile", OLD_REFPKG / "tree/run1.treefile") == DISCREPANCIES
+    assert label_errors(TREE, RUN1) == []
+    assert ex["meta"]["n_label_disagreements"] == 0
+    assert all(n["label_agrees"] for n in ex["nodes"] if not n["is_root"])
 
 
 def test_support_audit_file_consistent(out, ex):
     sa = json.loads((out / "phylogeny/support_audit.json").read_text())
-    assert sa["n_disagree"] == 17
+    assert sa["n_disagree"] == 0
     for a, n in zip(sa["nodes"], ex["nodes"]):
         assert (a["preorder_index"], a["n_tips"], a["first_tip"], a["last_tip"], a["rooted_label"],
                 a["iqtree_run1_label"]) == (n["internal_index"], n["n_tips"], n["first_tip"], n["last_tip"],
@@ -264,71 +275,54 @@ def test_root_split_shown_once(ex, rooted):
     assert len(root.kids) == 2
     by_pre = {n["pre"]: n for n in ex["nodes"]}
     kids = [by_pre[n["pre"]] for n in ex["nodes"] if n["parent"] == 0]
-    og = [k for k in kids if k["n_tips"] == 15]
+    og = [k for k in kids if k["n_tips"] == 14]
     ing = [k for k in kids if k["n_tips"] == 457]
     assert len(og) == 1 and len(ing) == 1
     og, ing = og[0], ing[0]
     assert og["root_split_shared"] and ing["root_split_shared"]
     assert og["is_outgroup_root_child"] and not ing["is_outgroup_root_child"]
     assert og["support_displayed"] and not ing["support_displayed"]
-    assert og["run1_label"] == ing["run1_label"] == "98.8/100"
+    assert og["run1_label"] == ing["run1_label"] == "95.8/100"
     assert ex["root_split"] == {"edge_id": ex["root_split"]["edge_id"], "nodes": sorted([og["pre"], ing["pre"]]),
-                                "displayed_on": og["pre"], "run1_label": "98.8/100"}
+                                "displayed_on": og["pre"], "run1_label": "95.8/100"}
     assert sum(1 for n in ex["nodes"] if n["root_split_shared"]) == 2
-    assert sum(1 for n in ex["nodes"] if n["support_displayed"]) == 469
+    assert sum(1 for n in ex["nodes"] if n["support_displayed"]) == 468
     between = {v["tip_role"] for v in ex["tips"].values() if og["pre"] < v["pre"] < ing["pre"]}
     assert between == {"outgroup_heliorhodopsin"}
 
 
-def test_node_447_unlabelled_in_rooted_file_gets_run1_support(ex):
-    n = ex["nodes"][447]
-    assert n["n_tips"] == 25 and n["rooted_label"] is None and n["run1_label"] == "40/51"
-    assert n["support_displayed"]
-
-
-# ----------------------------------------------------------------------------------------------- MR_CLD3_017
-def test_mr_cld3_017_legacy_assignment(ex, clades, con, rooted):
-    order, ts = rooted
-    c = next(x for x in clades["level1"] if x["clade_id"] == "MR_CLD3_017")
-    sa = c["support_audit"]
-    assert (sa["iqtree_run1_sh_alrt"], sa["iqtree_run1_ufboot"]) == (50.3, 72.0)
-    assert sa["iqtree_run1_label"] == "50.3/72" and sa["rooted_file_label"] == "100/100" and sa["db_label"] == "100/100"
-    assert sa["iqtree_run1_meets_support_thresholds"] is False and sa["db_matches_iqtree_run1"] is False
-    n = next(n for n in ex["nodes"] if n["pre"] == c["mrca_node"])
-    assert n["internal_index"] == 372 and n["n_tips"] == 100 and n["first_tip"] == "A0AAV9X7P9"
-    assert n["clade_mrca"] == ["MR_CLD3_017"] and (n["sh_alrt"], n["ufboot"]) == (50.3, 72.0)
-    assert n["sh_alrt"] < 80 and n["ufboot"] < 95
-    # historical membership retained: frozen TSV, DB clade_tip, exported tips and the MRCA tip set all agree
-    tsv_tips = {r["source_acc"] for r in tsv(REFPKG / "clades/MR_CLD3_tips.tsv") if r["clade_id"] == "MR_CLD3_017"}
-    db_tips = {r[0] for r in con.execute("SELECT source_acc FROM clade_tip WHERE clade_id = 'MR_CLD3_017'")}
-    ex_tips = {t for t, v in ex["tips"].items() if v["level1"] == "MR_CLD3_017"}
-    node = next(x for i, x in enumerate(order) if i == c["mrca_node"])
-    assert len(tsv_tips) == 100 and tsv_tips == db_tips == ex_tips == ts[id(node)]
-    # frozen DB values unchanged; record assignments unchanged
-    assert con.execute("SELECT sh_alrt, ufboot, (SELECT COUNT(*) FROM clade_tip WHERE clade_id=clade.clade_id) FROM clade WHERE clade_id = 'MR_CLD3_017'").fetchone() == \
-        (100.0, 100.0, 100)
-    n_conf = con.execute("SELECT COUNT(*) FROM clade_assignment WHERE is_current=1 AND clade_id = 'MR_CLD3_017'").fetchone()[0]
-    assert c["n_records_confident"] == n_conf == 1583
-    assert c["jaccard_run2"] == 0.52 and c["robustness_caveat"] is True
-    # it is the only level-1 group failing the rule on corrected support
-    assert [x["clade_id"] for x in clades["level1"]
-            if not x["support_audit"]["iqtree_run1_meets_support_thresholds"]] == ["MR_CLD3_017"]
+# ----------------------------------------------------------------------------------------------- published clades
+def test_published_clades_name_their_successors(clades, con):
+    """Every MR_CLD3 clade resolves to the MR_CLD5 clades that hold its records, recomputed from the assignments."""
+    p = clades["published"]
+    assert (p["tree_id"], p["scheme"]) == ("MR_RT_003", "MR_CLD3") and len(p["clades"]) == 49
+    for level, column in ((1, "clade_id"), (2, "subclade_id")):
+        old, new = (dict(con.execute(f"SELECT mrdb_acc, {column} FROM clade_assignment WHERE tree_id = ? AND model = ?", a))
+                    for a in (("MR_RT_003", "Q_pfam_F_R9"), ("MR_RT_005", "Q_pfam_F_I_R8")))
+        for c in (c for c in p["clades"] if c["level"] == level):
+            members = [a for a, g in old.items() if g == c["clade_id"]]
+            assert c["n_records"] == len(members), c["clade_id"]
+            want = collections.Counter(new[a] for a in members if new[a])
+            assert {s["clade_id"]: s["n_shared"] for s in c["successors"]} == want, c["clade_id"]
+            assert [s["n_shared"] for s in c["successors"]] == sorted(want.values(), reverse=True)
+    by = {c["clade_id"]: [s["clade_id"] for s in c["successors"]] for c in p["clades"]}
+    assert by["MR_CLD3_017"] == ["MR_CLD5_009", "MR_CLD5_007"] and by["MR_CLD3_B02"] == []
 
 
 # ----------------------------------------------------------------------------------------------- clades
-def test_clades_17_plus_2_and_30_subclades_reconcile(clades, ex, rooted, con):
+def test_clades_18_plus_2_and_28_subclades_reconcile(clades, ex, rooted, con):
     order, ts = rooted
     lv = clades["level1"]
-    assert sorted(x["clade_id"] for x in lv if x["kind"] == "clade") == [f"MR_CLD3_{i:03d}" for i in range(1, 18)]
-    assert sorted(x["clade_id"] for x in lv if x["kind"] == "backbone_group") == ["MR_CLD3_B01", "MR_CLD3_B02"]
-    assert len(clades["subclades"]) == 30
+    assert sorted(x["clade_id"] for x in lv if x["kind"] == "clade") == [f"MR_CLD5_{i:03d}" for i in range(1, 19)]
+    assert sorted(x["clade_id"] for x in lv if x["kind"] == "backbone_group") == ["MR_CLD5_B01", "MR_CLD5_B02"]
+    assert len(clades["subclades"]) == 28
     ct = collections.defaultdict(set)
-    for r in tsv(REFPKG / "clades/MR_CLD3_tips.tsv"):
+    for r in tsv(REFPKG / "clades/MR_CLD5_tips.tsv"):
         ct[r["clade_id"]].add(r["source_acc"])
         if r.get("subclade_id"):
             ct[r["subclade_id"]].add(r["source_acc"])
-    sub_tsv = {r["subclade_id"]: r for r in tsv(REFPKG / "clades/MR_CLD3_subclades.tsv")}
-    assert set(sub_tsv) | {"MR_CLD3_B01", "MR_CLD3_B02"} >= {s["clade_id"] for s in clades["subclades"]}
+    sub_tsv = {r["subclade_id"]: r for r in tsv(REFPKG / "clades/MR_CLD5_subclades.tsv")}
+    assert set(sub_tsv) | {"MR_CLD5_B01", "MR_CLD5_B02"} >= {s["clade_id"] for s in clades["subclades"]}
     mrca_nodes = collections.defaultdict(list)
     for x in lv + clades["subclades"]:
         node = order[x["mrca_node"]]
@@ -355,6 +349,26 @@ def test_subclade_and_clade_support_are_run1(clades, rooted, run1_support):
         assert sa["iqtree_run1_meets_support_thresholds"] == (sh >= 80 and uf >= 95)
 
 
+def test_support_in_every_search(clades, rooted):
+    """The support of each clade in run1, run2 and run3, read from the three trees by bipartition; two must pass."""
+    order, ts = rooted
+    searches = [support_by_split(REFPKG / f"tree/run{i}.treefile") for i in (1, 2, 3)]
+    two = []
+    for x in clades["level1"] + clades["subclades"]:
+        labels = [lab.get(bip(ts[id(order[x["mrca_node"]])], universe)) for lab, universe in searches]
+        pairs = [tuple(float(v) for v in l.split("/")) if l else (None, None) for l in labels]
+        sa = x["support_audit"]
+        assert (sa["sh_alrt_searches"], sa["ufboot_searches"]) == tuple(map(list, zip(*pairs))), x["clade_id"]
+        passed = sum(sh is not None and sh >= 80 and uf >= 95 for sh, uf in pairs)
+        assert sa["searches_passed"] == passed >= 2 and sa["meets_clade_rule"] is True
+        if passed == 2:
+            two.append(x["clade_id"])
+        if x["level"] == 1:
+            assert x["robustness_caveat"] == (passed == 2 or x["consensus_status"] == "mixed")
+    assert two == ["MR_CLD5_005", "MR_CLD5_012", "MR_CLD5_014", "MR_CLD5_017", "MR_CLD5_018", "MR_CLD5_B02",
+                   "MR_CLD5_007.04"]
+
+
 def test_function_consensus_is_official_v160(clades, con):
     con.row_factory = sqlite3.Row
     cfc = {r["group_id"]: r for r in con.execute("SELECT * FROM clade_function_consensus")}
@@ -377,7 +391,7 @@ def test_n_e1_counts_counted_e1_records_by_independent_sql(clades, con):
     got = {x["clade_id"]: x["n_E1"] for x in clades["level1"] + clades["subclades"]}
     for x in clades["level1"] + clades["subclades"]:
         assert x["n_E1"] == counted_e1(x["clade_id"], x["level"]), x["clade_id"]
-    assert got["MR_CLD3_009"] == 10 and got["MR_CLD3_009.02"] == 5
+    assert got["MR_CLD5_010"] == 7 and got["MR_CLD5_010.01"] == 5
 
 
 def test_e1_anchors_and_representatives(clades, con):
@@ -407,15 +421,15 @@ def test_e1_anchors_and_representatives(clades, con):
 
 def test_placement_counts_match_db(clades, ex, con):
     q = lambda sql, *a: dict(con.execute(sql, a).fetchall())
-    assert ex["meta"]["placement_status_counts"] == {"assigned": 3513, "distant_assigned": 682,
-                                                     "distant_tentative": 4, "outgroup_heliorhodopsin": 448,
-                                                     "unassigned": 190}
+    assert ex["meta"]["placement_status_counts"] == {"assigned": 3592, "distant_assigned": 715,
+                                                     "distant_tentative": 8, "outgroup_heliorhodopsin": 365,
+                                                     "unassigned": 153}
     for x in clades["level1"] + clades["subclades"]:
-        if x["level"] == 1 and x["kind"] == "clade":
-            want = q("SELECT clade_call_qc, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
+        if x["level"] == 1:
+            want = q("SELECT clade_call_qc, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 "
                      "AND placement_clade_id = ? GROUP BY 1", x["clade_id"])
         else:
-            want = q("SELECT subclade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003' "
+            want = q("SELECT subclade_call, COUNT(*) FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 "
                      "AND placement_subclade_id = ? GROUP BY 1", x["clade_id"])
         assert x["placement_counts"]["counts"] == want, x["clade_id"]
 
@@ -424,8 +438,8 @@ def test_placement_counts_match_db(clades, ex, con):
 def test_edge_map_matches_db_tree_edge_bipartitions(ex, rooted, con):
     order, ts = rooted
     universe = ts[id(order[0])]
-    tip_acc = dict(con.execute("SELECT node_id, tip_accession FROM tree_node WHERE tree_id = 'MR_RT_003' AND kind = 'tip'"))
-    edges = con.execute("SELECT edge_id, parent_node, child_node FROM tree_edge WHERE tree_id = 'MR_RT_003'").fetchall()
+    tip_acc = dict(con.execute("SELECT node_id, tip_accession FROM tree_node WHERE tree_id = 'MR_RT_005' AND kind = 'tip'"))
+    edges = con.execute("SELECT edge_id, parent_node, child_node FROM tree_edge WHERE tree_id = 'MR_RT_005'").fetchall()
     kids = collections.defaultdict(list)
     for _, p, c in edges:
         kids[p].append(c)
@@ -447,58 +461,32 @@ def test_edge_map_matches_db_tree_edge_bipartitions(ex, rooted, con):
     by_split = collections.defaultdict(list)
     for i, x in enumerate(order[1:], 1):
         by_split[bip(ts[id(x)], universe)].append(i)
-    assert len(edges) == len(ex["edge_map"]) == 941
+    assert len(edges) == len(ex["edge_map"]) == 939
     for e, _, c in edges:
         assert ex["edge_map"][e] == sorted(by_split[bip(below(c), universe)])
     shared = [e for e, v in ex["edge_map"].items() if len(v) == 2]
     assert shared == [ex["root_split"]["edge_id"]]
-    best = {r[0] for r in con.execute("SELECT best_edge FROM clade_assignment WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'")}
+    best = {r[0] for r in con.execute("SELECT best_edge FROM clade_assignment WHERE basis = 'placement' AND is_current = 1")}
     assert best <= set(ex["edge_map"])
 
 
 def test_placements_are_not_tips(ex, con):
-    placed = {r[0] for r in con.execute("SELECT representative_source_acc FROM record JOIN clade_assignment USING (mrdb_acc) WHERE basis = 'placement' AND is_current = 1 AND tree_id = 'MR_RT_003'")}
-    assert len(placed) == 4837 and not (placed & set(ex["tips"]))
+    placed = {r[0] for r in con.execute("SELECT representative_source_acc FROM record JOIN clade_assignment USING (mrdb_acc) WHERE basis = 'placement' AND is_current = 1")}
+    assert len(placed) == 4833 and not (placed & set(ex["tips"]))
 
 
 # ----------------------------------------------------------------------------------------------- files
 def test_frozen_copies_byte_identical(out):
-    assert (out / "phylogeny/MR_RT_003.rooted.treefile").read_bytes() == TREE.read_bytes()
+    assert (out / "phylogeny/MR_RT_005.rooted.treefile").read_bytes() == TREE.read_bytes()
     assert (out / "phylogeny/run1.treefile").read_bytes() == RUN1.read_bytes()
-    assert sha(TREE) == "c56196970698decea8384c1cad97545794268e6d8a2df2b195e7d35d5ded9aef"
-
-
-def test_derived_newick_only_relabels_internal_nodes(out, ex, rooted, run1_support):
-    text = (out / "phylogeny/MR_RT_003.rooted.run1-support.DERIVED.nwk").read_text()
-    frozen = TREE.read_text()
-    assert strip_internal_labels(text) == strip_internal_labels(frozen)
-    d = parse(text)
-    order, ts = rooted
-    lab, universe = run1_support
-    assert [x.blen for x in d] == [x.blen for x in order]
-    assert [x.label for x in d if not x.kids] == [x.label for x in order if not x.kids]
-    dint, rint = [x for x in d if x.kids], [x for x in order if x.kids]
-    changed = 0
-    for x, n, r in zip(dint, ex["nodes"], rint):
-        if n["is_root"] or (n["root_split_shared"] and not n["is_outgroup_root_child"]):
-            assert x.label == ""
-        else:
-            assert x.label == n["run1_label"] == lab[bip(ts[id(r)], universe)]
-        changed += x.label != r.label
-    assert changed == 17 == ex["meta"]["derived_newick"]["n_labels_changed"]
-    assert sorted(x.label for x in dint if x.label) == sorted(v for v in lab.values() if v)
-    readme = (out / "phylogeny/MR_RT_003.rooted.run1-support.DERIVED.README.txt").read_text()
-    assert readme.startswith("MR_RT_003.rooted.run1-support.DERIVED.nwk") and "DERIVED FILE" in readme
-    assert sha(TREE) in readme and sha(RUN1) in readme and sha(text.encode()) in readme
-    assert ex["meta"]["derived_newick"]["sha256"] == sha(text.encode())
+    assert sha(TREE) == "7b7e52a9d58f89bc93df7619fcbf3bc8773c23ec1bf3db52401817f5b39687c0"
 
 
 def test_export_manifest_lists_phylogeny_files(out):
     em = json.loads((out / "export_manifest.json").read_text())
     files = {f["path"]: f for f in em["files"]}
-    for rel in ("phylogeny/explorer.json", "phylogeny/run1.treefile", "phylogeny/MR_RT_003.rooted.treefile",
-                "phylogeny/MR_RT_003.rooted.run1-support.DERIVED.nwk",
-                "phylogeny/MR_RT_003.rooted.run1-support.DERIVED.README.txt"):
+    for rel in ("phylogeny/explorer.json", "phylogeny/run1.treefile", "phylogeny/MR_RT_005.rooted.treefile"):
         f = files[f"{REL}/{rel}"]
         assert f["sha256"] == sha(out / rel)
-    assert em["schema_version"] in ("1.3.0", "1.4.0", "1.5.0")  # 1.2.0 in PR-4; 1.3.0 PR-4a; 1.4.0 PR-5 (additive)
+    assert not [f for f in files if "DERIVED" in f]   # the rooted file itself has each branch's own support
+    assert em["schema_version"] == "1.6.0"

@@ -79,7 +79,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
     ["P02945", "UniProt accession", routeForQuery("P02945")],
     ["MRDB000011", "MRDB accession", routeForQuery("MRDB000011")],
     ["halorhodopsin", "protein name", routeForQuery("halorhodopsin")],
-    ["MR_CLD3_012", "level-1 clade", routeForQuery("MR_CLD3_012")],
+    ["MR_CLD5_013", "level-1 clade", routeForQuery("MR_CLD5_013")],
     ["1C3W", "PDB ID", routeForQuery("1C3W")],
     ["DTE", "helix-C motif", href.browse("group=all&motif=DTE&eng=1")],
   ];
@@ -123,7 +123,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
             detail={<>of {fmtInt(S("records_total"))} records (all member statuses). A further {fmtInt(S("typeI_candidates"))} are candidates.</>} />
           <StatCard testId="stat-e1" value={S("e1_counted")} label="Experimentally characterized (E1)" href={drill(metric(summary, "e1_counted").denominator!.id, { evidence: "E1" })}
             detail={<>of {fmtInt(S("records_counted"))} counted records; {fmtInt(S("e1_total"))} including engineered constructs.</>} />
-          <StatCard testId="stat-tips" value={S("tree_tips")} label="Reference-tree tips (MR_RT_003)"
+          <StatCard testId="stat-tips" value={S("tree_tips")} label="Reference-tree tips (MR_RT_005)"
             detail={<>{S("level1_clades")} level-1 clades + {S("backbone_groups")} backbone groups. Tree tips are representatives, not a record count.</>} />
           <StatCard testId="stat-pubs" value={S("publications")} label="Publications"
             detail={<>{fmtInt(S("publication_links_active"))} active measurement links ({fmtInt(S("publication_links_support"))} count as supporting evidence), covering {fmtInt(S("records_with_publications"))} records.</>} />
@@ -171,7 +171,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
 
       {/* ---------------- Tree ---------------- */}
       <section aria-labelledby="tree-h" className="mt-10">
-        <h2 id="tree-h" className="text-xl">MR_RT_003 reference phylogeny</h2>
+        <h2 id="tree-h" className="text-xl">MR_RT_005 reference phylogeny</h2>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">
           {clades.display}. The rooted reference tree drawn from the release file with branch lengths to scale; tip labels are omitted in this preview.
           Clade support is the original IQ-TREE value mapped to the rooted tree by bipartition.
@@ -225,7 +225,7 @@ function HomeBody({ manifest, summary, clades, vocab, tree }: {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { h: href.browse(), t: "Browse", d: "Filter, sort and export source entries by membership, function, evidence, clade, taxonomy and structure availability." },
-            { h: href.phylogeny(), t: "Phylogeny", d: "Interactive explorer for the 472-tip MR_RT_003 reference tree: rectangular and radial layouts, search, corrected support values, placements and clade pages." },
+            { h: href.phylogeny(), t: "Phylogeny", d: "Interactive explorer for the 471-tip MR_RT_005 reference tree: rectangular and radial layouts, search, branch support values, placements and clade pages." },
             { h: href.section("structures"), t: "Structures", d: SECTION_PAGES.structures.summary },
             { h: href.section("search"), t: "Search", d: SECTION_PAGES.search.summary },
             { h: href.section("downloads"), t: "Downloads", d: SECTION_PAGES.downloads.summary },

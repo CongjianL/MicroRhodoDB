@@ -3,7 +3,7 @@
  *   1. source position in multi-accession entries ("i of N", not a hardcoded "1 of N");
  *   2. Mol* async races (rapid switching, Retry, change during initialisation, unmount while loading);
  *   4. release-model provenance warning (stored "ESMCFold2 (full)" vs historical ESMFold note/file name);
- *   5. MR_CLD3_017 mini-tree label clearance and Copy link keeping section + structure.
+ *   5. MR_CLD5_007 mini-tree label clearance and Copy link keeping section + structure.
  * (Correction 3, Browse export file names, is covered in browse.spec.ts and tests/unit/exporters.test.ts.)
  *
  * Race tests read `window.__MRDB_VIEWER_STATS`, an opt-in diagnostics object filled by the Mol*
@@ -268,14 +268,14 @@ test.describe("4. release-model provenance warning", () => {
 });
 
 test.describe("5. minor UI corrections", () => {
-  test("MR_CLD3_017 mini-tree label lies entirely outside the highlight outline and inside the drawing", async ({ page, watch }) => {
+  test("MR_CLD5_007 mini-tree label lies entirely outside the highlight outline and inside the drawing", async ({ page, watch }) => {
     await page.goto("#/record/A0A135LS53?section=phylogeny");
     await page.getByTestId("mini-tree-show").click();
     await expect(page.getByTestId("tree-highlight-arc").first()).toBeVisible({ timeout: 20_000 });
     const label = page.getByTestId("mini-tree").locator('[data-testid="tree-label"][data-highlighted="true"]');
     await expect(label).toHaveCount(1);
-    await expect(label).toHaveAttribute("data-group", "MR_CLD3_017");
-    await expect(label).toHaveText("017!");
+    await expect(label).toHaveAttribute("data-group", "MR_CLD5_007");
+    await expect(label).toHaveText("007");
     const g = await label.evaluate((t: SVGTextElement) => {
       const b = t.getBBox();
       const vb = t.ownerSVGElement!.viewBox.baseVal;
@@ -297,7 +297,7 @@ test.describe("5. minor UI corrections", () => {
     });
     expect(top).toBe(true);
     mkdirSync(OUT, { recursive: true });
-    await page.getByTestId("mini-tree").screenshot({ path: resolve(OUT, "pr3a_minitree_A0A135LS53_017_1440.png"), ...SHOT });
+    await page.getByTestId("mini-tree").screenshot({ path: resolve(OUT, "pr3a_minitree_A0A135LS53_007_1440.png"), ...SHOT });
     expect(watch.errors).toEqual([]);
   });
 

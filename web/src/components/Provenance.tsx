@@ -57,8 +57,8 @@ export function inclusionText(denominatorId: string | null): string {
     case "pdb_entries": return "Distinct PDB entries linked to any source entry.";
     case "pdb_links": return "Source entry–PDB link rows (one source entry may link many PDB entries, one PDB entry many source entries).";
     case "active_links": return "Active measurement–publication links.";
-    case "tree_tips": return "Tips of the MR_RT_003 reference tree.";
-    case "placements_current": return "Current EPA-ng placements on MR_RT_003, one per placed record.";
+    case "tree_tips": return "Tips of the MR_RT_005 reference tree.";
+    case "placements_current": return "Current EPA-ng placements on MR_RT_005, one per placed record.";
     case "clade_level1_rows": return "Level-1 clades plus the two backbone groups.";
     default: return "";
   }

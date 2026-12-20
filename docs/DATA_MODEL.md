@@ -1,6 +1,6 @@
 # MicroRhodoDB Data Model, v2 (schema `v200.1`; `v210.1` from v2.1.0)
 
-> **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema. v2.1.0, in preparation, has schema
+> **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema. v2.1.0 has schema
 > `v210.1` (section 2).** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
@@ -10,9 +10,9 @@
   and every call is made once per record. A **source entry** is one UniProtKB protein whose sequence is a record's
   sequence; it carries what differs between proteins: organism, cross-references, PDB and AlphaFold DB links, tree
   tips.
-- **Two files per release.** `microrhododb_v2.0.1.sqlite` (core) holds current facts. `microrhododb_v2.0.1_audit.sqlite`
+- **Two files per release.** `microrhododb_v2.1.0.sqlite` (core) holds current facts. `microrhododb_v2.1.0_audit.sqlite`
   (audit) holds superseded values, legacy tables, curation decisions and validation results, with the same keys, so
-  `ATTACH 'microrhododb_v2.0.1_audit.sqlite' AS audit` joins them.
+  `ATTACH 'microrhododb_v2.1.0_audit.sqlite' AS audit` joins them.
 - **Declared structure.** Every table is `STRICT`, has a primary key, and declares its foreign keys. Flags are
   `INTEGER` 0/1 with a `CHECK`. Names are `snake_case`; no column carries a release suffix.
 - **Controlled values are listed.** Membership status, function class and evidence level have definition tables that
@@ -46,7 +46,7 @@ recorded old value; the decision is added to `curation_decision` with release `2
 shown by a v1.7.0 compatibility view, `compat_entry_v1.overrides` keeps each source entry's v1.7.0 value, so the
 views and the v1.7.0 reconstruction do not change. The schema, row counts and every other value stay as in v2.0.0.
 
-**v2.1.0 (in preparation, schema `v210.1`).** `pipeline/v210/build_v210.py` copies the v2.0.1 files and applies the signed
+**v2.1.0 (schema `v210.1`).** `pipeline/v210/build_v210.py` copies the v2.0.1 files and applies the signed
 decisions in `curation/v210/`. It adds the table `record_domain` (3.2), the tree MR_RT_005 with the MR_CLD5 clades (3.5) and four
 columns of `clade`. The v1.7.0 views and the v1.7.0 reconstruction do not change.
 

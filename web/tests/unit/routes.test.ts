@@ -132,10 +132,14 @@ describe("routeForQuery (universal search)", () => {
   });
   it("opens Browse over all records (engineered included) for everything else", () => {
     expect(routeForQuery("1C3W")).toBe("#/browse?group=all&eng=1&pdbid=1C3W");
-    expect(routeForQuery("mr_cld3_017")).toBe("#/browse?group=all&eng=1&clade=MR_CLD3_017");
-    expect(routeForQuery("MR_CLD3_017.01")).toBe("#/browse?group=all&eng=1&sub=MR_CLD3_017.01");
+    expect(routeForQuery("mr_cld5_017")).toBe("#/browse?group=all&eng=1&clade=MR_CLD5_017");
+    expect(routeForQuery("MR_CLD5_017.01")).toBe("#/browse?group=all&eng=1&sub=MR_CLD5_017.01");
     expect(routeForQuery("halobacterium")).toBe("#/browse?group=all&eng=1&q=halobacterium");
     expect(routeForQuery("")).toBe("#/browse");
+  });
+  it("opens the page of an earlier clade, which names its successors", () => {
+    expect(routeForQuery("mr_cld3_017")).toBe("#/clade/MR_CLD3_017");
+    expect(routeForQuery("MR_CLD3_017.01")).toBe("#/clade/MR_CLD3_017.01");
   });
   it("does not treat purely numeric 4-character strings as PDB IDs", () => {
     expect(routeForQuery("1234")).toBe("#/browse?group=all&eng=1&q=1234");

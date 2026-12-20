@@ -50,7 +50,7 @@ export interface TextResult {
 
 const ACC_RE = /^(MRDB\d{1,6}|[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
 const PDB_RE = /^[0-9][A-Z0-9]{3}$/i;
-const CLADE_RE = /^MR_CLD3_/i;
+const CLADE_RE = /^MR_CLD[35]_/i;
 
 function wordStart(hay: string, needle: string): boolean {
   let i = hay.indexOf(needle);
@@ -151,8 +151,8 @@ export interface BrowseOption {
 }
 
 const PDB_ID_RE = /^[0-9][A-Z0-9]{3}$/;
-const CLADE_ID_RE = /^MR_CLD3_(?:\d{3}|B\d{2})$/;
-const SUBCLADE_ID_RE = /^MR_CLD3_(?:\d{3}|B\d{2})\.\d{2}$/;
+const CLADE_ID_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})$/;
+const SUBCLADE_ID_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})\.\d{2}$/;
 const MOTIF_RE = /^[A-Z-]{2,5}$/;
 
 /**

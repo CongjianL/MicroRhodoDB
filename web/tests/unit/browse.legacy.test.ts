@@ -21,11 +21,18 @@ describe("legacy oracle", () => {
   const R = legacyRows();
   const all = rows();
   const ids = (xs: readonly object[]) => xs.map((x) => String((x as { source_acc: unknown }).source_acc)).sort();
-  // Only records changed by the v1.6.1 or v1.6.2 decisions may enter or leave a filter result relative to the v1.6.0 oracle.
+  // A record may enter or leave a filter result relative to the v1.6.0 oracle only if a field that the filter reads was
+  // changed since (decidedChanges); every other record is compared.
   const changed = decidedChanges();
+  const fieldsOf = (o: LegacyFilter) => [
+    ...(o.s ? ["membership_status"] : []), ...(o.e ? ["evidence_level"] : []), ...(o.f ? ["func_class"] : []),
+    ...(o.fx ? ["call_conflict"] : []), ...(o.q.trim() ? ["helixC_motif", "clade_name"] : []),
+  ];
   const check = (o: LegacyFilter) => {
-    const want = ids(legacyApply(R, o)).filter((a) => !changed.has(a));
-    const got = ids(applyFilters(all, toState(o))).filter((a) => !changed.has(a));
+    const fields = fieldsOf(o);
+    const skip = (a: string) => fields.some((f) => changed.get(a)?.has(f));
+    const want = ids(legacyApply(R, o)).filter((a) => !skip(a));
+    const got = ids(applyFilters(all, toState(o))).filter((a) => !skip(a));
     expect(got, JSON.stringify(o)).toEqual(want);
     return want.length;
   };
@@ -35,8 +42,11 @@ describe("legacy oracle", () => {
     expect(ids(R)).toEqual(ids(all));
   });
 
-  it("single controls match (all statuses, clades +/- tentative, evidence, functions, domains, flags)", () => {
-    const D = legacy();
+  it("single controls match (all statuses, evidence, functions, domains, flags)", () => {
+    // few records have a changed status, level or class, so the comparison covers nearly all of them
+    for (const [f, n] of [["membership_status", 100], ["evidence_level", 100], ["func_class", 100]] as const) {
+      expect([...changed.values()].filter((x) => x.has(f)).length, f).toBeLessThan(n);
+    }
     const statuses = [...new Set(R.map((r) => String(r.membership_status)))];
     const funcs = [...new Set(R.map((r) => r.func_class).filter(Boolean).map(String))];
     let n = 0;
@@ -44,7 +54,6 @@ describe("legacy oracle", () => {
       n += check({ ...NONE, fg });
       n += check({ ...NONE, fg, fx: true });
       for (const s of statuses) check({ ...NONE, fg, s });
-      for (const c of D.clades.map((x) => x.clade_id)) for (const ft of [false, true]) check({ ...NONE, fg, c, ft });
       for (const e of ["E1", "E2", "E3", "E4", "E5"]) check({ ...NONE, fg, e });
       for (const f of funcs) check({ ...NONE, fg, f });
       for (const dm of ["Bacteria", "Archaea", "Eukaryota"]) check({ ...NONE, fg, dm });
@@ -52,22 +61,28 @@ describe("legacy oracle", () => {
     expect(n).toBeGreaterThan(0);
   });
 
+  it("a clade of the earlier tree selects no record; its page names the successors", () => {
+    for (const c of legacy().clades.map((x) => x.clade_id)) {
+      expect(applyFilters(all, { ...DEFAULT_STATE, group: "all", clade: c, tent: true, eng: true }).length, c).toBe(0);
+    }
+  });
+
   it("legacy 'Viruses' domain option matched no records (documented deviation: option removed)", () => {
     expect(legacyApply(R, { ...NONE, dm: "Viruses" }).length).toBe(0);
   });
 
   it("free-text search matches over the same six fields", () => {
-    for (const q of ["halobacterium", "MRDB00001", "P029", "DTE", "fungal", "xenorhodopsin", "  Sodium  ", "mr_cld3_017", "zzzz"]) {
+    for (const q of ["halobacterium", "MRDB00001", "P029", "DTE", "fungal", "xenorhodopsin", "  Sodium  ", "zzzz"]) {
       for (const fg of [true, false]) check({ ...NONE, q, fg });
     }
   });
 
   it("combined controls match", () => {
     const combos: Partial<LegacyFilter>[] = [
-      { s: "typeI_member_core", e: "E3", c: "MR_CLD3_017", ft: true },
+      { s: "typeI_member_core", e: "E3" },
       { f: "proton_pump", dm: "Bacteria", fx: true },
       { q: "rhodopsin", e: "E1", fg: false },
-      { c: "MR_CLD3_006", ft: true, f: "sensory" },
+      { dm: "Archaea", f: "sensory" },
       { s: "typeI_candidate", dm: "Eukaryota", q: "a" },
     ];
     for (const c of combos) check({ ...NONE, ...c });

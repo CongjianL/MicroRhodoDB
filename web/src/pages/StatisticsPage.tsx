@@ -30,7 +30,7 @@ export default function StatisticsPage() {
     <div className="container-page pt-6">
       <PageTitle
         docTitle="Statistics - MicroRhodoDB"
-        lead="Composition and annotation coverage of the v2.0.1 release. Each chart states its denominator; open “How this is counted” for the exact query and inclusion policy."
+        lead="Composition and annotation coverage of the v2.1.0 release. Each chart states its denominator; open “How this is counted” for the exact query and inclusion policy."
       >
         Statistics
       </PageTitle>
@@ -231,7 +231,7 @@ function StatsBody({ summary, vocab }: { summary: Summary; vocab: Vocabulary }) 
       </section>
 
       <section aria-labelledby="st-clade" className="mb-8">
-        <h2 id="st-clade" className="mb-3 text-xl">Phylogenetic placement (MR_RT_003)</h2>
+        <h2 id="st-clade" className="mb-3 text-xl">Phylogenetic placement (MR_RT_005)</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <DistChart summary={summary} dist={cladeDist} items={cladeItems} testId="chart-clade-state" title="Clade assignment state"
             footer={
@@ -367,7 +367,7 @@ function RecountBody({ summary }: { summary: Summary }) {
   if (ri.state === "error") return <ErrorState error={ri.error} retry={ri.retry} what="the records index" />;
   if (!rows) return null;
   const ok = recon.filter((r) => r.ok).length;
-  // One representative row per record: every call is made once per record (v2.0.1).
+  // One representative row per record: every call is made once per record (v2.1.0).
   const subset = rows.filter((r) => r.is_mrdb_representative &&
     (scope === "all" || r.counts_eligible) &&
     (!group || r.membership_group === group) &&

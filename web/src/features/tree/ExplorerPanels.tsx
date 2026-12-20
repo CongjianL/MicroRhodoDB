@@ -47,7 +47,7 @@ export function NodeInfo({ tree, pre, q, clades, collapsed, actions, hover }: {
         {hover ? <p className="text-xs text-ink-2">Hovering. Click to keep this panel.</p> : null}
         <dl className="mt-2">
           <KV k="Protein Entry" testId="info-entry">
-            {t.mrdb_acc ? <a href={href.record(t.mrdb_acc)} data-testid="info-entry-link">{t.mrdb_acc}</a> : <span>None: this tip is <strong>not in the v2.0.1 corpus</strong></span>}
+            {t.mrdb_acc ? <a href={href.record(t.mrdb_acc)} data-testid="info-entry-link">{t.mrdb_acc}</a> : <span>None: this tip is <strong>not in the v2.1.0 corpus</strong></span>}
           </KV>
           <KV k="Protein">{v(t.protein_name)}</KV>
           <KV k="Organism">{v(t.organism ? <i>{t.organism}</i> : null)}</KV>
@@ -58,7 +58,7 @@ export function NodeInfo({ tree, pre, q, clades, collapsed, actions, hover }: {
           <KV k="Subclade">{t.subclade ? <a href={href.clade(t.subclade)}>{t.subclade}</a> : <span className="text-ink-2">None</span>}</KV>
           <KV k="Clade state">{t.clade_state ? <>{CLADE_STATE_LABEL[t.clade_state]} <code className="text-xs text-ink-2">{t.clade_state}</code></> : <span className="text-ink-2">No record (not in corpus)</span>}</KV>
           <KV k="Taxonomy">{v([t.tax_domain, t.phylum].filter(Boolean).join(" / "))}</KV>
-          <KV k="Function (v2.0.1)">{t.func_class ? <>{FUNC_LABEL[t.func_class as keyof typeof FUNC_LABEL] ?? t.func_class} <code className="text-xs text-ink-2">{t.func_class}</code></> : dash}</KV>
+          <KV k="Function (v2.1.0)">{t.func_class ? <>{FUNC_LABEL[t.func_class as keyof typeof FUNC_LABEL] ?? t.func_class} <code className="text-xs text-ink-2">{t.func_class}</code></> : dash}</KV>
           <KV k="Evidence">{v(t.evidence_level)}</KV>
           <KV k="Helix-C motif">{v(t.helixC_motif ? <span className="font-mono">{t.helixC_motif}</span> : null)}</KV>
           <KV k="v1.4 tip annotation">{v([t.func_class_v14, t.subfamily_v14].filter(Boolean).join(" / "))}</KV>
@@ -108,7 +108,7 @@ export function NodeInfo({ tree, pre, q, clades, collapsed, actions, hover }: {
         {e.clade_mrca.length || e.subclade_mrca.length ? (
           <KV k="MRCA of">
             {[...e.clade_mrca, ...e.subclade_mrca].map((id) => <a key={id} href={href.clade(id)} className="mr-2 font-mono">{id}</a>)}
-            {level1.some((c) => c && !c.support_audit.iqtree_run1_meets_support_thresholds) ? <FlagBadge tone="warn">legacy assignment</FlagBadge> : null}
+            {level1.some((c) => c && !c.support_audit.meets_clade_rule) ? <FlagBadge tone="warn">clade rule not met</FlagBadge> : null}
           </KV>
         ) : null}
         <KV k="Branch length">{e.length === null ? <span className="text-ink-2">None (root)</span> : e.length.toFixed(6)}</KV>
@@ -149,7 +149,7 @@ export function PlacementPanel({ tree, info, mrdb, onFocus }: { tree: XTree; inf
       {info === "error" ? <p className="text-sm text-[#8a3c04]">The record could not be loaded.</p> : null}
       {info !== "loading" && info !== "error" ? (
         !info.entry ? (
-          <p className="text-sm text-[#8a3c04]" data-testid="placement-missing">No record {mrdb} in v2.0.1.</p>
+          <p className="text-sm text-[#8a3c04]" data-testid="placement-missing">No record {mrdb} in v2.1.0.</p>
         ) : info.isTip ? (
           <p className="text-sm" data-testid="placement-is-tip">Source <span className="font-mono">{info.sourceAcc}</span> is itself a reference tip, so it has no placement. <a href={href.phylogeny(phyloQueryString({ tip: info.sourceAcc }))}>Show the tip</a>.</p>
         ) : !info.placement ? (
@@ -165,7 +165,7 @@ export function PlacementPanel({ tree, info, mrdb, onFocus }: { tree: XTree; inf
             {info.targets.length ? (
               <p className="mt-2 text-xs text-ink-2" data-testid="placement-targets">
                 Highlighted: the whole reference branch {info.edge} (rooted node{info.targets.length > 1 ? "s" : ""} pre {info.targets.join(" and ")}).
-                {info.targets.length > 1 ? " This edge is the root split, drawn as the two root branches." : ""} The position along the branch is not stored in v2.0.1 and is not drawn.
+                {info.targets.length > 1 ? " This edge is the root split, drawn as the two root branches." : ""} The position along the branch is not stored in v2.1.0 and is not drawn.
               </p>
             ) : (
               <p className="mt-2 text-xs text-[#8a3c04]" data-testid="placement-unmapped">Best edge {info.edge ?? "(none)"} is not in the edge map; nothing is highlighted.</p>
@@ -191,7 +191,7 @@ export function Legend({ scheme, failing, support, placement }: { scheme: ColorS
       <ul className="mt-1 space-y-0.5" data-testid="legend-ingroup">
         {ingroup.map((e) => (
           <li key={e.key} className="flex items-center gap-2" data-key={e.key}>
-            {sw(e.color)} <span className="min-w-0 flex-1 truncate" title={e.key}>{e.label}{failing.includes(e.key) ? " (legacy)" : ""}</span> <span className="tabular-nums text-ink-2">{e.nIngroup}</span>
+            {sw(e.color)} <span className="min-w-0 flex-1 truncate" title={e.key}>{e.label}{failing.includes(e.key) ? " (rule not met)" : ""}</span> <span className="tabular-nums text-ink-2">{e.nIngroup}</span>
           </li>
         ))}
       </ul>
@@ -211,7 +211,7 @@ export function Legend({ scheme, failing, support, placement }: { scheme: ColorS
       <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-2">Symbols</p>
       <ul className="mt-1 space-y-0.5 text-xs">
         <li className="flex items-center gap-2">{sw(MIXED_COLOR)} Branch with mixed descendants</li>
-        {failing.length ? <li className="flex items-center gap-2"><span aria-hidden="true" className="inline-block h-3 w-3 border border-[#b45309] bg-[repeating-linear-gradient(45deg,#b45309_0_2px,#fff7ed_2px_4px)]" /> Clade strip: legacy assignment failing corrected support ({failing.join(", ")})</li> : null}
+        {failing.length ? <li className="flex items-center gap-2"><span aria-hidden="true" className="inline-block h-3 w-3 border border-[#b45309] bg-[repeating-linear-gradient(45deg,#b45309_0_2px,#fff7ed_2px_4px)]" /> Clade strip: clade rule not met ({failing.join(", ")})</li> : null}
         {support.show ? (
           <>
             <li className="flex items-center gap-2"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-ink" /> Support meets SH-aLRT &ge; {support.sh} and UFBoot &ge; {support.uf}</li>

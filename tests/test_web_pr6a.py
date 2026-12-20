@@ -25,8 +25,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 WF = REPO / ".github" / "workflows" / "web-data.yml"
 MUT = REPO / "web" / "scripts" / "pr6_audit_mutations.py"
-EXP = REPO / "web" / "public" / "data" / "v2.0.1"
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.1" / "db" / "microrhododb_v2.0.1.sqlite")
+EXP = REPO / "web" / "public" / "data" / "v2.1.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.1.0" / "db" / "microrhododb_v2.1.0.sqlite")
 
 METADATA = ["README.md", "LICENSE", "CITATION.cff", "MAINTENANCE.md", "BINARIES.md", "CHANGELOG.md", "index.html"]
 
@@ -160,7 +160,7 @@ def run_under_hook(tmp_path: Path, script: Path, extra_args: list[str] | None = 
 
 
 needs_data = pytest.mark.skipif(not (EXP / "records-index.json").exists() or not DB.exists(),
-                                reason="needs the v2.0.1 export (tools/export_web_data.py) and the release DB")
+                                reason="needs the v2.1.0 export (tools/export_web_data.py) and the release DB")
 
 
 # ------------------------------------------------------------------------------ 1. mutation-audit portability
@@ -242,12 +242,12 @@ def test_workflow_triggers_cover_published_metadata_and_frozen_inputs():
     if (EXP / "downloads.json").exists():
         must += [d["path"] for d in json.loads((EXP / "downloads.json").read_text())["repository_documents"]]
     # frozen inputs read by the exporter / release fetcher
-    must += ["refpkg/MR_RT_003/SHA256SUMS", "refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile",
-             "refpkg/MR_RT_003/clades/MR_CLD3_tips.tsv", "releases/v2.0.1/SHA256SUMS",
+    must += ["refpkg/MR_RT_005/SHA256SUMS", "refpkg/MR_RT_005/tree/MR_RT_005.rooted.treefile",
+             "refpkg/MR_RT_005/clades/MR_CLD5_tips.tsv", "releases/v2.1.0/SHA256SUMS",
              "tools/export_web_data.py", "web/scripts/fetch_release_db.py", "web/src/data/fetchText.ts",
              "tests/test_web_pr6a.py", "tests/data/web_drilldown_golden_v200.json",
              "docs/website/PR6A_AUTO_ACCEPTANCE_REPORT.md", ".github/workflows/web-data.yml",
-             # the v2.0.1 Python API and sequences FASTA are tested against the fetched release files
+             # the v2.1.0 Python API and sequences FASTA are tested against the fetched release files
              "src/microrhododb/api.py", "tools/export_sequences_fasta.py", "tests/test_api_v200.py",
              "tests/test_sequences_fasta_v200.py"]
     for event in ("pull_request", "push"):

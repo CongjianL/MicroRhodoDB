@@ -1,4 +1,4 @@
-"""PR-7c.2: habitat sidecar (data/v2.0.1/habitat/) integrated into the deterministic web export.
+"""PR-7c.2: habitat sidecar (data/v2.1.0/habitat/) integrated into the deterministic web export.
 
 Display observed environmental metadata, not inferred habitats. These tests re-derive the sidecar from the accepted
 PR-7c.1a audit tables with their own code (no import of tools/habitat_export/build.py constants for the checks),
@@ -20,10 +20,10 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite"))
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
 EXPORTER = REPO / "tools/export_web_data.py"
 P = REPO / "docs/website/pr7c1"
-REL = "v2.0.1"
+REL = "v2.1.0"
 CONTRACT = REPO / "tools/habitat_export/contract.json"
 
 sys.path.insert(0, str(REPO / "tools"))
@@ -155,7 +155,7 @@ def test_core_export_byte_identical_with_and_without_habitat(exports):
     assert a["n_files"] == b["n_files"] + 5301
     assert {k: a[k] for k in a if k not in ("files", "n_files", "total_bytes")} == \
            {k: b[k] for k in b if k not in ("files", "n_files", "total_bytes")}
-    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.5.0"
+    assert json.loads(core[f"{REL}/manifest.json"])["schema_version"] == "1.6.0"
 
 
 def test_export_manifest_lists_every_habitat_file(exports, H):

@@ -1,20 +1,20 @@
 # Web data export (PR-1; schema 1.1.0 since PR-2, 1.2.0 since PR-4, 1.3.0 since PR-4a)
 
-`tools/export_web_data.py` turns the official v2.0.1 core and audit SQLite files plus the frozen reference package into the
+`tools/export_web_data.py` turns the official v2.1.0 core and audit SQLite files plus the frozen reference package into the
 static JSON/FASTA/Newick/PDB files the website reads. It uses the Python standard library only and opens the
 database read-only. The contract is `WEB_DATA_CONTRACT.md`; normative shapes are
 `web/src/data/schemas/web-data.schema.json` (TypeScript: `web/src/data/types.ts`, generated).
 
-## Dataset v2.0.1
+## Dataset v2.1.0
 
 Since dataset v2.0.0 the exporter reads the v2 core and audit SQLite files (see `WEB_DATA_CONTRACT.md` section 17).
-CI fetches both from the GitHub Release `v2.0.1`; until those assets are uploaded the fetch step reports
-`BLOCKED_DATA_SOURCE`. Every check also runs against a local build, for example `work/v201_rebuild`:
+CI fetches both from the GitHub Release `v2.1.0`; until those assets are uploaded the fetch step reports
+`BLOCKED_DATA_SOURCE`. Every check also runs against a local build, for example `work/v210_rebuild`:
 
 ```bash
-export MRDB_DB200=$PWD/work/v201_rebuild/db/microrhododb_v2.0.1.sqlite
-export MRDB_AUDIT200=$PWD/work/v201_rebuild/db/microrhododb_v2.0.1_audit.sqlite
-export MRDB_DB170=/path/to/releases/v1.7.0/db/microrhododb_v1.7.0.sqlite    # optional: v1.7.0 -> v2.0.1 change check
+export MRDB_DB200=$PWD/work/v210_rebuild/db/microrhododb_v2.1.0.sqlite
+export MRDB_AUDIT200=$PWD/work/v210_rebuild/db/microrhododb_v2.1.0_audit.sqlite
+export MRDB_DB170=/path/to/releases/v1.7.0/db/microrhododb_v1.7.0.sqlite    # optional: v1.7.0 -> v2.1.0 change check
 python web/scripts/fetch_release_db.py --db "$MRDB_DB200"                   # verifies size + SHA-256 against BINARIES.md
 python web/scripts/fetch_release_db.py --audit --db "$MRDB_AUDIT200"
 python tools/export_web_data.py --db "$MRDB_DB200" --audit "$MRDB_AUDIT200" --out web/public/data
@@ -27,11 +27,11 @@ python web/scripts/verify_site_artifact.py /tmp/pages-artifact --repo .     # V1
 ## Commands
 
 ```bash
-# 1. Get the core and audit databases (CI: from the GitHub Release v2.0.1; verified against BINARIES.md,
+# 1. Get the core and audit databases (CI: from the GitHub Release v2.1.0; verified against BINARIES.md,
 #    SHA-256 + size); exit 2 + BLOCKED_DATA_SOURCE if the Release/asset is absent
 python web/scripts/fetch_release_db.py
 python web/scripts/fetch_release_db.py --audit
-# optional: the v1.7.0 database for the v1.7.0 -> v2.0.1 record-change test (MRDB_DB170)
+# optional: the v1.7.0 database for the v1.7.0 -> v2.1.0 record-change test (MRDB_DB170)
 python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.7.0.sqlite \
   --dest releases/v1.7.0/db/microrhododb_v1.7.0.sqlite
 
@@ -53,7 +53,7 @@ python web/scripts/pr1_support_label_audit.py
 | Input | Check | On failure |
 |---|---|---|
 | `releases/v1.6.0/db/microrhododb_v1.6.0.sqlite` | SHA-256 `379a2543...dce17f` | exit 2 `BLOCKED_DATA_SOURCE` |
-| `refpkg/MR_RT_003/{tree/MR_RT_003.rooted.treefile, tree/run1.treefile, tips.tsv, clades/MR_CLD3_tips.tsv}` | `refpkg/MR_RT_003/SHA256SUMS`; rooted tree pinned | exit 2 `BLOCKED_DATA_SOURCE` |
+| `refpkg/MR_RT_005/{tree/MR_RT_005.rooted.treefile, tree/run1.treefile, tips.tsv, clades/*.tsv}` | `refpkg/MR_RT_005/SHA256SUMS`; rooted tree pinned | exit 2 `BLOCKED_DATA_SOURCE` |
 | `predicted_structure.pdb_file` (stored release-relative, e.g. `structures/B0R633_esmfold.pdb`) | resolved by `releases/*/<pdb_file>`; exactly one match; SHA-256 equals the frozen value | exit 3 `STRUCTURE_SOURCE_ANOMALY` |
 | Any contract invariant (empty strings outside `EMPTY_STRING_RULES`, tip/clade mismatches, distribution totals vs denominators, ...) | in-exporter `require(...)` | exit 4 `CONTRACT_VIOLATION` |
 
@@ -80,7 +80,7 @@ v1.6.0/clades.json                   17 level-1 clades + 2 backbone groups, 30 s
 v1.6.0/vocabulary.json               membership-status, function-class, E1-E5 and clade-state definitions (schema 1.1.0)
 v1.6.0/phylogeny/                    rooted Newick (byte copy), tips, clade_tips, tree_stats, support_audit, robustness, preview.svg
                                      schema 1.2.0: explorer.json (943 nodes, 472 tips, run1 support, edge_map),
-                                     run1.treefile (byte copy), MR_RT_003.rooted.run1-support.DERIVED.nwk + .README.txt
+                                     run1.treefile (byte copy)
 v1.6.0/publications.json             121 publications, 255 active links, 7 inactive links (audit only)
 v1.6.0/watchlist.json                181 candidates, isolated from the corpus
 v1.6.0/export_manifest.json          sha256/bytes/records of every other file

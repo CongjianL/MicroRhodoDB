@@ -1,14 +1,14 @@
-/** Clade table for the tree preview: every level-1 clade / backbone group with its corrected support. */
+/** Clade table for the tree preview: every level-1 clade / backbone group with its support. */
 import { href } from "../../app/routes";
 import type { Clades } from "../../data/types";
 import { fmtInt } from "../../lib/format";
-import { thresholdText } from "../../lib/summary";
+import { searchesText, supportBySearch, thresholdText } from "../../lib/summary";
 
 export function CladeLegend({ clades, colorOf }: { clades: Clades; colorOf?: Map<string, string> }) {
   return (
     <div className="card overflow-hidden">
       <p id="clade-legend-cap" className="border-b border-line px-3 py-2 text-sm text-ink-2">
-        {clades.display}. Support: IQ-TREE run1 SH-aLRT / UFBoot for the same bipartition; threshold {thresholdText(clades)}.
+        {clades.display}. Support: SH-aLRT / UFBoot in the release tree (run1), and the number of tree searches that pass. A clade needs {thresholdText(clades)}.
       </p>
       <div className="max-h-[34rem] overflow-auto" tabIndex={0} role="region" aria-labelledby="clade-legend-cap">
         <table className="data-table legend-table" data-testid="clade-legend" aria-describedby="clade-legend-cap">
@@ -23,7 +23,7 @@ export function CladeLegend({ clades, colorOf }: { clades: Clades; colorOf?: Map
           <tbody>
             {clades.level1.map((c) => {
               const a = c.support_audit;
-              const ok = a.iqtree_run1_meets_support_thresholds;
+              const ok = a.meets_clade_rule;
               return (
                 <tr key={c.clade_id} data-clade={c.clade_id} className={ok ? undefined : "bg-warn-soft"}>
                   <td className="sm:min-w-[11rem]">
@@ -51,8 +51,8 @@ export function CladeLegend({ clades, colorOf }: { clades: Clades; colorOf?: Map
                     ) : null}
                   </td>
                   <td>
-                    <span className="tabular whitespace-nowrap" data-testid={`legend-support-${c.clade_id}`}>{a.iqtree_run1_sh_alrt} / {a.iqtree_run1_ufboot}</span>
-                    {ok ? null : <span className="badge badge-warn mt-1 block w-fit whitespace-normal sm:ml-1 sm:inline-flex">fails thresholds</span>}
+                    <span className="tabular whitespace-nowrap" data-testid={`legend-support-${c.clade_id}`} title={supportBySearch(a)}>{a.iqtree_run1_sh_alrt} / {a.iqtree_run1_ufboot}</span>
+                    <span className={`block whitespace-nowrap text-xs ${ok ? "text-ink-2" : "text-[#8a3c04]"}`}>{searchesText(a)}</span>
                   </td>
                 </tr>
               );

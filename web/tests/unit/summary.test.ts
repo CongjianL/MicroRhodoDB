@@ -5,12 +5,12 @@
 import { describe, expect, it } from "vitest";
 import { applyFilters, parseBrowse } from "../../src/lib/browse";
 import { drilldownQuery } from "../../src/lib/drilldown";
-import { caveatMap, distribution, failingClades, metric, mv, thresholdText } from "../../src/lib/summary";
+import { caveatMap, distribution, failingClades, metric, mv, searchesText, supportBySearch, thresholdText } from "../../src/lib/summary";
 import { clades, rows, summary } from "./helpers";
 
 const count = (q: string) => applyFilters(rows(), parseBrowse(new URLSearchParams(q)).state).length;
 
-describe("frozen v2.0.1 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
+describe("frozen v2.1.0 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
   const S = summary();
   it("records, counted records, source entries, MRDB accessions, tree tips, clades", () => {
     expect(mv(S, "records_total")).toBe(5299);
@@ -18,8 +18,8 @@ describe("frozen v2.0.1 headline numbers (records = unique sequences; v1.7.0 cou
     expect(mv(S, "source_entries")).toBe(5466);
     expect(mv(S, "source_entries_counted")).toBe(5460);
     expect(mv(S, "mrdb_accessions")).toBe(5299);
-    expect(mv(S, "tree_tips")).toBe(472);
-    expect(mv(S, "level1_clades")).toBe(17);
+    expect(mv(S, "tree_tips")).toBe(471);
+    expect(mv(S, "level1_clades")).toBe(18);
     expect(mv(S, "backbone_groups")).toBe(2);
     expect(mv(S, "e1_counted")).toBe(76);
   });
@@ -53,25 +53,43 @@ describe("Home links open selections of the displayed size", () => {
 
 describe("phylogenetic-uncertainty disclosure", () => {
   const C = clades();
-  it("only MR_CLD3_017 fails the corrected IQ-TREE run1 support thresholds", () => {
-    const f = failingClades(C);
-    expect(f.map((x) => x.clade_id)).toEqual(["MR_CLD3_017"]);
-    expect(f[0].support_audit.iqtree_run1_sh_alrt).toBe(50.3);
-    expect(f[0].support_audit.iqtree_run1_ufboot).toBe(72);
-    expect(f[0].n_records_confident).toBe(1583); // v1.7.0: 1,646 source entries
-    expect(f[0].n_records_tentative).toBe(560); // v1.7.0: 597 source entries
-  });
-  it("caveat text states the corrected values and thresholds", () => {
-    expect(thresholdText(C)).toBe("SH-aLRT \u2265 80 and UFBoot \u2265 95");
-    expect(caveatMap(C).get("MR_CLD3_017")).toBe(
-      "legacy v1.6.0 assignment; corrected IQ-TREE run1 support SH-aLRT 50.3 / UFBoot 72 fails the thresholds (SH-aLRT \u2265 80 and UFBoot \u2265 95)",
-    );
-  });
-  it("all other clades meet the thresholds with run1 support", () => {
-    for (const c of C.level1) {
-      if (c.clade_id === "MR_CLD3_017") continue;
-      expect(c.support_audit.iqtree_run1_sh_alrt!).toBeGreaterThanOrEqual(80);
-      expect(c.support_audit.iqtree_run1_ufboot!).toBeGreaterThanOrEqual(95);
+  it("every clade passes the rule in at least two of the three searches; six groups pass in two only", () => {
+    expect(failingClades(C)).toEqual([]);
+    expect(caveatMap(C).size).toBe(0);
+    const passes = (sh: number | null, uf: number | null) => sh !== null && uf !== null && sh >= 80 && uf >= 95;
+    for (const c of [...C.level1, ...C.subclades]) {
+      const a = c.support_audit;
+      expect(a.searches_passed, c.clade_id).toBe(a.sh_alrt_searches.filter((sh, i) => passes(sh, a.ufboot_searches[i])).length);
+      expect(a.meets_clade_rule, c.clade_id).toBe(a.searches_passed >= 2);
     }
+    expect(C.level1.filter((c) => c.support_audit.searches_passed === 2).map((c) => c.clade_id)).toEqual(
+      ["MR_CLD5_005", "MR_CLD5_012", "MR_CLD5_014", "MR_CLD5_017", "MR_CLD5_018", "MR_CLD5_B02"]);
+  });
+  it("support is written for each search, with a dash where a search lacks the branch", () => {
+    const a = C.level1.find((c) => c.clade_id === "MR_CLD5_014")!.support_audit;
+    expect(supportBySearch(a)).toBe("SH-aLRT 93.6, 93.7, \u2013 \u00b7 UFBoot 99, 97, \u2013");
+    expect(searchesText(a)).toBe("2 of 3 searches");
+    expect(thresholdText(C)).toBe("SH-aLRT \u2265 80 and UFBoot \u2265 95 in at least 2 of 3 tree searches");
+  });
+  it("a clade that did not meet the rule would be marked", () => {
+    const broken = JSON.parse(JSON.stringify(C)) as typeof C;
+    (broken.level1[0].support_audit as { meets_clade_rule: boolean }).meets_clade_rule = false;
+    expect(failingClades(broken).map((c) => c.clade_id)).toEqual(["MR_CLD5_001"]);
+    expect(caveatMap(broken).get("MR_CLD5_001")).toContain("does not meet the clade rule");
+  });
+});
+
+describe("clades of the earlier reference tree", () => {
+  const C = clades();
+  const published = (id: string) => C.published.clades.find((c) => c.clade_id === id)!;
+  it("name the clades that hold their records now", () => {
+    expect(C.published.clades.length).toBe(49);
+    expect(published("MR_CLD3_017").successors.map((s) => [s.clade_id, s.n_shared])).toEqual([["MR_CLD5_009", 870], ["MR_CLD5_007", 678]]);
+    expect(published("MR_CLD3_B01").successors).toEqual([{ clade_id: "MR_CLD5_B02", n_shared: 90, frac_of_published: 1, frac_of_current: 1 }]);
+    expect(published("MR_CLD3_B02").successors).toEqual([]);
+  });
+  it("never share an ID with a current clade", () => {
+    const current = new Set([...C.level1, ...C.subclades].map((c) => c.clade_id));
+    expect(C.published.clades.filter((c) => current.has(c.clade_id))).toEqual([]);
   });
 });

@@ -168,7 +168,7 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
   out.push(`<rect x="${lx}" y="${ly - 8}" width="10" height="10" fill="${MIXED_COLOR}"/><text x="${lx + 16}" y="${ly}">Mixed descendants</text>`);
   ly += 16;
   if (o.failingGroups.size) {
-    out.push(`<rect x="${lx}" y="${ly - 8}" width="10" height="10" fill="url(#hatch)" stroke="#b45309"/><text x="${lx + 16}" y="${ly}">Legacy clade, fails corrected support</text>`);
+    out.push(`<rect x="${lx}" y="${ly - 8}" width="10" height="10" fill="url(#hatch)" stroke="#b45309"/><text x="${lx + 16}" y="${ly}">Clade rule not met</text>`);
     ly += 16;
   }
   if (o.support.show) {
@@ -200,5 +200,5 @@ export function exportSvg(tree: XTree, o: ExportOpts): { svg: string; width: num
 }
 
 function colorTitle(s: ColorScheme): string {
-  return ({ clade: "level-1 clade", subclade: "subclade", domain: "taxonomic domain", phylum: "phylum", function: "function (v2.0.1)", evidence: "evidence level", motif: "helix-C motif", role: "tip role" } as const)[s.mode];
+  return ({ clade: "level-1 clade", subclade: "subclade", domain: "taxonomic domain", phylum: "phylum", function: "function (v2.1.0)", evidence: "evidence level", motif: "helix-C motif", role: "tip role" } as const)[s.mode];
 }

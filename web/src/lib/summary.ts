@@ -1,5 +1,5 @@
 /** Typed accessors for exporter-owned summary values (UI never hard-codes metric values). */
-import type { Clades, Summary } from "../data/types";
+import type { CladeLevel1, Clades, Summary } from "../data/types";
 
 export type Metric = Summary["metrics"][number];
 export type Distribution = Summary["distributions"][number];
@@ -22,14 +22,24 @@ export function distCount(d: Distribution, key: string | null): number {
   return d.items.find((i) => i.key === key)?.value ?? 0;
 }
 
-/** Level-1 clades whose IQ-TREE run1 support (bipartition-mapped) fails the predefined thresholds. */
+type SupportAudit = CladeLevel1["support_audit"];
+
+/** Level-1 groups that do not meet the clade rule of the release (none is expected; pages would mark them). */
 export function failingClades(c: Clades) {
-  return c.level1.filter((x) => !x.support_audit.iqtree_run1_meets_support_thresholds);
+  return c.level1.filter((x) => !x.support_audit.meets_clade_rule);
 }
+
+const perSearch = (values: readonly (number | null)[]) => values.map((v) => (v === null ? "\u2013" : String(v))).join(", ");
+
+/** Support of one clade in the tree searches run1, run2 and run3; a dash where a search does not have the branch. */
+export const supportBySearch = (a: SupportAudit) =>
+  `SH-aLRT ${perSearch(a.sh_alrt_searches)} \u00b7 UFBoot ${perSearch(a.ufboot_searches)}`;
+
+export const searchesText = (a: SupportAudit) => `${a.searches_passed} of ${a.ufboot_searches.length} searches`;
 
 export function thresholdText(c: Clades): string {
   const r = c.clade_rule.level1;
-  return `SH-aLRT \u2265 ${r.min_sh_alrt} and UFBoot \u2265 ${r.min_ufboot}`;
+  return `SH-aLRT \u2265 ${r.min_sh_alrt} and UFBoot \u2265 ${r.min_ufboot} in at least ${c.clade_rule.min_searches} of ${c.clade_rule.n_searches} tree searches`;
 }
 
 /** Short caveat text keyed by clade id, used by badges and banners. */
@@ -37,7 +47,7 @@ export function caveatMap(c: Clades): Map<string, string> {
   return new Map(
     failingClades(c).map((x) => [
       x.clade_id,
-      `legacy v1.6.0 assignment; corrected IQ-TREE run1 support SH-aLRT ${x.support_audit.iqtree_run1_sh_alrt} / UFBoot ${x.support_audit.iqtree_run1_ufboot} fails the thresholds (${thresholdText(c)})`,
+      `${supportBySearch(x.support_audit)}; does not meet the clade rule (${thresholdText(c)})`,
     ]),
   );
 }

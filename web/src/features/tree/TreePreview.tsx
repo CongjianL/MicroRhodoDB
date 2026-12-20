@@ -1,7 +1,7 @@
 /**
- * Static preview of the real MR_RT_003 reference tree (472 tips), drawn from the exported rooted
+ * Static preview of the real MR_RT_005 reference tree (471 tips), drawn from the exported rooted
  * Newick with branch lengths to scale. Ring segments mark level-1 clades and backbone groups using
- * phylogeny/tips.json; no tip labels (spec 4.3). Clades failing the corrected IQ-TREE run1 support
+ * phylogeny/tips.json; no tip labels (spec 4.3). Clades that do not meet the clade rule
  * thresholds are hatched. The full interactive explorer is #/phylogeny (PhylogenyPage).
  */
 import type { Clades, Tips } from "../../data/types";
@@ -59,7 +59,7 @@ export function TreePreview({ model, clades, highlight, idPrefix = "tree" }: { m
   const R = model.layout.radius;
   const ring0 = R + 8;
   const ring1 = R + 26;
-  const failing = new Set(clades.level1.filter((c) => !c.support_audit.iqtree_run1_meets_support_thresholds).map((c) => c.clade_id));
+  const failing = new Set(clades.level1.filter((c) => !c.support_audit.meets_clade_rule).map((c) => c.clade_id));
   const { layout, colorOf } = model;
   const scaleLen = 1; // substitutions per site
   const nClades = clades.level1.filter((c) => c.kind === "clade").length;
@@ -95,11 +95,11 @@ export function TreePreview({ model, clades, highlight, idPrefix = "tree" }: { m
       data-highlight-tip={highlight?.tip ?? undefined}
       data-highlight-group={highlight?.group ?? undefined}
     >
-      <title id={`${idPrefix}-title`}>MR_RT_003 reference tree preview ({model.nTips} tips){highlight ? `: ${highlight.label}` : ""}</title>
+      <title id={`${idPrefix}-title`}>MR_RT_005 reference tree preview ({model.nTips} tips){highlight ? `: ${highlight.label}` : ""}</title>
       <desc id={`${idPrefix}-desc`}>
-        Circular phylogram of the {model.nTips}-tip MR_RT_003 reference tree rooted on {model.nOutgroup} heliorhodopsin outgroup tips,
+        Circular phylogram of the {model.nTips}-tip MR_RT_005 reference tree rooted on {model.nOutgroup} heliorhodopsin outgroup tips,
         branch lengths to scale. Outer ring segments mark {nClades} level-1 clades and {nBackbone} backbone groups;
-        {" "}{model.nUnclustered} backbone tips belong to no clade. Hatched segments fail the corrected clade-support thresholds.
+        {" "}{model.nUnclustered} backbone tips belong to no clade. 
         The table next to the figure lists every clade with its support.
       </desc>
       <defs>
@@ -129,7 +129,7 @@ export function TreePreview({ model, clades, highlight, idPrefix = "tree" }: { m
                 strokeWidth={fail ? 1.2 : 0.8}
               >
                 <title>
-                  {a.group === OUTGROUP_KEY ? `Heliorhodopsin outgroup (${a.n} tips)` : `${a.group} (${a.n} tips)${fail ? " - fails corrected support thresholds" : ""}`}
+                  {a.group === OUTGROUP_KEY ? `Heliorhodopsin outgroup (${a.n} tips)` : `${a.group} (${a.n} tips)${fail ? " - does not meet the clade rule" : ""}`}
                 </title>
               </path>
               {big ? (
