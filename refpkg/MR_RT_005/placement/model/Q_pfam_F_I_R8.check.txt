@@ -1,0 +1,1 @@
+Q_pfam_F_I_R8 log-likelihood: IQ-TREE -188410.41; EPA-ng tree -188413.81; EPA-ng with a copied tip -188413.84 to -188413.84 (9 copies)

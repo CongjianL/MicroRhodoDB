@@ -15,7 +15,11 @@ record_domain review, 2026-12-19) and adds the record_domain table:
   6. Record the decisions in audit.curation_decision (release 2.1.0); update release_metadata, build_provenance and the
      data dictionaries; check integrity and foreign keys.
 
-The reference trees (MR_RT_003, MR_RT_004), clade assignments and the identification bundle are not rebuilt here.
+  7. MR_RT_005 becomes the canonical tree (reference_tree_v210.py): its nodes, the MR_CLD5 clades under their approved
+     names, every record's clade, the E1 consensus and the crosswalk from MR_CLD3. The function calls that follow from
+     the new clades change by the unchanged rules (function_calls_v210.py). Done after step 3, before steps 5 and 6.
+
+MR_RT_003 and MR_RT_004 stay for the v1.7.0 compatibility views. The identification bundle is built separately.
 """
 
 import argparse
@@ -34,7 +38,9 @@ sys.path.insert(0, str(ROOT / "pipeline" / "v210"))
 from v200_lib import export_dictionary, ident, readonly_uri, sha256  # noqa: E402
 from v170_projections import PROJECTIONS  # noqa: E402
 from reconstruct_v170 import Reconstruction  # noqa: E402
+import function_calls_v210 as function_calls  # noqa: E402
 import record_domain  # noqa: E402
+import reference_tree_v210 as reference_tree  # noqa: E402
 
 RELEASE = "2.1.0"
 SCHEMA = "v210.1"
@@ -47,6 +53,7 @@ DECISIONS = CURATION / "curation_v210_signed.tsv"
 DEFINITIONS = CURATION / "definitions_v210.tsv"
 TABLE_DEFS = CURATION / "table_definitions_v210_additions.tsv"
 COLUMN_DEFS = CURATION / "column_definitions_v210_additions.tsv"
+TREE_COLUMN_DEFS = CURATION / "column_definitions_v210_tree.tsv"
 HMM_DIR = ROOT / "refpkg" / "MR_RT_003" / "hmm"
 FIELDS = ("decision_id", "mrdb_acc", "table_name", "field", "old_value", "new_value", "rule", "rationale",
           "decided_by", "decided_at", "approval")
@@ -247,6 +254,48 @@ def add_record_domain(con, threads, log):
     log(f"record_domain: {len(rows):,} domains for {len(seqs):,} records")
 
 
+def add_reference_tree(con, log):
+    """MR_RT_005 with its clades and record clades, and the function calls that follow (step 7)."""
+    reference_tree.verify_package()
+    reference_tree.add_tree(con)
+    reference_tree.add_clades(con)
+    bases = reference_tree.add_assignments(con)
+    reference_tree.update_views(con)
+    log(f"MR_RT_005: {', '.join(f'{n:,} {b}' for b, n in sorted(bases.items()))}")
+    clades = {tree: reference_tree.record_clades(con, tree, model) for tree, model in (
+        (reference_tree.OLD_TREE, reference_tree.OLD_PRIMARY), (reference_tree.TREE_ID, reference_tree.PRIMARY))}
+    entries = dict(con.execute("SELECT source_acc, mrdb_acc FROM source_entry"))
+    changed, consensus = function_calls.changes(function_calls.records(con), entries, function_calls.read_hits(),
+                                                clades[reference_tree.OLD_TREE], clades[reference_tree.TREE_ID])
+    for acc, field, old, new in changed:
+        con.execute(f"UPDATE function_call SET {ident(field)} = ? WHERE mrdb_acc = ?", (new, acc))
+        log(f"MR_CLD5: function_call.{field} of {acc}: {old!r} -> {new!r}")
+    reference_tree.add_consensus(con, consensus)
+    reference_tree.add_crosswalk(con)
+    con.execute("DELETE FROM vocabulary WHERE table_name = 'function_call' AND column_name = 'basis' "
+                "AND value LIKE 'motif+phylogeny:MR_CLD3%'")
+    for table, text in (("clade_crosswalk", "Overlap of the MR_CLD3 clades with the clades of other schemes, the current "
+                         "MR_CLD5 included: shared records or source entries, and fractions."),
+                        ("build_provenance", "Source data, transformation and frozen input parameters of each core table, "
+                         "with the release that last changed it.")):
+        con.execute("UPDATE data_dictionary SET object_description = ? WHERE object_name = ?", (text, table))
+    types = {t: declared_types(con, t) for t in ("clade",)}
+    for r in read_tsv(TREE_COLUMN_DEFS):
+        key = (r["table_name"], r["column_name"])
+        if con.execute("UPDATE data_dictionary SET definition = ?, units_or_values = ? WHERE object_name = ? "
+                       "AND column_name = ?", (r["definition"], r["units_or_values"], *key)).rowcount:
+            continue
+        if r["column_name"] not in types.get(r["table_name"], {}):
+            raise ValueError(f"{TREE_COLUMN_DEFS.name}: no column {'.'.join(key)}")
+        con.execute("""
+            INSERT INTO data_dictionary
+            SELECT object_name, object_type, object_group, object_description, n_rows,
+                   (SELECT cid + 1 FROM pragma_table_info(?) WHERE name = ?), ?, ?, 0, ?, ?, definition_scope, release
+            FROM data_dictionary WHERE object_name = ? AND ordinal = 1
+        """, (*key, r["column_name"], types[r["table_name"]][r["column_name"]], r["definition"], r["units_or_values"],
+              r["table_name"]))
+
+
 def refresh_dictionary(con):
     size = con.execute("SELECT count(*) FROM data_dictionary").fetchone()[0]
     for (name,) in con.execute("SELECT DISTINCT object_name FROM data_dictionary").fetchall():
@@ -315,6 +364,7 @@ def build(core201, audit201, decisions_path, out_core, out_audit, log, *, releas
             log(f"Snapshot: {len(views)} compatibility views, {len(tables)} reconstructed v1.7.0 tables")
             con.execute("BEGIN")
             apply_decisions(con, decisions, log)
+            add_reference_tree(con, log)
             add_definitions(con, log)
             add_record_domain(con, threads, log)
             keep_compat_views(con, views, log)
@@ -331,6 +381,16 @@ def build(core201, audit201, decisions_path, out_core, out_audit, log, *, releas
                         params = ?, release = ?
                     WHERE table_name = ?
                 """, (SCRIPT, f"base_release_sha256={BASE_CORE_SHA256}", RELEASE, table))
+            for table in ("tree", "tree_node", "tree_edge", "clade", "clade_tip", "clade_assignment",
+                          "clade_function_consensus", "clade_crosswalk", "function_call"):
+                con.execute("""
+                    UPDATE build_provenance
+                    SET source_data = source_data || ', refpkg/MR_RT_005', script = ?, release = ?,
+                        algorithm = algorithm || ?, params = ?
+                    WHERE table_name = ?
+                """, (SCRIPT, RELEASE, "; v2.1.0: E2, E3 and clade consensus on MR_CLD5 (function_calls_v210.py)"
+                      if table == "function_call" else "; v2.1.0: add MR_RT_005 / MR_CLD5 (reference_tree_v210.py)",
+                      f"base_release_sha256={BASE_CORE_SHA256}", table))
             con.execute("INSERT INTO build_provenance VALUES (?, ?, ?, ?, ?, ?)", (
                 "record_domain", "record, refpkg/MR_RT_003/hmm, curation/v210/retinal_site_exceptions_v210.tsv",
                 "pipeline/v210/record_domain.py",

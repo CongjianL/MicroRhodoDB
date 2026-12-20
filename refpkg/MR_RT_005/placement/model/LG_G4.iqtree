@@ -1,0 +1,1059 @@
+IQ-TREE 2.3.6 built Dec 12 2024
+
+Input file name: ref.trim.faa
+User tree file name: run1.treefile
+Type of analysis: tree reconstruction
+Random seed number: 2103
+
+REFERENCES
+----------
+
+To cite IQ-TREE please use:
+
+Bui Quang Minh, Heiko A. Schmidt, Olga Chernomor, Dominik Schrempf,
+Michael D. Woodhams, Arndt von Haeseler, and Robert Lanfear (2020)
+IQ-TREE 2: New models and efficient methods for phylogenetic inference
+in the genomic era. Mol. Biol. Evol., in press.
+https://doi.org/10.1093/molbev/msaa015
+
+SEQUENCE ALIGNMENT
+------------------
+
+Input data: 471 sequences with 460 amino-acid sites
+Number of constant sites: 28 (= 6.08696% of all sites)
+Number of invariant (constant or ambiguous constant) sites: 28 (= 6.08696% of all sites)
+Number of parsimony informative sites: 432
+Number of distinct site patterns: 459
+
+SUBSTITUTION PROCESS
+--------------------
+
+Model of substitution: LG+G4
+
+State frequencies: (model)
+
+Model of rate heterogeneity: Gamma with 4 categories
+Gamma shape alpha: 1.7955
+
+ Category  Relative_rate  Proportion
+  1         0.2676         0.2500
+  2         0.6313         0.2500
+  3         1.0639         0.2500
+  4         2.0372         0.2500
+Relative rates are computed as MEAN of the portion of the Gamma distribution falling in the category.
+
+USER TREE
+---------
+
+Log-likelihood of the tree: -190410.3909 (s.e. 7522.7644)
+Unconstrained log-likelihood (without tree): -2818.9779
+Number of free parameters (#branches + #model parameters): 940
+Akaike information criterion (AIC) score: 382700.7818
+Corrected Akaike information criterion (AICc) score: 2151780.7818
+Bayesian information criterion (BIC) score: 386584.1347
+
+**************************** WARNING ****************************
+Number of parameters (K, model parameters and branch lengths): 940
+Sample size (n, alignment length): 460
+
+Given that K>=n, the parameter estimates might be inaccurate.
+Thus, phylogenetic estimates should be interpreted with caution.
+
+Ideally, it is desirable that n >> K. When selecting optimal models,
+1. use AIC or BIC if n > 40K;
+2. use AICc or BIC if 40K >= n > K;
+3. be extremely cautious if n <= K
+
+To improve the situation (3), consider the following options:
+  1. Increase the sample size (n)
+  2. Decrease the number of parameters (K) to be estimated. If
+     possible:
+     a. Remove the least important sequences from the alignment
+     b. Specify some of the parameter values for the substitution
+        model (e.g., the nucleotide or amino acid frequencies)
+     c. Specify some of the parameter values for the rates-across-
+        sites model (e.g., the shape parameter for the discrete
+        Gamma distribution, the proportion of invariable sites, or
+        the rates of change for different rate categories under
+        the FreeRate model)
+
+Reference:
+Burnham KR, Anderson DR (2002). Model Selection and Multimodel
+Inference: A Practical Information-Theoretic Approach. Springer,
+New York.
+************************ END OF WARNING ***********************
+
+Total tree length (sum of branch lengths): 271.0211
+Sum of internal branch lengths: 88.7777 (32.7568% of tree length)
+
+NOTE: Tree is UNROOTED although outgroup taxon 'A0A6A6UC61' is drawn at root
+
++---A0A6A6UC61
+|
+|     +--A0A6A6UWB9
+|  +--| (75.7/100)
+|  |  +--A0A7U2HUJ7
++--| (94.9/99)
+|  |                                                                                   +---A0A6C2YMB8
+|  |                                                                                +--| (93.3/99)
+|  |                                                                                |  |           +--A0A6F8T163
+|  |                                                                                |  |        +--| (65/72)
+|  |                                                                                |  |        |  |        +--A0ABN9Q8I1
+|  |                                                                                |  |        |  |     +--| (99.9/100)
+|  |                                                                                |  |        |  |     |  +--A0A0H3VWA0
+|  |                                                                                |  |        |  |  +--| (100/100)
+|  |                                                                                |  |        |  |  |  +--G4XT37
+|  |                                                                                |  |        |  +--| (0/16)
+|  |                                                                                |  |        |     |  +--Q8GZE7
+|  |                                                                                |  |        |     +--| (100/100)
+|  |                                                                                |  |        |        +--A7WQE1
+|  |                                                                                |  |     +--| (37.7/96)
+|  |                                                                                |  |     |  +---M9RHM7
+|  |                                                                                |  |  +--| (100/100)
+|  |                                                                                |  |  |  |  +--A0A397Q9Z5
+|  |                                                                                |  |  |  +--| (93.3/100)
+|  |                                                                                |  |  |     +-----A0ABX5VSN1
+|  |                                                                                |  +--| (85.2/93)
+|  |                                                                                |     |  +--E8QX23
+|  |                                                                                |     +--| (53.1/84)
+|  |                                                                                |        |  +-----A0A3M0G769
+|  |                                                                                |        +--| (63.8/92)
+|  |                                                                                |           +--A0A518EPB9
+|  |                                                                             +--| (85.1/68)
+|  |                                                                             |  |        +--A0ABS9KB67
+|  |                                                                             |  |     +--| (9.1/65)
+|  |                                                                             |  |     |  |  +--Q2S2F8
+|  |                                                                             |  |     |  +--| (21.2/73)
+|  |                                                                             |  |     |     |  +--A0A977XLG0
+|  |                                                                             |  |     |     +--| (91.9/100)
+|  |                                                                             |  |     |        |   +--K7QVE5
+|  |                                                                             |  |     |        +---| (100/100)
+|  |                                                                             |  |     |            +--H9ZSC3
+|  |                                                                             |  |  +--| (90.2/99)
+|  |                                                                             |  |  |  |   +--A0ABM8AE35
+|  |                                                                             |  |  |  +---| (100/100)
+|  |                                                                             |  |  |      +--A0ACH3LEE6
+|  |                                                                             |  +--| (83.7/66)
+|  |                                                                             |     |        +---A0A021VV84
+|  |                                                                             |     |     +--| (91/100)
+|  |                                                                             |     |     |  +---A0A1M4T7S7
+|  |                                                                             |     |  +--| (78.6/97)
+|  |                                                                             |     |  |  |  +--A0A249L5J3
+|  |                                                                             |     |  |  +--| (99.3/100)
+|  |                                                                             |     |  |     |  +--A0ABW4Q5W9
+|  |                                                                             |     |  |     +--| (69.4/100)
+|  |                                                                             |     |  |        |     +--C0K2L2
+|  |                                                                             |     |  |        |  +--| (59.1/100)
+|  |                                                                             |     |  |        |  |  +--A0A1D9E0H1
+|  |                                                                             |     |  |        +--| (100/100)
+|  |                                                                             |     |  |           +--A0A7D4UK75
+|  |                                                                             |     +--| (94.3/93)
+|  |                                                                             |        |  +--A0A4Q7E4T5
+|  |                                                                             |        +--| (98.8/100)
+|  |                                                                             |           +--Q7NP59
+|  |                                                                          +--| (99.6/100)
+|  |                                                                          |  +--A0A1U7NV99
+|  |                                                                       +--| (95.7/91)
+|  |                                                                       |  |                                   +---A0ABP8YZL1
+|  |                                                                       |  |                                +--| (94.2/100)
+|  |                                                                       |  |                                |  +--A0ABP8Z7N0
+|  |                                                                       |  |                             +--| (75.6/100)
+|  |                                                                       |  |                             |  |   +---A0ABP8ZIA9
+|  |                                                                       |  |                             |  +---| (100/100)
+|  |                                                                       |  |                             |      +--A0A3A1U445
+|  |                                                                       |  |                          +--| (98.6/100)
+|  |                                                                       |  |                          |  |     +--A0ABW4LD18
+|  |                                                                       |  |                          |  |  +--| (65.6/100)
+|  |                                                                       |  |                          |  |  |  +--A0ABW4LEU0
+|  |                                                                       |  |                          |  +--| (82.3/100)
+|  |                                                                       |  |                          |     +--A0ACD1E2V6
+|  |                                                                       |  |                       +--| (68.9/97)
+|  |                                                                       |  |                       |  |           +---A0AA41UMI2
+|  |                                                                       |  |                       |  |        +--| (67.5/82)
+|  |                                                                       |  |                       |  |        |  +-----A0ABP8W210
+|  |                                                                       |  |                       |  |     +--| (87.1/73)
+|  |                                                                       |  |                       |  |     |  +--A0A3A5MJY4
+|  |                                                                       |  |                       |  |  +--| (90.5/96)
+|  |                                                                       |  |                       |  |  |  |  +--A0A917EVA4
+|  |                                                                       |  |                       |  |  |  +--| (44.4/72)
+|  |                                                                       |  |                       |  |  |     +--A0ABF7PQ03
+|  |                                                                       |  |                       |  +--| (99.7/100)
+|  |                                                                       |  |                       |     |  +**A0ABY1EHF9
+|  |                                                                       |  |                       |     +--| (100/100)
+|  |                                                                       |  |                       |        +**A0A1I3DJQ0
+|  |                                                                       |  |                    +--| (16.6/94)
+|  |                                                                       |  |                    |  +--A0A542E5U8
+|  |                                                                       |  |                 +--| (93.9/100)
+|  |                                                                       |  |                 |  +--A6W8Z2
+|  |                                                                       |  |              +--| (98.1/100)
+|  |                                                                       |  |              |  |  +--A0A1G6VL71
+|  |                                                                       |  |              |  +--| (27.8/87)
+|  |                                                                       |  |              |     +--A0ABU5KE82
+|  |                                                                       |  |           +--| (83.8/98)
+|  |                                                                       |  |           |  |  +---A0A7W7PWL5
+|  |                                                                       |  |           |  +--| (98.6/100)
+|  |                                                                       |  |           |     |  +--A0A7Y9DX62
+|  |                                                                       |  |           |     +--| (80.5/100)
+|  |                                                                       |  |           |        +--A0ABU8M976
+|  |                                                                       |  |        +--| (30.4/91)
+|  |                                                                       |  |        |  |  +--A0ABV4GXJ7
+|  |                                                                       |  |        |  +--| (98.1/100)
+|  |                                                                       |  |        |     +--A0ABY6P2U6
+|  |                                                                       |  |  +-----| (100/100)
+|  |                                                                       |  |  |     +----A0A1H2LSK4
+|  |                                                                       |  +--| (24.8/73)
+|  |                                                                       |     |                        +----A0A0M7BDG0
+|  |                                                                       |     |                     +--| (94.1/99)
+|  |                                                                       |     |                     |  +---A0A419RVP0
+|  |                                                                       |     |                  +--| (55.9/90)
+|  |                                                                       |     |                  |  +---A0A2A2SI75
+|  |                                                                       |     |               +--| (73.3/91)
+|  |                                                                       |     |               |  +--A0A917Q779
+|  |                                                                       |     |            +--| (100/100)
+|  |                                                                       |     |            |  |  +--A0A840I3S2
+|  |                                                                       |     |            |  +--| (89.4/98)
+|  |                                                                       |     |            |     +--A0A9X2RH94
+|  |                                                                       |     |         +--| (75/72)
+|  |                                                                       |     |         |  |               +--A0A345UIE9
+|  |                                                                       |     |         |  |            +--| (89.9/100)
+|  |                                                                       |     |         |  |            |  +--S2D3K4
+|  |                                                                       |     |         |  |        +---| (100/100)
+|  |                                                                       |     |         |  |        |   |  +--H2BW50
+|  |                                                                       |     |         |  |        |   +--| (99.1/100)
+|  |                                                                       |     |         |  |        |      +--N0DKS8
+|  |                                                                       |     |         |  |     +--| (70.2/88)
+|  |                                                                       |     |         |  |     |  +--D7CSE2
+|  |                                                                       |     |         |  |  +--| (90.8/86)
+|  |                                                                       |     |         |  |  |  +--A0A846LRN5
+|  |                                                                       |     |         |  +--| (88/77)
+|  |                                                                       |     |         |     |  +--A0ABR9UUA4
+|  |                                                                       |     |         |     +--| (99.9/100)
+|  |                                                                       |     |         |        +--A0ACG2HDS8
+|  |                                                                       |     |      +--| (90.5/85)
+|  |                                                                       |     |      |  |  +--A0A418MFJ7
+|  |                                                                       |     |      |  +--| (87.3/92)
+|  |                                                                       |     |      |     +---A0A6N8FSK0
+|  |                                                                       |     |   +--| (92.6/84)
+|  |                                                                       |     |   |  |  +----A0A0P6XBM7
+|  |                                                                       |     |   |  +--| (48.1/70)
+|  |                                                                       |     |   |     |  +----A0A5B1CMS2
+|  |                                                                       |     |   |     +--| (94/98)
+|  |                                                                       |     |   |        |   +---I0IBH0
+|  |                                                                       |     |   |        +---| (99.8/100)
+|  |                                                                       |     |   |            +----I0IGJ9
+|  |                                                                       |     +---| (100/100)
+|  |                                                                       |         |          +--A0A2S9WQT4
+|  |                                                                       |         |     +----| (100/100)
+|  |                                                                       |         |     |    +--W8VZW3
+|  |                                                                       |         |  +--| (85.2/98)
+|  |                                                                       |         |  |  |     +--A0A7Y3RLU6
+|  |                                                                       |         |  |  |  +--| (87.1/100)
+|  |                                                                       |         |  |  |  |  +---A0A840I7T6
+|  |                                                                       |         |  |  +--| (100/100)
+|  |                                                                       |         |  |     |     +--A0A844YF64
+|  |                                                                       |         |  |     |  +--| (98.9/100)
+|  |                                                                       |         |  |     |  |  |  +--A0A0G9MK34
+|  |                                                                       |         |  |     |  |  +--| (55.5/100)
+|  |                                                                       |         |  |     |  |     +--A0A1C7DB83
+|  |                                                                       |         |  |     +--| (100/100)
+|  |                                                                       |         |  |        +--Q0FYH0
+|  |                                                                       |         +--| (78.3/85)
+|  |                                                                       |            +------A0A3M7TXC9
+|  |                                                                    +--| (84.8/78)
+|  |                                                                    |  +---------S5DM51
+|  |                                                                 +--| (79.6/71)
+|  |                                                                 |  |           +------A0ABS1DGV3
+|  |                                                                 |  |        +--| (79.4/100)
+|  |                                                                 |  |        |  +--B1YFV8
+|  |                                                                 |  |     +--| (75.6/63)
+|  |                                                                 |  |     |  |                   +--A0ABT1L4L3
+|  |                                                                 |  |     |  |                +--| (76.9/100)
+|  |                                                                 |  |     |  |                |  |  +--A0ABY5DH19
+|  |                                                                 |  |     |  |                |  +--| (88.4/100)
+|  |                                                                 |  |     |  |                |     +---A0A9Q8TYU3
+|  |                                                                 |  |     |  |             +--| (80.9/98)
+|  |                                                                 |  |     |  |             |  |     +**Q6J4G7
+|  |                                                                 |  |     |  |             |  |  +--| (97.8/100)
+|  |                                                                 |  |     |  |             |  |  |  +**Q9F7P4
+|  |                                                                 |  |     |  |             |  +--| (100/100)
+|  |                                                                 |  |     |  |             |     +--Q9AFF7
+|  |                                                                 |  |     |  |          +--| (21.6/97)
+|  |                                                                 |  |     |  |          |  +--A4UHT4
+|  |                                                                 |  |     |  |       +--| (99.8/100)
+|  |                                                                 |  |     |  |       |  |  +--U2WRE0
+|  |                                                                 |  |     |  |       |  +--| (91.3/100)
+|  |                                                                 |  |     |  |       |     +--E0WCL9
+|  |                                                                 |  |     |  |  +----| (100/100)
+|  |                                                                 |  |     |  |  |    |        +--A0A1H3DR58
+|  |                                                                 |  |     |  |  |    |     +--| (91/100)
+|  |                                                                 |  |     |  |  |    |     |  |  +----A0A2T0WPG8
+|  |                                                                 |  |     |  |  |    |     |  +--| (100/100)
+|  |                                                                 |  |     |  |  |    |     |     +--S2D2R9
+|  |                                                                 |  |     |  |  |    |  +--| (41.5/81)
+|  |                                                                 |  |     |  |  |    |  |  |     +--A0A344TPP2
+|  |                                                                 |  |     |  |  |    |  |  |  +--| (52.7/92)
+|  |                                                                 |  |     |  |  |    |  |  |  |  |   +-----A0A4Z0PQC2
+|  |                                                                 |  |     |  |  |    |  |  |  |  +---| (100/100)
+|  |                                                                 |  |     |  |  |    |  |  |  |      +--A0ABX2FPZ3
+|  |                                                                 |  |     |  |  |    |  |  +--| (74.2/81)
+|  |                                                                 |  |     |  |  |    |  |     +--A0A418MHC2
+|  |                                                                 |  |     |  |  |    +--| (93.2/98)
+|  |                                                                 |  |     |  |  |       |  +--A0A1M5IT15
+|  |                                                                 |  |     |  |  |       +--| (97.8/100)
+|  |                                                                 |  |     |  |  |          |     +--A0A075VNF2
+|  |                                                                 |  |     |  |  |          |  +--| (83/100)
+|  |                                                                 |  |     |  |  |          |  |  +--A0A075VQ34
+|  |                                                                 |  |     |  |  |          +--| (97.8/100)
+|  |                                                                 |  |     |  |  |             +--A0ABX5PZH6
+|  |                                                                 |  |     |  +--| (48.7/62)
+|  |                                                                 |  |     |     +-----A0A7W3PNF2
+|  |                                                                 |  |  +--| (85.4/95)
+|  |                                                                 |  |  |  +------A0A5S9IPH6
+|  |                                                                 |  +--| (96.3/95)
+|  |                                                                 |     |               +--A0A2S7XS63
+|  |                                                                 |     |  +------------| (100/100)
+|  |                                                                 |     |  |            +--E9M2D0
+|  |                                                                 |     +--| (0/43)
+|  |                                                                 |        +-----A0A517QXI7
+|  |                                                              +--| (37.5/78)
+|  |                                                              |  |              +----A0A2T0T873
+|  |                                                              |  |           +--| (81.3/100)
+|  |                                                              |  |           |  |  +--A0A6G9AW70
+|  |                                                              |  |           |  +--| (74.5/100)
+|  |                                                              |  |           |     |  +---A0A927GGI4
+|  |                                                              |  |           |     +--| (98.2/100)
+|  |                                                              |  |           |        +--A0ABW6ADJ1
+|  |                                                              |  |        +--| (97.8/100)
+|  |                                                              |  |        |  |        +--A0A7L5DT13
+|  |                                                              |  |        |  |     +--| (92.3/95)
+|  |                                                              |  |        |  |     |  +----A0A3S9MUF4
+|  |                                                              |  |        |  |  +--| (56.7/54)
+|  |                                                              |  |        |  |  |  |     +--A0A7L5E652
+|  |                                                              |  |        |  |  |  |  +--| (95.4/98)
+|  |                                                              |  |        |  |  |  |  |  +--A0A1G1SUC6
+|  |                                                              |  |        |  |  |  +--| (54.6/79)
+|  |                                                              |  |        |  |  |     +---A0A939K0M9
+|  |                                                              |  |        |  +--| (86.5/65)
+|  |                                                              |  |        |     +--A0ABR7MNE7
+|  |                                                              |  +--------| (100/100)
+|  |                                                              |           +---A0ACE2KNW0
+|  |                                                         +----| (98.7/96)
+|  |                                                         |    +-------------------------A0AC59EXE7
+|  |                                                      +--| (80.2/25)
+|  |                                                      |  |               +--A0A812RXI0
+|  |                                                      |  |            +--| (75.4/44)
+|  |                                                      |  |            |  +-------A0ABN9Q5I1
+|  |                                                      |  |         +--| (85.7/44)
+|  |                                                      |  |         |  |  +--A0ABP0R9C5
+|  |                                                      |  |         |  +--| (95.4/100)
+|  |                                                      |  |         |     +--A0ABP0HY01
+|  |                                                      |  +---------| (100/100)
+|  |                                                      |            +--A0ABP0IP57
+|  |                                                   +--| (63.6/25)
+|  |                                                   |  |                             +--------A0A0M3DJN5
+|  |                                                   |  |                         +---| (98.9/100)
+|  |                                                   |  |                         |   +-----A0ABM9RL04
+|  |                                                   |  |                      +--| (98.3/100)
+|  |                                                   |  |                      |  +------A0ABR7K021
+|  |                                                   |  |                   +--| (93.2/100)
+|  |                                                   |  |                   |  |     +--A0A5C6VX47
+|  |                                                   |  |                   |  |  +--| (95.9/100)
+|  |                                                   |  |                   |  |  |  +--A0AA82WPB4
+|  |                                                   |  |                   |  +--| (88.6/100)
+|  |                                                   |  |                   |     |  +----A0A6I1MRX8
+|  |                                                   |  |                   |     +--| (62.4/98)
+|  |                                                   |  |                   |        +-----A0A7S8CD58
+|  |                                                   |  |                +--| (24.5/80)
+|  |                                                   |  |                |  |     +--A0A2W0HIA8
+|  |                                                   |  |                |  |  +--| (45.8/100)
+|  |                                                   |  |                |  |  |  +---A0A4P8XNV2
+|  |                                                   |  |                |  +--| (93/100)
+|  |                                                   |  |                |     +---A0ABS2QRU6
+|  |                                                   |  |           +----| (100/100)
+|  |                                                   |  |           |    |           +---A0A1C4Y292
+|  |                                                   |  |           |    |        +--| (99.5/100)
+|  |                                                   |  |           |    |        |  |  +--A0A1C6VFL1
+|  |                                                   |  |           |    |        |  +--| (42.5/74)
+|  |                                                   |  |           |    |        |     +-------A0ABQ4EQK3
+|  |                                                   |  |           |    |     +--| (97.3/100)
+|  |                                                   |  |           |    |     |  +--A0A271IX38
+|  |                                                   |  |           |    |  +--| (91.2/42)
+|  |                                                   |  |           |    |  |  |  +---A0A850H4I0
+|  |                                                   |  |           |    |  |  +--| (0/11)
+|  |                                                   |  |           |    |  |     +------A0A1P9WTB2
+|  |                                                   |  |           |    +--| (68.9/78)
+|  |                                                   |  |           |       |     +--A0A433NPX7
+|  |                                                   |  |           |       |  +--| (99.9/100)
+|  |                                                   |  |           |       |  |  |  +--A0A9E8ZCC3
+|  |                                                   |  |           |       |  |  +--| (96.3/100)
+|  |                                                   |  |           |       |  |     +--A0ACD6B968
+|  |                                                   |  |           |       +--| (51.8/44)
+|  |                                                   |  |           |          |  +--A0A4Z0PQJ0
+|  |                                                   |  |           |          +--| (52.7/97)
+|  |                                                   |  |           |             |  +---A0ACB5PST1
+|  |                                                   |  |           |             +--| (35.2/98)
+|  |                                                   |  |           |                +--A0ACE2LP12
+|  |                                                   |  |        +--| (62.5/97)
+|  |                                                   |  |        |  |          +---A0A1H0HX60
+|  |                                                   |  |        |  |       +--| (45.8/69)
+|  |                                                   |  |        |  |       |  +---A0ABY5SZY8
+|  |                                                   |  |        |  |  +----| (99.9/100)
+|  |                                                   |  |        |  |  |    |     +---A0A1H9MFN8
+|  |                                                   |  |        |  |  |    |  +--| (94.3/100)
+|  |                                                   |  |        |  |  |    |  |  |     +--A0ABU5LJT3
+|  |                                                   |  |        |  |  |    |  |  |  +--| (71.4/55)
+|  |                                                   |  |        |  |  |    |  |  |  |  +--A0ABY3LD08
+|  |                                                   |  |        |  |  |    |  |  +--| (70.2/58)
+|  |                                                   |  |        |  |  |    |  |     +--A0A411LJN5
+|  |                                                   |  |        |  |  |    +--| (62.8/100)
+|  |                                                   |  |        |  |  |       |  +--A0ABR9BWN3
+|  |                                                   |  |        |  |  |       +--| (100/100)
+|  |                                                   |  |        |  |  |          +--A0A8X6EH36
+|  |                                                   |  |        |  +--| (98.2/100)
+|  |                                                   |  |        |     |     +---A0A4Q2RG75
+|  |                                                   |  |        |     |  +--| (84.5/99)
+|  |                                                   |  |        |     |  |  |      +--A0A5B2VFD4
+|  |                                                   |  |        |     |  |  |  +---| (100/100)
+|  |                                                   |  |        |     |  |  |  |   +--A0A2A2SBC3
+|  |                                                   |  |        |     |  |  +--| (58.9/98)
+|  |                                                   |  |        |     |  |     |  +---A0A7V7TUE7
+|  |                                                   |  |        |     |  |     +--| (97.2/100)
+|  |                                                   |  |        |     |  |        +--A0ABT3JDE1
+|  |                                                   |  |        |     +--| (98.5/97)
+|  |                                                   |  |        |        |     +---A0A4Q2U3N5
+|  |                                                   |  |        |        |  +--| (33.5/86)
+|  |                                                   |  |        |        |  |  |     +--A0A5R9JAM4
+|  |                                                   |  |        |        |  |  |  +--| (99.5/100)
+|  |                                                   |  |        |        |  |  |  |  +-----A0AAN4R3L6
+|  |                                                   |  |        |        |  |  +--| (95.4/100)
+|  |                                                   |  |        |        |  |     |  +---A0ABR5HG14
+|  |                                                   |  |        |        |  |     +--| (14.5/73)
+|  |                                                   |  |        |        |  |        +--A0ABT1VT19
+|  |                                                   |  |        |        +--| (48.5/63)
+|  |                                                   |  |        |           +----A0ABP6XK90
+|  |                                                   |  |     +--| (95.8/100)
+|  |                                                   |  |     |  +-------A0A2R8CJ36
+|  |                                                   |  |  +--| (62.3/94)
+|  |                                                   |  |  |  |            +**A0A8S9SVI8
+|  |                                                   |  |  |  |     +------| (100/100)
+|  |                                                   |  |  |  |     |      +**A0ABW8X909
+|  |                                                   |  |  |  |  +--| (36.2/60)
+|  |                                                   |  |  |  |  |  |        +--A0A9X9ZA75
+|  |                                                   |  |  |  |  |  |     +--| (59.1/99)
+|  |                                                   |  |  |  |  |  |     |  +--A0A6P3CW41
+|  |                                                   |  |  |  |  |  |  +--| (99.5/100)
+|  |                                                   |  |  |  |  |  |  |  |  +---A0A259U296
+|  |                                                   |  |  |  |  |  |  |  +--| (94.1/100)
+|  |                                                   |  |  |  |  |  |  |     +--------D7CVU5
+|  |                                                   |  |  |  |  |  +--| (87.3/60)
+|  |                                                   |  |  |  |  |     +--------A0ABM8AJS7
+|  |                                                   |  |  |  +--| (86.7/92)
+|  |                                                   |  |  |     +--------A0AAJ6N6B2
+|  |                                                   |  +--| (97.9/96)
+|  |                                                   |     |                       +--A0A0U5H3H0
+|  |                                                   |     |                    +--| (99.8/100)
+|  |                                                   |     |                    |  +--P71411
+|  |                                                   |     |                 +--| (99/100)
+|  |                                                   |     |                 |  |           +--A0A1I2SYD3
+|  |                                                   |     |                 |  |        +--| (11.9/76)
+|  |                                                   |     |                 |  |        |  +---A0A8U0IKM4
+|  |                                                   |     |                 |  |     +--| (82.1/99)
+|  |                                                   |     |                 |  |     |  |  +---A0A3A6QF82
+|  |                                                   |     |                 |  |     |  +--| (98.5/100)
+|  |                                                   |     |                 |  |     |     +--A0AAE3FWI5
+|  |                                                   |     |                 |  |  +--| (42.1/23)
+|  |                                                   |     |                 |  |  |  |  +----A0ABD6CM12
+|  |                                                   |     |                 |  |  |  +--| (90.2/33)
+|  |                                                   |     |                 |  |  |     +--A0A2A2FLP1
+|  |                                                   |     |                 |  +--| (78.9/24)
+|  |                                                   |     |                 |     |  +----A0A3M0DRX9
+|  |                                                   |     |                 |     +--| (96.9/31)
+|  |                                                   |     |                 |        +-----A0A1M5MCT4
+|  |                                                   |     |              +--| (16.9/42)
+|  |                                                   |     |              |  |     +--A0A3R7HZW8
+|  |                                                   |     |              |  |  +--| (92.8/100)
+|  |                                                   |     |              |  |  |  +---A0A9Q4C3E6
+|  |                                                   |     |              |  +--| (99.5/100)
+|  |                                                   |     |              |     |   +--A0A1U7EZ03
+|  |                                                   |     |              |     +---| (100/100)
+|  |                                                   |     |              |         +--P42196
+|  |                                                   |     |           +--| (96.5/99)
+|  |                                                   |     |           |  |           +--A0A897N9M2
+|  |                                                   |     |           |  |        +--| (90.1/98)
+|  |                                                   |     |           |  |        |  +--F7PPX8
+|  |                                                   |     |           |  |     +--| (39.9/93)
+|  |                                                   |     |           |  |     |  +----A0ABD6CFL9
+|  |                                                   |     |           |  |  +--| (100/100)
+|  |                                                   |     |           |  |  |  |  +---P42197
+|  |                                                   |     |           |  |  |  +--| (40.5/90)
+|  |                                                   |     |           |  |  |     +----A0ACC7E1Y1
+|  |                                                   |     |           |  +--| (81.2/96)
+|  |                                                   |     |           |     +------A0A8A2U5A2
+|  |                                                   |     |        +--| (76.1/92)
+|  |                                                   |     |        |  |                +**A0A495R541
+|  |                                                   |     |        |  |             +--| (98.1/100)
+|  |                                                   |     |        |  |             |  +--Q5V4H7
+|  |                                                   |     |        |  |        +----| (100/100)
+|  |                                                   |     |        |  |        |    +---A0A6B0TBA9
+|  |                                                   |     |        |  |     +--| (94/100)
+|  |                                                   |     |        |  |     |  |  +--A0ABD5LYH2
+|  |                                                   |     |        |  |     |  +--| (94.8/100)
+|  |                                                   |     |        |  |     |     +---A0ABD6ALW2
+|  |                                                   |     |        |  |  +--| (35.7/92)
+|  |                                                   |     |        |  |  |  |                +--A0A7J6KWM7
+|  |                                                   |     |        |  |  |  +----------------| (100/100)
+|  |                                                   |     |        |  |  |                   |  +--A0A7J6TLT2
+|  |                                                   |     |        |  |  |                   +--| (81.8/100)
+|  |                                                   |     |        |  |  |                      +**A0A7J6U8X5
+|  |                                                   |     |        |  +--| (71.7/91)
+|  |                                                   |     |        |     |                +---A0A498KU55
+|  |                                                   |     |        |     |             +--| (73.7/100)
+|  |                                                   |     |        |     |             |  +--A0A830ES07
+|  |                                                   |     |        |     |          +--| (15.3/93)
+|  |                                                   |     |        |     |          |  |      +--O93743
+|  |                                                   |     |        |     |          |  |   +--| (89.7/100)
+|  |                                                   |     |        |     |          |  |   |  +--Q5UXM9
+|  |                                                   |     |        |     |          |  +---| (100/100)
+|  |                                                   |     |        |     |          |      +--P0DMH8
+|  |                                                   |     |        |     |       +--| (87.6/99)
+|  |                                                   |     |        |     |       |  +----A0A9R1CVJ5
+|  |                                                   |     |        |     |    +--| (95.8/100)
+|  |                                                   |     |        |     |    |  |  +--Q2RZF4
+|  |                                                   |     |        |     |    |  +--| (99/100)
+|  |                                                   |     |        |     |    |     +----Q2RZM2
+|  |                                                   |     |        |     +----| (99.9/100)
+|  |                                                   |     |        |          +------A0ABD5XSM4
+|  |                                                   |     |     +--| (93.6/99)
+|  |                                                   |     |     |  +-------A0A9Q4C304
+|  |                                                   |     |  +--| (74.7/95)
+|  |                                                   |     |  |  |              +--A0A1G6KX45
+|  |                                                   |     |  |  |           +--| (100/100)
+|  |                                                   |     |  |  |           |  +--I4DST7
+|  |                                                   |     |  |  |        +--| (96/99)
+|  |                                                   |     |  |  |        |  |  +---A0A9Q4C5B5
+|  |                                                   |     |  |  |        |  +--| (34.9/93)
+|  |                                                   |     |  |  |        |     |  +--Q53496
+|  |                                                   |     |  |  |        |     +--| (99.8/100)
+|  |                                                   |     |  |  |        |        +--P94854
+|  |                                                   |     |  |  |     +--| (78.5/84)
+|  |                                                   |     |  |  |     |  |     +--A0A7T3FYM9
+|  |                                                   |     |  |  |     |  |  +--| (100/100)
+|  |                                                   |     |  |  |     |  |  |  +--Q18DH8
+|  |                                                   |     |  |  |     |  +--| (96.7/100)
+|  |                                                   |     |  |  |     |     |  +--P69051
+|  |                                                   |     |  |  |     |     +--| (88.5/98)
+|  |                                                   |     |  |  |     |        +---P02945
+|  |                                                   |     |  |  |  +--| (91.3/64)
+|  |                                                   |     |  |  |  |  |                     +--A0A1H1AHN6
+|  |                                                   |     |  |  |  |  |                 +---| (100/100)
+|  |                                                   |     |  |  |  |  |                 |   +--D3SYH0
+|  |                                                   |     |  |  |  |  |              +--| (93/100)
+|  |                                                   |     |  |  |  |  |              |  |     +--A0ABD5SED7
+|  |                                                   |     |  |  |  |  |              |  |  +--| (99.8/100)
+|  |                                                   |     |  |  |  |  |              |  |  |  |     +--Q5V1N0
+|  |                                                   |     |  |  |  |  |              |  |  |  |  +--| (99.4/100)
+|  |                                                   |     |  |  |  |  |              |  |  |  |  |  |  +--P0DMH7
+|  |                                                   |     |  |  |  |  |              |  |  |  |  |  +--| (99.7/100)
+|  |                                                   |     |  |  |  |  |              |  |  |  |  |     +--O93741
+|  |                                                   |     |  |  |  |  |              |  |  |  +--| (12.1/86)
+|  |                                                   |     |  |  |  |  |              |  |  |     +--O93742
+|  |                                                   |     |  |  |  |  |              |  +--| (96.2/100)
+|  |                                                   |     |  |  |  |  |              |     +--P15647
+|  |                                                   |     |  |  |  |  |     +--------| (100/100)
+|  |                                                   |     |  |  |  |  |     |        +--A0A1N6YNK0
+|  |                                                   |     |  |  |  |  |  +--| (91.8/74)
+|  |                                                   |     |  |  |  |  |  |  |  +---A0A368NBE5
+|  |                                                   |     |  |  |  |  |  |  +--| (97.8/100)
+|  |                                                   |     |  |  |  |  |  |     +--A0A6B9F3Z3
+|  |                                                   |     |  |  |  |  +--| (50.6/60)
+|  |                                                   |     |  |  |  |     +-----Q18DH5
+|  |                                                   |     |  |  +--| (70.3/73)
+|  |                                                   |     |  |     |  +-------A0A3P3RCT8
+|  |                                                   |     |  |     +--| (91.1/70)
+|  |                                                   |     |  |        +---------------M0E6A6
+|  |                                                   |     +--| (85.2/97)
+|  |                                                   |        |     +--A0A401ZCY9
+|  |                                                   |        |  +--| (95/100)
+|  |                                                   |        |  |  |  +---A0A402BK77
+|  |                                                   |        |  |  +--| (99.9/100)
+|  |                                                   |        |  |     +--D6U1J0
+|  |                                                   |        +--| (94.5/99)
+|  |                                                   |           |     +--A0A6G8PUX7
+|  |                                                   |           |  +--| (90.8/100)
+|  |                                                   |           |  |  +--A0A6G8QCE4
+|  |                                                   |           +--| (98.1/100)
+|  |                                                   |              +--Q1AUE6
+|  |                                                +--| (92.5/98)
+|  |                                                |  |                              +--A0A812RSB1
+|  |                                                |  |                           +--| (93.3/97)
+|  |                                                |  |                           |  |  +--A0A812QNS0
+|  |                                                |  |                           |  +--| (78/97)
+|  |                                                |  |                           |     +--A0A812ZF79
+|  |                                                |  |           +---------------| (100/100)
+|  |                                                |  |           |               |   +--A0A9P1FXY8
+|  |                                                |  |           |               +---| (99.1/100)
+|  |                                                |  |           |                   +--A0ABP0P8M8
+|  |                                                |  |        +--| (0/33)
+|  |                                                |  |        |  |                                                 +---A0A150GCU3
+|  |                                                |  |        |  |                                              +--| (64.5/89)
+|  |                                                |  |        |  |                                              |  +--A0A2J8A9R5
+|  |                                                |  |        |  |                                           +--| (53.3/88)
+|  |                                                |  |        |  |                                           |  |  +--D8TM14
+|  |                                                |  |        |  |                                           |  +--| (97.9/100)
+|  |                                                |  |        |  |                                           |     +--Q104L4
+|  |                                                |  |        |  |                                        +--| (70.5/98)
+|  |                                                |  |        |  |                                        |  +--A0A2J8A9T1
+|  |                                                |  |        |  |                                     +--| (89.7/96)
+|  |                                                |  |        |  |                                     |  |  +--H2EZZ6
+|  |                                                |  |        |  |                                     |  +--| (100/100)
+|  |                                                |  |        |  |                                     |     +**Q8RUT8
+|  |                                                |  |        |  |                                  +--| (66.2/98)
+|  |                                                |  |        |  |                                  |  |     +--A0A699YQR3
+|  |                                                |  |        |  |                                  |  |  +--| (94/100)
+|  |                                                |  |        |  |                                  |  |  |  +--M1PA51
+|  |                                                |  |        |  |                                  |  +--| (61.7/95)
+|  |                                                |  |        |  |                                  |     +--H2EZZ5
+|  |                                                |  |        |  |                               +--| (95.9/98)
+|  |                                                |  |        |  |                               |  |      +--A0A835SIX0
+|  |                                                |  |        |  |                               |  |  +---| (100/100)
+|  |                                                |  |        |  |                               |  |  |   +--A0A836C3T9
+|  |                                                |  |        |  |                               |  +--| (92.3/100)
+|  |                                                |  |        |  |                               |     +--G8HK99
+|  |                                                |  |        |  |                            +--| (43.2/88)
+|  |                                                |  |        |  |                            |  |  +---A0A7D3SP32
+|  |                                                |  |        |  |                            |  +--| (88.7/96)
+|  |                                                |  |        |  |                            |     |  +--A0A7D3SQP7
+|  |                                                |  |        |  |                            |     +--| (99.3/100)
+|  |                                                |  |        |  |                            |        +--M1PFK4
+|  |                                                |  |        |  |                         +--| (99.3/100)
+|  |                                                |  |        |  |                         |  +----A0ABY8TPA0
+|  |                                                |  |        |  |                      +--| (21.4/80)
+|  |                                                |  |        |  |                      |  |  +--A0AAE0FQI2
+|  |                                                |  |        |  |                      |  +--| (93.6/98)
+|  |                                                |  |        |  |                      |     +---A0AAE0LD25
+|  |                                                |  |        |  |                   +--| (81.7/90)
+|  |                                                |  |        |  |                   |  +------A0A830HGR1
+|  |                                                |  |        |  |                +--| (95.7/100)
+|  |                                                |  |        |  |                |  +------F8UVI5
+|  |                                                |  |        |  |             +--| (81.7/93)
+|  |                                                |  |        |  |             |  |       +--A0AAE0BCA2
+|  |                                                |  |        |  |             |  |  +----| (99.8/100)
+|  |                                                |  |        |  |             |  |  |    +----A0AAE0BYX5
+|  |                                                |  |        |  |             |  +--| (79.8/93)
+|  |                                                |  |        |  |             |     +--------A0A830HRR5
+|  |                                                |  |        |  |          +--| (86.4/97)
+|  |                                                |  |        |  |          |  +---------------A0A1Y1I8I9
+|  |                                                |  |        |  |       +--| (43.9/91)
+|  |                                                |  |        |  |       |  |  +----------A0A830H4C8
+|  |                                                |  |        |  |       |  +--| (64.8/92)
+|  |                                                |  |        |  |       |     +------------------A0A835W2F1
+|  |                                                |  |        |  |    +--| (56.4/92)
+|  |                                                |  |        |  |    |  |           +---A0A0C3TEH9
+|  |                                                |  |        |  |    |  +-----------| (100/100)
+|  |                                                |  |        |  |    |              +--L1IFZ3
+|  |                                                |  |        |  +----| (98/100)
+|  |                                                |  |        |       |      +----------A0A2R5G2M3
+|  |                                                |  |        |       +------| (99.5/100)
+|  |                                                |  |        |              +-------A0A2R5G0B6
+|  |                                                |  |     +--| (88/96)
+|  |                                                |  |     |  |              +----A0AAP2RB57
+|  |                                                |  |     |  |         +----| (99.6/100)
+|  |                                                |  |     |  |         |    |  +--A0ABT8M6U9
+|  |                                                |  |     |  |         |    +--| (98.7/100)
+|  |                                                |  |     |  |         |       +--A0A498H310
+|  |                                                |  |     |  |  +------| (98.5/100)
+|  |                                                |  |     |  |  |      |     +--QBQ84358
+|  |                                                |  |     |  |  |      +-----| (99.2/100)
+|  |                                                |  |     |  |  |            +--QBQ84355
+|  |                                                |  |     |  +--| (89.3/98)
+|  |                                                |  |     |     |                                +-----A0A089ZH82
+|  |                                                |  |     |     |                             +--| (94.1/100)
+|  |                                                |  |     |     |                             |  |   +--A0A143YUX7
+|  |                                                |  |     |     |                             |  +---| (100/100)
+|  |                                                |  |     |     |                             |      +--A0AB38BLM1
+|  |                                                |  |     |     |                          +--| (63.2/93)
+|  |                                                |  |     |     |                          |  +---A0A0W0GG67
+|  |                                                |  |     |     |                       +--| (3.6/50)
+|  |                                                |  |     |     |                       |  |    +----A0A2P6V4I5
+|  |                                                |  |     |     |                       |  +----| (99.7/100)
+|  |                                                |  |     |     |                       |       +-------B5Y4Q4
+|  |                                                |  |     |     |                    +--| (45.6/77)
+|  |                                                |  |     |     |                    |  |  +---A0ABU4B2X0
+|  |                                                |  |     |     |                    |  +--| (79.9/94)
+|  |                                                |  |     |     |                    |     |  +-----------A0A3A5MKG8
+|  |                                                |  |     |     |                    |     +--| (88.1/98)
+|  |                                                |  |     |     |                    |        +-------A0A4R8X1F9
+|  |                                                |  |     |     |                 +--| (80.8/74)
+|  |                                                |  |     |     |                 |  +-------------A0A0L0D3S9
+|  |                                                |  |     |     |              +--| (67.2/78)
+|  |                                                |  |     |     |              |  +-------A0ABP0LPA7
+|  |                                                |  |     |     |           +--| (46.7/69)
+|  |                                                |  |     |     |           |  +--------------A0A0M0JPF9
+|  |                                                |  |     |     |     +-----| (98.5/100)
+|  |                                                |  |     |     |     |     +----------A0A2R5GFT6
+|  |                                                |  |     |     +-----| (95.8/100)
+|  |                                                |  |     |           +------------A0AAE0BL41
+|  |                                                |  |  +--| (91.2/94)
+|  |                                                |  |  |  |                   +----------A0ABQ7GWT0
+|  |                                                |  |  |  |                +--| (14/98)
+|  |                                                |  |  |  |                |  +--------A0ABQ7G5D3
+|  |                                                |  |  |  |             +--| (95.2/100)
+|  |                                                |  |  |  |             |  |     +-----A0AAD5H3U4
+|  |                                                |  |  |  |             |  |  +--| (25.1/94)
+|  |                                                |  |  |  |             |  |  |  +-----A0A699YRI6
+|  |                                                |  |  |  |             |  +--| (38.3/96)
+|  |                                                |  |  |  |             |     |           +--A0A0K0MNL8
+|  |                                                |  |  |  |             |     |        +--| (72.8/100)
+|  |                                                |  |  |  |             |     |        |  +--A0A250X8V8
+|  |                                                |  |  |  |             |     +--------| (100/100)
+|  |                                                |  |  |  |             |              +--A0A8J4CXL9
+|  |                                                |  |  |  |          +--| (35/92)
+|  |                                                |  |  |  |          |  |             +-----A0ABR4NLF2
+|  |                                                |  |  |  |          |  |          +--| (81/96)
+|  |                                                |  |  |  |          |  |          |  |           +--A0A507C3K5
+|  |                                                |  |  |  |          |  |          |  |     +-----| (100/100)
+|  |                                                |  |  |  |          |  |          |  |     |     +--A0A507C566
+|  |                                                |  |  |  |          |  |          |  |  +--| (99.2/100)
+|  |                                                |  |  |  |          |  |          |  |  |  +--A0A507C357
+|  |                                                |  |  |  |          |  |          |  +--| (88.8/96)
+|  |                                                |  |  |  |          |  |          |     +-----A0A507F303
+|  |                                                |  |  |  |          |  |       +--| (84/95)
+|  |                                                |  |  |  |          |  |       |  |     +--A0A060H1D7
+|  |                                                |  |  |  |          |  |       |  +-----| (100/100)
+|  |                                                |  |  |  |          |  |       |        |     +---A0A2H4ZEW1
+|  |                                                |  |  |  |          |  |       |        |  +--| (94.5/100)
+|  |                                                |  |  |  |          |  |       |        |  |  +--A0A2H4ZEW8
+|  |                                                |  |  |  |          |  |       |        +--| (59.4/98)
+|  |                                                |  |  |  |          |  |       |           +--A0A2H4ZEW7
+|  |                                                |  |  |  |          |  |    +--| (93.4/100)
+|  |                                                |  |  |  |          |  |    |  |       +------A0A507F3A5
+|  |                                                |  |  |  |          |  |    |  +-------| (100/100)
+|  |                                                |  |  |  |          |  |    |          +--A0A1Y2CSJ0
+|  |                                                |  |  |  |          |  +----| (99.1/100)
+|  |                                                |  |  |  |          |       |        +--A0A513ZS31
+|  |                                                |  |  |  |          |       |     +--| (95.9/100)
+|  |                                                |  |  |  |          |       |     |  |  +--A0A513ZS42
+|  |                                                |  |  |  |          |       |     |  +--| (48.2/91)
+|  |                                                |  |  |  |          |       |     |     +----------A0A513ZS49
+|  |                                                |  |  |  |          |       +-----| (99.7/100)
+|  |                                                |  |  |  |          |             +----A0A513ZS48
+|  |                                                |  |  |  |       +--| (74.7/95)
+|  |                                                |  |  |  |       |  +---------------A0AAE0KUF1
+|  |                                                |  |  |  |  +----| (95.6/99)
+|  |                                                |  |  |  |  |    |  +-----------L8GFI6
+|  |                                                |  |  |  |  |    +--| (81.8/97)
+|  |                                                |  |  |  |  |       +---------------A0A5A8CBR1
+|  |                                                |  |  |  +--| (84.7/96)
+|  |                                                |  |  |     +-----------------A0A2P6NAM3
+|  |                                                |  +--| (32.9/19)
+|  |                                                |     |    +-----L1J9S4
+|  |                                                |     +----| (98.7/100)
+|  |                                                |          +--------L1JGN9
+|  |                                             +--| (94.1/85)
+|  |                                             |  |     +-----L1K1C9
+|  |                                             |  |  +--| (93.2/100)
+|  |                                             |  |  |  |           +--L1I4V2
+|  |                                             |  |  |  |        +--| (95.9/100)
+|  |                                             |  |  |  |        |  |  +----L1IMK0
+|  |                                             |  |  |  |        |  +--| (92.4/100)
+|  |                                             |  |  |  |        |     +--L1K4I3
+|  |                                             |  |  |  |     +--| (57.6/100)
+|  |                                             |  |  |  |     |  |  +--L1JDD0
+|  |                                             |  |  |  |     |  +--| (85.1/100)
+|  |                                             |  |  |  |     |     +--Q2QCJ4
+|  |                                             |  |  |  |  +--| (99.7/100)
+|  |                                             |  |  |  |  |  |       +---L1JSE8
+|  |                                             |  |  |  |  |  |  +----| (100/100)
+|  |                                             |  |  |  |  |  |  |    +--Q2QCJ3
+|  |                                             |  |  |  |  |  +--| (92.5/100)
+|  |                                             |  |  |  |  |     +--Q2QCJ2
+|  |                                             |  |  |  +--| (83.3/100)
+|  |                                             |  |  |     +------L1JQN0
+|  |                                             |  +--| (80.7/89)
+|  |                                             |     +----------A0A0G4H2B3
+|  |                                          +--| (12.8/91)
+|  |                                          |  |           +--A0A812J1Q6
+|  |                                          |  |        +--| (95.7/100)
+|  |                                          |  |        |  |        +--A0A812P3D1
+|  |                                          |  |        |  |    +---| (100/100)
+|  |                                          |  |        |  |    |   +--A0A813C039
+|  |                                          |  |        |  +----| (99.9/100)
+|  |                                          |  |        |       |     +--A0A9P1G2H7
+|  |                                          |  |        |       |  +--| (94.7/100)
+|  |                                          |  |        |       |  |  +--A0ABP0S708
+|  |                                          |  |        |       +--| (97.7/100)
+|  |                                          |  |        |          +--A0A1Q9CKQ6
+|  |                                          |  |     +--| (89.6/95)
+|  |                                          |  |     |  |             +**A0A0B4P477
+|  |                                          |  |     |  |       +-----| (100/100)
+|  |                                          |  |     |  |       |     +**F1D6U4
+|  |                                          |  |     |  |    +--| (64.1/95)
+|  |                                          |  |     |  |    |  +---F2XWZ4
+|  |                                          |  |     |  +----| (100/100)
+|  |                                          |  |     |       |  +--A0A0B4P4Z1
+|  |                                          |  |     |       +--| (97.9/100)
+|  |                                          |  |     |          +---A0A0B4P501
+|  |                                          |  |  +--| (68.8/84)
+|  |                                          |  |  |  |   +--A0A0G4FEK1
+|  |                                          |  |  |  +---| (100/100)
+|  |                                          |  |  |      +--A0A0G4GGE1
+|  |                                          |  +--| (91.7/86)
+|  |                                          |     |  +-------------------A0A0L0DQZ0
+|  |                                          |     +--| (73/87)
+|  |                                          |        +------A0A8J5XG16
+|  |                                       +--| (48.6/79)
+|  |                                       |  |  +-----------A0A139AMK5
+|  |                                       |  +--| (89.4/95)
+|  |                                       |     |        +--A0A2P6NS35
+|  |                                       |     |     +--| (99.6/100)
+|  |                                       |     |     |  +--A0A2P6NND8
+|  |                                       |     |  +--| (29/33)
+|  |                                       |     |  |  +----A0A815J0L9
+|  |                                       |     +--| (77.8/100)
+|  |                                       |        +----------------A0A2P6P0M2
+|  |                                    +--| (89.5/97)
+|  |                                    |  |  +-----C8CHH8
+|  |                                    |  +--| (95.9/100)
+|  |                                    |     +--------D1MER6
+|  |                                 +--| (76.8/89)
+|  |                                 |  +------A0A139AI58
+|  |                              +--| (39.9/78)
+|  |                              |  |                    +----A0AAV9X7P9
+|  |                              |  |                 +--| (81.2/98)
+|  |                              |  |                 |  |      +--------A0A0A1TEI9
+|  |                              |  |                 |  +------| (99.6/100)
+|  |                              |  |                 |         +----------A0ACC1R549
+|  |                              |  |              +--| (90/96)
+|  |                              |  |              |  |  +---A0A6A6U0X7
+|  |                              |  |              |  +--| (90.2/100)
+|  |                              |  |              |     +---A0A6G1I320
+|  |                              |  |           +--| (61.2/71)
+|  |                              |  |           |  |                 +--A0ABR1H522
+|  |                              |  |           |  |              +--| (99.1/100)
+|  |                              |  |           |  |              |  +--B6ETT0
+|  |                              |  |           |  |           +--| (3.4/85)
+|  |                              |  |           |  |           |  +--A0ABY6UCX2
+|  |                              |  |           |  |        +--| (95.6/99)
+|  |                              |  |           |  |        |  +--A0A9P9GRI7
+|  |                              |  |           |  |     +--| (99.7/99)
+|  |                              |  |           |  |     |  |  +--A0AAJ0C278
+|  |                              |  |           |  |     |  +--| (36.5/99)
+|  |                              |  |           |  |     |     +--Q9UW81
+|  |                              |  |           |  |  +--| (48.9/71)
+|  |                              |  |           |  |  |  |     +--A0A139HP61
+|  |                              |  |           |  |  |  |  +--| (94/100)
+|  |                              |  |           |  |  |  |  |  +--A0ACC3S8D6
+|  |                              |  |           |  |  |  +--| (88.8/100)
+|  |                              |  |           |  |  |     |  +--A0A7U2HUL1
+|  |                              |  |           |  |  |     +--| (100/100)
+|  |                              |  |           |  |  |        +--Q9HGT7
+|  |                              |  |           |  +--| (90.7/72)
+|  |                              |  |           |     |  +--A0A165I1G2
+|  |                              |  |           |     +--| (98.2/100)
+|  |                              |  |           |        |        +--A0A370TLN9
+|  |                              |  |           |        |     +--| (94.2/87)
+|  |                              |  |           |        |     |  +--A0A218ZH68
+|  |                              |  |           |        |  +--| (99.1/100)
+|  |                              |  |           |        |  |  |        +--A0A0C3GTX8
+|  |                              |  |           |        |  |  |     +--| (78.2/100)
+|  |                              |  |           |        |  |  |     |  +---A0A9P7Z2R9
+|  |                              |  |           |        |  |  |  +--| (91.5/87)
+|  |                              |  |           |        |  |  |  |  +----N1JJI1
+|  |                              |  |           |        |  |  +--| (18/66)
+|  |                              |  |           |        |  |     +--A0A5N6KJ15
+|  |                              |  |           |        +--| (93.6/100)
+|  |                              |  |           |           |           +--A0A553HJD1
+|  |                              |  |           |           |        +--| (95.2/100)
+|  |                              |  |           |           |        |  +--A0A1W2TMJ1
+|  |                              |  |           |           |     +--| (99.6/100)
+|  |                              |  |           |           |     |  +--M7SL81
+|  |                              |  |           |           |  +--| (76.4/100)
+|  |                              |  |           |           |  |  +--A0A0D2GJG4
+|  |                              |  |           |           +--| (95.6/100)
+|  |                              |  |           |              +--A0A8H3F0J4
+|  |                              |  |        +--| (98.6/100)
+|  |                              |  |        |  +---A0A6A6NS17
+|  |                              |  |     +--| (96.4/97)
+|  |                              |  |     |  |  +---A0A0E9NKB4
+|  |                              |  |     |  +--| (68.3/92)
+|  |                              |  |     |     +---R4XB45
+|  |                              |  |  +--| (94/93)
+|  |                              |  |  |  |            +--F4S3M3
+|  |                              |  |  |  |        +---| (99.4/100)
+|  |                              |  |  |  |        |   +----------A0A2S4UYC7
+|  |                              |  |  |  |     +--| (38.7/91)
+|  |                              |  |  |  |     |  +----G7DX39
+|  |                              |  |  |  |  +--| (53.8/67)
+|  |                              |  |  |  |  |  |     +---A0A316V3M8
+|  |                              |  |  |  |  |  |  +--| (75.5/99)
+|  |                              |  |  |  |  |  |  |  |  +--A0A316VWF9
+|  |                              |  |  |  |  |  |  |  +--| (20.8/89)
+|  |                              |  |  |  |  |  |  |     +--A0A316ZC52
+|  |                              |  |  |  |  |  +--| (100/100)
+|  |                              |  |  |  |  |     |  +--A0A317XXK4
+|  |                              |  |  |  |  |     +--| (100/100)
+|  |                              |  |  |  |  |        +--I2G4K9
+|  |                              |  |  |  +--| (80.7/86)
+|  |                              |  |  |     |                     +---A0A164RFM6
+|  |                              |  |  |     |                  +--| (95.9/100)
+|  |                              |  |  |     |                  |  +--A0A164TIS9
+|  |                              |  |  |     |           +------| (100/100)
+|  |                              |  |  |     |           |      +---A0A166G536
+|  |                              |  |  |     |        +--| (8.1/55)
+|  |                              |  |  |     |        |  |        +--A0A4T0FUL7
+|  |                              |  |  |     |        |  +--------| (100/100)
+|  |                              |  |  |     |        |           +--I4Y6X6
+|  |                              |  |  |     |     +--| (54.4/34)
+|  |                              |  |  |     |     |  +---------------M5G4F1
+|  |                              |  |  |     |  +--| (88.8/60)
+|  |                              |  |  |     |  |  +----A0A165ZWW3
+|  |                              |  |  |     +--| (88.8/61)
+|  |                              |  |  |        |          +------A0A1E3IU86
+|  |                              |  |  |        |       +--| (51.4/98)
+|  |                              |  |  |        |       |  +--A0A1B9I4X5
+|  |                              |  |  |        |  +----| (100/100)
+|  |                              |  |  |        |  |    +--A0A1Y1UJB4
+|  |                              |  |  |        +--| (87.5/85)
+|  |                              |  |  |           |   +--A0ACC2VHJ0
+|  |                              |  |  |           +---| (100/100)
+|  |                              |  |  |               +--A0ACC2WFR0
+|  |                              |  +--| (91.9/97)
+|  |                              |     |  +-----A0AAW1QLK9
+|  |                              |     +--| (99.3/100)
+|  |                              |        +-----A0AAW1S3R0
+|  |                          +---| (100/100)
+|  |                          |   |                 +----A0AAW1NX46
+|  |                          |   |              +--| (95.3/100)
+|  |                          |   |              |  +----A0AAW1R3T5
+|  |                          |   |           +--| (64/90)
+|  |                          |   |           |  |  +**H2F487
+|  |                          |   |           |  +--| (99.2/100)
+|  |                          |   |           |     +**I0YUS5
+|  |                          |   |        +--| (98.7/100)
+|  |                          |   |        |  +--A0AAV1INW7
+|  |                          |   |     +--| (15.7/56)
+|  |                          |   |     |  +-------A0AAW1P3D3
+|  |                          |   |  +--| (45.6/59)
+|  |                          |   |  |  |      +--G3CEP6
+|  |                          |   |  |  +------| (100/100)
+|  |                          |   |  |         +---G1K3Q0
+|  |                          |   +--| (85.2/73)
+|  |                          |      +-----A0A1Y1HL70
+|  |                       +--| (71.4/95)
+|  |                       |  +---R4X8C7
+|  |                    +--| (86.4/95)
+|  |                    |  |                 +--F4S423
+|  |                    |  |              +--| (99.9/100)
+|  |                    |  |              |  +--G7E689
+|  |                    |  |           +--| (82.1/98)
+|  |                    |  |           |  |     +---A0A177VAV2
+|  |                    |  |           |  |  +--| (37.1/59)
+|  |                    |  |           |  |  |  +--A0A316UQS6
+|  |                    |  |           |  +--| (89.4/61)
+|  |                    |  |           |     +--A0A8T9MZ73
+|  |                    |  |        +--| (89.7/97)
+|  |                    |  |        |  |     +-----A0A167J115
+|  |                    |  |        |  |  +--| (92.3/100)
+|  |                    |  |        |  |  |  |        +-----------A0AA48QXY1
+|  |                    |  |        |  |  |  |     +--| (97.2/99)
+|  |                    |  |        |  |  |  |     |  +---A0A427XK24
+|  |                    |  |        |  |  |  |  +--| (93.1/99)
+|  |                    |  |        |  |  |  |  |  +--A0A1Y1UDK0
+|  |                    |  |        |  |  |  +--| (86/99)
+|  |                    |  |        |  |  |     +--A0ACC2V3V0
+|  |                    |  |        |  +--| (45.4/99)
+|  |                    |  |        |     |     +--A0A0D6EKB3
+|  |                    |  |        |     |  +--| (93/100)
+|  |                    |  |        |     |  |  +--M7WZX8
+|  |                    |  |        |     +--| (98/100)
+|  |                    |  |        |        +--A0A2X0PLK4
+|  |                    |  |     +--| (97.3/100)
+|  |                    |  |     |  |        +------A0A066VZ31
+|  |                    |  |     |  |     +--| (77.1/91)
+|  |                    |  |     |  |     |  |  +--A0A9P6VY39
+|  |                    |  |     |  |     |  +--| (99.9/100)
+|  |                    |  |     |  |     |     +--A0A0P9F0Z2
+|  |                    |  |     |  |  +--| (83.9/91)
+|  |                    |  |     |  |  |  |  +---A0A0C9UI41
+|  |                    |  |     |  |  |  +--| (85.5/99)
+|  |                    |  |     |  |  |     +-----A0A8H3TVB8
+|  |                    |  |     |  +--| (91.2/97)
+|  |                    |  |     |     |     +--A0A5C3EFI1
+|  |                    |  |     |     |  +--| (99.9/100)
+|  |                    |  |     |     |  |  +--W3VSK1
+|  |                    |  |     |     +--| (99.9/100)
+|  |                    |  |     |        +--A0A5C3F6M7
+|  |                    |  |  +--| (96.4/100)
+|  |                    |  |  |  +----A0A0E9ND03
+|  |                    |  +--| (86.5/94)
+|  |                    |     |  +------A0A3N4LDD8
+|  |                    |     +--| (95.5/98)
+|  |                    |        +----A0A3E2H811
+|  |                 +--| (90.2/100)
+|  |                 |  +--R7YZA4
+|  |              +--| (58.2/95)
+|  |              |  +----A0AA39CI59
+|  |           +--| (38.4/94)
+|  |           |  +--S8ATN8
+|  |        +--| (32.4/25)
+|  |        |  |        +--A0ACC0V464
+|  |        |  |     +--| (83.1/36)
+|  |        |  |     |  +--A0A066X7B3
+|  |        |  |  +--| (26.6/19)
+|  |        |  |  |  +----J3NUV6
+|  |        |  +--| (98.4/100)
+|  |        |     |  +---A0AAV9GVW7
+|  |        |     +--| (99.6/100)
+|  |        |        |  +--A0AAE0ITE1
+|  |        |        +--| (92.8/100)
+|  |        |           +--A0AAE1CGV7
+|  |     +--| (93.6/27)
+|  |     |  |     +--K1Y8S4
+|  |     |  |  +--| (97.8/100)
+|  |     |  |  |  +--A0A218YXL1
+|  |     |  +--| (96.1/100)
+|  |     |     +-----A0A2T3AUM2
+|  |  +--| (82.8/27)
+|  |  |  |  +--A0A9W7ST28
+|  |  |  +--| (70.7/98)
+|  |  |     +--A0A1V8SNI6
+|  +--| (60.1/27)
+|     |  +--A0A1C3YMJ9
+|     +--| (90.2/100)
+|        +--Q70LL3
+|
+|     +--A0ABR0IVF2
+|  +--| (84/100)
+|  |  +--A0A8H7T9E0
++--| (79/100)
+   |  +--A0A139HEK5
+   +--| (100/100)
+      +--A0A9Q8PHB6
+
+Tree in newick format:
+
+(A0A6A6UC61:0.4250006212,((A0A6A6UWB9:0.3019766917,A0A7U2HUJ7:0.1639005848)75.7/100:0.0799047524,(((((((((((((((((((((((((((A0A6C2YMB8:0.4328421535,((((A0A6F8T163:0.3698882706,(((A0ABN9Q8I1:0.0595615112,A0A0H3VWA0:0.0340486071)99.9/100:0.3669603964,G4XT37:0.2159529947)100/100:0.3140704874,(Q8GZE7:0.2117948265,A7WQE1:0.1296920898)100/100:0.2897244882)0/16:0.0778321070)65/72:0.0416126984,M9RHM7:0.4089226270)37.7/96:0.0736293013,(A0A397Q9Z5:0.1867417838,A0ABX5VSN1:0.5928355586)93.3/100:0.0963860923)100/100:0.2309685844,(E8QX23:0.2934888354,(A0A3M0G769:0.6148160484,A0A518EPB9:0.3239539555)63.8/92:0.1107693358)53.1/84:0.0322947933)85.2/93:0.0463034394)93.3/99:0.0643345264,(((A0ABS9KB67:0.2839753144,(Q2S2F8:0.2946806676,(A0A977XLG0:0.2959967239,(K7QVE5:0.0059733975,H9ZSC3:0.0088231573)100/100:0.4275985667)91.9/100:0.0697980973)21.2/73:0.0553906017)9.1/65:0.0511692808,(A0ABM8AE35:0.3507046395,A0ACH3LEE6:0.3486780005)100/100:0.3972276056)90.2/99:0.1188523323,(((A0A021VV84:0.3770596436,A0A1M4T7S7:0.4265236824)91/100:0.1218558188,(A0A249L5J3:0.3149781937,(A0ABW4Q5W9:0.3027190443,((C0K2L2:0.1216953499,A0A1D9E0H1:0.1362471299)59.1/100:0.0662087866,A0A7D4UK75:0.1092500267)100/100:0.3178153667)69.4/100:0.0577888485)99.3/100:0.1720074944)78.6/97:0.0604913020,(A0A4Q7E4T5:0.2470599567,Q7NP59:0.1909270728)98.8/100:0.1522632835)94.3/93:0.1106847448)83.7/66:0.0281481857)85.1/68:0.0951714503,A0A1U7NV99:0.3186295435)99.6/100:0.3346052119,(((((((((((A0ABP8YZL1:0.4513515211,A0ABP8Z7N0:0.2727399340)94.2/100:0.1054554261,(A0ABP8ZIA9:0.3849464883,A0A3A1U445:0.3109990317)100/100:0.4181583130)75.6/100:0.0696885116,((A0ABW4LD18:0.3730358898,A0ABW4LEU0:0.1988130973)65.6/100:0.1004905619,A0ACD1E2V6:0.3566037280)82.3/100:0.0910409615)98.6/100:0.1229859282,((((A0AA41UMI2:0.3791217535,A0ABP8W210:0.5994905084)67.5/82:0.0676544294,A0A3A5MJY4:0.2733037235)87.1/73:0.0524929713,(A0A917EVA4:0.2890245023,A0ABF7PQ03:0.2906305827)44.4/72:0.0741384295)90.5/96:0.0612556958,(A0ABY1EHF9:0.0000023091,A0A1I3DJQ0:0.0000021340)100/100:0.3145019672)99.7/100:0.1752454647)68.9/97:0.0693150362,A0A542E5U8:0.3126038899)16.6/94:0.0562362199,A6W8Z2:0.2856936541)93.9/100:0.0972047165,(A0A1G6VL71:0.3316464336,A0ABU5KE82:0.3499067045)27.8/87:0.0735099452)98.1/100:0.1641137360,(A0A7W7PWL5:0.4257303995,(A0A7Y9DX62:0.2944738872,A0ABU8M976:0.1959901602)80.5/100:0.0942282333)98.6/100:0.1477660908)83.8/98:0.0909700935,(A0ABV4GXJ7:0.3159493383,A0ABY6P2U6:0.2781423895)98.1/100:0.1617799340)30.4/91:0.1157572540,A0A1H2LSK4:0.5058172954)100/100:0.6007740490,((((((((A0A0M7BDG0:0.5409614915,A0A419RVP0:0.4139932307)94.1/99:0.1568044361,A0A2A2SI75:0.3833397343)55.9/90:0.0557607526,A0A917Q779:0.2499514334)73.3/91:0.0657214214,(A0A840I3S2:0.3283711669,A0A9X2RH94:0.3024269010)89.4/98:0.0865526536)100/100:0.2345473173,(((((A0A345UIE9:0.2802774051,S2D3K4:0.0894536059)89.9/100:0.0623773738,(H2BW50:0.0412384492,N0DKS8:0.0761679336)99.1/100:0.1543000288)100/100:0.4678925408,D7CSE2:0.2779054345)70.2/88:0.0629632067,A0A846LRN5:0.3327143831)90.8/86:0.0669198433,(A0ABR9UUA4:0.1240315278,A0ACG2HDS8:0.3661551150)99.9/100:0.2378032064)88/77:0.0577593116)75/72:0.0377625682,(A0A418MFJ7:0.3156881730,A0A6N8FSK0:0.4221918961)87.3/92:0.0580132494)90.5/85:0.0608493818,(A0A0P6XBM7:0.4858098275,(A0A5B1CMS2:0.5400825831,(I0IBH0:0.4000937173,I0IGJ9:0.5078867204)99.8/100:0.3822520489)94/98:0.1400056262)48.1/70:0.0583607679)92.6/84:0.0867137923,(((A0A2S9WQT4:0.0730476398,W8VZW3:0.0528929220)100/100:0.5023587930,((A0A7Y3RLU6:0.3228924561,A0A840I7T6:0.4229256911)87.1/100:0.1523495837,((A0A844YF64:0.0902652615,(A0A0G9MK34:0.1142559360,A0A1C7DB83:0.0961995354)55.5/100:0.0334325655)98.9/100:0.1054968742,Q0FYH0:0.0602243556)100/100:0.3086793512)100/100:0.3348858224)85.2/98:0.1101986304,A0A3M7TXC9:0.6595758909)78.3/85:0.0494762367)100/100:0.4440749762)24.8/73:0.0667707523)95.7/91:0.1957448799,S5DM51:1.0031509101)84.8/78:0.1646105656,((((A0ABS1DGV3:0.6572803068,B1YFV8:0.3523418352)79.4/100:0.1052439828,((((((A0ABT1L4L3:0.3702859519,(A0ABY5DH19:0.2941934842,A0A9Q8TYU3:0.3816182475)88.4/100:0.0795870290)76.9/100:0.1095355169,((Q6J4G7:0.0000010235,Q9F7P4:0.0000010235)97.8/100:0.1020756439,Q9AFF7:0.1319700688)100/100:0.2455167417)80.9/98:0.0637008273,A4UHT4:0.3225306413)21.6/97:0.0479076097,(U2WRE0:0.2536286471,E0WCL9:0.1671537674)91.3/100:0.1092796129)99.8/100:0.3515145187,(((A0A1H3DR58:0.3193148362,(A0A2T0WPG8:0.4924501657,S2D2R9:0.0292960818)100/100:0.3346194754)91/100:0.1095697357,((A0A344TPP2:0.2940200164,(A0A4Z0PQC2:0.5865685237,A0ABX2FPZ3:0.2065173322)100/100:0.4539064386)52.7/92:0.0985571091,A0A418MHC2:0.3334296847)74.2/81:0.0737296690)41.5/81:0.0846590111,(A0A1M5IT15:0.2575951963,((A0A075VNF2:0.1733678641,A0A075VQ34:0.2354259737)83/100:0.0944099366,A0ABX5PZH6:0.1254313682)97.8/100:0.1545959520)97.8/100:0.1561848303)93.2/98:0.2165806490)100/100:0.4992036733,A0A7W3PNF2:0.5724787677)48.7/62:0.1245578654)75.6/63:0.0790972338,A0A5S9IPH6:0.7234245956)85.4/95:0.1292298940,((A0A2S7XS63:0.2733344602,E9M2D0:0.3346153179)100/100:1.2504747707,A0A517QXI7:0.6209938893)0/43:0.0637954375)96.3/95:0.2431899594)79.6/71:0.1379351759,(((A0A2T0T873:0.5228508404,(A0A6G9AW70:0.2159546922,(A0A927GGI4:0.4369982458,A0ABW6ADJ1:0.2155568087)98.2/100:0.1474498945)74.5/100:0.0463208429)81.3/100:0.1006452861,(((A0A7L5DT13:0.2565801187,A0A3S9MUF4:0.4922310123)92.3/95:0.0852367532,((A0A7L5E652:0.2637560025,A0A1G1SUC6:0.3721910616)95.4/98:0.0986431041,A0A939K0M9:0.4354530330)54.6/79:0.0293483313)56.7/54:0.0454432239,A0ABR7MNE7:0.2841113165)86.5/65:0.0817454187)97.8/100:0.2556836403,A0ACE2KNW0:0.3775835513)100/100:0.9208799555)37.5/78:0.1130607176,A0AC59EXE7:2.4505032419)98.7/96:0.4920873698,(((A0A812RXI0:0.1509777124,A0ABN9Q5I1:0.8186644452)75.4/44:0.0755425786,(A0ABP0R9C5:0.1931294405,A0ABP0HY01:0.0821719982)95.4/100:0.0836858270)85.7/44:0.0789320258,A0ABP0IP57:0.2277440539)100/100:1.0304317449)80.2/25:0.1198007065,(((((((((A0A0M3DJN5:0.9034882606,A0ABM9RL04:0.5748180561)98.9/100:0.3957592702,A0ABR7K021:0.6663119878)98.3/100:0.3506404444,((A0A5C6VX47:0.2314806815,A0AA82WPB4:0.3599278935)95.9/100:0.1319377011,(A0A6I1MRX8:0.4924536249,A0A7S8CD58:0.6075218130)62.4/98:0.0509752330)88.6/100:0.0753698662)93.2/100:0.1224992383,((A0A2W0HIA8:0.3075991473,A0A4P8XNV2:0.4533659314)45.8/100:0.0741261447,A0ABS2QRU6:0.3911425457)93/100:0.1168825830)24.5/80:0.1146098856,((((A0A1C4Y292:0.4257035890,(A0A1C6VFL1:0.2629151323,A0ABQ4EQK3:0.7796760931)42.5/74:0.0947396574)99.5/100:0.2840307567,A0A271IX38:0.3523841226)97.3/100:0.1855948616,(A0A850H4I0:0.4507202615,A0A1P9WTB2:0.6870275317)0/11:0.0641737498)91.2/42:0.0909411229,((A0A433NPX7:0.3244949656,(A0A9E8ZCC3:0.1206267674,A0ACD6B968:0.0923497955)96.3/100:0.1177920923)99.9/100:0.2973917513,(A0A4Z0PQJ0:0.3722377469,(A0ACB5PST1:0.4276828273,A0ACE2LP12:0.3623560873)35.2/98:0.0850091904)52.7/97:0.0773848802)51.8/44:0.0527343425)68.9/78:0.0055537338)100/100:0.4942701674,(((A0A1H0HX60:0.3892525857,A0ABY5SZY8:0.4206337552)45.8/69:0.1046607514,((A0A1H9MFN8:0.4360689550,((A0ABU5LJT3:0.2179079726,A0ABY3LD08:0.1344954465)71.4/55:0.0659723006,A0A411LJN5:0.2401763011)70.2/58:0.0789250134)94.3/100:0.1297012618,(A0ABR9BWN3:0.1632857189,A0A8X6EH36:0.1476858634)100/100:0.3336486001)62.8/100:0.0969323844)99.9/100:0.5029358591,((A0A4Q2RG75:0.3997537153,((A0A5B2VFD4:0.1517618747,A0A2A2SBC3:0.2032044687)100/100:0.4427760042,(A0A7V7TUE7:0.4288564050,A0ABT3JDE1:0.3597003739)97.2/100:0.2359490472)58.9/98:0.1551847874)84.5/99:0.1214120953,((A0A4Q2U3N5:0.4449725350,((A0A5R9JAM4:0.2310798771,A0AAN4R3L6:0.5841747283)99.5/100:0.2662732543,(A0ABR5HG14:0.3918503287,A0ABT1VT19:0.3359810021)14.5/73:0.0834878423)95.4/100:0.1573011924)33.5/86:0.0772270988,A0ABP6XK90:0.5629106901)48.5/63:0.0590808328)98.5/97:0.2101269279)98.2/100:0.2416993906)62.5/97:0.0998685945,A0A2R8CJ36:0.7539657225)95.8/100:0.1679354337,(((A0A8S9SVI8:0.0000024817,A0ABW8X909:0.0000024899)100/100:0.7035583924,(((A0A9X9ZA75:0.2331773362,A0A6P3CW41:0.1864509318)59.1/99:0.0750483721,(A0A259U296:0.4053894135,D7CVU5:0.8980391503)94.1/100:0.2335595971)99.5/100:0.3625113376,A0ABM8AJS7:0.9214633082)87.3/60:0.1053280881)36.2/60:0.0573941971,A0AAJ6N6B2:0.8972966407)86.7/92:0.0959444659)62.3/94:0.1523638050,((((((((A0A0U5H3H0:0.2294110947,P71411:0.2501324029)99.8/100:0.2399501666,((((A0A1I2SYD3:0.3273936847,A0A8U0IKM4:0.3907895993)11.9/76:0.0499610191,(A0A3A6QF82:0.3885254230,A0AAE3FWI5:0.2942992329)98.5/100:0.1809371188)82.1/99:0.0915472531,(A0ABD6CM12:0.5204229004,A0A2A2FLP1:0.3636254963)90.2/33:0.1364660975)42.1/23:0.0121477820,(A0A3M0DRX9:0.5240142067,A0A1M5MCT4:0.5716883079)96.9/31:0.1735863831)78.9/24:0.0537269080)99/100:0.1806168101,((A0A3R7HZW8:0.2719454974,A0A9Q4C3E6:0.4606423931)92.8/100:0.1486319234,(A0A1U7EZ03:0.0081741280,P42196:0.0122945838)100/100:0.3924213278)99.5/100:0.3136379570)16.9/42:0.0437938229,((((A0A897N9M2:0.3393249673,F7PPX8:0.3279999419)90.1/98:0.1302363735,A0ABD6CFL9:0.5038887873)39.9/93:0.0508600413,(P42197:0.4444507118,A0ACC7E1Y1:0.5165256524)40.5/90:0.0619172387)100/100:0.3653878927,A0A8A2U5A2:0.7067262725)81.2/96:0.0801495094)96.5/99:0.1289487976,(((((A0A495R541:0.0000022394,Q5V4H7:0.0038300294)98.1/100:0.3350753769,A0A6B0TBA9:0.4059483071)100/100:0.5197360476,(A0ABD5LYH2:0.3374666777,A0ABD6ALW2:0.3871287145)94.8/100:0.2494112640)94/100:0.3077547897,(A0A7J6KWM7:0.1150491711,(A0A7J6TLT2:0.0169255907,A0A7J6U8X5:0.0013818001)81.8/100:0.1360614050)100/100:1.6250730446)35.7/92:0.0782285862,(((((A0A498KU55:0.4200947697,A0A830ES07:0.3020407431)73.7/100:0.1032575201,((O93743:0.2285489459,Q5UXM9:0.2634898722)89.7/100:0.1165038747,P0DMH8:0.2001914100)100/100:0.4250039428)15.3/93:0.0618654125,A0A9R1CVJ5:0.4734119942)87.6/99:0.1468885703,(Q2RZF4:0.3071366970,Q2RZM2:0.5024653990)99/100:0.3194802800)95.8/100:0.1902115853,A0ABD5XSM4:0.6905210667)99.9/100:0.5497053167)71.7/91:0.1167321803)76.1/92:0.1076448984,A0A9Q4C304:0.8258978150)93.6/99:0.1343406516,(((((A0A1G6KX45:0.0307803097,I4DST7:0.0682926677)100/100:0.2403796526,(A0A9Q4C5B5:0.4075335777,(Q53496:0.1388129990,P94854:0.1619145151)99.8/100:0.2113214843)34.9/93:0.0653093909)96/99:0.1335044043,((A0A7T3FYM9:0.0986552417,Q18DH8:0.1139648865)100/100:0.3128058192,(P69051:0.2672201335,P02945:0.4074440600)88.5/98:0.0926583740)96.7/100:0.1387860261)78.5/84:0.0737956584,(((((A0A1H1AHN6:0.0094207381,D3SYH0:0.0221691610)100/100:0.3875398387,((A0ABD5SED7:0.0762491604,((Q5V1N0:0.1576227884,(P0DMH7:0.1639843055,O93741:0.2247752831)99.7/100:0.1824399162)99.4/100:0.1328483696,O93742:0.0567798848)12.1/86:0.0390358142)99.8/100:0.1355802541,P15647:0.1098362443)96.2/100:0.0973145593)93/100:0.1655539814,A0A1N6YNK0:0.2973817090)100/100:0.8503307776,(A0A368NBE5:0.4533655445,A0A6B9F3Z3:0.3529961684)97.8/100:0.2547793609)91.8/74:0.1823557036,Q18DH5:0.6020272519)50.6/60:0.0547566187)91.3/64:0.1692831490,(A0A3P3RCT8:0.7865269346,M0E6A6:1.5437448874)91.1/70:0.1647820151)70.3/73:0.0220421091)74.7/95:0.1424661590,((A0A401ZCY9:0.3646909041,(A0A402BK77:0.4059354796,D6U1J0:0.2723357896)99.9/100:0.3442119810)95/100:0.1903929731,((A0A6G8PUX7:0.3080302024,A0A6G8QCE4:0.3245511518)90.8/100:0.1103798471,Q1AUE6:0.1779408079)98.1/100:0.2522200907)94.5/99:0.1690721471)85.2/97:0.0637837187)97.9/96:0.1361626945)63.6/25:0.0638766855,((((((A0A812RSB1:0.0074558191,(A0A812QNS0:0.0656965581,A0A812ZF79:0.0524154902)78/97:0.0142817203)93.3/97:0.3665103692,(A0A9P1FXY8:0.0655829045,A0ABP0P8M8:0.0318618384)99.1/100:0.4590863662)100/100:1.5581540549,((((((((((((((((A0A150GCU3:0.4515348936,A0A2J8A9R5:0.3071620218)64.5/89:0.0720854367,(D8TM14:0.0884345693,Q104L4:0.0954054749)97.9/100:0.0790344395)53.3/88:0.0206665924,A0A2J8A9T1:0.0976283760)70.5/98:0.0377012112,(H2EZZ6:0.0798612947,Q8RUT8:0.0000024018)100/100:0.1662305069)89.7/96:0.0630318933,((A0A699YQR3:0.3174182922,M1PA51:0.2903974646)94/100:0.0998740873,H2EZZ5:0.3640716941)61.7/95:0.0422848009)66.2/98:0.0348208256,((A0A835SIX0:0.1443448168,A0A836C3T9:0.2084165565)100/100:0.4209381919,G8HK99:0.2352074845)92.3/100:0.0977893486)95.9/98:0.1062911215,(A0A7D3SP32:0.4150758524,(A0A7D3SQP7:0.3700573699,M1PFK4:0.2861388185)99.3/100:0.1865417442)88.7/96:0.0782889021)43.2/88:0.0185127193,A0ABY8TPA0:0.5483323338)99.3/100:0.2255191970,(A0AAE0FQI2:0.2827849221,A0AAE0LD25:0.4510140561)93.6/98:0.1788858399)21.4/80:0.0654652045,A0A830HGR1:0.7499878312)81.7/90:0.0905417055,F8UVI5:0.6813548079)95.7/100:0.2516655019,((A0AAE0BCA2:0.3280326012,A0AAE0BYX5:0.4927829802)99.8/100:0.5183969508,A0A830HRR5:0.8928679730)79.8/93:0.1467760626)81.7/93:0.1437990244,A0A1Y1I8I9:1.5765306000)86.4/97:0.1781287729,(A0A830H4C8:1.0595204484,A0A835W2F1:1.8651346623)64.8/92:0.2036571415)43.9/91:0.1064294434,(A0A0C3TEH9:0.4352680199,L1IFZ3:0.2932291064)100/100:1.1574233173)56.4/92:0.1077488642,(A0A2R5G2M3:1.0342578467,A0A2R5G0B6:0.7651954491)99.5/100:0.6895826680)98/100:0.5087307368)0/33:0.0983408301,(((A0AAP2RB57:0.5223219279,(A0ABT8M6U9:0.0397712680,A0A498H310:0.0694652679)98.7/100:0.3410069891)99.6/100:0.4707808261,(QBQ84358:0.2486105291,QBQ84355:0.2034526023)99.2/100:0.6473026563)98.5/100:0.6856451262,(((((((((A0A089ZH82:0.6148695434,(A0A143YUX7:0.0822905339,A0AB38BLM1:0.0785514705)100/100:0.4486243267)94.1/100:0.2135006742,A0A0W0GG67:0.4213237980)63.2/93:0.1039371570,(A0A2P6V4I5:0.4957355411,B5Y4Q4:0.7720740381)99.7/100:0.5434431223)3.6/50:0.0593533375,(A0ABU4B2X0:0.3890442582,(A0A3A5MKG8:1.1861129297,A0A4R8X1F9:0.7685299313)88.1/98:0.2477159038)79.9/94:0.1259601603)45.6/77:0.1553081720,A0A0L0D3S9:1.3355768427)80.8/74:0.2047075568,A0ABP0LPA7:0.7514169749)67.2/78:0.1038640732,A0A0M0JPF9:1.5010506494)46.7/69:0.1078200380,A0A2R5GFT6:1.0692493303)98.5/100:0.5892400177,A0AAE0BL41:1.2644128236)95.8/100:0.5725309203)89.3/98:0.2042098387)88/96:0.1415368245,((((((A0ABQ7GWT0:1.0452354984,A0ABQ7G5D3:0.8718352281)14/98:0.0782579123,((A0AAD5H3U4:0.5723639414,A0A699YRI6:0.6478802561)25.1/94:0.1658579999,((A0A0K0MNL8:0.1769936193,A0A250X8V8:0.2435168645)72.8/100:0.0310519242,A0A8J4CXL9:0.0255048959)100/100:0.8914704836)38.3/96:0.1571764044)95.2/100:0.2199348567,((((A0ABR4NLF2:0.5911451315,(((A0A507C3K5:0.1612602399,A0A507C566:0.1780336190)100/100:0.5662506968,A0A507C357:0.1585706739)99.2/100:0.2908188520,A0A507F303:0.6195613840)88.8/96:0.1253981239)81/96:0.0983336314,(A0A060H1D7:0.1148264533,((A0A2H4ZEW1:0.4050482619,A0A2H4ZEW8:0.0705318282)94.5/100:0.0539715096,A0A2H4ZEW7:0.1019498331)59.4/98:0.0549393152)100/100:0.5680499047)84/95:0.1627280767,(A0A507F3A5:0.6816932500,A0A1Y2CSJ0:0.2812982675)100/100:0.7946229181)93.4/100:0.2482954828,((A0A513ZS31:0.3211958190,(A0A513ZS42:0.2677968978,A0A513ZS49:1.0801599296)48.2/91:0.1090927963)95.9/100:0.2623225672,A0A513ZS48:0.5428343183)99.7/100:0.6108988474)99.1/100:0.4950420576)35/92:0.0310682854,A0AAE0KUF1:1.5778326270)74.7/95:0.0865555511,(L8GFI6:1.1952597455,A0A5A8CBR1:1.5183797499)81.8/97:0.1988828699)95.6/99:0.4934143580,A0A2P6NAM3:1.7028123149)84.7/96:0.2459064521)91.2/94:0.2126176548,(L1J9S4:0.5939208159,L1JGN9:0.9157534430)98.7/100:0.5590786316)32.9/19:0.0815824768)92.5/98:0.1062939367,((L1K1C9:0.6544718710,((((L1I4V2:0.1694619144,(L1IMK0:0.4935499436,L1K4I3:0.3373838810)92.4/100:0.1478443118)95.9/100:0.1132593956,(L1JDD0:0.3039993565,Q2QCJ4:0.2182698363)85.1/100:0.1091186119)57.6/100:0.0780710109,((L1JSE8:0.4687023946,Q2QCJ3:0.2646044194)100/100:0.4715478337,Q2QCJ2:0.1329176697)92.5/100:0.1142104120)99.7/100:0.2617856372,L1JQN0:0.6907257193)83.3/100:0.1000866516)93.2/100:0.2437357902,A0A0G4H2B3:1.0935878549)80.7/89:0.1000690817)94.1/85:0.1488169744,((((A0A812J1Q6:0.3658078085,((A0A812P3D1:0.1540725559,A0A813C039:0.0913847967)100/100:0.3934066065,((A0A9P1G2H7:0.2120741054,A0ABP0S708:0.1977132547)94.7/100:0.1670470951,A0A1Q9CKQ6:0.2942751727)97.7/100:0.2897510076)99.9/100:0.5119299882)95.7/100:0.2661212108,(((A0A0B4P477:0.0000010235,F1D6U4:0.0000010235)100/100:0.6402458698,F2XWZ4:0.4216791815)64.1/95:0.1171755298,(A0A0B4P4Z1:0.2774332539,A0A0B4P501:0.3778313446)97.9/100:0.3156707284)100/100:0.5104597055)89.6/95:0.1647731910,(A0A0G4FEK1:0.2024854281,A0A0G4GGE1:0.1135780341)100/100:0.4603281678)68.8/84:0.0807546170,(A0A0L0DQZ0:1.9281997256,A0A8J5XG16:0.6592093163)73/87:0.1945552339)91.7/86:0.1274593962)12.8/91:0.0860395242,(A0A139AMK5:1.1470866490,(((A0A2P6NS35:0.0347289050,A0A2P6NND8:0.1325562874)99.6/100:0.3607389190,A0A815J0L9:0.5515987090)29/33:0.2352441681,A0A2P6P0M2:1.6583280968)77.8/100:0.3357722864)89.4/95:0.2263841511)48.6/79:0.0079888691,(C8CHH8:0.6242145303,D1MER6:0.8856245060)95.9/100:0.3174193423)89.5/97:0.0723005573,A0A139AI58:0.7146988314)76.8/89:0.1531515944,(((((((A0AAV9X7P9:0.5300530728,(A0A0A1TEI9:0.9239176956,A0ACC1R549:1.0447997925)99.6/100:0.6595994001)81.2/98:0.0656203337,(A0A6A6U0X7:0.4196660689,A0A6G1I320:0.4425696991)90.2/100:0.1133352211)90/96:0.0824601195,((((((A0ABR1H522:0.1931427573,B6ETT0:0.2517269877)99.1/100:0.1184381477,A0ABY6UCX2:0.3080747103)3.4/85:0.0490475657,A0A9P9GRI7:0.2295325308)95.6/99:0.0818649630,(A0AAJ0C278:0.3291105743,Q9UW81:0.1681516423)36.5/99:0.0385145794)99.7/99:0.1536957587,((A0A139HP61:0.1489140395,A0ACC3S8D6:0.1251030451)94/100:0.0672278580,(A0A7U2HUL1:0.0962972602,Q9HGT7:0.1229496007)100/100:0.1873829147)88.8/100:0.0538965883)48.9/71:0.0353974367,(A0A165I1G2:0.3507117389,(((A0A370TLN9:0.3175503968,A0A218ZH68:0.0866679327)94.2/87:0.0733716554,(((A0A0C3GTX8:0.3321193225,A0A9P7Z2R9:0.3892667330)78.2/100:0.0500258928,N1JJI1:0.5249703336)91.5/87:0.0731542687,A0A5N6KJ15:0.1588298672)18/66:0.0289055689)99.1/100:0.0967978336,((((A0A553HJD1:0.0861902590,A0A1W2TMJ1:0.0550188186)95.2/100:0.0981756615,M7SL81:0.3226637992)99.6/100:0.1474262414,A0A0D2GJG4:0.1939554120)76.4/100:0.0549626610,A0A8H3F0J4:0.3039881210)95.6/100:0.0729546684)93.6/100:0.0582017229)98.2/100:0.0956231871)90.7/72:0.0620349887)61.2/71:0.1000820846,A0A6A6NS17:0.3785307252)98.6/100:0.2500724014,(A0A0E9NKB4:0.4635567427,R4XB45:0.4304832326)68.3/92:0.0855531932)96.4/97:0.1514923477,((((F4S3M3:0.1233388815,A0A2S4UYC7:1.1208386016)99.4/100:0.4023363934,G7DX39:0.5127183207)38.7/91:0.0544130666,((A0A316V3M8:0.4681791200,(A0A316VWF9:0.3583087173,A0A316ZC52:0.1805328605)20.8/89:0.0944432479)75.5/99:0.1187825960,(A0A317XXK4:0.0606954061,I2G4K9:0.0883722457)100/100:0.2822446984)100/100:0.2863541272)53.8/67:0.1080994988,((((((A0A164RFM6:0.4211639339,A0A164TIS9:0.2470924503)95.9/100:0.2037787299,A0A166G536:0.3903257175)100/100:0.6965232606,(A0A4T0FUL7:0.0708333681,I4Y6X6:0.1262406749)100/100:0.8972801795)8.1/55:0.0639514016,M5G4F1:1.5606788604)54.4/34:0.0795416386,A0A165ZWW3:0.5453309758)88.8/60:0.0739678485,(((A0A1E3IU86:0.7438586193,A0A1B9I4X5:0.2102101881)51.4/98:0.1210347183,A0A1Y1UJB4:0.2173840093)100/100:0.4700793345,(A0ACC2VHJ0:0.0740764912,A0ACC2WFR0:0.0686481671)100/100:0.4178748313)87.5/85:0.0859946016)88.8/61:0.0432966971)80.7/86:0.0480345283)94/93:0.1400956097,(A0AAW1QLK9:0.6275533732,A0AAW1S3R0:0.5833858536)99.3/100:0.3310973307)91.9/97:0.0978274731)39.9/78:0.0714025754,((((((A0AAW1NX46:0.4821349388,A0AAW1R3T5:0.5063700802)95.3/100:0.2247354944,(H2F487:0.0000010235,I0YUS5:0.0000010235)99.2/100:0.1754681164)64/90:0.1043319280,A0AAV1INW7:0.3577463687)98.7/100:0.3397733851,A0AAW1P3D3:0.8010395472)15.7/56:0.0767760741,(G3CEP6:0.2215120460,G1K3Q0:0.4304866539)100/100:0.7392462553)45.6/59:0.1168663998,A0A1Y1HL70:0.5676367239)85.2/73:0.1478813161)100/100:0.4232591480,R4X8C7:0.3812122223)71.4/95:0.1074800552,((((((F4S423:0.1804510182,G7E689:0.1941854049)99.9/100:0.1960466982,((A0A177VAV2:0.3772402182,A0A316UQS6:0.3107177560)37.1/59:0.0713463594,A0A8T9MZ73:0.2461441159)89.4/61:0.1031563123)82.1/98:0.0526883224,((A0A167J115:0.6217841420,(((A0AA48QXY1:1.1945883002,A0A427XK24:0.3855914778)97.2/99:0.2592672853,A0A1Y1UDK0:0.1537327558)93.1/99:0.0921549024,A0ACC2V3V0:0.2750192010)86/99:0.0372170485)92.3/100:0.0807965522,((A0A0D6EKB3:0.3337268000,M7WZX8:0.1815104482)93/100:0.0769735068,A0A2X0PLK4:0.2352886681)98/100:0.1079229982)45.4/99:0.0513676128)89.7/97:0.0458866685,(((A0A066VZ31:0.6878244670,(A0A9P6VY39:0.3051315962,A0A0P9F0Z2:0.3603480646)99.9/100:0.3088073718)77.1/91:0.0650867869,(A0A0C9UI41:0.4458779784,A0A8H3TVB8:0.6274940474)85.5/99:0.0967169103)83.9/91:0.0441641470,((A0A5C3EFI1:0.1034902560,W3VSK1:0.2352580762)99.9/100:0.2349901011,A0A5C3F6M7:0.1896893701)99.9/100:0.2241525074)91.2/97:0.0525831636)97.3/100:0.1293102362,A0A0E9ND03:0.5342814739)96.4/100:0.1307180759,(A0A3N4LDD8:0.6913994246,A0A3E2H811:0.5039152834)95.5/98:0.1618589733)86.5/94:0.0412053824)86.4/95:0.0660867671,R7YZA4:0.3671000614)90.2/100:0.0650528588,A0AA39CI59:0.4719218577)58.2/95:0.0499782798,S8ATN8:0.3097300754)38.4/94:0.0298000619,(((A0ACC0V464:0.2972994492,A0A066X7B3:0.2126650248)83.1/36:0.0644423646,J3NUV6:0.5235382465)26.6/19:0.0540356943,(A0AAV9GVW7:0.4337562007,(A0AAE0ITE1:0.1960143156,A0AAE1CGV7:0.2273744513)92.8/100:0.1192179992)99.6/100:0.2141610089)98.4/100:0.1668927201)32.4/25:0.0697408941,((K1Y8S4:0.0715874984,A0A218YXL1:0.0877375161)97.8/100:0.1198603615,A0A2T3AUM2:0.6367377899)96.1/100:0.1013731767)93.6/27:0.0677153231,(A0A9W7ST28:0.1060955432,A0A1V8SNI6:0.1593751023)70.7/98:0.0441751123)82.8/27:0.0509683048,(A0A1C3YMJ9:0.1629815904,Q70LL3:0.0818892505)90.2/100:0.0747636465)60.1/27:0.0223998453)94.9/99:0.1003269001,((A0ABR0IVF2:0.2576765632,A0A8H7T9E0:0.2290607138)84/100:0.0879235392,(A0A139HEK5:0.2517212048,A0A9Q8PHB6:0.2124950467)100/100:0.3231468689)79/100:0.0760626880);
+
+ALISIM COMMAND
+--------------
+To simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis, you can use the following command:
+
+--alisim simulated_MSA -t model/LG_G4.treefile -m "LG+G4{1.79546}" --length 460
+
+To mimic the alignment used to produce this analysis, i.e. simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis *and* copying the same gap positions as the original alignment, you can use the following command:
+
+iqtree -s ref.trim.faa --alisim mimicked_MSA
+
+To simulate any number of alignments in either of the two commandlines above, use the --num-alignments options, for example mimic 100 alignments you would use the command line:
+
+iqtree -s ref.trim.faa --alisim mimicked_MSA --num-alignments 100
+
+For more information on using AliSim, please visit: www.iqtree.org/doc/AliSim
+
+TIME STAMP
+----------
+
+Date and time: Sun Dec 20 12:19:51 2026
+Total CPU time used: 13.715 seconds (0h:0m:13s)
+Total wall-clock time used: 5.86786 seconds (0h:0m:5s)
+

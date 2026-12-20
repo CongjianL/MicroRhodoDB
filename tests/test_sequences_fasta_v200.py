@@ -81,13 +81,13 @@ def test_one_entry_per_record_with_its_sequence_and_source_entries(built):
 
 
 def clade_tokens_v200(con):
-    """clade token per record from the current MR_RT_003 assignment (written here, not imported from the tool):
+    """clade token per record from the current assignment (written here, not imported from the tool):
     a confident clade (clade_id, else clade_label, outgroup tips excluded), TENTATIVE:<placement clade> for a
     distant assignment, none otherwise."""
     out = {}
     for acc, basis, cid, label, call, qc, pcid in con.execute(
             "SELECT r.mrdb_acc, a.basis, a.clade_id, a.clade_label, a.clade_call, a.clade_call_qc, a.placement_clade_id "
-            "FROM record r LEFT JOIN clade_assignment a ON a.mrdb_acc = r.mrdb_acc AND a.tree_id = 'MR_RT_003' "
+            "FROM record r LEFT JOIN clade_assignment a ON a.mrdb_acc = r.mrdb_acc "
             "AND a.is_current = 1"):
         confident = (cid or label) if basis != "outgroup_tip" else None
         if confident:

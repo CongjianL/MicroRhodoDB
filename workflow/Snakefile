@@ -855,7 +855,7 @@ rule parquet_v201:
 
 # ================================================================ v2.1.0 release (target all_v210)
 # First v2 release that changes science: the immutable v2.0.1 core and audit, the signed decisions and definitions in
-# curation/v210/, and the record_domain table (docs/adr/0006). Set the release date at the release step:
+# curation/v210/, the record_domain table (docs/adr/0006) and the reference tree MR_RT_005 (docs/adr/0007). Set the release date at the release step:
 #   snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD
 V210_OUT = config.get("v210_out", "work/v210_rebuild")
 V201_CORE = config.get("v201_core", rules.rebuild_v201.output.core)
@@ -871,7 +871,10 @@ rule rebuild_v210:
     input:
         core=V201_CORE, audit=V201_AUDIT, script=f"{V210_SRC}/build_v210.py", domains=f"{V210_SRC}/record_domain.py",
         lib=f"{RP}tools/rhodopsin_domains.py", decisions=f"{V210_CUR}/curation_v210_signed.tsv",
-        definitions=f"{V210_CUR}/definitions_v210.tsv", sites=f"{V210_CUR}/retinal_site_exceptions_v210.tsv"
+        definitions=f"{V210_CUR}/definitions_v210.tsv", sites=f"{V210_CUR}/retinal_site_exceptions_v210.tsv",
+        tree=f"{V210_SRC}/reference_tree_v210.py", calls=f"{V210_SRC}/function_calls_v210.py",
+        names=f"{V210_CUR}/clade_names_v210.tsv", hits=f"{V210_CUR}/e2_hits_v210.tsv",
+        tree_columns=f"{V210_CUR}/column_definitions_v210_tree.tsv", refpkg=f"{RP}refpkg/MR_RT_005/SHA256SUMS"
     output:
         core=f"{V210_OUT}/db/microrhododb_v2.1.0.sqlite", audit=f"{V210_OUT}/db/microrhododb_v2.1.0_audit.sqlite",
         dd=f"{V210_OUT}/data_dictionary_v210.tsv", dda=f"{V210_OUT}/data_dictionary_audit_v210.tsv",

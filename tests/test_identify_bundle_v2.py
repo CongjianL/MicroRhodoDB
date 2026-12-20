@@ -41,13 +41,13 @@ SMALL_CORE = """
     CREATE TABLE function_call (mrdb_acc TEXT PRIMARY KEY, func_class TEXT, evidence_level TEXT, helixc_motif TEXT);
     INSERT INTO function_call VALUES ('R1', 'proton_pump', 'E1', 'DTD'), ('R2', 'unresolved', 'E5', 'DVQ'),
         ('R3', 'unresolved', 'E5', NULL), ('R4', 'unresolved', 'E5', NULL);
-    CREATE TABLE clade_assignment (mrdb_acc TEXT, tree_id TEXT, basis TEXT, clade_id TEXT, clade_label TEXT,
+    CREATE TABLE clade_assignment (mrdb_acc TEXT, tree_id TEXT, model TEXT, basis TEXT, clade_id TEXT, clade_label TEXT,
         subclade_id TEXT, subclade_label TEXT, is_current INTEGER);
-    INSERT INTO clade_assignment VALUES ('R1', 'MR_RT_003', 'reference_tip', 'C1', NULL, 'C1.01', NULL, 1),
-        ('R2', 'MR_RT_003', 'placement', NULL, NULL, NULL, NULL, 1),
-        ('R2', 'MR_RT_004', 'placement', 'OTHER', NULL, NULL, NULL, 0),
-        ('R3', 'MR_RT_003', 'outgroup_tip', NULL, 'outgroup', NULL, NULL, 1),
-        ('R4', 'MR_RT_003', 'placement', NULL, NULL, NULL, NULL, 1);
+    INSERT INTO clade_assignment VALUES ('R1', 'MR_RT_003', 'Q_pfam_F_R9', 'reference_tip', 'C1', NULL, 'C1.01', NULL, 1),
+        ('R2', 'MR_RT_003', 'Q_pfam_F_R9', 'placement', NULL, NULL, NULL, NULL, 1),
+        ('R2', 'MR_RT_004', 'Q_pfam_F_R9', 'placement', 'OTHER', NULL, NULL, NULL, 0),
+        ('R3', 'MR_RT_003', 'Q_pfam_F_R9', 'outgroup_tip', NULL, 'outgroup', NULL, NULL, 1),
+        ('R4', 'MR_RT_003', 'Q_pfam_F_R9', 'placement', NULL, NULL, NULL, NULL, 1);
     CREATE TABLE clade_tip (tree_id TEXT, source_acc TEXT);
     INSERT INTO clade_tip VALUES ('MR_RT_003', 'P02945');
     CREATE TABLE tree_node (tree_id TEXT, tip_accession TEXT);
@@ -159,7 +159,7 @@ def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
             FROM membership m JOIN record r USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)
             LEFT JOIN function_call f USING (mrdb_acc)
             LEFT JOIN clade_assignment a
-                ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1""")}
+                ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.model = 'Q_pfam_F_R9'""")}
     queries = tmp_path / "records.faa"
     run.write_fasta(queries, {acc: r[0] for acc, r in records.items()})
     result = run.run_identification(queries, release_dir=str(v210), nearest=None, tm_mode="none",

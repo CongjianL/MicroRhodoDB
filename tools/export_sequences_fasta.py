@@ -10,7 +10,7 @@ Header (the v1.7.0 sequences_v170.fasta fields, keyed by the record instead of t
 
 rep is record.representative_source_acc; sources lists every source entry of the record, the representative first and
 the others sorted. status, evidence and func come from membership and function_call. clade follows the v1.7.0 rule
-(tools/export_tables_v160.py): the current MR_RT_003 clade for a confident call, TENTATIVE:<placement clade> for a
+(tools/export_tables_v160.py): the clade on the release's canonical tree (MR_RT_003; from v2.1.0 MR_RT_005) for a confident call, TENTATIVE:<placement clade> for a
 distant assignment, none otherwise. engineered is record.is_engineered. Sequences are wrapped at 60 residues with LF
 line endings; the output is byte-identical between runs. Reads only core tables (no compatibility views), standard
 library only.
@@ -32,7 +32,7 @@ SELECT r.mrdb_acc, r.representative_source_acc, r.sequence, r.is_engineered,
 FROM record r
 JOIN membership m USING (mrdb_acc)
 JOIN function_call f USING (mrdb_acc)
-LEFT JOIN clade_assignment a ON a.mrdb_acc = r.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1
+LEFT JOIN clade_assignment a ON a.mrdb_acc = r.mrdb_acc AND a.is_current = 1
 ORDER BY r.mrdb_acc
 """
 
@@ -54,7 +54,7 @@ def build(core):
         out, seen = [], set()
         for (acc, rep, seq, engineered, status, evidence, func, clade, tentative) in con.execute(RECORDS):
             if acc in seen:
-                raise SystemExit(f"{acc}: more than one current MR_RT_003 clade assignment")
+                raise SystemExit(f"{acc}: more than one current clade assignment")
             seen.add(acc)
             accs = sources.get(acc, [])
             if rep not in accs:

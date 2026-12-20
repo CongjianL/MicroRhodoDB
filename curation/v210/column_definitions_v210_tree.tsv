@@ -1,0 +1,39 @@
+table_name	column_name	definition	units_or_values
+clade	clade_id	Identifier of a clade or subclade on one of the core trees.	MR_CLD3, MR_CLD4 or MR_CLD5 ID
+clade	scheme	Clade naming scheme used on the reference tree.	MR_CLD3 | MR_CLD4 | MR_CLD5
+clade	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004 | MR_RT_005
+clade	level	Clade level: 1 = level-1 clade (5-100 tips) or backbone group, 2 = nested subclade (3-40 tips). MR_CLD3 and MR_CLD4: UFBoot>=95 and SH-aLRT>=80 in the release search. MR_CLD5: both in at least two of three searches.	1 | 2
+clade	ufboot	Ultrafast bootstrap (UFBoot) support of the clade's branch; for MR_CLD5 in the release search (run1). MR_CLD3_017 and MR_CLD4_019 carry the value of a neighbouring branch (their own: 72 and 76).	% (0-100)
+clade	sh_alrt	SH-aLRT support (1000 replicates) of the clade's branch; for MR_CLD5 in the release search (run1). MR_CLD3_017 and MR_CLD4_019 carry the value of a neighbouring branch (their own: 50.3 and 60.7).	% (0-100)
+clade	jaccard_run2	Best-match Jaccard similarity of the clade's tip set among the clades of replicate ML search run2 alone (level-1 only). Twelve MR_CLD4 clades show the value of another clade (v2.1.0 release notes).	0-1
+clade	jaccard_run3	Best-match Jaccard similarity of the clade's tip set among the clades of replicate ML search run3 alone (level-1 only). Twelve MR_CLD4 clades show the value of another clade (v2.1.0 release notes).	0-1
+clade	min_cross_replicate_jaccard	Minimum of the clade's Jaccard values over searches and rooting (level-1 only). A low value can mean that one search alone joins the clade with its neighbour. Twelve MR_CLD4 clades show the value of another clade (v2.1.0 release notes).	0-1
+clade	jaccard_run1	Best-match Jaccard similarity of the clade's tip set among the clades of the release search run1 alone (MR_CLD5 level-1 clades only).	0-1
+clade	searches_passed	Number of the three independent tree searches in which the clade's branch has UFBoot>=95 and SH-aLRT>=80 (MR_CLD5 only).	2 | 3
+clade	ufboot_searches	UFBoot support of the clade's branch in searches run1/run2/run3; - where the search has no such branch (MR_CLD5 only).	e.g. 99/97/-
+clade	sh_alrt_searches	SH-aLRT support of the clade's branch in searches run1/run2/run3; - where the search has no such branch (MR_CLD5 only).	e.g. 93.6/93.7/-
+clade_assignment	tree_id	Reference tree on which the assignment was made.	MR_RT_003 | MR_RT_004 | MR_RT_005
+clade_assignment	model	Substitution model used for EPA-ng placement. The primary model is Q_pfam_F_I_R8 on MR_RT_005 and Q_pfam_F_R9 on MR_RT_003 and MR_RT_004.	LG_G4 | LG_R4 | Q_pfam_F_I_R8 | Q_pfam_F_R9
+clade_assignment	clade_id	Formal clade identifier from the tip or placement. On MR_RT_005 a placement gives one only if it is usable: clade weight >= 0.90 and weighted pendant length <= 1.0 in that row. The rows of all three models follow this rule.	
+clade_assignment	subclade_id	Formal subclade identifier from the tip or placement. On MR_RT_005 only with a usable clade.	
+clade_assignment	clade_label	Published non-clade label or empty string attached to the clade assignment. Not used on MR_RT_005.	
+clade_assignment	is_current	1 for the primary assignment on the canonical tree of the release (MR_RT_005 from v2.1.0, MR_RT_003 before): one row per record.	0 or 1
+clade_assignment	placement_qc_flag	QC flag for a Type-I member or candidate whose primary placement is in the heliorhodopsin outgroup, which disagrees with its membership status. The placement and clade call are unchanged. Suffix: model_sensitive = the LG+G4 or LG+R4 placement differs; consistent_outgroup_placement = outgroup in every model (on MR_RT_003 also on MR_RT_002); mr_rt_003_sampling_gap = MR_RT_003 only: outgroup in every model, but MR_RT_002 placed the record in a Type-I clade. Empty otherwise.	typeI_status_in_heliorhodopsin_outgroup:{mr_rt_003_sampling_gap | model_sensitive | consistent_outgroup_placement}
+clade_tip	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004 | MR_RT_005
+tree	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004 | MR_RT_005
+tree_edge	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004 | MR_RT_005
+tree_node	tree_id	Identifier of a core reference tree.	MR_RT_003 | MR_RT_004 | MR_RT_005
+tree	model	Substitution model of the maximum-likelihood tree.	Q.pfam+F+I+R8 | Q.pfam+F+R9
+tree	role	Role of the tree in the release: canonical_release = the tree of the current clades; supplementary; superseded = the canonical tree of v1.5.0 to v2.0.1, kept for the v1.7.0 compatibility views.	canonical_release | superseded | supplementary
+clade_crosswalk	scheme	Other clade/cluster scheme being linked.	MR_CLD2 | MR_CLD4 | MR_CLD5 | MicRhoDE_cluster
+clade_crosswalk	other_id	Identifier of the overlapping clade/cluster in the other scheme.	MR_CLD2_NNN, MR_CLD4, MR_CLD5 or MicRhoDE cluster id
+clade_crosswalk	n_shared	Number shared between clade_id and other_id: records (unique sequences) for MR_CLD5, source entries for the older schemes.	count
+clade_crosswalk	frac_of_mr_cld3	n_shared as a fraction of the MR_CLD3 clade; for MR_CLD5, of all its records, with or without an MR_CLD5 clade.	fraction 0-1
+clade_crosswalk	frac_of_other	n_shared as a fraction of the other clade/cluster; for MR_CLD5, of all its records.	fraction 0-1
+clade_function_consensus	group_id	Clade or subclade identifier. The current calls use the MR_CLD5 rows only: filter by group_id LIKE 'MR_CLD5%', because the MR_CLD3 rows (v1.6.0 to v2.0.1) stay beside them and count source entries.	MR_CLD3 or MR_CLD5 id
+clade_function_consensus	n_records	Number assigned to the group: records (unique sequences) for MR_CLD5, source entries for MR_CLD3.	count
+clade_function_consensus	n_e1	Number of non-engineered E1 records in the group (source entries for MR_CLD3).	count
+function_call	clade_function	E1-consensus function of the record's clade on the canonical tree (>=2 non-engineered E1 records, >=80% agreement; the subclade's function if it has one, else the clade's; see clade_function_consensus). MR_CLD5 from v2.1.0. Up to v2.0.1, records in a subclade without a function have none.	anion_pump | enzyme_rhodopsin | light_gated_channel | proton_pump | sensory
+clade_tip	clade_id	Formal level-1 clade that contains the tip. On MR_RT_005 also a backbone group; on MR_RT_003 and MR_RT_004 a backbone group stands in subclade_id.	clade ID
+clade_tip	subclade_id	Formal subclade that contains the tip, if assigned. On MR_RT_003 and MR_RT_004 also a backbone group.	subclade ID
+v_clade_counts	n_e1	Number of records with E1 evidence, engineered constructs included (clade_function_consensus.n_e1 leaves them out).	count

@@ -1,6 +1,7 @@
-# MicroRhodoDB Data Model, v2 (schema `v200.1`)
+# MicroRhodoDB Data Model, v2 (schema `v200.1`; `v210.1` from v2.1.0)
 
-> **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema (section 2).** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema. v2.1.0, in preparation, has schema
+> `v210.1` (section 2).** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
 ## 1. Principles
@@ -45,6 +46,10 @@ recorded old value; the decision is added to `curation_decision` with release `2
 shown by a v1.7.0 compatibility view, `compat_entry_v1.overrides` keeps each source entry's v1.7.0 value, so the
 views and the v1.7.0 reconstruction do not change. The schema, row counts and every other value stay as in v2.0.0.
 
+**v2.1.0 (in preparation, schema `v210.1`).** `pipeline/v210/build_v210.py` copies the v2.0.1 files and applies the signed
+decisions in `curation/v210/`. It adds the table `record_domain` (3.2), the tree MR_RT_005 with the MR_CLD5 clades (3.5) and four
+columns of `clade`. The v1.7.0 views and the v1.7.0 reconstruction do not change.
+
 ## 3. Core file
 
 ### 3.1 Records and source entries
@@ -67,6 +72,7 @@ views and the v1.7.0 reconstruction do not change. The schema, row counts and ev
 | `record_architecture_flag` | (`mrdb_acc`, `flag`) | one row per architecture flag | `protein_architecture_flag` |
 | `cluster_membership` | (`mrdb_acc`, `level`) | `level` in `std_90`, `intermediate`, `backbone`; `cluster_id`, `is_representative`. The v1 `exact_nr` level is the record itself and is not repeated. | `redundancy` |
 | `novel_family_flag` | `mrdb_acc` | `novel_family_hit`, `family_evalue`, `family_bits`, `pf01036_bits` | `novel_family_flag` |
+| `record_domain` (from v2.1.0) | (`mrdb_acc`, `domain_index`) | every PF01036 / PF18761 domain of the record, with HMMER's pieces merged: `model`, envelope and model coordinates, `hmm_cov`, `bits`, `best_i_evalue`, `n_pieces`, `is_primary`, `is_call_domain`, `retinal_site_residue`, `retinal_site_position`, `site_source` (docs/adr/0006) | new |
 
 The helix-C motif stays a stored attribute of the function call in v2.0.0: the stored residues (3.4) do not include
 bR position 96, so it cannot yet be derived from them.
@@ -96,15 +102,27 @@ bR position 96, so it cannot yet be derived from them.
 
 | Table | Key | Content | From v1.7.0 |
 |---|---|---|---|
-| `tree` | `tree_id` | MR_RT_003 (canonical) and MR_RT_004 (supplementary): method, model, log-likelihood, checksum, role | `reference_tree` |
-| `tree_node`, `tree_edge` | `node_id` / `edge_id` | nodes and edges of both trees; a tip node names its `source_acc` | `tree_node`, `tree_edge` |
-| `clade` | `clade_id` | `tree_id`, `scheme` (MR_CLD3, MR_CLD4), `level`, `parent_clade_id`, `name`, `naming_basis`, `name_basis_type`, `ufboot`, `sh_alrt`, stability (`jaccard_run2`, `jaccard_run3`, `jaccard_midpoint_rooting`, `min_cross_replicate_jaccard`) | `clade` |
+| `tree` | `tree_id` | MR_RT_003 (canonical up to v2.0.1), MR_RT_004 (supplementary) and, from v2.1.0, MR_RT_005 (canonical; MR_RT_003 is then `superseded`): method, model, log-likelihood, checksum, role | `reference_tree` |
+| `tree_node`, `tree_edge` | `node_id` / `edge_id` | nodes and edges of every tree; a tip node names its `source_acc` | `tree_node`, `tree_edge` |
+| `clade` | `clade_id` | `tree_id`, `scheme` (MR_CLD3, MR_CLD4; from v2.1.0 MR_CLD5), `level`, `parent_clade_id`, `name`, `naming_basis`, `name_basis_type`, `ufboot`, `sh_alrt`, stability (`jaccard_run2`, `jaccard_run3`, `jaccard_midpoint_rooting`, `min_cross_replicate_jaccard`); from v2.1.0 `jaccard_run1` and the support in each search (`searches_passed`, `ufboot_searches`, `sh_alrt_searches`) | `clade` |
 | `clade_tip` | (`tree_id`, `source_acc`) | `clade_id`, `subclade_id` | `clade_tip` |
 | `clade_assignment` | (`mrdb_acc`, `tree_id`, `model`) | `basis` (`reference_tip`, `placement`, `outgroup_tip`), `clade_id`, `subclade_id`, `clade_lwr`, `subclade_lwr`, `best_edge`, `best_lwr`, `best_pendant`, `n_credible95`, `lwr_weighted_pendant`, `clade_call`, `subclade_call`, `placement_qc`, `clade_call_qc`, `placement_qc_flag`, `is_current` | `placement`, `record_clade` |
 | `clade_function_consensus` | (`level`, `group_id`) | E1 consensus per clade and subclade | `clade_function_consensus` |
 | `clade_crosswalk` | (`clade_id`, `scheme`, `other_id`) | overlap between clade schemes | `clade_crosswalk` |
 
 MR_RT_001 and MR_RT_002, their placements and MR_CLD/MR_CLD2 clades go to the audit file.
+
+For a record's clade, read `clade_assignment` with `is_current = 1`: one row per record on the canonical tree (MR_RT_005 from
+v2.1.0, docs/adr/0007). On MR_RT_005 `clade_id` holds only a usable clade, and the `placement_*` columns the raw group. The
+compatibility views keep the MR_CLD3 clades of v1.7.0.
+
+From v2.1.0 some tables hold the clades of several schemes, so filter by scheme before counting:
+
+- `clade_function_consensus`: the current rows are `group_id LIKE 'MR_CLD5%'`. They count records; the MR_CLD3 rows beside
+  them count source entries.
+- `clade_crosswalk`: `n_shared` counts records for `scheme = 'MR_CLD5'` and source entries for the other schemes.
+- `v_clade_counts.n_e1` includes engineered constructs; `clade_function_consensus.n_e1` does not.
+- `clade_tip`: a backbone group is the tip's `clade_id` on MR_RT_005, but its `subclade_id` on MR_RT_003 and MR_RT_004.
 
 ### 3.6 Novel-family watchlist
 
@@ -135,7 +153,7 @@ Same layout as MicroRhodoDB-Env v0.3.0 (section 7).
 | `evidence_level_definition` | `evidence_level` | E1-E5 definitions |
 | `vocabulary` | (`table_name`, `column_name`, `value`) | every other controlled value with its definition |
 | `release_metadata` | `key` | release identity, schema revision, base release, source releases |
-| `build_provenance` | `table_name` | v2.0.0 build record per table (v1.x rows go to audit) |
+| `build_provenance` | `table_name` | build record per core table, with the release that last changed it (v1.x rows go to audit) |
 | `data_dictionary` | (`object_name`, `column_name`) | every table, view and column of both files |
 | `compat_entry_v1` | `source_acc` | per-entry v1.7.0 values the compatibility views need and v2 tables do not hold: `func_class_v14`, `e1_representative`, `exact_duplicate_of`, and the entry's own value wherever it differs from its record's. Deprecated with the compatibility views. |
 
