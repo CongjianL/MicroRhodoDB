@@ -1,21 +1,21 @@
 /**
- * #/phylogeny: interactive explorer for the 472-tip MR_RT_003 reference tree (PR-4).
+ * #/phylogeny: interactive explorer for the 471-tip MR_RT_005 reference tree (PR-4).
  *
- * Data: phylogeny/MR_RT_003.rooted.treefile (frozen topology + branch lengths), phylogeny/explorer.json
+ * Data: phylogeny/MR_RT_005.rooted.treefile (frozen topology + branch lengths), phylogeny/explorer.json
  * (preorder-aligned node table with bipartition-mapped IQ-TREE run1 support, tip annotations, edge map)
  * and clades.json. Placements are loaded from the record JSON on demand (?placement=MRDB...).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "../app/routes";
 import { pushHash, replaceHash } from "../app/navigation";
-import { FlagBadge } from "../components/Badges";
 import { PercentFilter } from "../components/PercentFilter";
 import { Breadcrumbs, PageTitle } from "../components/common";
 import { ErrorState, LoadingSkeleton } from "../components/States";
 import { loadRecord, releaseFileUrl } from "../data/loaders";
 import type { Clades, MrdbEntry } from "../data/types";
 import { fmtInt } from "../lib/format";
-import { thresholdText } from "../lib/summary";
+import { searchesText, supportBySearch, thresholdText } from "../lib/summary";
+import { recordPosition } from "../features/entry/PhylogenySection";
 import { downloadText } from "../features/entry/ui";
 import {
   COLOR_MODES, buildColorScheme, collapsedAncestors, isDescendant, level1Mrcas, placementTargets, scopeScheme, searchTips, subcladeMrcas,
@@ -26,7 +26,6 @@ import { parsePhyloQuery, phyloQueryString, type PhyloQuery } from "../features/
 import { exportSvg } from "../features/tree/svgExport";
 import { TreeCanvas, type TreeCanvasHandle } from "../features/tree/TreeCanvas";
 import { useExplorerData } from "../features/tree/useExplorer";
-import { safeExternalUrl } from "../lib/safe";
 
 export default function PhylogenyPage({ params }: { params: URLSearchParams }) {
   const res = useExplorerData();
@@ -34,8 +33,8 @@ export default function PhylogenyPage({ params }: { params: URLSearchParams }) {
     <div className="container-page pt-6" data-testid="phylogeny-page">
       <PageTitle
         docTitle="Phylogeny - MicroRhodoDB"
-        eyebrow={<>Reference tree <span className="font-mono">MR_RT_003</span> · release v2.0.1</>}
-        lead={<>The 472-tip maximum-likelihood reference tree, rooted on 15 heliorhodopsin outgroup tips. Branch support is the SH-aLRT / UFBoot value of the same bipartition in the original IQ-TREE run. Topology and branch lengths follow the frozen rooted tree. EPA-ng placements highlight a reference branch.</>}
+        eyebrow={<>Reference tree <span className="font-mono">MR_RT_005</span> · release v2.1.0</>}
+        lead={<>The 471-tip maximum-likelihood reference tree, rooted on 14 heliorhodopsin outgroup tips. Branch support is the SH-aLRT / UFBoot value of the same bipartition in the original IQ-TREE run. Topology and branch lengths follow the frozen rooted tree. EPA-ng placements highlight a reference branch.</>}
       >
         Phylogeny
       </PageTitle>
@@ -77,7 +76,7 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   const scheme = useMemo(() => buildColorScheme(tree, q.color), [tree, q.color]);
   const legendScheme = useMemo(() => scopeScheme(tree, scheme, rootPre), [tree, scheme, rootPre]);
   const cladeScheme = useMemo(() => buildColorScheme(tree, "clade"), [tree]);
-  const failing = useMemo(() => clades.level1.filter((c) => !c.support_audit.iqtree_run1_meets_support_thresholds).map((c) => c.clade_id), [clades]);
+  const failing = useMemo(() => clades.level1.filter((c) => !c.support_audit.meets_clade_rule).map((c) => c.clade_id), [clades]);
   const failingSet = useMemo(() => new Set(failing), [failing]);
   const mrcas = useMemo(() => new Map([...level1Mrcas(tree), ...subcladeMrcas(tree)]), [tree]);
 
@@ -86,6 +85,8 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   const tipMissing = !!q.tip && tipPre === null;
   // ?clade=
   const cladePre = q.clade ? mrcas.get(q.clade) ?? null : null;
+  const cladeMissing = !!q.clade && cladePre === null;
+  const earlierClade = cladeMissing && clades.published.clades.some((c) => c.clade_id === q.clade);
   // ?placement=
   const placement = usePlacement(tree, q.placement, q.src);
   const placementPre = placement !== "loading" && placement !== "error" && placement ? placement.targets : [];
@@ -125,17 +126,16 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
 
   // breadcrumbs for the subtree view
   const crumbs = rootPre ? [{ label: "Whole tree", href: href.phylogeny(phyloQueryString({ ...q, node: 0 })) }, { label: `Subtree pre ${rootPre} (${tree.nodes[rootPre].nTips} tips)` }] : null;
-  const derived = tree.ex.meta.derived_newick;
   const [svgBusy, setSvgBusy] = useState<string | null>(null);
-  const exportName = `MR_RT_003_${q.layout}_${q.color}${rootPre ? `_pre${rootPre}` : ""}`;
+  const exportName = `MR_RT_005_${q.layout}_${q.color}${rootPre ? `_pre${rootPre}` : ""}`;
   const doExport = (kind: "svg" | "png") => {
     const { svg, width, height: h } = exportSvg(tree, {
       opts, scheme: legendScheme, cladeScheme, failingGroups: failingSet, support: { show: q.support, sh: q.sh, uf: q.uf }, tip: tipPre, placement: placementPre, queryMarkers,
-      title: `MicroRhodoDB v2.0.1 · MR_RT_003 reference tree${rootPre ? ` · subtree pre ${rootPre}` : ""}`,
+      title: `MicroRhodoDB v2.1.0 · MR_RT_005 reference tree${rootPre ? ` · subtree pre ${rootPre}` : ""}`,
       provenance: [
         `Topology and branch lengths: ${tree.ex.meta.frozen_treefile.path} (sha256 ${tree.ex.meta.frozen_treefile.sha256.slice(0, 16)}...). Colour: ${COLOR_MODES.find((m) => m.id === q.color)!.label}. Layout: ${q.layout}, ${q.bl === "prop" ? "proportional" : "uniform"} branch lengths.`,
-        `Support (when shown): IQ-TREE run1 SH-aLRT/UFBoot mapped by bipartition (${tree.ex.meta.support_source.path}); rooted-file labels not used.`,
-        failing.length ? `Hatched: ${failing.join(", ")} retained as legacy v1.6.0 assignment; corrected support fails ${thresholdText(clades)}.` : "",
+        `Support (when shown): IQ-TREE run1 SH-aLRT/UFBoot mapped by bipartition (${tree.ex.meta.support_source.path}).`,
+        failing.length ? `Hatched: ${failing.join(", ")} do not meet the clade rule: ${thresholdText(clades)}.` : "",
         "Exported from the MicroRhodoDB website explorer (figure; not a data file).",
       ].filter(Boolean),
     });
@@ -181,7 +181,10 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
       <Toolbar tree={tree} q={q} nav={nav} canvas={canvas} onPick={(acc) => nav({ tip: acc, node: isDescendant(tree, tree.tipPre.get(acc)!, rootPre) ? q.node : 0 })} collapseAll={() => nav({ collapsed: [...level1Mrcas(tree).values()].sort((a, b) => a - b) })} />
 
       {crumbs ? <Breadcrumbs items={crumbs} /> : null}
-      {tipMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="tip-missing">Tip <span className="font-mono">{q.tip}</span> is not a tip of MR_RT_003. Placed records are not tips; use the record's placement link instead.</p> : null}
+      {tipMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="tip-missing">Tip <span className="font-mono">{q.tip}</span> is not a tip of MR_RT_005. Placed records are not tips; use the record's placement link instead.</p> : null}
+      {cladeMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="clade-missing">{earlierClade
+        ? <><span className="font-mono">{q.clade}</span> is a clade of the earlier reference tree {clades.published.tree_id}. <a href={href.clade(q.clade!)}>See where its records are now</a>.</>
+        : <><span className="font-mono">{q.clade}</span> is not a clade of MR_RT_005.</>}</p> : null}
       {q.edge ? <p className="mb-2 text-sm wrap-anywhere">{queryTargets.length
         ? <>Placement of <strong>{q.label ?? "query"}</strong> on reference branch {q.edge}.</>
         : <>Reference branch {q.edge} is unavailable.</>}</p> : null}
@@ -209,7 +212,7 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
             onSelect={setSelected}
             onHover={setHover}
             describedBy="tree-text-alt"
-            label={`MR_RT_003 reference tree, ${q.layout === "rect" ? "rectangular" : "radial"} layout, ${tree.nodes[rootPre].nTips} tips shown. Use plus and minus to zoom, arrow keys to pan, 0 to reset.`}
+            label={`MR_RT_005 reference tree, ${q.layout === "rect" ? "rectangular" : "radial"} layout, ${tree.nodes[rootPre].nTips} tips shown. Use plus and minus to zoom, arrow keys to pan, 0 to reset.`}
           />
           <p className="mt-1 text-xs text-ink-2">Click a node or tip for details. Drag to pan. Zoom with the buttons, or click the tree and use the mouse wheel or + / - keys; arrow keys pan, 0 resets. Tip labels appear when zoomed in far enough. The coloured strip marks level-1 clades and backbone groups.</p>
           <p id="tree-text-alt" className="mt-1 text-xs text-ink-2" data-testid="tree-text-alt">Text alternative: find any tip with the tip search above; the <button type="button" className="text-accent underline underline-offset-2" onClick={() => { const h = document.getElementById("ce-h"); h?.scrollIntoView(); h?.focus(); }}>Clade Explorer table</button> lists every level-1 clade and backbone group with tip counts, support and record counts; each clade page lists its reference tips in tree order with links to Protein Entries; the Newick trees are under Downloads below.</p>
@@ -233,14 +236,11 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
       <section className="mt-8" aria-labelledby="dl-h" data-testid="tree-downloads">
         <h2 id="dl-h" className="text-xl">Downloads</h2>
         <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 [overflow-wrap:anywhere] md:grid-cols-2">
-          <DlItem file={tree.ex.meta.frozen_treefile.web_file} name="MR_RT_003.rooted.treefile" testId="dl-original" title="Original rooted Newick (frozen, unmodified)">
-            Byte-identical copy of <code>{tree.ex.meta.frozen_treefile.path}</code> (sha256 <code className="break-all">{tree.ex.meta.frozen_treefile.sha256}</code>). Its internal labels are not authoritative: {tree.ex.meta.n_label_disagreements} are attached to the wrong bipartition after rerooting.
+          <DlItem file={tree.ex.meta.frozen_treefile.web_file} name="MR_RT_005.rooted.treefile" testId="dl-original" title="Original rooted Newick (frozen, unmodified)">
+            Byte-identical copy of <code>{tree.ex.meta.frozen_treefile.path}</code> (sha256 <code className="break-all">{tree.ex.meta.frozen_treefile.sha256}</code>). Its internal labels are the run1 support of the same branch.
           </DlItem>
           <DlItem file={tree.ex.meta.support_source.web_file} name="run1.treefile" testId="dl-run1" title="IQ-TREE run1 tree (support source, unrooted)">
             Byte-identical copy of <code>{tree.ex.meta.support_source.path}</code> (sha256 <code className="break-all">{tree.ex.meta.support_source.sha256}</code>), the source of all displayed support values.
-          </DlItem>
-          <DlItem file={derived.web_file} name={derived.web_file.split("/").pop()!} testId="dl-derived" title={<>Rooted Newick with corrected support <FlagBadge tone="warn">DERIVED</FlagBadge></>}>
-            Frozen topology and branch lengths with internal labels replaced by the run1 label of the same bipartition ({derived.n_labels_changed} labels differ from the frozen file). Generated by the website exporter; not a release file. See the <ReadmeLink file={derived.readme} /> (sha256 <code className="break-all">{derived.sha256}</code>).
           </DlItem>
           <li className="card p-3" data-testid="dl-figure">
             <h3 className="text-base">Figure of the current view</h3>
@@ -268,11 +268,6 @@ function useReleaseUrl(file: string): string | null {
   return url;
 }
 
-function ReadmeLink({ file }: { file: string }) {
-  const url = useReleaseUrl(file);
-  return <a href={safeExternalUrl(url)} target="_blank" rel="noopener noreferrer" data-testid="dl-derived-readme">README<span className="sr-only"> (opens in a new tab)</span></a>;
-}
-
 function DlItem({ file, name, title, children, testId }: { file: string; name: string; title: React.ReactNode; children: React.ReactNode; testId: string }) {
   const url = useReleaseUrl(file);
   return (
@@ -296,12 +291,12 @@ function usePlacement(tree: XTree, mrdb: string | null, src: string | null): Pla
     loadRecord(mrdb).then(
       (entry: MrdbEntry | null) => {
         if (!alive) return;
-        if (!entry) return setSt({ entry: null, sourceAcc: null, edge: null, targets: [], placement: null, isTip: false });
+        if (!entry) return setSt({ entry: null, sourceAcc: null, edge: null, targets: [], placement: null, tip: null });
         const s = entry.sources.find((x) => x.source_acc === src) ?? entry.sources.find((x) => x.source_acc === entry.representative_source_acc) ?? entry.sources[0];
-        const ph = s.phylogeny;
-        const pl = (ph.placement ?? null) as Record<string, unknown> | null;
+        const { recordTip, ownTip } = recordPosition(entry, s);
+        const pl = (s.phylogeny.placement ?? null) as Record<string, unknown> | null;
         const edge = pl ? ((pl.best_edge as string | null) ?? null) : null;
-        setSt({ entry, sourceAcc: s.source_acc, edge, targets: placementTargets(tree, edge), placement: pl, isTip: ph.is_reference_tip });
+        setSt({ entry, sourceAcc: s.source_acc, edge, targets: placementTargets(tree, edge), placement: pl, tip: ownTip ?? recordTip });
       },
       () => alive && setSt("error"),
     );
@@ -409,24 +404,24 @@ function CladeTable({ tree, clades, q }: { tree: XTree; clades: Clades; q: Phylo
     <section className="mt-8" aria-labelledby="ce-h" data-testid="clade-explorer">
       <h2 id="ce-h" className="text-xl" tabIndex={-1}>Clade Explorer</h2>
       <p className="mt-1 max-w-4xl text-sm text-ink-2">
-        {clades.level1.filter((c) => c.kind === "clade").length} level-1 clades and {clades.level1.filter((c) => c.kind === "backbone_group").length} backbone groups (scheme {clades.scheme}). Support: corrected IQ-TREE run1 values; thresholds {thresholdText(clades)}. Memberships are those of v2.0.1 and are not re-derived here.
+        {clades.level1.filter((c) => c.kind === "clade").length} level-1 clades and {clades.level1.filter((c) => c.kind === "backbone_group").length} backbone groups (scheme {clades.scheme}). Support: SH-aLRT / UFBoot in the release tree (run1), and the number of tree searches that pass. A clade needs {thresholdText(clades)}. Memberships are those of v2.1.0 and are not re-derived here.
       </p>
       <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Group</th><th>Name</th><th className="num">Tips</th><th>Support (run1)</th><th className="num">Records (confident / tentative)</th><th>Function consensus</th><th>Tree</th>
+              <th>Group</th><th>Name</th><th className="num">Tips</th><th>Support (run1; searches)</th><th className="num">Records (confident / tentative)</th><th>Function consensus</th><th>Tree</th>
             </tr>
           </thead>
           <tbody>
             {clades.level1.map((c) => {
-              const ok = c.support_audit.iqtree_run1_meets_support_thresholds;
+              const ok = c.support_audit.meets_clade_rule;
               return (
                 <tr key={c.clade_id} data-testid={`ce-row-${c.clade_id}`}>
                   <td className="whitespace-nowrap"><a href={href.clade(c.clade_id)} className="font-mono">{c.clade_id}</a>{c.kind === "backbone_group" ? <span className="block text-xs text-ink-2">backbone group</span> : null}</td>
                   <td className="min-w-[14rem]">{c.name ?? <span className="text-ink-2">Unnamed</span>}</td>
                   <td className="num">{c.n_tips_in_tree}</td>
-                  <td className="whitespace-nowrap">{c.support_audit.iqtree_run1_sh_alrt} / {c.support_audit.iqtree_run1_ufboot} {ok ? null : <FlagBadge tone="warn">legacy; fails</FlagBadge>}</td>
+                  <td className="whitespace-nowrap">{c.support_audit.iqtree_run1_sh_alrt} / {c.support_audit.iqtree_run1_ufboot} <span className={`block text-xs ${ok ? "text-ink-2" : "text-[#8a3c04]"}`}>{searchesText(c.support_audit)}</span></td>
                   <td className="num">{fmtInt(c.n_records_confident)} / {fmtInt(c.n_records_tentative)}</td>
                   <td>{c.function_consensus.clade_function ?? <span className="text-ink-2">none</span>} <span className="text-xs text-ink-2">({c.function_consensus.consensus_status})</span></td>
                   <td className="whitespace-nowrap">
@@ -458,14 +453,13 @@ function Provenance({ tree, clades }: { tree: XTree; clades: Clades }) {
         <dt className="text-ink-2">Tips</dt><dd>{roles.map(([k, n]) => `${n} ${k}`).join(", ")}. {m.reference_tree_note}</dd>
         <dt className="text-ink-2">Rooting</dt><dd>{m.rooting}. {m.root_split_rule}</dd>
         <dt className="text-ink-2">Support shown</dt><dd data-testid="prov-support-rule">{m.support_display_rule}</dd>
-        <dt className="text-ink-2">Clade rule</dt><dd>Level 1: {thresholdText(clades)}. Clade definitions and memberships are fixed v2.0.1 values; the explorer does not re-derive them.</dd>
+        <dt className="text-ink-2">Clade rule</dt><dd>Level 1: {thresholdText(clades)}. Clade definitions and memberships are fixed v2.1.0 values; the explorer does not re-derive them.</dd>
         <dt className="text-ink-2">Placements</dt><dd>{m.placement_rule} Current placements by clade_call_qc: {Object.entries(m.placement_status_counts).map(([k, n]) => `${k} ${fmtInt(n)}`).join(", ")}.</dd>
         <dt className="text-ink-2">Known issues</dt>
         <dd>
           <ul className="list-disc pl-5" data-testid="prov-issues">
-            <li>{m.n_label_disagreements} internal labels in the frozen rooted file are attached to a different bipartition (rerooting artefact); they are kept as audit fields only.</li>
-            {clades.level1.filter((c) => !c.support_audit.iqtree_run1_meets_support_thresholds).map((c) => (
-              <li key={c.clade_id}><span className="font-mono">{c.clade_id}</span>: corrected support {c.support_audit.iqtree_run1_label} fails the clade thresholds; the database stores {c.support_audit.db_label}. Retained as a legacy assignment.</li>
+            {clades.level1.filter((c) => !c.support_audit.meets_clade_rule).map((c) => (
+              <li key={c.clade_id}><span className="font-mono">{c.clade_id}</span>: {supportBySearch(c.support_audit)}; does not meet the clade rule.</li>
             ))}
             <li>{m.db_edge_length_note.replace("this value", String(m.db_edge_length_max_abs_diff))}</li>
           </ul>

@@ -6,6 +6,7 @@ import {
   ancestors, buildColorScheme, isDescendant, level1Mrcas, placementTargets, scopeScheme, subcladeMrcas, tipInfo,
   NEAREST_TIP_COLOR, QUERY_MARKER_COLOR, type LayoutOpts, type XTree,
 } from "../../features/tree/explorerModel";
+import { TREE_ID } from "../../data/release";
 import { phyloQueryString } from "../../features/tree/phyloQuery";
 import { exportSvg } from "../../features/tree/svgExport";
 import { TreeCanvas } from "../../features/tree/TreeCanvas";
@@ -76,7 +77,7 @@ function PlacementView({ tree, verdict, tip, branches }: Props & { tree: XTree }
   }));
   const tipCount = tipRange ? count : tree.nodes[rootPre].nTips;
   const group = rootPre === cladeRoot ? (tipSubclade !== undefined ? tip?.subclade_id : clade) : null;
-  const title = `${verdict.query} · MR_RT_003 reference tree`;
+  const title = `${verdict.query} · ${TREE_ID} reference tree`;
   const summary = best ? `Best branch ${best.edge} · LWR ${best.lwr.toFixed(3)} · pendant length ${best.pendant_length.toFixed(3)}`
     : `Identical to reference-tree tip ${tip?.source_acc}; not placed`;
 
@@ -87,7 +88,7 @@ function PlacementView({ tree, verdict, tip, branches }: Props & { tree: XTree }
 
   return <>
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <p className="text-ink-2">MR_RT_003 · {group ? `${group} · ` : ""}{tipCount} tips{best ? " · EPA-ng" : ""}</p>
+      <p className="text-ink-2">{TREE_ID} · {group ? `${group} · ` : ""}{tipCount} tips{best ? " · EPA-ng" : ""}</p>
       <div className="flex flex-wrap gap-2">
         <a className={BUTTON} href={link}>Open in Phylogeny</a>
         <button type="button" className={BUTTON} onClick={() => downloadText("query-placement.svg", exportSvg(tree, {

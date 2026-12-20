@@ -1,7 +1,7 @@
 /**
  * Pure model for the PR-4 phylogeny explorer (no React, no DOM; unit tested).
  *
- * Topology and branch lengths: the frozen MR_RT_003.rooted.treefile (parsed here).
+ * Topology and branch lengths: the frozen MR_RT_005.rooted.treefile (parsed here).
  * Node identity: preorder index `pre` (root = 0, children in file order), which must agree exactly
  * with phylogeny/explorer.json; any mismatch throws (fail closed) instead of drawing a wrong tree.
  * Support: explorer.json sh_alrt/ufboot (the IQ-TREE run1 label of the same bipartition). The
@@ -374,7 +374,7 @@ export const COLOR_MODES: { id: ColorMode; label: string; field: string }[] = [
   { id: "subclade", label: "Subclade (level 2)", field: "subclade" },
   { id: "domain", label: "Taxonomy: domain", field: "tax_domain" },
   { id: "phylum", label: "Taxonomy: phylum", field: "phylum" },
-  { id: "function", label: "Function (v2.0.1)", field: "func_class" },
+  { id: "function", label: "Function (v2.1.0)", field: "func_class" },
   { id: "evidence", label: "Evidence level", field: "evidence_level" },
   { id: "motif", label: "Helix-C motif", field: "helixC_motif" },
   { id: "role", label: "Tip role", field: "tip_role" },
@@ -434,7 +434,7 @@ function rawKey(mode: ColorMode, t: ExplorerTip): string {
 }
 
 function labelFor(mode: ColorMode, key: string): string {
-  if (key === NOT_IN_CORPUS) return "Not in the v2.0.1 corpus";
+  if (key === NOT_IN_CORPUS) return "Not in the v2.1.0 corpus";
   if (key === OUTGROUP_KEY) return "Heliorhodopsin outgroup";
   if (key === UNCLUSTERED_KEY) return "Backbone tip (no clade)";
   if (key === "__other") return "Other (grouped)";
@@ -587,7 +587,7 @@ export function subcladeMrcas(tree: XTree): Map<string, number> {
   return m;
 }
 
-export const shortGroup = (k: string) => (k.startsWith("MR_CLD3_") ? cladeShort(k) : k);
+export const shortGroup = (k: string) => (k.startsWith("MR_CLD5_") ? cladeShort(k) : k);
 
 /** Contiguous runs of visible leaves sharing a scheme key (clade strip). Mixed collapsed leaves break runs. */
 export interface Run { key: string; lo: number; hi: number; n: number }

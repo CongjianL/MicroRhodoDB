@@ -40,10 +40,10 @@ test.describe("PR-5a drilldowns", () => {
     }
   });
 
-  test("clade state over member + candidate records keeps the 4,335 population (and all-records scope keeps 5,299)", async ({ page }) => {
+  test("clade state over member + candidate records keeps the 4,339 population (and all-records scope keeps 5,299)", async ({ page }) => {
     await page.goto("#/statistics");
     const mc = await chartLinks(page, "chart-clade-state");
-    expect(mc.reduce((a, b) => a + b.value, 0)).toBe(4335);
+    expect(mc.reduce((a, b) => a + b.value, 0)).toBe(4339);
     for (const l of mc) {
       expect(l.href).toContain("group=member_candidate");
       await expectBrowseCount(page, l);
@@ -71,7 +71,7 @@ test.describe("PR-5a drilldowns", () => {
 
   test("Home: stat cards, membership groups and functional classes open their counted records", async ({ page }) => {
     await page.goto("#/");
-    const cards = [["stat-records", 5299], ["stat-members", 2995], ["stat-e1", 76]] as const;
+    const cards = [["stat-records", 5299], ["stat-members", 2996], ["stat-e1", 76]] as const;
     const hrefs: Link[] = [];
     for (const [id, n] of cards) {
       const h = await page.getByTestId(id).locator("a").first().getAttribute("href");
@@ -86,18 +86,18 @@ test.describe("PR-5a drilldowns", () => {
   test("Browse offers the Members + candidates population tab", async ({ page }) => {
     await page.goto("#/browse?group=member_candidate&eng=1");
     await expect(page.getByTestId("group-tabs").locator('[aria-pressed="true"]')).toHaveAttribute("data-group", "member_candidate");
-    await expect(page.getByTestId("browse-count")).toHaveText("4,465", { timeout: 30_000 });
+    await expect(page.getByTestId("browse-count")).toHaveText("4,469", { timeout: 30_000 });
   });
 });
 
 test.describe("PR-5a Search -> Browse", () => {
-  test("MR_CLD3_017: formal view = 1,646 (not the same as the search); incl. tentative = the same 2,243", async ({ page }) => {
-    await page.goto("#/search?q=MR_CLD3_017");
-    await expect(page.getByTestId("text-total")).toHaveText("2,243", { timeout: 30_000 });
-    const formal = page.locator('[data-testid="browse-option"][data-query="group=all&clade=MR_CLD3_017&eng=1"]');
-    const tent = page.locator('[data-testid="browse-option"][data-query="group=all&clade=MR_CLD3_017&tent=1&eng=1"]');
+  test("MR_CLD5_009: formal view = 904 (not the same as the search); incl. tentative = the same 1,384", async ({ page }) => {
+    await page.goto("#/search?q=MR_CLD5_009");
+    await expect(page.getByTestId("text-total")).toHaveText("1,384", { timeout: 30_000 });
+    const formal = page.locator('[data-testid="browse-option"][data-query="group=all&clade=MR_CLD5_009&eng=1"]');
+    const tent = page.locator('[data-testid="browse-option"][data-query="group=all&clade=MR_CLD5_009&tent=1&eng=1"]');
     await expect(formal).toHaveAttribute("data-same", "0");
-    await expect(formal).toHaveAttribute("data-n", "1646");
+    await expect(formal).toHaveAttribute("data-n", "904");
     await expect(formal).toContainText("not the same set");
     await expect(tent).toHaveAttribute("data-same", "1");
     await expect(tent).toContainText("the same source entries as this search");
@@ -107,10 +107,10 @@ test.describe("PR-5a Search -> Browse", () => {
       else await expect(opt).not.toContainText("the same source entries as this search");
     }
     await formal.locator("a").click();
-    await expect(page.getByTestId("browse-count")).toHaveText("1,646", { timeout: 30_000 });
+    await expect(page.getByTestId("browse-count")).toHaveText("904", { timeout: 30_000 });
     await page.goBack();
     await tent.locator("a").click();
-    await expect(page.getByTestId("browse-count")).toHaveText("2,243", { timeout: 30_000 });
+    await expect(page.getByTestId("browse-count")).toHaveText("1,384", { timeout: 30_000 });
   });
 
   test("PDB ID search maps to the PDB filter with identical records", async ({ page }) => {

@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite")
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite")
 OUT = REPO / "tests/data/web_drilldown_golden_v200.json"
 PHYLUM = re.compile(r"(?:^|, )([^,]+?) \(phylum\)")
 MOTIF_LINKABLE = re.compile(r"^[A-Z-]{1,5}$")
@@ -48,7 +48,7 @@ FROM record JOIN source_entry USING (mrdb_acc) JOIN membership USING (mrdb_acc)
 JOIN status_definition ON membership_status = status
 JOIN (SELECT mrdb_acc, evidence_level, func_class, helixc_motif FROM function_call) USING (mrdb_acc)
 JOIN clade_assignment USING (mrdb_acc) LEFT JOIN taxon USING (taxid)
-WHERE is_current AND tree_id = 'MR_RT_003'
+WHERE is_current
 """
 
 POP = {
@@ -121,9 +121,9 @@ def build() -> dict:
     for mid, (pop, pred) in METRICS.items():
         items.append({"kind": "metric", "id": mid, "key": None, "population": pop,
                       **digest(r["source_acc"] for r in rows if POP[pop](r) and pred(r))})
-    # Search -> Browse for a level-1 clade ID (MR_CLD3_017 carries a scientific caveat on the website).
+    # Search -> Browse for a level-1 clade ID (MR_CLD5_009 has many tentative placements).
     rows = sources
-    c = "MR_CLD3_017"
+    c = "MR_CLD5_009"
     items.append({"kind": "search", "id": c, "key": "formal", "population": "all_records",
                   **digest(r["source_acc"] for r in rows if r["clade_id"] == c)})
     items.append({"kind": "search", "id": c, "key": "formal_or_tentative", "population": "all_records",

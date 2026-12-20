@@ -96,13 +96,13 @@ export function FilterPanel({ s, update, clades, vocab, residues }: {
       </Field>
 
       <fieldset className="space-y-2 rounded-md border border-line p-3">
-        <legend className="px-1 text-sm font-semibold">Phylogeny (MR_RT_003)</legend>
+        <legend className="px-1 text-sm font-semibold">Phylogeny (MR_RT_005)</legend>
         <Field id={ids.clade} label="Level-1 clade or backbone group">
           <select id={ids.clade} className="field" value={s.clade} onChange={(e) => update({ clade: e.target.value, sub: "" })} data-testid="filter-clade">
             <option value="">Any</option>
             {clades.level1.map((c) => (
               <option key={c.clade_id} value={c.clade_id}>
-                {c.clade_id} - {c.name}{c.support_audit.iqtree_run1_meets_support_thresholds ? "" : " (support caveat)"}
+                {c.clade_id} - {c.name}{c.support_audit.meets_clade_rule ? "" : " (support caveat)"}
               </option>
             ))}
           </select>
@@ -126,7 +126,7 @@ export function FilterPanel({ s, update, clades, vocab, residues }: {
 
       <fieldset className="space-y-2 rounded-md border border-line p-3">
         <legend className="px-1 text-sm font-semibold">Taxonomy</legend>
-        <Field id={ids.domain} label="Taxonomic domain" help="Viral and environmental records have no domain in v2.0.1; filter viruses with the lineage field.">
+        <Field id={ids.domain} label="Taxonomic domain" help="Viral and environmental records have no domain in v2.1.0; filter viruses with the lineage field.">
           <select id={ids.domain} className="field" value={s.domain} onChange={(e) => update({ domain: e.target.value as BrowseState["domain"] })} data-testid="filter-domain">
             <option value="">Any</option>
             {DOMAINS.map((d) => <option key={d} value={d}>{d === "none" ? "No domain assigned" : d}</option>)}

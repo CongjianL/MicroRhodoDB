@@ -21,7 +21,7 @@ on:
       - "docs/RELEASE_HISTORY.md"
       - "docs/website/release_blockers.json"
       - "tools/mrdb_search.py"
-      - "refpkg/MR_RT_003/**"
+      - "refpkg/MR_RT_005/**"
       - "releases/**"
       - ".github/workflows/site-preview.yml"
       - ".github/workflows/deploy-site.yml"

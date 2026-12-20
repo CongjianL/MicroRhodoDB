@@ -9,12 +9,12 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { replaceHash } from "../app/navigation";
 import { LocalIdentification } from "../components/LocalIdentification";
-import { href } from "../app/routes";
+import { earlierCladeId, href } from "../app/routes";
 import { EvidenceBadge, FlagBadge, FunctionLabel, MembershipBadge } from "../components/Badges";
 import { Callout, PageTitle } from "../components/common";
 import { TableRegion } from "../components/Paged";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../components/States";
-import { loadRecord, loadRecordsIndex, releaseFileUrl, useResource } from "../data/loaders";
+import { loadClades, loadRecord, loadRecordsIndex, releaseFileUrl, useResource } from "../data/loaders";
 import { Ext } from "../features/entry/ui";
 import { SearchClient } from "../features/search/client";
 import type { Phase, WorkerResult } from "../features/search/protocol";
@@ -24,7 +24,7 @@ import { toRows, type IndexRow } from "../lib/browse";
 import { fmtInt } from "../lib/format";
 import { storeSearchFasta } from "../lib/identifyHandoff";
 
-const TEXT_EXAMPLES = ["P02945", "MRDB000001", "1C3W", "MR_CLD3_017", "DTE", "bacteriorhodopsin", "Halobacterium"];
+const TEXT_EXAMPLES = ["P02945", "MRDB000001", "1C3W", "MR_CLD5_017", "DTE", "bacteriorhodopsin", "Halobacterium"];
 
 /** records-index rows, converted once per page lifetime. */
 let rowsPromise: Promise<IndexRow[]> | null = null;
@@ -73,13 +73,28 @@ function TextMode({ q }: { q: string }) {
           <span key={x}>{i ? ", " : ""}<a href={href.section("search", `q=${encodeURIComponent(x)}`)}>{x}</a></span>
         ))}
       </p>
-      {q ? <TextResults q={q} /> : (
+      {q ? (earlierCladeId(q) ? <EarlierClade id={earlierCladeId(q)!} q={q} /> : <TextResults q={q} />) : (
         <div className="mt-6 max-w-3xl text-sm text-ink-2">
           <p>The search covers the corpus records in records-index.json. Identifiers match exactly (accessions also by prefix); PDB IDs match only the stored protein-PDB links; clade and subclade IDs match placements; free text matches protein names, organisms, clade names, NCBI lineage and GTDB taxonomy.</p>
           <p className="mt-2">Watchlist candidates are not corpus records and are not searched here; see the <a href={href.section("watchlist")}>novel-family watchlist</a>.</p>
         </div>
       )}
     </section>
+  );
+}
+
+/** A clade ID of the earlier reference tree: no record carries it now, so link to the page that names its successors. */
+function EarlierClade({ id, q }: { id: string; q: string }) {
+  const res = useResource(loadClades, []);
+  if (res.state === "loading") return <div className="mt-6"><LoadingSkeleton label="Loading the clades" /></div>;
+  if (res.state === "error") return <div className="mt-6"><ErrorState error={res.error} retry={res.retry} what="the clades" /></div>;
+  const { published, scheme } = res.data;
+  if (!published.clades.some((c) => c.clade_id === id)) return <TextResults q={q} />;
+  return (
+    <p className="mt-6" data-testid="earlier-clade">
+      <span className="font-mono">{id}</span> is a clade of the earlier reference tree {published.tree_id}. Records now have {scheme} clades.{" "}
+      <a href={href.clade(id)}>See where its records are now</a>.
+    </p>
   );
 }
 
@@ -98,7 +113,7 @@ function TextHits({ rows, q }: { rows: IndexRow[]; q: string }) {
     return (
       <div className="mt-6" data-testid="text-status">
         <EmptyState title={`No corpus record matches “${r.query}”`}>
-          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v2.0.1 corpus (including watchlist candidates) are not found here.</p>
+          <p>Check the spelling, try a shorter fragment, or use <a href={href.section("search", "mode=sequence")}>sequence search</a>. Identifiers that are not in the v2.1.0 corpus (including watchlist candidates) are not found here.</p>
         </EmptyState>
       </div>
     );
@@ -297,7 +312,7 @@ function MethodCallout({ identifyLink }: { identifyLink: ReactNode }) {
         <li data-testid="seq-not-classifier">It <strong>does not compute the official membership score</strong> and does not classify your query. The membership, evidence and function shown are those of the corpus records.</li>
         <li data-testid="seq-cli">
           {identifyLink} online. <LocalIdentification />{" "}
-          Identification reports detection at the gated 0.70 threshold, MR_CLD3 clade placement and a function hint.
+          Identification reports detection at the gated 0.70 threshold, clade placement and a function hint.
           For the extended table with provisional status and a DIAMOND nearest neighbour over the whole release, run{" "}
           <code>tools/mrdb_search.py</code>. Both local commands use the pinned environment (HMMER 3.4,
           DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8). For your own all-against-all searches, download the release FASTA from{" "}

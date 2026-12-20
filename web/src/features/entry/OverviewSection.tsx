@@ -76,7 +76,7 @@ export function OverviewSection({ entry, src, vocab, caveats }: { entry: MrdbEnt
               <EvidenceBadge level={src.function.evidence_level} definition={evDef.get(src.function.evidence_level)} long />
               <span className="mt-1 block text-xs text-ink-2">How the functional class is supported; see Functional evidence.</span>
             </Row>
-            <Row k="Clade (MR_RT_003)">
+            <Row k="Clade (MR_RT_005)">
               <CladeBadge state={src.phylogeny.clade_state} cladeId={src.phylogeny.clade_id} tentativeId={src.phylogeny.tentative_clade_id} failing={caveats} />
             </Row>
             <Row k="Engineered construct" testId="ov-engineered">

@@ -7,6 +7,10 @@ detail.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+First v2 release that changes science. It is built from the unchanged v2.0.1 files (`pipeline/v210/`, schema `v210.1`).
+
 ### Identification
 
 - The reported rhodopsin domain is the whole domain where HMMER reports it in pieces (`tools/rhodopsin_domains.py`,
@@ -29,12 +33,13 @@ detail.
 - Against releases from v2.1.0 on, placement trims to the merged domain, the helix-C motif and E1 neighbours read the
   domain, and a heliorhodopsin needs a lysine at the retinal site of some domain (`run.domain_rules`).
 
-### Reference tree and clades (for v2.1.0, not released)
+### Reference tree and clades
 
 - New canonical tree MR_RT_005 (471 tips, `refpkg/MR_RT_005/`) with 18 clades and two backbone groups, MR_CLD5. A clade
   needs UFBoot >= 95 and SH-aLRT >= 80 in at least two of three searches (ADR 0007). 14 groups keep their tips and names;
   the fungal rhodopsins (MR_CLD3_017) and the xenorhodopsin group (MR_CLD3_009) are split, proteorhodopsins gain seven
-  tips, MR_CLD3_014 loses its three tips that are not dinoflagellates, and MR_CLD3_B02 (four tips) is no longer a group. 4,014 records have a clade (4,020 before), and 29 of 2,619 core members have none (56 before).
+  tips, MR_CLD3_014 loses its three tips that are not dinoflagellates, and MR_CLD3_B02 (four tips) is no longer a group.
+  4,014 records have a clade (4,020 before), and 29 of 2,619 core members have none (56 before).
 - `clade_assignment.is_current` now marks MR_RT_005. `clade` has new columns for the support in each search, and
   `clade_crosswalk` links MR_CLD3 to MR_CLD5. MR_RT_003 and the v1.7.0 compatibility views are unchanged.
 - Function calls: 17 records change level and none changes class. 12 follow from the new clades (10 from E4 to E3, 2 from
@@ -44,7 +49,7 @@ detail.
   (`curation/v210/corrections_to_published_clades.md`): two clades released with a neighbour's support, 12 stability values
   beside the wrong clade, placements that did not use the model of the tree, and the missing clade functions.
 
-### Database (for v2.1.0, not released)
+### Database
 
 - `pipeline/v210/`: a `record_domain` table with every domain of every record and its retinal-site residue, a trim
   that keeps the pieces of a domain, and the heliorhodopsin lysine rule as unsigned curation decisions. On v2.0.1,
@@ -58,11 +63,22 @@ detail.
   identification credits the lysine read from a query's domains, so queries score as the corrected records.
 - `pipeline/v210/build_v210.py` (Snakefile target `all_v210`) builds the v2.1.0 core and audit files from the published
   v2.0.1 pair, the signed decisions and `record_domain`, keeping the v1.7.0 compatibility views and all 100 v1.7.0
-  objects exact; `tests/test_v210_release.py` checks it. The identification bundle for v2.1.0 is still to be built.
+  objects exact; `tests/test_v210_release.py` checks it. The target also exports Parquet.
 - Gene-model checks of MRDB001935, MRDB003109 and MRDB005189 (`curation/v210/gene_model_checks_v210.md`): the three
   retinal lysines are genuine and the signed statuses hold, but the deposited gene models are wrong. MRDB001935 joins
   two adjacent genes and is not a natural tandem protein. Signed decisions flag the records (`gene_model_fusion`,
   `gene_model_missing_exon`), and the sequences stay out of the next trees.
+
+### Python API
+
+- `microrhododb` 2.1.0 reads the v2.1.0 files by default and still opens v2.0.x files (schemas `v200.1` and `v210.1`).
+
+### Website
+
+- The website serves v2.1.0 on MR_RT_005. Each clade shows its support in the three tree searches. The address of an
+  MR_CLD3 clade shows which clades hold its records now.
+- Identification still uses v1.7.0, which places queries on MR_RT_003. Such a placement is listed, not drawn on MR_RT_005.
+- Downloads offers the MR_RT_005 reference package.
 
 ## [2.0.1] - 2026-12-17
 

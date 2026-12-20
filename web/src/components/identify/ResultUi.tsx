@@ -63,7 +63,7 @@ export function VerdictChip({ detection }: { detection: Detection }) {
 }
 
 export function CladeLink({ clade, subclade }: { clade: string; subclade?: string | null }) {
-  return <a href={href.clade(clade)} className="font-mono underline">{subclade ?? clade}</a>;
+  return <a href={href.clade(subclade ?? clade)} className="font-mono underline">{subclade ?? clade}</a>;
 }
 
 export function RecordLink({ accession }: { accession: string }) {

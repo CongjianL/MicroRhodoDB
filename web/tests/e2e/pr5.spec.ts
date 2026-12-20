@@ -132,7 +132,6 @@ test.describe("PR-5 section pages", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("#/downloads");
     const repo = "https://github.com/CongjianL/MicroRhodoDB";
-    const raw = `${repo}/raw/v1.7.0`;
     const database = page.getByTestId("dl-database");
     const identify = page.getByTestId("dl-identify");
     const structures = page.getByTestId("dl-structures");
@@ -141,11 +140,11 @@ test.describe("PR-5 section pages", () => {
     await expect(page.locator("main section h2")).toHaveText(["Database", "Discovery kit", "Structures", "Phylogenetic tree"]);
     await expect(database.locator("li > div:first-child a")).toHaveText(databaseFiles.map(f => f.label));
     for (const file of databaseFiles) {
-      const path = `v2.0.1/${file.path.split("/").pop()}`;
+      const path = `v2.1.0/${file.path.split("/").pop()}`;
       await expect(database.getByRole("link", { name: file.label, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${path}`);
       await expect(database.getByRole("link", { name: `Mirror for ${file.label}`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${path}`);
     }
-    await expect(database).toContainText("pip install microrhododb==2.0.1");
+    await expect(database).toContainText("pip install microrhododb==2.1.0");
     await expect(structures.locator("li > div:first-child a")).toHaveText([
       "Structure index", "Experimental structures archive", "AlphaFold fetch script",
     ]);
@@ -169,12 +168,12 @@ test.describe("PR-5 section pages", () => {
       await expect(row.getByRole("link", { name: `Download ${label} FASTA`, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${asset}`);
       await expect(row.getByRole("link", { name: `Mirror for ${label} FASTA`, exact: true })).toHaveAttribute("href", `https://microrhododb.org/downloads/${asset}`);
     }
-    await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${raw}/refpkg/MR_RT_003/tree/MR_RT_003.rooted.treefile`);
-    await expect(checksums.getByRole("link", { name: "BINARIES.md", exact: true })).toHaveAttribute("href", `${repo}/blob/v2.0.1/BINARIES.md`);
+    await expect(tree.getByRole("link", { name: "Reference tree (Newick)" })).toHaveAttribute("href", `${repo}/raw/v2.1.0/refpkg/MR_RT_005/tree/MR_RT_005.rooted.treefile`);
+    await expect(checksums.getByRole("link", { name: "BINARIES.md", exact: true })).toHaveAttribute("href", `${repo}/blob/v2.1.0/BINARIES.md`);
     await expect(checksums.getByRole("link", { name: "GitHub releases", exact: true })).toHaveAttribute("href", `${repo}/releases`);
     await expect(page.getByTestId("dl-license")).toContainText("CC BY 4.0");
     await expect(page.locator('main a[href*="export_manifest.json"]')).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: /Repository documents and tools|Website data files|Long-term availability|Release files|Reference package MR_RT_003/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Repository documents and tools|Website data files|Long-term availability|Release files|Reference package MR_RT_005/ })).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     expect(watch.dataFiles().filter((f) => f === "export_manifest.json")).toEqual([]);
@@ -184,9 +183,9 @@ test.describe("PR-5 section pages", () => {
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-doi")).toContainText("none minted");
     const bib = await page.getByTestId("cite-bibtex").innerText();
-    // From v2.0.0 the dataset release and the website software share one number (now 2.0.1).
-    expect(bib).toContain("version = {2.0.1}");
-    expect(bib).toMatch(/^@misc\{li_microrhododb_201_2026,/);
+    // From v2.0.0 the dataset release and the website software share one number (now 2.1.0).
+    expect(bib).toContain("version = {2.1.0}");
+    expect(bib).toMatch(/^@misc\{li_microrhododb_210_2026,/);
     expect(bib).not.toMatch(/doi\s*=/);
   });
 });

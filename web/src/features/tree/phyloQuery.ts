@@ -3,7 +3,7 @@
  *
  *   layout=rect|radial        bl=prop|uniform          color=<ColorMode>
  *   tip=<accession>           node=<pre>  (subtree root; 0 = whole tree)
- *   clade=<MR_CLD3_xxx[.yy]>  placement=<MRDB######> [src=<source accession>]
+ *   clade=<MR_CLD5_xxx[.yy]>  placement=<MRDB######> [src=<source accession>]
  *   edge=<E####> [label=<query name>]
  *   support=1  sh=<0-100>  uf=<0-100>   collapsed=<pre>,<pre>,...
  *

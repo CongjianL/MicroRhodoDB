@@ -100,7 +100,7 @@ describe("FASTA exports", () => {
 
   it("headers mark tentative placements as TENTATIVE:<clade>", () => {
     const t = rows().find((r) => r.source_acc === "A0A135LS53")!;
-    expect(fastaHeader(t)).toContain("clade=TENTATIVE:MR_CLD3_017");
+    expect(fastaHeader(t)).toContain("clade=TENTATIVE:MR_CLD5_007");
     expect(wrap60("A".repeat(120))).toBe(`${"A".repeat(60)}\n${"A".repeat(60)}`);
   });
 
@@ -193,12 +193,12 @@ describe("file names and selection manifest", () => {
       websiteVersion: m.website_version, dbSha: m.source_db.sha256, filterQ: filterQuery(st), sortKey: "", sortDir: "asc",
       rows: sel, now: new Date("2026-10-10T00:00:00Z"),
     });
-    // v2.0.1: 76 counted E1 records (unique sequences); their 97 source entries all carry the record's E1 call
+    // v2.1.0: 76 counted E1 records (unique sequences); their 97 source entries all carry the record's E1 call
     expect(sm.n_source_records).toBe(97);
     expect(sm.n_mrdb_accessions).toBe(76);
     expect(sm.n_engineered_in_selection).toBe(0);
     expect(sm.filters).toEqual({ group: "all", evidence: "E1" });
-    expect(sm.source_db_sha256).toBe("b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3");
+    expect(sm.source_db_sha256).toBe("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
     expect(sm.tsv_columns).toEqual(TSV_COLUMNS);
     expect(DEFAULT_STATE.group).toBe("member");
   });

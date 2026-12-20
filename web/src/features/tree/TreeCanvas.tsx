@@ -1,5 +1,5 @@
 /**
- * Interactive SVG renderer for the MR_RT_003 explorer (custom SVG, no extra dependency).
+ * Interactive SVG renderer for the MR_RT_005 explorer (custom SVG, no extra dependency).
  *
  * Branches are drawn once per layout/colour change in layout coordinates inside a scaled <g>
  * (non-scaling strokes); everything that must keep a constant on-screen size (tip labels, support
@@ -392,11 +392,11 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
             return (
               <g key={r.key + r.lo} data-group={r.key}>
                 <path d={runPath(r)} fill={fail ? "url(#tc-hatch)" : cladeScheme.color.get(r.key) ?? MIXED_COLOR} stroke={fail ? "#b45309" : "none"} strokeWidth="1">
-                  <title>{r.key === OUTGROUP_KEY ? `Heliorhodopsin outgroup (${r.n} tips)` : `${r.key} (${r.n} tips)${fail ? " - legacy assignment; fails corrected support thresholds" : ""}`}</title>
+                  <title>{r.key === OUTGROUP_KEY ? `Heliorhodopsin outgroup (${r.n} tips)` : `${r.key} (${r.n} tips)${fail ? " - does not meet the clade rule" : ""}`}</title>
                 </path>
                 {!showLabels && big && r.key !== "unclustered_backbone" ? (
                   <text x={lx} y={ly} fontSize="11" dominantBaseline="central" textAnchor={anchor} fill={fail ? "#8a3c04" : "#142238"} fontWeight={fail ? 700 : 600}>
-                    {r.key === OUTGROUP_KEY ? "Outgroup" : shortGroup(r.key)}{fail ? " (legacy)" : ""}
+                    {r.key === OUTGROUP_KEY ? "Outgroup" : shortGroup(r.key)}{fail ? " (rule not met)" : ""}
                   </text>
                 ) : null}
               </g>

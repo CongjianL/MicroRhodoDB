@@ -235,8 +235,8 @@ def _meta_repo(tmp_path: Path, **over) -> Path:
         ".zenodo.json": json.dumps({"license": "CC-BY-4.0", "publication_date": "2026-10-10"}),
         "CHANGELOG.md": "## [1.6.0] - 2026-10-10\n",
         "releases/v1.6.0/RELEASE_NOTES_v1.6.0.md": "**Release date:** 2026-10-10\n",
-        "web/package.json": json.dumps({"license": "MIT", "version": "2.0.1"}),
-        "tools/export_web_data.py": 'WEBSITE_VERSION = "2.0.1"\n',
+        "web/package.json": json.dumps({"license": "MIT", "version": "2.1.0"}),
+        "tools/export_web_data.py": 'WEBSITE_VERSION = "2.1.0"\n',
         "MAINTENANCE.md": "- Contact: rhodopsin-db@example.org\n",
         "BINARIES.md": "",
     }
@@ -397,7 +397,7 @@ FAILED_CHECKS = {
                                                                               "path": ".github/workflows/fake.yml"}]}}),
     "CI-1/other-commit": ({}, {"/actions/runs": {"workflow_runs": [{**_good_api()["/actions/runs"]["workflow_runs"][0], "head_sha": "b" * 40}]}}),
     "CI-1/no-runs": ({}, {"/actions/runs": {"workflow_runs": []}}),
-    "VER-1": ({"web/package.json": json.dumps({"license": "MIT", "version": "2.0.1-rc1"})}, {}),
+    "VER-1": ({"web/package.json": json.dumps({"license": "MIT", "version": "2.1.0-rc1"})}, {}),
 }
 
 
@@ -571,7 +571,7 @@ def test_metadata_checks_on_synthetic_repositories(tmp_path):
     bad = _meta_repo(tmp_path / "b", **{"README.md": "Data: CC BY 4.0. Code: Apache-2.0.\n",
                                         "CITATION.cff": "version: 1.6.0\ndate-released: 2026-10-09\nlicense: CC-BY-4.0\n",
                                         "MAINTENANCE.md": "- Contact: <<PLACEHOLDER: e-mail>>\n",
-                                        "web/package.json": json.dumps({"license": "MIT", "version": "2.0.1-pr7"})})
+                                        "web/package.json": json.dumps({"license": "MIT", "version": "2.1.0-pr7"})})
     assert G.check_md1_licence(bad, ctx)[0] is False
     assert G.check_md2_dates(bad, ctx)[0] is False
     assert G.check_md4_contact(bad, ctx)[0] is False
@@ -596,42 +596,48 @@ def test_binaries_assets_are_compared_with_the_release(tmp_path):
 
 
 def test_ra1_and_md2_use_the_real_binaries_for_the_dataset_release():
-    """The v2.0.1 Release carries exactly the seven releases/v2.0.1/ rows of BINARIES.md (v1.x rows stay on their
-    own Releases), and MD-2 asks for no in-repo release notes because releases/v2.0.1/ is not in git."""
+    """The v2.1.0 Release carries exactly the seven releases/v2.1.0/ rows of BINARIES.md and the MR_RT_005 package with its
+    checksum file (v1.x rows stay on their own Releases), and MD-2 asks for no in-repo release notes because releases/v2.1.0/ is not in git."""
     rel = G.dataset_release(REPO)
-    assert rel == CONTRACT["dataset_release"] == "2.0.1"
+    assert rel == CONTRACT["dataset_release"] == "2.1.0"
     dbs, archives = G.binaries_assets(REPO)
-    want = re.findall(r"^\| `releases/v2\.0\.1/([^`]+)` \| (\d+) \| `[0-9a-f]{64}` \|$", (REPO / "BINARIES.md").read_text(), re.M)
-    assert len(want) == 7 and archives == []
-    assert [(d["path"], d["size"]) for d in dbs] == [(f"releases/v2.0.1/{p}", int(n)) for p, n in want]
-    assert {d["name"] for d in dbs} == {"microrhododb_v2.0.1_sequences.fasta", "microrhododb_v2.0.1.sqlite",
-                                        "microrhododb_v2.0.1_audit.sqlite", "microrhododb_v2.0.1_parquet.tar.gz",
-                                        "data_dictionary_v201.tsv", "data_dictionary_audit_v201.tsv",
+    want = re.findall(r"^\| `releases/v2\.1\.0/([^`]+)` \| (\d+) \| `[0-9a-f]{64}` \|$", (REPO / "BINARIES.md").read_text(), re.M)
+    refpkg = "mrdb-refpkg-MR_RT_005_v2.1.0.tar.gz"
+    assert len(want) == 7 and archives == {refpkg: 2444860}
+    assert [(d["path"], d["size"]) for d in dbs] == [(f"releases/v2.1.0/{p}", int(n)) for p, n in want]
+    assert {d["name"] for d in dbs} == {"microrhododb_v2.1.0_sequences.fasta", "microrhododb_v2.1.0.sqlite",
+                                        "microrhododb_v2.1.0_audit.sqlite", "microrhododb_v2.1.0_parquet.tar.gz",
+                                        "data_dictionary_v210.tsv", "data_dictionary_audit_v210.tsv",
                                         "microrhododb_env_v0.3.0.sqlite"}
-    release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]}
+    release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]
+               + [{"name": refpkg, "size": archives[refpkg]}, {"name": refpkg + ".sha256", "size": 100}]}
     ctx = {"online": True, "blocker": {}}
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": release})
     assert ok is True, detail
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": release["assets"][1:]}})
-    assert ok is False and "microrhododb_v2.0.1_sequences.fasta" in detail
-    assert not G.release_dir_in_git(REPO, "2.0.1") and G.release_dir_in_git(REPO, "1.7.0")
+    assert ok is False and "microrhododb_v2.1.0_sequences.fasta" in detail
+    for name in (refpkg, refpkg + ".sha256"):
+        rest = [x for x in release["assets"] if x["name"] != name]
+        ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": rest}})
+        assert ok is False and f"missing ['{name}']" in detail
+    assert not G.release_dir_in_git(REPO, "2.1.0") and G.release_dir_in_git(REPO, "1.7.0")
     detail = G.check_md2_dates(REPO, {"online": False, "blocker": {}})[1]
     assert "RELEASE_NOTES" not in detail and "CHANGELOG.md" in detail and ".zenodo.json" in detail
 
 
 # ---------------------------------------------------------------------------------- contract / exporter
 def test_release_contract_matches_frozen_inputs():
-    assert CONTRACT["dataset_release"] == "2.0.1" and CONTRACT["schema_version"] == "1.5.0"
+    assert CONTRACT["dataset_release"] == "2.1.0" and CONTRACT["schema_version"] == "1.6.0"
     assert CONTRACT["base_path"] == "/MicroRhodoDB/site/"
     assert CONTRACT["pages_url"] == "https://congjianl.github.io/MicroRhodoDB/site/"
-    assert CONTRACT["source_db"] == {"path": "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite",
-                                     "sha256": "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3",
-                                     "bytes": 99725312}
+    assert CONTRACT["source_db"] == {"path": "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite",
+                                     "sha256": "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46",
+                                     "bytes": 103686144}
     binaries = (REPO / "BINARIES.md").read_text()
     assert CONTRACT["source_db"]["sha256"] in binaries
     tree = CONTRACT["reference_tree"]
     assert V.sha256(REPO / tree["path"]) == tree["sha256"]
-    assert tree["sha256"] in (REPO / "refpkg/MR_RT_003/SHA256SUMS").read_text()
+    assert tree["sha256"] in (REPO / "refpkg/MR_RT_005/SHA256SUMS").read_text()
     assert re.fullmatch(r"[0-9a-f]{40}", LEGACY)
     vite = (REPO / "web/vite.config.ts").read_text()
     assert f'base: "{CONTRACT["base_path"]}"' in vite
@@ -641,13 +647,13 @@ def test_website_version_is_single_sourced():
     pkg = json.loads((REPO / "web/package.json").read_text())["version"]
     m = re.search(r'^WEBSITE_VERSION = "([^"]+)"', (REPO / "tools/export_web_data.py").read_text(), re.M)
     assert m and m.group(1) == pkg
-    man = REPO / "web/public/data/v2.0.1/manifest.json"
+    man = REPO / "web/public/data/v2.1.0/manifest.json"
     if man.exists():
         assert json.loads(man.read_text())["website_version"] == pkg
 
 
 def test_repository_documents_link_to_the_export_commit():
-    d = REPO / "web/public/data/v2.0.1"
+    d = REPO / "web/public/data/v2.1.0"
     if not (d / "downloads.json").exists():
         pytest.skip("export not present")
     dl = json.loads((d / "downloads.json").read_text())
@@ -712,13 +718,13 @@ MUTATIONS = {
     "V3": lambda a: (lambda p, d: p.write_text(json.dumps({**d, "dataset_release": "1.5.0"}, indent=2, sort_keys=True)))(
         a / "site/BUILD_INFO.json", json.loads((a / "site/BUILD_INFO.json").read_text())),
     "V4": lambda a: _first(a, "site/assets/*.css").unlink(),
-    "V5": lambda a: (a / "site/data/v2.0.1/summary.json").write_text(
-        (a / "site/data/v2.0.1/summary.json").read_text().replace("5466", "5467", 1)),
-    "V6": lambda a: (a / "site/data/v2.0.1/vocabulary.json").write_text("{\"not\": \"the schema\"}"),
+    "V5": lambda a: (a / "site/data/v2.1.0/summary.json").write_text(
+        (a / "site/data/v2.1.0/summary.json").read_text().replace("5466", "5467", 1)),
+    "V6": lambda a: (a / "site/data/v2.1.0/vocabulary.json").write_text("{\"not\": \"the schema\"}"),
     "V7": lambda a: (a / CONTRACT["reference_tree"]["artifact_path"]).write_bytes(
         (a / CONTRACT["reference_tree"]["artifact_path"]).read_bytes().replace(b":", b";", 1)),
-    "V8": lambda a: (a / "site/data/v2.0.1/downloads.json").write_text(
-        re.sub(r"/blob/[0-9a-f]{40}/", "/blob/v2.0.1/", (a / "site/data/v2.0.1/downloads.json").read_text())),
+    "V8": lambda a: (a / "site/data/v2.1.0/downloads.json").write_text(
+        re.sub(r"/blob/[0-9a-f]{40}/", "/blob/v2.1.0/", (a / "site/data/v2.1.0/downloads.json").read_text())),
     "V9": lambda a: _first(a, "site/assets/index-*.js").write_text(_first(a, "site/assets/index-*.js").read_text() + "\n//http://localhost:5173/\n"),
 }
 
@@ -736,7 +742,7 @@ def test_targeted_mutation_is_caught_by_its_check(artifact, tmp_path, check):
 def test_unsealed_tampering_is_caught_by_sha256sums(artifact, tmp_path):
     art = tmp_path / "art"
     shutil.copytree(artifact, art)
-    p = art / "site/data/v2.0.1/clades.json"
+    p = art / "site/data/v2.1.0/clades.json"
     p.write_bytes(p.read_bytes() + b" ")
     bad, _ = _failed(art)
     assert {"V2", "V5"} <= bad
@@ -747,7 +753,7 @@ def test_build_info_records_provenance(artifact):
     em = json.loads((artifact / bi["export_manifest"]["path"]).read_text())
     assert bi["export_manifest"]["exporter_git_commit"] == em["exporter_git_commit"] == bi["source_commit"]
     assert bi["source_db"] == CONTRACT["source_db"]
-    assert bi["dataset_release"] == "2.0.1" and bi["base_path"] == CONTRACT["base_path"]
+    assert bi["dataset_release"] == "2.1.0" and bi["base_path"] == CONTRACT["base_path"]
     assert bi["website_version"] == json.loads((REPO / "web/package.json").read_text())["version"]
     js = "".join(p.read_text(errors="replace") for p in (artifact / "site/assets").glob("index-*.js"))
     assert bi["source_commit"] in js  # footer build stamp is the same commit
@@ -757,25 +763,25 @@ def test_artifact_compare_classifies_changes(artifact, tmp_path):
     b = tmp_path / "b"
     shutil.copytree(artifact, b)
     assert R.compare(artifact, b)["identical"] is True
-    em = b / "site/data/v2.0.1/export_manifest.json"
+    em = b / "site/data/v2.1.0/export_manifest.json"
     d = json.loads(em.read_text())
     d["exporter_git_commit"] = "0" * 40
     em.write_text(json.dumps(d))
     _reseal(b)
     res = R.compare(artifact, b)
-    assert res["provenance_only_data_changes"] == ["site/data/v2.0.1/export_manifest.json"]
+    assert res["provenance_only_data_changes"] == ["site/data/v2.1.0/export_manifest.json"]
     assert res["unexpected_scientific_change"] is False
-    s = b / "site/data/v2.0.1/summary.json"
+    s = b / "site/data/v2.1.0/summary.json"
     s.write_text(s.read_text().replace("5466", "5467", 1))
     _reseal(b)
     res = R.compare(artifact, b)
-    assert "site/data/v2.0.1/summary.json" in res["scientific_data_changes"] and res["unexpected_scientific_change"] is True
-    dl = b / "site/data/v2.0.1/downloads.json"
+    assert "site/data/v2.1.0/summary.json" in res["scientific_data_changes"] and res["unexpected_scientific_change"] is True
+    dl = b / "site/data/v2.1.0/downloads.json"
     dd = json.loads(dl.read_text())
     dd["release_files"][0]["sha256"] = "f" * 64
     dl.write_text(json.dumps(dd))
     _reseal(b)
-    assert "site/data/v2.0.1/downloads.json" in R.compare(artifact, b)["scientific_data_changes"]
+    assert "site/data/v2.1.0/downloads.json" in R.compare(artifact, b)["scientific_data_changes"]
 
 
 # --------------------------------------------------------------------------------------------- rollback

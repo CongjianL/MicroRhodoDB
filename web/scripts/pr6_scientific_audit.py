@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PR-6 independent scientific-integrity audit of the website export against frozen v2.0.1.
+"""PR-6 independent scientific-integrity audit of the website export against frozen v2.1.0.
 
 Independent of tools/export_web_data.py: it reads the official SQLite database read-only, parses the
 frozen Newick files with its own parser, and compares complete keyed sets / per-key values with the
-JSON files that the website actually loads (web/public/data/v2.0.1). Every check records its expected
+JSON files that the website actually loads (web/public/data/v2.1.0). Every check records its expected
 and observed values; any mismatch makes the script exit non-zero.
 
 Sections
@@ -13,7 +13,7 @@ Sections
   T  reference tree: file identity, tips, topology (bipartitions of rooted vs IQ-TREE run1), support
      mapping (displayed support == run1 label of the same bipartition), rooted-label disagreements,
      outgroup, clades / subclades (tip sets, monophyly, support), edge map of placements
-  P  placements: current placements (tree MR_RT_003, model Q.pfam+F+R9) vs per-record placement objects
+  P  placements: current placements (tree MR_RT_005, model Q.pfam+F+I+R8) vs per-record placement objects
 
 Usage: python web/scripts/pr6_scientific_audit.py --out docs/website/pr6
 """
@@ -30,10 +30,10 @@ from pathlib import Path
 from audit_queries import SOURCE_FIELDS, PLACEMENTS
 
 REPO = Path(__file__).resolve().parents[2]
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.0.1" / "db" / "microrhododb_v2.0.1.sqlite")
-DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
-EXP = REPO / "web" / "public" / "data" / "v2.0.1"
-TREE = "MR_RT_003"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.1.0" / "db" / "microrhododb_v2.1.0.sqlite")
+DB_SHA = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
+EXP = REPO / "web" / "public" / "data" / "v2.1.0"
+TREE = "MR_RT_005"
 
 checks: list[dict] = []
 
@@ -120,7 +120,7 @@ def tip_order(node: Node) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.0.1)")
+    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.1.0)")
     a = ap.parse_args()
     global EXP
     if a.export:
@@ -128,9 +128,9 @@ def main() -> None:
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    check("D0", "official v2.0.1 SQLite sha256 unchanged", DB_SHA, sha(DB))
+    check("D0", "official v2.1.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
-    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.0.1_audit.sqlite"))
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.1.0_audit.sqlite"))
     con.execute("ATTACH DATABASE ? AS audit", (audit.resolve().as_uri() + "?mode=ro",))
     con.row_factory = sqlite3.Row
     q = lambda sql, *p: con.execute(sql, p).fetchall()  # noqa: E731
@@ -216,11 +216,11 @@ def main() -> None:
     check("R12", "E1 counted / total", [76, 79], [ev["E1"], sum(1 for r in unique if r["evidence_level"] == "E1")])
     sd = {r["status"]: (r["is_member"], r["is_candidate"]) for r in q("SELECT * FROM status_definition")}
     mc = {k for k, r in rows.items() if r["is_mrdb_representative"] and any(sd[r["membership_status"]])}
-    check("R13", "members + candidates (records, status_definition) / confident clade state", [4335, 3712],
+    check("R13", "members + candidates (records, status_definition) / confident clade state", [4339, 3727],
           [len(mc), sum(1 for k in mc if rows[k]["clade_state"] == "confident")])
-    c017 = {k for k, r in rows.items() if r["clade_id"] == "MR_CLD3_017"}
-    check("R14", "MR_CLD3_017 source records (core joins.clade_id) / tentative", [1646, 597],
-          [len(c017), sum(1 for r in rows.values() if r["tentative_clade_id"] == "MR_CLD3_017")])
+    c009 = {k for k, r in rows.items() if r["clade_id"] == "MR_CLD5_009"}
+    check("R14", "MR_CLD5_009 source records (core joins.clade_id) / tentative", [904, 480],
+          [len(c009), sum(1 for r in rows.values() if r["tentative_clade_id"] == "MR_CLD5_009")])
 
     # ------------------------------------------------------------ S: structures
     pp = q("SELECT source_acc, pdb_id FROM source_entry_pdb")
@@ -242,15 +242,15 @@ def main() -> None:
     ref_rooted = REPO / "refpkg" / TREE / "tree" / f"{TREE}.rooted.treefile"
     ref_run1 = REPO / "refpkg" / TREE / "tree" / "run1.treefile"
     web_rooted, web_run1 = EXP / "phylogeny" / f"{TREE}.rooted.treefile", EXP / "phylogeny" / "run1.treefile"
-    check("T1", "web rooted treefile and run1.treefile byte-identical to refpkg/MR_RT_003", [True, True],
+    check("T1", "web rooted treefile and run1.treefile byte-identical to refpkg/MR_RT_005", [True, True],
           [sha(web_rooted) == sha(ref_rooted), sha(web_run1) == sha(ref_run1)])
     rooted, run1 = parse_newick(ref_rooted.read_text()), parse_newick(ref_run1.read_text())
     rt, r1 = tip_order(rooted), tip_order(run1)
     alltips = frozenset(rt)
-    check("T2", "tips: 472 in rooted and run1, identical sets, no duplicates", [472, 472, True],
+    check("T2", "tips: 471 in rooted and run1, identical sets, no duplicates", [471, 471, True],
           [len(set(rt)), len(set(r1)), set(rt) == set(r1) and len(rt) == len(set(rt))])
     db_tips = {r[0] for r in q("SELECT tip_accession FROM tree_node WHERE tree_id = ? AND kind = 'tip'", TREE)}
-    check("T3", "tips == DB tree_node tips (MR_RT_003)", True, db_tips == set(rt))
+    check("T3", "tips == DB tree_node tips (MR_RT_005)", True, db_tips == set(rt))
     ref = min(alltips)
     ts_rooted, ts_run1 = tipsets(rooted), tipsets(run1)
     split_rooted = {}
@@ -263,11 +263,11 @@ def main() -> None:
             run1_label[canon(ts_run1[id(x)], alltips, ref)] = x.label
     nontriv_rooted = {s for s in split_rooted if 1 < len(s) < len(alltips) - 1}
     nontriv_run1 = {s for s in run1_label if 1 < len(s) < len(alltips) - 1}
-    check("T4", "topology: non-trivial bipartitions of rooted == run1 (rerooting preserves splits)", [True, 469],
+    check("T4", "topology: non-trivial bipartitions of rooted == run1 (rerooting preserves splits)", [True, 468],
           [nontriv_rooted == nontriv_run1, len(nontriv_run1)])
     exp_ = json.loads((EXP / "phylogeny" / "explorer.json").read_text())
     internal = [x for x in preorder(rooted) if x.children]
-    check("T5", "explorer internal nodes == rooted internal nodes (471 = 470 unrooted internal nodes + root)", len(internal), len(exp_["nodes"]))
+    check("T5", "explorer internal nodes == rooted internal nodes (470 = 469 unrooted internal nodes + root)", len(internal), len(exp_["nodes"]))
     bad_support, bad_tips, label_dis, displayed = [], 0, 0, 0
     for i, (x, en) in enumerate(zip(internal, exp_["nodes"])):
         tips = tip_order(x)
@@ -287,14 +287,14 @@ def main() -> None:
             label_dis += 1
     check("T6", "explorer nodes map to the same tip span (first, last, n) as the parsed rooted tree", 0, bad_tips)
     check("T7", "displayed support == IQ-TREE run1 SH-aLRT/UFBoot label of the same bipartition (all displayed nodes)", [], bad_support[:10])
-    check("T8", "nodes with displayed support (469 non-root bipartitions; root split shown once)", 469, displayed)
-    check("T9", "rooted-file labels attached to a different bipartition after rerooting (audit only, not displayed)", 17, label_dis)
+    check("T8", "nodes with displayed support (468 non-root bipartitions; root split shown once)", 468, displayed)
+    check("T9", "rooted-file labels attached to a different bipartition after rerooting ", 0, label_dis)
     roles = Counter(t["tip_role"] for t in exp_["tips"].values()) if isinstance(exp_["tips"], dict) else Counter()
     og = {k for k, t in exp_["tips"].items() if t["tip_role"] == "outgroup_heliorhodopsin"}
     root_children = [frozenset(tip_order(c)) for c in rooted.children]
-    check("T10", "outgroup: 15 heliorhodopsin tips form one root child", [15, True], [len(og), og in root_children])
-    check("T11", "tip roles (394 cl0.6 reps, 57 anchors, 4 seeds, 15 outgroup, 2 schizorhodopsins)",
-          {"cl0.6_representative": 394, "anchor_characterized": 57, "seed": 4, "outgroup_heliorhodopsin": 15, "boundary_schizorhodopsin": 2}, dict(roles))
+    check("T10", "outgroup: 14 heliorhodopsin tips form one root child", [14, True], [len(og), og in root_children])
+    check("T11", "tip roles (394 cl0.6 reps, 57 anchors, 4 seeds, 14 outgroup, 2 schizorhodopsins)",
+          {"cl0.6_representative": 394, "anchor_characterized": 57, "seed": 4, "outgroup_heliorhodopsin": 14, "boundary_schizorhodopsin": 2}, dict(roles))
     # clades
     clades_db = {r["clade_id"]: dict(r) for r in q("SELECT * FROM clade WHERE tree_id = ?", TREE)}
     ct = q("SELECT source_acc, coalesce(clade_id,clade_label) AS clade_id, subclade_id FROM clade_tip WHERE tree_id = ?", TREE)
@@ -306,7 +306,7 @@ def main() -> None:
     cj = json.loads((EXP / "clades.json").read_text())
     lvl1 = [c for c in clades_db.values() if c["level"] == 1]
     lvl2 = [c for c in clades_db.values() if c["level"] == 2]
-    check("T12", "DB clades: 19 level-1 groups (17 clades + 2 backbone groups) and 30 subclades", [19, 30], [len(lvl1), len(lvl2)])
+    check("T12", "DB clades: 20 level-1 groups (18 clades + 2 backbone groups) and 28 subclades", [20, 28], [len(lvl1), len(lvl2)])
     cj_ids = {c["clade_id"] for c in cj["level1"]} | {c["clade_id"] for c in cj["subclades"]}
     check("T13", "clades.json clade ids == DB clade ids", True, cj_ids == set(clades_db))
     for group in cj["level1"] + cj["subclades"]:
@@ -325,10 +325,10 @@ def main() -> None:
         sh_, uf_ = (float(v) for v in lab.split("/"))
         if (c["sh_alrt"], c["ufboot"]) != (sh_, uf_):
             bad_csupport.append((cid, c["sh_alrt"], c["ufboot"], lab))
-    check("T14", "clade_tip sizes == clade.n_tips (49 groups)", [], bad_ntips)
+    check("T14", "clade_tip sizes == clade.n_tips (48 groups)", [], bad_ntips)
     check("T15", "every clade / subclade tip set is one node of the rooted tree (monophyletic)", [], nonmono)
-    check("T16", "DB clade support == run1 label of the clade bipartition, except the documented MR_CLD3_017 legacy value",
-          [["MR_CLD3_017", 100.0, 100.0, "50.3/72"]], [list(x) for x in bad_csupport])
+    check("T16", "DB clade support == run1 label of the clade bipartition",
+          [], [list(x) for x in bad_csupport])
     audit_bad = []
     for c in cj["level1"] + cj["subclades"]:
         sa = c["support_audit"]
@@ -338,11 +338,23 @@ def main() -> None:
         if (sa["iqtree_run1_label"], sa["iqtree_run1_sh_alrt"], sa["iqtree_run1_ufboot"], sa["iqtree_run1_meets_support_thresholds"],
                 sa["db_matches_iqtree_run1"]) != (lab, sh_, uf_, meets, (c["sh_alrt"], c["ufboot"]) == (sh_, uf_)):
             audit_bad.append(c["clade_id"])
-    check("T16b", "clades.json support_audit (run1 label, thresholds SH-aLRT >= 80 and UFBoot >= 95, DB match flag) recomputed for all 49 groups",
+    check("T16b", "clades.json support_audit (run1 label, thresholds SH-aLRT >= 80 and UFBoot >= 95, DB match flag) recomputed for all 48 groups",
           [], audit_bad)
-    fails_thr = sorted(c["clade_id"] for c in cj["level1"] + cj["subclades"] if not c["support_audit"]["iqtree_run1_meets_support_thresholds"])
-    check("T16c", "groups failing the corrected support thresholds (shown with the website warning)", ["MR_CLD3_017"], fails_thr,
-          ok="MR_CLD3_017" in fails_thr)
+    searches = []
+    for i in (1, 2, 3):
+        t = parse_newick((REPO / "refpkg" / TREE / "tree" / f"run{i}.treefile").read_text())
+        sets = tipsets(t)
+        searches.append({canon(sets[id(x)], alltips, ref): x.label for x in preorder(t) if x.children and x is not t})
+    rule_bad = []
+    for c in cj["level1"] + cj["subclades"]:
+        split = canon(frozenset(tips_of[c["clade_id"]]), alltips, ref)
+        values = [tuple(float(v) for v in s_[split].split("/")) if s_.get(split) else (None, None) for s_ in searches]
+        passed = sum(a is not None and a >= 80 and u >= 95 for a, u in values)
+        sa = c["support_audit"]
+        if ([a for a, _ in values], [u for _, u in values], passed, passed >= 2) != (
+                sa["sh_alrt_searches"], sa["ufboot_searches"], sa["searches_passed"], sa["meets_clade_rule"]) or passed < 2:
+            rule_bad.append(c["clade_id"])
+    check("T16c", "support in run1, run2 and run3 recomputed from the three trees; every group passes in at least two", [], rule_bad)
     ex_mrca = {}
     for en in exp_["nodes"]:
         for cid in en["clade_mrca"] + en["subclade_mrca"]:
@@ -355,11 +367,8 @@ def main() -> None:
             want[cid] = (t_[0], t_[-1], len(t_))
     check("T17", "explorer clade/subclade MRCA nodes == parsed MRCA of DB clade_tip sets", True, ex_mrca == want)
     tip_l1 = {k: (t["level1"] or t["backbone_group"]) for k, t in exp_["tips"].items() if t.get("level1") or t.get("backbone_group")}
-    # DB encoding: backbone-group tips are clade_tip(clade_id = 'backbone_unassigned', subclade_id = MR_CLD3_B0x).
-    bb_ids = {c["clade_id"] for c in lvl1 if c["parent_label"] == "backbone"}
-    db_l1 = {r["source_acc"]: (r["subclade_id"] if r["clade_id"] == "backbone_unassigned" else r["clade_id"])
-             for r in ct if r["clade_id"] != "backbone_unassigned" or r["subclade_id"] in bb_ids}
-    unclustered_db = {r["source_acc"] for r in ct if r["clade_id"] == "backbone_unassigned" and r["subclade_id"] not in bb_ids}
+    db_l1 = {r["source_acc"]: r["clade_id"] for r in ct if r["clade_id"] != "backbone_unassigned"}
+    unclustered_db = {r["source_acc"] for r in ct if r["clade_id"] == "backbone_unassigned"}
     unclustered_ex = {k for k, t in exp_["tips"].items() if t["unclustered_backbone"]}
     check("T18", "explorer tip group == clade_tip.clade_id; 'backbone_unassigned' tips == explorer unclustered_backbone; outgroup has no group",
           [True, len(unclustered_db), True], [tip_l1 == db_l1, len(unclustered_ex), unclustered_ex == unclustered_db and not (og & set(tip_l1))])
@@ -394,7 +403,7 @@ def main() -> None:
 
     # ------------------------------------------------------------ P: placements
     pl = {r["source_acc"]: dict(r) for r in q(PLACEMENTS)}
-    check("P1", "current placements (MR_RT_003, is_current = 1)", 4837, len(pl))
+    check("P1", "current placements (MR_RT_005, is_current = 1)", 4833, len(pl))
     # Every sibling must carry the same assignment, including absence of a placement.
     by_source = {a: pl[by_mrdb_db[ma]] for a, ma in rep_db.items() if by_mrdb_db[ma] in pl}
     check("P2", "placement objects in record files: same source set as current DB placements", [len(by_source), True],

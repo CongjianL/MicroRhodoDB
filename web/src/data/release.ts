@@ -11,5 +11,14 @@ export const IDENTIFY_DATABASE = {
   sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
 } as const;
 
-export const DATASET_RELEASE = "2.0.1";
+export const DATASET_RELEASE = "2.1.0";
 export const RELEASE_LABEL = `v${DATASET_RELEASE}`;
+
+/** The canonical reference tree of this release (docs/adr/0007); data/<release>/clades.json names the same one. */
+export const TREE_ID = "MR_RT_005";
+export const CLADE_SCHEME = "MR_CLD5";
+/** The tree a release places queries and records on: branch numbers mean nothing on another tree. */
+export function treeOfRelease(release: string): string {
+  const [major, minor] = release.split(".").map(Number);
+  return major > 2 || (major === 2 && minor >= 1) ? "MR_RT_005" : "MR_RT_003";
+}

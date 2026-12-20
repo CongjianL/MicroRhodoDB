@@ -26,7 +26,7 @@ import {
   unionRows,
   variantsOf,
 } from "../../src/lib/entry";
-import { treeHighlight } from "../../src/features/entry/PhylogenySection";
+import { explorerLink, recordPosition, treeHighlight } from "../../src/features/entry/PhylogenySection";
 import { OUTGROUP_KEY } from "../../src/features/tree/TreePreview";
 import { WEB, json, readData, tips } from "./helpers";
 
@@ -188,7 +188,7 @@ describe("sequence helpers", () => {
     expect(lines.flatMap((l) => l.blocks).join("")).toBe(p.sequence);
     const fa = fasta(e, [p]);
     expect(fa.startsWith(">P02945 MRDB000001")).toBe(true);
-    expect(fa).toContain("release=v2.0.1");
+    expect(fa).toContain("release=v2.1.0");
     expect(fa.split("\n").slice(1).filter(Boolean).every((l) => l.length <= 60)).toBe(true);
     expect(fa.split("\n").slice(1).join("")).toBe(p.sequence);
   });
@@ -196,6 +196,34 @@ describe("sequence helpers", () => {
     const ev = json<{ engineered: { source_acc: string; wild_type_acc: string }[] }>("evidence-index.json");
     expect(variantsOf(ev.engineered, "A0A6P3CW41")).toContain("A0A6I8WFQ3");
     expect(variantsOf(ev.engineered, "NOPE")).toEqual([]);
+  });
+});
+
+describe("record position", () => {
+  it("a record can be a tip through a source entry that is not its representative", () => {
+    // halorhodopsin, SRII, ASR and two more: the tip has the same sequence as the representative
+    for (const [id, tip] of [["MRDB000004", "P0DMH7"], ["MRDB000030", "P0DMH8"], ["MRDB001838", "A0A411LJN5"],
+      ["MRDB003792", "A0ACD6B968"], ["MRDB004557", "Q2QCJ3"]] as const) {
+      const e = rec(id);
+      const rep = srcOf(e, e.representative_source_acc);
+      expect(rep.phylogeny.is_reference_tip, id).toBe(false);
+      expect(recordPosition(e, rep), id).toMatchObject({ placed: false, recordTip: tip, ownTip: null });
+      expect(treeHighlight(e, rep, tips())?.tip, id).toBe(tip);
+      expect(explorerLink(e, rep), id).toBe(`#/phylogeny?tip=${tip}`);
+      expect(recordPosition(e, rep).otherTips, id).toEqual([]);
+    }
+  });
+  it("names the second tip of the three records that are in the tree twice", () => {
+    for (const [id, shown, other] of [["MRDB000238", "A0A1I3DJQ0", "A0ABY1EHF9"], ["MRDB001659", "H2F487", "I0YUS5"],
+      ["MRDB003166", "A0A8S9SVI8", "A0ABW8X909"]] as const) {
+      const e = rec(id);
+      const tipsOf = (acc: string) => { const p = recordPosition(e, srcOf(e, acc)); return [p.recordTip, p.ownTip, p.otherTips.map((s) => s.source_acc)]; };
+      expect(tipsOf(shown), id).toEqual([shown, shown, [other]]);
+      expect(tipsOf(other), id).toEqual([shown, other, []]);
+    }
+    // a source entry that is not a tip itself names both
+    const e = rec("MRDB003166");
+    expect(recordPosition(e, srcOf(e, "A0ABW8WY98"))).toMatchObject({ recordTip: "A0A8S9SVI8", ownTip: null, otherTips: [{ source_acc: "A0ABW8X909" }] });
   });
 });
 
@@ -296,7 +324,7 @@ describe("integrity sweep: every record file against records-index.json", () => 
   const ri = json<RecordsIndex>("records-index.json");
   const col = Object.fromEntries((ri.columns as readonly string[]).map((c, i) => [c, i]));
   const idx = new Map<string, unknown[]>(ri.rows.map((r) => [(r as unknown[])[col.source_acc] as string, r as unknown[]]));
-  const dir = resolve(WEB, "public/data/v2.0.1/records");
+  const dir = resolve(WEB, "public/data/v2.1.0/records");
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   const releaseSources = new Set<string>();
   let nSources = 0;

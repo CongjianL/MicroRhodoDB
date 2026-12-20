@@ -5,7 +5,7 @@ import { ErrorState, LoadingSkeleton } from "../../components/States";
 import { loadNewick, loadTips, useResource } from "../../data/loaders";
 import type { Clades, MrdbEntry, SourceRecord, Tips, Vocabulary } from "../../data/types";
 import { CLADE_STATE_LABEL } from "../../lib/format";
-import { thresholdText } from "../../lib/summary";
+import { searchesText, supportBySearch, thresholdText } from "../../lib/summary";
 import { phyloQueryString } from "../tree/phyloQuery";
 import { OUTGROUP_KEY, TREE_RADIUS, TreePreview, buildTreeModel, type TreeHighlight } from "../tree/TreePreview";
 import { Row, Section, fmtNum, na } from "./ui";
@@ -28,16 +28,19 @@ interface Placement {
 }
 
 /**
- * Where the record sits on the reference tree (ADR 0005: one assignment per record, from its representative).
- * recordTip is the representative's own reference tip when that tip supplies the record assignment (no placement);
- * ownTip is the selected source entry's own tip, which can differ (or exist while the record is placed).
+ * Where the record sits on the reference tree (ADR 0005: one assignment per record).
+ * recordTip is the reference tip that supplies the record assignment (no placement): the representative's own tip, or
+ * that of another source entry, whose sequence is the same; ownTip is the selected source entry's own tip, which can differ (or exist while the record is placed).
+ * otherTips are the source entries that are tips too: three records are in the tree twice.
  */
 export function recordPosition(entry: MrdbEntry, src: SourceRecord) {
   const rep = entry.sources.find((s) => s.source_acc === entry.representative_source_acc) ?? src;
   const placed = !!src.phylogeny.placement;
-  const recordTip = !placed && rep.phylogeny.is_reference_tip ? rep.source_acc : null;
+  const tipSource = [rep, ...entry.sources].find((s) => s.phylogeny.is_reference_tip);
+  const recordTip = !placed && tipSource ? tipSource.source_acc : null;
   const ownTip = src.phylogeny.is_reference_tip ? src.source_acc : null;
-  return { rep, placed, recordTip, ownTip };
+  const otherTips = entry.sources.filter((s) => s.phylogeny.is_reference_tip && s.source_acc !== recordTip && s.source_acc !== ownTip);
+  return { rep, placed, recordTip, recordTipRole: recordTip ? tipSource!.phylogeny.tip_role : null, ownTip, otherTips };
 }
 
 /** Which tip / clade arc to highlight on the reference-tree preview: the record's position. */
@@ -73,12 +76,12 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
   const clade = cladeKey ? clades.level1.find((c) => c.clade_id === cladeKey) : undefined;
   const [showTree, setShowTree] = useState(false);
   const explorerHref = explorerLink(entry, src);
-  const { rep, recordTip, ownTip } = recordPosition(entry, src);
+  const { rep, recordTip, recordTipRole, ownTip, otherTips } = recordPosition(entry, src);
   const ownTipHref = ownTip ? href.phylogeny(phyloQueryString({ tip: ownTip })) : null;
   const multi = entry.sources.length > 1;
 
   return (
-    <Section id="phylogeny" title="Phylogenetic placement" lead={<>Reference tree MR_RT_003 (472 tips). Clade scheme MR_CLD3. Open it in the <a href={explorerHref} data-testid="record-explorer-link">phylogeny explorer</a>.</>}>
+    <Section id="phylogeny" title="Phylogenetic placement" lead={<>Reference tree MR_RT_005 (471 tips). Clade scheme MR_CLD5. Open it in the <a href={explorerHref} data-testid="record-explorer-link">phylogeny explorer</a>.</>}>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="card p-4">
           <h3 className="text-base">Assignment of {entry.mrdb_acc}{multi ? " (the record)" : ""}</h3>
@@ -90,7 +93,7 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
             {ph.placement_qc_flag ? (
               <Row k="Placement QC flag" testId="ph-qc-flag">
                 <code className="text-xs">{ph.placement_qc_flag}</code>
-                <span className="mt-1 block text-sm text-ink-2">The membership status is Type-I, but the MR_RT_003 placement is in the heliorhodopsin outgroup. The flag annotates the disagreement; the placement and the membership status are unchanged.</span>
+                <span className="mt-1 block text-sm text-ink-2">The membership status is Type-I, but the MR_RT_005 placement is in the heliorhodopsin outgroup. The flag annotates the disagreement; the placement and the membership status are unchanged.</span>
               </Row>
             ) : null}
             <Row k={ph.clade_state === "tentative" ? "Tentative clade" : "Clade"}>
@@ -105,21 +108,24 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
             <Row k="Clade source">{na(ph.clade_source)}{ph.clade_lwr !== null ? <span className="text-sm text-ink-2"> · clade LWR {fmtNum(ph.clade_lwr, 3)}</span> : null}</Row>
             <Row k="Assigned via" testId="ph-assigned-via">
               {pl ? <>EPA-ng placement of the record{multi ? <> (from its representative source entry <span className="font-mono">{rep.source_acc}</span>)</> : null}</>
-                : recordTip ? <>Reference tip <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: recordTip }))} data-testid="record-tip-link">{recordTip}</a>{multi ? " (the representative source entry)" : ""}{rep.phylogeny.tip_role ? <> <FlagBadge>{rep.phylogeny.tip_role}</FlagBadge></> : null}</>
+                : recordTip ? <>Reference tip <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: recordTip }))} data-testid="record-tip-link">{recordTip}</a>{multi ? (recordTip === rep.source_acc ? " (the representative source entry)" : " (a source entry with the same sequence)") : ""}{recordTipRole ? <> <FlagBadge>{recordTipRole}</FlagBadge></> : null}</>
                 : <span className="text-ink-2">No placement or reference tip recorded for this record</span>}
+              {otherTips.map((s) => (
+                <span key={s.source_acc} className="mt-1 block text-sm" data-testid="record-other-tip">Also a reference tip: <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: s.source_acc }))}>{s.source_acc}</a>{s.phylogeny.tip_role ? <> <FlagBadge>{s.phylogeny.tip_role}</FlagBadge></> : null}</span>
+              ))}
             </Row>
             <Row k={multi ? `Is ${src.source_acc} a reference-tree tip?` : "Reference-tree tip"} testId="ph-tip">
               {ownTip ? <>Yes{src.phylogeny.tip_role ? <> <FlagBadge>{src.phylogeny.tip_role}</FlagBadge></> : null}
                 {ownTipHref && ownTip !== recordTip ? <> · <a href={ownTipHref} data-testid="record-own-tip-link">view tip {ownTip}</a></> : null}
-                {ownTip !== recordTip && multi ? <span className="mt-1 block text-sm text-ink-2">This source entry is a tip of the reference tree, but the record assignment comes from {pl ? `the placement of ${rep.source_acc}` : `the representative ${rep.source_acc}`}.</span> : null}</>
+                {ownTip !== recordTip && multi ? <span className="mt-1 block text-sm text-ink-2">This source entry is a tip of the reference tree, but the record assignment comes from {pl ? `the placement of ${rep.source_acc}` : `reference tip ${recordTip ?? rep.source_acc}`}.</span> : null}</>
                 : <>No{recordTip ? <span className="mt-1 block text-sm text-ink-2">{src.source_acc} is not a tip; the record takes its position from reference tip {recordTip}.</span>
                   : pl ? <span className="mt-1 block text-sm text-ink-2">The record was placed onto the fixed reference tree.</span> : null}</>}
             </Row>
             {clade ? (
-              <Row k="Clade support (corrected run1)" testId="ph-support">
-                SH-aLRT {clade.support_audit.iqtree_run1_sh_alrt} / UFBoot {clade.support_audit.iqtree_run1_ufboot}{" "}
-                {clade.support_audit.iqtree_run1_meets_support_thresholds ? <FlagBadge tone="info">meets thresholds</FlagBadge> : <FlagBadge tone="warn">fails thresholds</FlagBadge>}
-                <span className="mt-1 block text-xs text-ink-2">Thresholds: {thresholdText(clades)}. Values from the original IQ-TREE run mapped to the rooted tree by bipartition.</span>
+              <Row k="Clade support" testId="ph-support">
+                {supportBySearch(clade.support_audit)}{" "}
+                <FlagBadge tone={clade.support_audit.meets_clade_rule ? "info" : "warn"}>passes in {searchesText(clade.support_audit)}</FlagBadge>
+                <span className="mt-1 block text-xs text-ink-2">One value per tree search (run1, run2, run3). A clade needs {thresholdText(clades)}.</span>
               </Row>
             ) : null}
           </dl>
@@ -140,12 +146,12 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
                 <Row k="Subclade call">{na(pl.subclade_call)}{pl.subclade_id ? ` · ${pl.subclade_id}` : ""}{pl.subclade_lwr !== null && pl.subclade_lwr !== undefined ? ` · LWR ${fmtNum(pl.subclade_lwr, 3)}` : ""}</Row>
                 {pl.track ? <Row k="Track">{pl.track}</Row> : null}
               </dl>
-              <p className="mt-2 text-xs text-ink-2">A placement is not a reconstructed tree leaf: the sequence was placed onto the fixed reference tree, which was not re-inferred. Values are shown as recorded in v2.0.1.</p>
+              <p className="mt-2 text-xs text-ink-2">A placement is not a reconstructed tree leaf: the sequence was placed onto the fixed reference tree, which was not re-inferred. Values are shown as recorded in v2.1.0.</p>
               {entry.sources.length > 1 ? <p className="mt-1 text-xs text-ink-2" data-testid="placement-record-level">Clade assignment and placement are made once per record, from its representative source entry {entry.representative_source_acc}; every source entry of {entry.mrdb_acc} shows the same values.</p> : null}
             </>
           ) : (
             <p className="mt-2 text-sm text-ink-2" data-testid="placement-none">{recordTip
-              ? `The record's ${multi ? "representative source entry " : ""}${recordTip} is a tip of the reference tree; no placement was needed.`
+              ? `The record's ${multi ? "source entry " : ""}${recordTip} is a tip of the reference tree; no placement was needed.`
               : "No placement recorded for this record."}</p>
           )}
         </div>
@@ -160,7 +166,7 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
             {!showTree ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowTree(true)} data-testid="mini-tree-show">Show on reference tree</button> : null}
           </span>
         </div>
-        {showTree ? <MiniTree entry={entry} src={src} clades={clades} /> : <p className="mt-1 text-sm text-ink-2">Loads the 472-tip tree preview (about 15 KB compressed) on request.</p>}
+        {showTree ? <MiniTree entry={entry} src={src} clades={clades} /> : <p className="mt-1 text-sm text-ink-2">Loads the 471-tip tree preview (about 15 KB compressed) on request.</p>}
       </div>
     </Section>
   );
@@ -189,7 +195,7 @@ function MiniTree({ entry, src, clades }: { entry: MrdbEntry; src: SourceRecord;
         ) : (
           <p data-testid="mini-tree-caption">This record has no clade or reference-tip position to mark ({CLADE_STATE_LABEL[src.phylogeny.clade_state].toLowerCase()}).</p>
         )}
-        <p className="mt-2 text-ink-2">Branch lengths to scale; ring segments are level-1 clades and backbone groups; hatched segments fail the corrected clade-support thresholds.</p>
+        <p className="mt-2 text-ink-2">Branch lengths to scale; ring segments are level-1 clades and backbone groups.</p>
       </div>
     </div>
   );

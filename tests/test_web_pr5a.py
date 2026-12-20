@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5a.py
 
-* D3: summary.json is reconciled against the frozen v2.0.1 SQLite with a keyed comparison
+* D3: summary.json is reconciled against the frozen v2.1.0 SQLite with a keyed comparison
   (59 SQL-replayed items + 1 independently derived item), and adversarial mutations of the exported
   distributions, crosstabs and metrics -- swapped category counts, swapped crosstab cells, renamed
   null categories, duplicate keys, extra zero categories -- are each rejected.
@@ -26,9 +26,9 @@ sys.path.insert(0, str(REPO / "web/scripts"))
 import pr5a_drilldown_golden as G  # noqa: E402
 import summary_reconcile as R  # noqa: E402
 
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.0.1/db/microrhododb_v2.0.1.sqlite")
-DATA = REPO / "web/public/data/v2.0.1"
-DB_SHA = "b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite")
+DATA = REPO / "web/public/data/v2.1.0"
+DB_SHA = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
 GOLDEN = REPO / "tests/data/web_drilldown_golden_v200.json"
 
 
@@ -141,7 +141,7 @@ def test_mutation_metric_value_detected(con, summary):
 
 def test_frozen_denominators_unchanged(summary):
     d = {k: v["value"] for k, v in summary["denominators"].items()}
-    assert (d["all_records"], d["counted_records"], d["mrdb_accessions"], d["members_candidates"]) == (5299, 5293, 5299, 4335)
+    assert (d["all_records"], d["counted_records"], d["mrdb_accessions"], d["members_candidates"]) == (5299, 5293, 5299, 4339)
 
 
 # ---------------------------------------------------------------- D1/D2/D4 drilldown accession sets
@@ -174,20 +174,20 @@ def test_clade_state_members_candidates_population(con):
     g = json.loads(GOLDEN.read_text())
     mc = [i for i in g["items"] if i["id"] == "clade_state_members_candidates"]
     assert all(i["population"] == "members_candidates" for i in mc)
-    assert sum(i["n"] for i in mc) == 4335
-    assert next(i for i in mc if i["key"] == "confident")["n"] == 3712
+    assert sum(i["n"] for i in mc) == 4339
+    assert next(i for i in mc if i["key"] == "confident")["n"] == 3727
     allr = {i["key"]: i for i in g["items"] if i["id"] == "clade_state"}
     # the all-records sets differ: the two charts must not share drilldown targets
     assert any(allr[i["key"]]["sha256"] != i["sha256"] for i in mc)
 
 
-def test_mr_cld3_017_sets(con):
+def test_mr_cld5_009_sets(con):
     g = {i["key"]: i for i in json.loads(GOLDEN.read_text())["items"] if i["kind"] == "search"}
-    assert g["formal"]["n"] == 1646
-    accs = sorted(r[0] for r in con.execute("SELECT source_acc FROM source_entry JOIN record USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) WHERE is_current=1 AND clade_id = 'MR_CLD3_017'"))
+    assert g["formal"]["n"] == 904
+    accs = sorted(r[0] for r in con.execute("SELECT source_acc FROM source_entry JOIN record USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) WHERE is_current=1 AND clade_id = 'MR_CLD5_009'"))
     assert hashlib.sha256("\n".join(accs).encode()).hexdigest() == g["formal"]["sha256"]
-    assert one_count(con, "SELECT COUNT(*) FROM source_entry JOIN record USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) WHERE is_current=1 AND clade_id = 'MR_CLD3_017' AND is_engineered = 1") == 0
-    assert g["formal_or_tentative"]["n"] == g["text_search_hits"]["n"] == 1646 + 597
+    assert one_count(con, "SELECT COUNT(*) FROM source_entry JOIN record USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) WHERE is_current=1 AND clade_id = 'MR_CLD5_009' AND is_engineered = 1") == 0
+    assert g["formal_or_tentative"]["n"] == g["text_search_hits"]["n"] == 904 + 480
 
 
 def one_count(con, sql):

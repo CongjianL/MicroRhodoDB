@@ -6,9 +6,9 @@
  *  D1  Statistics -> Browse drilldowns: filters, engineered-record inclusion and denominator.
  *  D2  Search -> Browse: structured clade / PDB / motif semantics; "same records" only for equal sets.
  *  D3  Reconciliation: keyed comparison incl. null categories and duplicate keys.
- *  D4  Clade-state drilldowns keep the 4,335 member + candidate records population.
+ *  D4  Clade-state drilldowns keep the 4,339 member + candidate records population.
  *
- * v2.0.1: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
+ * v2.1.0: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
  * representative source entry of each record; Search -> Browse still works on source entries.
  *
  * Accession sets are compared, not only counts: every drilldown is checked against (a) its per-record
@@ -71,15 +71,15 @@ const dist = (id: string) => summary().distributions.find((d) => d.id === id)!;
 
 describe("D1/D4 Statistics and Home drilldowns return exactly the counted records", () => {
   it("the DB-derived golden is for the frozen database", () => {
-    expect(golden.db_sha256).toBe("b035905c6d9f80be7adc323a24734352cbd8bd6ae6361ac608a397fcb34c34a3");
+    expect(golden.db_sha256).toBe("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
     expect(golden.items.length).toBeGreaterThan(400);
   });
 
-  it("population definitions match the frozen denominators (5,299 / 5,293 / 4,335 records)", () => {
+  it("population definitions match the frozen denominators (5,299 / 5,293 / 4,339 records)", () => {
     const n = (p: PopulationId) => R().filter((r) => inPopulation(p, r)).length;
     expect(n("all_records")).toBe(5299);
     expect(n("counted_records")).toBe(5293);
-    expect(n("members_candidates")).toBe(4335);
+    expect(n("members_candidates")).toBe(4339);
     for (const p of Object.keys(POPULATIONS) as PopulationId[]) {
       expect(sameSet(browse(drilldownQuery(p, {})!), R().filter((r) => inPopulation(p, r))), p).toBe(true);
       expect(summary().denominators[p].value, p).toBe(R().filter((r) => inPopulation(p, r)).length);
@@ -136,12 +136,12 @@ describe("D1/D4 Statistics and Home drilldowns return exactly the counted record
     }
     // The PR-5 link (no group, Browse defaults to members) returned 0 for every non-member status.
     expect(browse("status=boundary_family&eng=1").length).toBe(0);
-    expect(browse(distItemQuery(dist("membership_status"), "boundary_family")!).length).toBe(481);
+    expect(browse(distItemQuery(dist("membership_status"), "boundary_family")!).length).toBe(487);
   });
 
-  it("clade-state drilldowns keep the 4,335 member + candidate records population (D4)", () => {
+  it("clade-state drilldowns keep the 4,339 member + candidate records population (D4)", () => {
     const d = dist("clade_state_members_candidates");
-    expect(d.denominator).toEqual({ id: "members_candidates", value: 4335 });
+    expect(d.denominator).toEqual({ id: "members_candidates", value: 4339 });
     let tot = 0;
     for (const it of d.items) {
       const q = distItemQuery(d, it.key)!;
@@ -151,8 +151,8 @@ describe("D1/D4 Statistics and Home drilldowns return exactly the counted record
       expect(got.length).toBe(it.value);
       tot += got.length;
     }
-    expect(tot).toBe(4335);
-    expect(browse(distItemQuery(d, "confident")!).length).toBe(3712);
+    expect(tot).toBe(4339);
+    expect(browse(distItemQuery(d, "confident")!).length).toBe(3727);
     // The all-records chart keeps the all-records population.
     const all = dist("clade_state");
     expect(browse(distItemQuery(all, "confident")!).length).toBe(all.items.find((i) => i.key === "confident")!.value);
@@ -175,7 +175,7 @@ describe("D1/D4 Statistics and Home drilldowns return exactly the counted record
     expect(drilldownQuery("pdb_entries", {})).toBeUndefined();
     // group=member is the Browse default and is therefore omitted from the canonical query
     expect(drilldownQuery("members_candidates", { group: "member" })).toBe("unique=1&eng=1");
-    expect(browse(drilldownQuery("members_candidates", { group: "member" })!).length).toBe(2995);
+    expect(browse(drilldownQuery("members_candidates", { group: "member" })!).length).toBe(2996);
   });
 
   it("member_candidate group: tab, statuses and filter semantics", () => {
@@ -183,9 +183,9 @@ describe("D1/D4 Statistics and Home drilldowns return exactly the counted record
     expect(inGroup("member_candidate", "member") && inGroup("member_candidate", "candidate")).toBe(true);
     expect(inGroup("member_candidate", "boundary")).toBe(false);
     expect(statusesForGroup("member_candidate")).toEqual([...statusesForGroup("member"), ...statusesForGroup("candidate")]);
-    expect(browse("group=member_candidate&eng=1").length).toBe(4465); // source entries
-    expect(browse("group=member_candidate&unique=1&eng=1").length).toBe(4335); // records
-    expect(browse("group=member_candidate").length).toBe(4465 - R().filter((r) => r.is_engineered && inGroup("member_candidate", r.membership_group)).length);
+    expect(browse("group=member_candidate&eng=1").length).toBe(4469); // source entries
+    expect(browse("group=member_candidate&unique=1&eng=1").length).toBe(4339); // records
+    expect(browse("group=member_candidate").length).toBe(4469 - R().filter((r) => r.is_engineered && inGroup("member_candidate", r.membership_group)).length);
   });
 });
 
@@ -195,7 +195,7 @@ describe("D1/D4 mutation tests: corrupted drilldowns are detected", () => {
     const wrong = browse("group=all&state=confident&unique=1&eng=1");
     const def = definitionSet(d.id, "members_candidates", "confident");
     expect(sameSet(wrong, def)).toBe(false);
-    expect(wrong.length).not.toBe(3712);
+    expect(wrong.length).not.toBe(3727);
   });
   it("dropping eng=1 from an all-records link changes the set (engineered constructs)", () => {
     const def = definitionSet("evidence_level_all", "all_records", "E1");
@@ -222,24 +222,24 @@ describe("D2 Search -> Browse keeps structured semantics", () => {
     return { r, o: browseOptions(R(), q, r.keys) };
   };
 
-  it("MR_CLD3_017: formal clade filter = the 1,646 formally assigned source entries (DB golden)", () => {
-    const { r, o } = opt("MR_CLD3_017");
-    const formal = o.find((x) => x.query === "group=all&clade=MR_CLD3_017&eng=1")!;
+  it("MR_CLD5_009: formal clade filter = the 904 formally assigned source entries (DB golden)", () => {
+    const { r, o } = opt("MR_CLD5_009");
+    const formal = o.find((x) => x.query === "group=all&clade=MR_CLD5_009&eng=1")!;
     const g = golden.items.find((x) => x.kind === "search" && x.key === "formal")!;
-    expect(g.n).toBe(1646);
-    expect(formal.n).toBe(1646);
+    expect(g.n).toBe(904);
+    expect(formal.n).toBe(904);
     expect(digest(browse(formal.query))).toEqual({ n: g.n, sha256: g.sha256 });
     // the text search also matches tentative placements, so the formal view is not "the same records"
     const gt = golden.items.find((x) => x.kind === "search" && x.key === "text_search_hits")!;
     expect(r.total).toBe(gt.n);
     expect(formal.same).toBe(false);
-    expect(formal.onlySearch).toBe(gt.n - 1646);
+    expect(formal.onlySearch).toBe(gt.n - 904);
     expect(formal.onlyBrowse).toBe(0);
   });
 
-  it("MR_CLD3_017 incl. tentative equals the full search hit set (and the DB golden)", () => {
-    const { r, o } = opt("MR_CLD3_017");
-    const tent = o.find((x) => x.query === "group=all&clade=MR_CLD3_017&tent=1&eng=1")!;
+  it("MR_CLD5_009 incl. tentative equals the full search hit set (and the DB golden)", () => {
+    const { r, o } = opt("MR_CLD5_009");
+    const tent = o.find((x) => x.query === "group=all&clade=MR_CLD5_009&tent=1&eng=1")!;
     const g = golden.items.find((x) => x.kind === "search" && x.key === "formal_or_tentative")!;
     expect(digest(browse(tent.query))).toEqual({ n: g.n, sha256: g.sha256 });
     expect(tent.same).toBe(true);
@@ -248,10 +248,10 @@ describe("D2 Search -> Browse keeps structured semantics", () => {
   });
 
   it("the Browse free-text filter is never presented as equivalent for a clade ID", () => {
-    const { o } = opt("MR_CLD3_017");
+    const { o } = opt("MR_CLD5_009");
     const free = o.find((x) => x.query.includes("q="))!;
     expect(free.same).toBe(false);
-    expect(free.n).toBeLessThan(1646);
+    expect(free.n).toBeLessThan(904);
   });
 
   it("PDB ID maps to pdbid= and equals the search set", () => {
@@ -271,7 +271,7 @@ describe("D2 Search -> Browse keeps structured semantics", () => {
   });
 
   it("'same' is true only when accession sets are identical, for every option of several queries", () => {
-    for (const q of ["MR_CLD3_017", "MR_CLD3_012", "1C3W", "DTE", "bacteriorhodopsin", "Halobacterium", "proton_pump"]) {
+    for (const q of ["MR_CLD5_009", "MR_CLD3_012", "1C3W", "DTE", "bacteriorhodopsin", "Halobacterium", "proton_pump"]) {
       const r = textSearch(R(), q);
       const hits = R().filter((x) => r.keys.has(x.source_acc));
       expect(r.keys.size).toBe(r.total);
@@ -280,12 +280,12 @@ describe("D2 Search -> Browse keeps structured semantics", () => {
   });
 
   it("mutation: a corrupted hit set or mapping is not reported as the same records", () => {
-    const r = textSearch(R(), "MR_CLD3_017");
+    const r = textSearch(R(), "MR_CLD5_009");
     const keys = new Set(r.keys);
     keys.delete([...keys][0]);
-    expect(browseOptions(R(), "MR_CLD3_017", keys).some((o) => o.same)).toBe(false);
+    expect(browseOptions(R(), "MR_CLD5_009", keys).some((o) => o.same)).toBe(false);
     keys.add("NOT_A_RECORD");
-    expect(browseOptions(R(), "MR_CLD3_017", keys).some((o) => o.same)).toBe(false);
+    expect(browseOptions(R(), "MR_CLD5_009", keys).some((o) => o.same)).toBe(false);
   });
 });
 

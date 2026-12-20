@@ -1,4 +1,4 @@
-"""Release checks for the v2.0.1 sequences FASTA, rebuilt from MRDB_DB200 by tools/export_sequences_fasta.py."""
+"""Release checks for the v2.1.0 sequences FASTA, rebuilt from MRDB_DB200 by tools/export_sequences_fasta.py."""
 
 import hashlib
 import os
@@ -12,11 +12,11 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "tools/export_sequences_fasta.py"
-ASSET = "releases/v2.0.1/microrhododb_v2.0.1_sequences.fasta"
+ASSET = "releases/v2.1.0/microrhododb_v2.1.0_sequences.fasta"
 HEADER = re.compile(r"^>(MRDB\d{6}) rep=(\S+) sources=(\S+) status=(\S+) evidence=(E[1-5]) func=(\S+) "
                     r"clade=(\S+) engineered=([01])$")
 
-pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.0.1 core file")
+pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.1.0 core file")
 
 
 @pytest.fixture(scope="module")
@@ -99,21 +99,12 @@ def clade_tokens_v200(con):
     return out
 
 
-def test_clade_tokens_equal_independent_sql_and_v170(built):
+def test_clade_tokens_equal_independent_sql(built):
     got = {HEADER.match(h).group(1): HEADER.match(h).group(7) for h, _ in parse(built[0])}
     con = sqlite3.connect(f"file:{Path(os.environ['MRDB_DB200']).resolve()}?mode=ro", uri=True)
-    reps = dict(con.execute("SELECT mrdb_acc, representative_source_acc FROM record"))
     want = clade_tokens_v200(con)
     con.close()
     assert got == want
-    assert sum(v == "none" for v in got.values()) == 597
-    assert sum(v.startswith("TENTATIVE:") for v in got.values()) == 682
-    # The v1.7.0 sequences FASTA carries the same token on the line of each record's representative source entry.
-    v170 = REPO / "releases/v1.7.0/tables/sequences_v170.fasta"
-    if v170.is_file():
-        old = {}
-        for line in v170.read_text().splitlines():
-            if line.startswith(">"):
-                fields = line[1:].split()
-                old[fields[1]] = dict(f.split("=", 1) for f in fields[2:])["clade"]
-        assert {acc: old[rep] for acc, rep in reps.items()} == got
+    assert sum(v == "none" for v in got.values()) == 570
+    assert sum(v.startswith("TENTATIVE:") for v in got.values()) == 715
+    assert all("MR_CLD5_" in v for v in got.values() if v != "none")

@@ -66,9 +66,9 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     expect(parseVerdictFile("[1, 2]", SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
   });
   it("another schema version", () => {
-    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.0.1"; }), SERVED);
+    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.1.0"; }), SERVED);
     expect(r).toMatchObject({ ok: false, kind: "schema_version" });
-    if (!r.ok) expect(r.reason).toContain("2.0.1");
+    if (!r.ok) expect(r.reason).toContain("2.1.0");
   });
   it("a file made against another release, naming both releases", () => {
     const r = parseVerdictFile(edit((d) => { d.dataset_release = "1.6.2"; }), SERVED);
@@ -93,7 +93,7 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
     expect(r).toMatchObject({ ok: false, kind: "invalid" });
     if (!r.ok) expect(r.reason).toContain("verdicts[0].detection");
   });
-  it("a clade ID that is not an MR_CLD3 ID (it would become a link)", () => {
+  it("a clade ID that is not an MR_CLD ID (it would become a link)", () => {
     const r = parseVerdictFile(edit((d) => {
       (d.verdicts as Record<string, unknown>[])[2].clade_id = "javascript:alert(1)";
     }), SERVED);

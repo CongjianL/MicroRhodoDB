@@ -1,7 +1,7 @@
 /**
  * PR-7 deployment smoke tests for a built artifact (served like GitHub Pages) or the live site (read-only).
  * Covers: root redirect + base path, BUILD_INFO provenance, every mandatory route, MRDB and source-accession deep
- * links, PDB and predicted-structure loading, MR_CLD3_017 legacy status and corrected run1 support, responsive layout
+ * links, PDB and predicted-structure loading, clade support per tree search and the pages of the earlier clades, responsive layout
  * and accessibility (axe serious/critical), missing-data and external-outage behaviour, security headers in HTML
  * (CSP) and network confinement. External structure services are answered from committed fixtures.
  * See playwright.smoke.config.ts for targets and environment variables.
@@ -103,19 +103,20 @@ test.describe("deep links and scientific warnings", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("MR_CLD3_017: tentative caveat, corrected run1 support 50.3/72, legacy assignment", async ({ page, watch }) => {
+  test("clade support per tree search; an earlier clade ID opens the page that names its successors", async ({ page, watch }) => {
     await page.goto("#/record/A0A135LS53");
     const rec = page.getByTestId("record-page");
     await expect(rec).toContainText("tentative");
-    await expect(rec).toContainText("SH-aLRT 50.3 / UFBoot 72");
-    await page.goto("#/clade/MR_CLD3_017");
+    await expect(rec).toContainText("MR_CLD5_007");
+    await page.goto("#/clade/MR_CLD5_018");
     const cp = page.getByTestId("clade-page");
-    await expect(cp.getByTestId("clade-support")).toContainText("SH-aLRT 50.3 / UFBoot 72");
-    await expect(cp.getByTestId("clade-support")).toContainText("fails thresholds");
-    await expect(cp.getByText("legacy assignment", { exact: true })).toBeVisible();
+    await expect(cp.getByTestId("clade-support")).toContainText("UFBoot 91, 98, 99");
+    await expect(cp.getByTestId("clade-support")).toContainText("passes in 2 of 3 searches");
+    await page.goto("#/clade/MR_CLD3_017");
+    await expect(page.getByTestId("published-clade-page")).toContainText("MR_RT_003");
+    await expect(page.getByTestId("clade-successors")).toContainText("MR_CLD5_009");
     await page.goto("#/");
-    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("50.3");
-    await expect(page.getByTestId("legend-support-MR_CLD3_017")).toContainText("72");
+    await expect(page.getByTestId("legend-support-MR_CLD5_018")).toHaveText("95.7 / 91");
     expect(watch.errors).toEqual([]);
   });
 });
@@ -143,7 +144,7 @@ raw.describe("failure behaviour (expected failed requests; uncaught errors are n
   raw("missing data file: error with Retry, Retry recovers", async ({ page }) => {
     const errs = pageErrors(page);
     let fail = true;
-    await page.route("**/data/v2.0.1/summary.json", (r) => (fail ? r.fulfill({ status: 404, body: "missing" }) : r.fallback()));
+    await page.route("**/data/v2.1.0/summary.json", (r) => (fail ? r.fulfill({ status: 404, body: "missing" }) : r.fallback()));
     await page.goto("#/");
     const alert = page.getByRole("alert").filter({ hasText: /Could not load/ }).first();
     await rawExpect(alert).toBeVisible();

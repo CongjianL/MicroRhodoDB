@@ -34,7 +34,7 @@ export function FunctionLabel({ func }: { func: FuncClass }) {
   );
 }
 
-/** Warning marker for records whose (tentative) clade fails the corrected run1 support thresholds. */
+/** Warning marker for records whose (tentative) clade does not meet the clade rule. */
 export function SupportCaveat({ cladeId, label }: { cladeId: string; label: string }) {
   return (
     <span className="badge badge-warn" title={`${cladeId}: ${label}`}>

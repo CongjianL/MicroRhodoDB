@@ -694,3 +694,26 @@ unchanged; `const` values move from `2.0.0` to `2.0.1`.
 - **Downloads.** `release_files` lists the seven v2.0.1 release assets pinned in BINARIES.md: the data dictionaries
   are `data_dictionary_v201.tsv` and `data_dictionary_audit_v201.tsv`, and Env v0.3.0 is attached to the v2.0.1
   Release as well.
+
+## 20. Dataset v2.1.0 (reference tree MR_RT_005; schema 1.6.0)
+
+The website moves to dataset release v2.1.0 (`data/v2.1.0/`); the website version is also 2.1.0.
+
+- **Inputs.** `releases/v2.1.0/db/microrhododb_v2.1.0.sqlite` (SHA-256 `f915f77e...d46`) and
+  `microrhododb_v2.1.0_audit.sqlite` (`3856cb15...46e`), read-only and checksum-verified, and `refpkg/MR_RT_005/`.
+- **Tree.** `phylogeny/` holds MR_RT_005 (`MR_RT_005.rooted.treefile`, `run1.treefile`, `explorer.json`). Every support label
+  of the rooted file is the run1 value of its branch, so the derived Newick and its README are no longer exported.
+- **Clades.** `clades.json` holds the MR_CLD5 clades. The clade rule needs both cutoffs in at least two of three searches
+  (`support_thresholds.n_searches`, `min_searches`). `support_audit` gains `ufboot_searches` and `sh_alrt_searches` (run1, run2,
+  run3; null where the search lacks the branch), `searches_passed` and `meets_clade_rule`. Backbone groups have their own
+  clade call, like clades.
+- **Earlier clades.** `clades.json` `published` lists the 49 MR_CLD3 clades with the MR_CLD5 clades that hold their records now
+  (counted in `clade_assignment` and checked against `clade_crosswalk`). A subclade's records that are now in a level-1 clade or
+  backbone group and in no subclade count under that group: 22 of the 25 records of MR_CLD3_009.01 are now MR_CLD5_B01.
+  `#/clade/<MR_CLD3 id>` shows that list, and text search and `#/phylogeny?clade=` link to it. Browse filters accept MR_CLD5 clades only.
+- **Reference tips.** `e1_anchors` and `representatives` gain `reference_tip`: the source entry of the record that is a tip. For
+  five records it is not the representative (halorhodopsin, sensory rhodopsin II and *Anabaena* sensory rhodopsin among them).
+- **Identification** stays on v1.7.0. Its placements name branches of MR_RT_003, so they are listed and not drawn.
+- **Record changes.** `tests/data/web_record_changes_v200.json` lists every cell that differs from v1.7.0, each explained by a
+  signed decision, the new tree (checked against the files of `refpkg/MR_RT_005`) or the function rules.
+- **Downloads.** `release_files` lists the seven v2.1.0 release assets pinned in BINARIES.md.

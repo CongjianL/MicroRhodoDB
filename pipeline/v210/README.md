@@ -116,11 +116,7 @@ Not part of this build, and needed before v2.1.0 can be published:
   current calls, the curated retinal sites and `refpkg/MR_RT_005`, the canonical tree the core names. Build and pin the final
   one from the released core. `tests/test_identify_bundle_v2.py` identifies every record against a trial bundle
   (`MRDB_IDENTIFY_GATE=1`): on 2026-12-20 all 5,299 got their clade and subclade of the release;
-- the website export, which still reads MR_RT_003;
-- the Python package (`src/microrhododb/api.py` accepts schema v200.1 only), a Parquet rule for v2.1.0 in the Snakefile,
-  `tools/build_download_archives.py` (packs MR_RT_003), `tests/test_sequences_fasta_v200.py` (v2.0.1 counts) and the main
-  README;
-- the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
+- the release step: date, notes, GitHub Release, PyPI and the website deployment (MAINTENANCE.md).
 
 The gene-model checks of MRDB001935, MRDB003109 and MRDB005189 are done (`curation/v210/gene_model_checks_v210.md`): the
 lysines and the signed statuses hold, the deposited gene models are wrong, and the records carry a gene-model flag.

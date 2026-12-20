@@ -61,20 +61,20 @@ export default function AboutPage() {
 
             <h2>Reference phylogeny and clades</h2>
             <p>
-              Records are placed on the {S("tree_tips")}-tip MR_RT_003 reference tree, rooted on the heliorhodopsin outgroup. The classification comprises{" "}
+              Records are placed on the {S("tree_tips")}-tip MR_RT_005 reference tree, rooted on the heliorhodopsin outgroup. The classification comprises{" "}
               <strong>{c.display}</strong>. Level-1 clades are {r.level1.min_tips}–{r.level1.max_tips}-tip clades with {thresholdText(c)}; subclades are{" "}
-              {r.subclade.min_tips}–{r.subclade.max_tips}-tip clades with SH-aLRT ≥ {r.subclade.min_sh_alrt} and UFBoot ≥ {r.subclade.min_ufboot}. {r.backbone_group}
+              {r.subclade.min_tips}–{r.subclade.max_tips}-tip clades with SH-aLRT ≥ {r.subclade.min_sh_alrt} and UFBoot ≥ {r.subclade.min_ufboot} in at least {r.min_searches} of {r.n_searches} tree searches. {r.backbone_group}
             </p>
             <p>
-              Support values shown on this site are the original IQ-TREE values mapped to the rooted tree by bipartition. Internal-node labels in the rooted
-              tree file are not used because several were found to be attached to the wrong nodes after re-rooting.
+              Support values on the tree are those of the release tree search (run1). Every internal label of the rooted tree file was checked against that
+              search: each is the value of the same branch. In the earlier tree file, MR_RT_003, 17 labels stood one branch off.
             </p>
 
             <h2>Release provenance</h2>
             <dl className="not-prose grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
               <dt className="text-ink-2">Dataset release</dt><dd>v{m.dataset_release} ({m.release_date}), schema revision {m.schema_revision}</dd>
               <dt className="text-ink-2">Source database</dt><dd><span className="break-all font-mono text-xs leading-5">{m.source_db.file}<br />SHA-256 {m.source_db.sha256}</span><br /><span data-testid="about-database-built">Database built {m.database_built}</span></dd>
-              <dt className="text-ink-2">Reference tree</dt><dd className="break-all font-mono text-xs leading-5">MR_RT_003.rooted.treefile SHA-256 {m.refpkg.rooted_treefile_sha256}</dd>
+              <dt className="text-ink-2">Reference tree</dt><dd className="break-all font-mono text-xs leading-5">MR_RT_005.rooted.treefile SHA-256 {m.refpkg.rooted_treefile_sha256}</dd>
               <dt className="text-ink-2">Website data schema</dt><dd>{m.schema_version} (website {m.website_version})</dd>
               <dt className="text-ink-2" id="license">License</dt><dd>{m.license}</dd>
             </dl>

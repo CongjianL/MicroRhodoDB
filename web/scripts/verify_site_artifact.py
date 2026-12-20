@@ -366,7 +366,7 @@ def verify(art: Path, repo: Path | None = None, expect_commit: str | None = None
                 if f.get("in_git_at_tag") and (not p.is_file() or sha256(p) != f["sha256"]):
                     e.append(f"release file {f['path']} differs from the repository")
             for f in dl.get("refpkg_files", []):
-                p = repo / "refpkg/MR_RT_003" / f["path"]
+                p = repo / "refpkg/MR_RT_005" / f["path"]
                 if not p.is_file() or sha256(p) != f["sha256"]:
                     e.append(f"refpkg file {f['path']} differs from the repository")
     rep.add("V8", "download paths and checksums", e)

@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: >-
   If you use MicroRhodoDB, please cite it using the metadata in this file.
-  No DOI has been minted for v2.0.1: cite the release version and the GitHub
-  Release https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.0.1.
+  No DOI has been minted for v2.1.0: cite the release version and the GitHub
+  Release https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0.
   A companion data-descriptor manuscript is in preparation for submission to
   Database (Oxford) or Scientific Data; this file will be updated with the
   paper citation once it is published.
@@ -10,13 +10,13 @@ title: >-
   MicroRhodoDB: a versioned, evidence-aware knowledgebase of Type-I microbial
   rhodopsins
 type: dataset
-version: 2.0.1
-date-released: "2026-12-17"
+version: 2.1.0
+date-released: "2026-12-20"
 authors:
   - given-names: CongJian
     family-names: Li
 repository-code: "https://github.com/CongjianL/MicroRhodoDB"
-url: "https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.0.1"
+url: "https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0"
 license: CC-BY-4.0
 keywords:
   - microbial rhodopsins
@@ -32,8 +32,8 @@ abstract: >-
   PF01036/PF18761 and gives each an explicit, evidence-graded membership status
   (Type-I member, candidate, boundary family, heliorhodopsin outgroup, decoy),
   QC, redundancy, AlphaFold DB, retinal-pocket and GTDB taxonomy annotations, a
-  placement on the MR_RT_003 reference tree (472 tips; 19 level-1 groups, of
-  which 13 are named after characterised members and 6 carry provisional
+  placement on the MR_RT_005 reference tree (471 tips; 20 level-1 groups, of
+  which 15 are named after characterised members and 5 carry provisional
   names), and a five-level function evidence ladder (E1 experimental to E5
   none) with the basis of every call, function-call conflict flags and linked
   publications. Engineered constructs are excluded from all counts, a

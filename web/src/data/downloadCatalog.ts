@@ -1,12 +1,12 @@
 import { IDENTIFY_LABEL, RELEASE_LABEL } from "./release";
 
 const REPO = "https://github.com/CongjianL/MicroRhodoDB";
-export const rawFile = (path: string) => `${REPO}/raw/${IDENTIFY_LABEL}/${path}`;
+export const rawFile = (path: string) => `${REPO}/raw/${RELEASE_LABEL}/${path}`;
 export const releaseAsset = (name: string, tag = IDENTIFY_LABEL) => `${REPO}/releases/download/${tag}/${name}`;
 export const mirrorAsset = (name: string, tag = IDENTIFY_LABEL) => `https://microrhododb.org/downloads/${tag}/${name}`;
 export const releasesPage = `${REPO}/releases`;
 export const databaseCommand = { label: "Python API", command: `pip install microrhododb==${RELEASE_LABEL.slice(1)}` };
-export const TREE_DIR = "refpkg/MR_RT_003";
+export const TREE_DIR = "refpkg/MR_RT_005";
 
 interface CatalogFile {
   path: string;
@@ -14,12 +14,12 @@ interface CatalogFile {
   description: string;
 }
 export const databaseFiles: CatalogFile[] = [
-  { path: "microrhododb_v2.0.1_sequences.fasta", label: "All sequences (FASTA)", description: "Protein sequence of every record, with its UniProtKB source entries." },
-  { path: "db/microrhododb_v2.0.1.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
-  { path: "db/microrhododb_v2.0.1_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
-  { path: "microrhododb_v2.0.1_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 45 tables and their checksums in one archive." },
-  { path: "data_dictionary_v201.tsv", label: "Core data dictionary", description: "Definitions of the core tables and columns." },
-  { path: "data_dictionary_audit_v201.tsv", label: "Audit data dictionary", description: "Definitions of the audit tables and columns." },
+  { path: "microrhododb_v2.1.0_sequences.fasta", label: "All sequences (FASTA)", description: "Protein sequence of every record, with its UniProtKB source entries." },
+  { path: "db/microrhododb_v2.1.0.sqlite", label: "Core database (SQLite)", description: "Current records, source entries, measurements and publications." },
+  { path: "db/microrhododb_v2.1.0_audit.sqlite", label: "Audit database (SQLite)", description: "Curation history, validation results and superseded values." },
+  { path: "microrhododb_v2.1.0_parquet.tar.gz", label: "Core tables (Parquet)", description: "All 46 tables and their checksums in one archive." },
+  { path: "data_dictionary_v210.tsv", label: "Core data dictionary", description: "Definitions of the core tables and columns." },
+  { path: "data_dictionary_audit_v210.tsv", label: "Audit data dictionary", description: "Definitions of the audit tables and columns." },
   { path: "db/microrhododb_env_v0.3.0.sqlite", label: "Environmental database (MicroRhodoDB-Env v0.3.0)",
     description: "23,834 rhodopsin-family sequences from GTDB R232 and ten MGnify genome catalogues. A separate database, not counted in MicroRhodoDB." },
 ];
@@ -35,9 +35,9 @@ export const structureAssets: ReleaseAsset[] = [
     bytes: 1568, sha256: "154246fd61c6565a774c515a83fd5179fe181dbc62874c1a793a415ea7d3eb61" },
 ];
 export const treeFiles: CatalogFile[] = [
-  { path: "tree/MR_RT_003.rooted.treefile", label: "Reference tree (Newick)", description: "Rooted MR_RT_003 tree used for identification." },
-  { path: "clades/MR_CLD3_clades.tsv", label: "Clade table", description: "MR_CLD3 clade definitions for the reference tree." },
-  { path: "clades/MR_CLD3_tips.tsv", label: "Tip-to-clade table", description: "MR_CLD3 clade assignments for reference tips." },
+  { path: "tree/MR_RT_005.rooted.treefile", label: "Reference tree (Newick)", description: "Rooted MR_RT_005 tree with the support of each branch." },
+  { path: "clades/MR_CLD5_clades.tsv", label: "Clade table", description: "MR_CLD5 clades with their support in each tree search." },
+  { path: "clades/MR_CLD5_tips.tsv", label: "Tip-to-clade table", description: "MR_CLD5 clade assignments of the reference tips." },
 ];
 
 export interface ReleaseAsset {
@@ -58,9 +58,9 @@ export const detection: ReleaseAsset = {
   bytes: 194864, sha256: "5aef464ad0cd9478de9f3bc26fea803b1d70ba662d1e069b59050e2906e5f445",
 };
 export const reference: ReleaseAsset = {
-  name: "mrdb-refpkg-MR_RT_003_v1.7.0.tar.gz", label: "Full reference package",
-  description: "MR_RT_003 tree, alignments, placement models and clade tables.",
-  bytes: 584156, sha256: "6504e4d2a8dac2fa8fc0c362fca07a1d61d8ef3ced0b7083f792d3b3adb5cff8",
+  name: "mrdb-refpkg-MR_RT_005_v2.1.0.tar.gz", label: "Full reference package",
+  description: "MR_RT_005 tree, alignments, placements, placement models and clade tables.",
+  bytes: 2444860, sha256: "a93480492fda78f64937354951c015c236757cd510a21940c564894cad41d8ad",
 };
 
 export const referenceSets = [

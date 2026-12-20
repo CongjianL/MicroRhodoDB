@@ -21,14 +21,14 @@ const PAGES: { name: string; hash: string; ready: (p: Page) => Promise<void> }[]
     await expect(p.getByTestId("chart-evidence").locator("svg").first()).toBeVisible();
   } },
   { name: "browse", hash: "#/browse", ready: async (p) => { await expect(p.getByTestId("results-table")).toBeVisible(); } },
-  { name: "browse_clade017_tent", hash: "#/browse?group=all&eng=1&clade=MR_CLD3_017&tent=1", ready: async (p) => {
+  { name: "browse_clade017_tent", hash: "#/browse?group=all&eng=1&clade=MR_CLD5_009&tent=1", ready: async (p) => {
     await expect(p.getByTestId("results-table")).toBeVisible();
   } },
   { name: "record_P02945", hash: "#/record/P02945", ready: async (p) => { await expect(p.getByTestId("sequence")).toBeVisible(); } },
   { name: "about", hash: "#/about", ready: async (p) => { await expect(p.getByRole("heading", { name: "Release provenance" })).toBeVisible(); } },
   // PR-4: Phylogeny is a real page now (was planned_phylogeny)
   { name: "phylogeny", hash: "#/phylogeny", ready: async (p) => { await expect(p.getByTestId("tree-canvas")).toBeVisible(); } },
-  { name: "clade_017", hash: "#/clade/MR_CLD3_017", ready: async (p) => { await expect(p.getByTestId("clade-tree-canvas")).toBeVisible(); } },
+  { name: "clade_017", hash: "#/clade/MR_CLD5_009", ready: async (p) => { await expect(p.getByTestId("clade-tree-canvas")).toBeVisible(); } },
   // PR-5 section pages
   { name: "statistics", hash: "#/statistics", ready: async (p) => { await expect(p.getByTestId("chart-evidence-level")).toBeVisible(); } },
   { name: "evidence", hash: "#/evidence", ready: async (p) => { await expect(p.getByTestId("e1-table")).toBeVisible(); } },

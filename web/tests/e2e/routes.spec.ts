@@ -35,18 +35,16 @@ test.describe("Routing, history and static assets under /MicroRhodoDB/site/", ()
     expect(watch.errors).toEqual([]);
   });
 
-  test("tentative placements on records carry the MR_CLD3_017 caveat", async ({ page, watch }) => {
+  test("tentative placements on records name the clade and its support", async ({ page, watch }) => {
     await page.goto("#/record/A0A135LS53");
     const rec = page.getByTestId("record-page");
     await expect(rec).toContainText("tentative");
-    await expect(rec).toContainText("MR_CLD3_017");
-    await expect(rec).toContainText("SH-aLRT 50.3 / UFBoot 72");
+    await expect(rec).toContainText("MR_CLD5_007");
+    await expect(rec).toContainText("passes in 3 of 3 searches");
     await page.getByTestId("record-clade-link").click();
-    await expect(page).toHaveURL(/#\/clade\/MR_CLD3_017$/);
+    await expect(page).toHaveURL(/#\/clade\/MR_CLD5_007$/);
     const cp = page.getByTestId("clade-page");
-    // PR-4: the real Clade Explorer page replaces the placeholder; corrected run1 support + legacy flag
-    await expect(cp.getByTestId("clade-support")).toContainText("SH-aLRT 50.3 / UFBoot 72");
-    await expect(cp.getByTestId("clade-support")).toContainText("fails thresholds");
+    await expect(cp.getByTestId("clade-support")).toContainText("passes in 3 of 3 searches");
     await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
     await page.goBack();
     await expect(page.getByTestId("record-page")).toBeVisible();
@@ -75,8 +73,8 @@ test.describe("Routing, history and static assets under /MicroRhodoDB/site/", ()
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByTestId("planned-notice")).toHaveCount(0);
     }
-    await page.goto("#/clade/MR_CLD3_017");
-    await expect(page.getByTestId("clade-page")).toContainText("SH-aLRT 50.3 / UFBoot 72");
+    await page.goto("#/clade/MR_CLD5_018");
+    await expect(page.getByTestId("clade-page")).toContainText("SH-aLRT 95.7, 95.4, 95.2");
     expect(watch.errors).toEqual([]);
   });
 
@@ -85,7 +83,7 @@ test.describe("Routing, history and static assets under /MicroRhodoDB/site/", ()
     const nav = page.getByRole("navigation", { name: "Primary", exact: true });
     await nav.getByRole("link", { name: "Browse" }).click();
     await expect(page).toHaveURL(/#\/browse$/);
-    await expect(page.getByTestId("browse-count")).toHaveText("3,087");
+    await expect(page.getByTestId("browse-count")).toHaveText("3,088");
     await expect(nav.getByRole("link", { name: "Browse" })).toHaveAttribute("aria-current", "page");
     await nav.getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/#\/about$/);
@@ -95,7 +93,7 @@ test.describe("Routing, history and static assets under /MicroRhodoDB/site/", ()
     await expect(page.getByTestId("stat-cards")).toBeVisible();
     await page.goto("#/browse?group=all&evidence=E2");
     await page.reload();
-    await expect(page.getByTestId("browse-count")).toHaveText("101"); // E2 source entries of counted records (v1.7.0: 110)
+    await expect(page.getByTestId("browse-count")).toHaveText("103"); // E2 source entries of counted records (v1.7.0: 110)
     await page.goto("#/record/P02945");
     await page.reload();
     await expect(page.getByTestId("record-page")).toHaveAttribute("data-focus", "P02945");

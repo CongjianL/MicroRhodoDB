@@ -39,5 +39,5 @@ SELECT representative_source_acc AS source_acc, tree_id, model AS model_tag, bes
        placement_subclade_id AS subclade_id, subclade_lwr, n_credible95, lwr_weighted_pendant,
        clade_call, subclade_call, placement_qc, clade_call_qc, NULL AS track
 FROM record JOIN clade_assignment USING (mrdb_acc)
-WHERE basis='placement' AND is_current AND tree_id='MR_RT_003'
+WHERE basis='placement' AND is_current
 """

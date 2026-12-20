@@ -20,7 +20,7 @@ describe("Browse URL state", () => {
   it("round-trips a fully specified state through the canonical query string", () => {
     const s: BrowseState = {
       ...DEFAULT_STATE, group: "all", status: "typeI_member_core", q: "halo rhodopsin", func: "proton_pump",
-      evidence: "E1", clade: "MR_CLD3_017", tent: true, sub: "MR_CLD3_017.01", state: "tentative", domain: "none",
+      evidence: "E1", clade: "MR_CLD5_009", tent: true, sub: "MR_CLD5_009.01", state: "tentative", domain: "none",
       motif: "DTE", residue: "K", pdb: true, pdbid: "1C3W", afdb: "0", conflict: true, curated: true, unique: true, eng: true, pub: true,
       lin: "Bacteroidota", lmin: 200, lmax: 400, sort: "length", dir: "desc", page: 3, size: 100,
     };
@@ -69,13 +69,13 @@ describe("Browse filtering on the exported index", () => {
     expect(count("group=all&eng=1&unique=1")).toBe(5299);
   });
 
-  it("default view = Type-I member source entries minus engineered constructs (3,087); unique=1 counts records", () => {
+  it("default view = Type-I member source entries minus engineered constructs (3,088); unique=1 counts records", () => {
     const members = mv(S, "typeI_members");
     const reps = all.filter((r) => r.is_mrdb_representative);
     const engMembers = reps.filter((r) => r.membership_group === "member" && r.is_engineered).length;
-    expect(count("")).toBe(3087);
+    expect(count("")).toBe(3088);
     expect(count("unique=1")).toBe(members - engMembers);
-    expect(count("unique=1")).toBe(2991);
+    expect(count("unique=1")).toBe(2992);
     expect(count("eng=1&unique=1")).toBe(members);
     // every source entry of a record shares the record's calls, so a call filter keeps whole records
     expect(distinctRecords("")).toBe(count("unique=1"));
