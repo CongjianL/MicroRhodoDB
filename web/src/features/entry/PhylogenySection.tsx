@@ -31,6 +31,7 @@ interface Placement {
  * Where the record sits on the reference tree (ADR 0005: one assignment per record).
  * recordTip is the reference tip that supplies the record assignment (no placement): the representative's own tip, or
  * that of another source entry, whose sequence is the same; ownTip is the selected source entry's own tip, which can differ (or exist while the record is placed).
+ * otherTips are the source entries that are tips too: three records are in the tree twice.
  */
 export function recordPosition(entry: MrdbEntry, src: SourceRecord) {
   const rep = entry.sources.find((s) => s.source_acc === entry.representative_source_acc) ?? src;
@@ -38,7 +39,8 @@ export function recordPosition(entry: MrdbEntry, src: SourceRecord) {
   const tipSource = [rep, ...entry.sources].find((s) => s.phylogeny.is_reference_tip);
   const recordTip = !placed && tipSource ? tipSource.source_acc : null;
   const ownTip = src.phylogeny.is_reference_tip ? src.source_acc : null;
-  return { rep, placed, recordTip, recordTipRole: recordTip ? tipSource!.phylogeny.tip_role : null, ownTip };
+  const otherTips = entry.sources.filter((s) => s.phylogeny.is_reference_tip && s.source_acc !== recordTip && s.source_acc !== ownTip);
+  return { rep, placed, recordTip, recordTipRole: recordTip ? tipSource!.phylogeny.tip_role : null, ownTip, otherTips };
 }
 
 /** Which tip / clade arc to highlight on the reference-tree preview: the record's position. */
@@ -74,7 +76,7 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
   const clade = cladeKey ? clades.level1.find((c) => c.clade_id === cladeKey) : undefined;
   const [showTree, setShowTree] = useState(false);
   const explorerHref = explorerLink(entry, src);
-  const { rep, recordTip, recordTipRole, ownTip } = recordPosition(entry, src);
+  const { rep, recordTip, recordTipRole, ownTip, otherTips } = recordPosition(entry, src);
   const ownTipHref = ownTip ? href.phylogeny(phyloQueryString({ tip: ownTip })) : null;
   const multi = entry.sources.length > 1;
 
@@ -108,6 +110,9 @@ export function PhylogenySection({ entry, src, clades, vocab, caveats }: { entry
               {pl ? <>EPA-ng placement of the record{multi ? <> (from its representative source entry <span className="font-mono">{rep.source_acc}</span>)</> : null}</>
                 : recordTip ? <>Reference tip <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: recordTip }))} data-testid="record-tip-link">{recordTip}</a>{multi ? (recordTip === rep.source_acc ? " (the representative source entry)" : " (a source entry with the same sequence)") : ""}{recordTipRole ? <> <FlagBadge>{recordTipRole}</FlagBadge></> : null}</>
                 : <span className="text-ink-2">No placement or reference tip recorded for this record</span>}
+              {otherTips.map((s) => (
+                <span key={s.source_acc} className="mt-1 block text-sm" data-testid="record-other-tip">Also a reference tip: <a className="font-mono" href={href.phylogeny(phyloQueryString({ tip: s.source_acc }))}>{s.source_acc}</a>{s.phylogeny.tip_role ? <> <FlagBadge>{s.phylogeny.tip_role}</FlagBadge></> : null}</span>
+              ))}
             </Row>
             <Row k={multi ? `Is ${src.source_acc} a reference-tree tip?` : "Reference-tree tip"} testId="ph-tip">
               {ownTip ? <>Yes{src.phylogeny.tip_role ? <> <FlagBadge>{src.phylogeny.tip_role}</FlagBadge></> : null}

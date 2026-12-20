@@ -63,11 +63,11 @@ export default function AboutPage() {
             <p>
               Records are placed on the {S("tree_tips")}-tip MR_RT_005 reference tree, rooted on the heliorhodopsin outgroup. The classification comprises{" "}
               <strong>{c.display}</strong>. Level-1 clades are {r.level1.min_tips}–{r.level1.max_tips}-tip clades with {thresholdText(c)}; subclades are{" "}
-              {r.subclade.min_tips}–{r.subclade.max_tips}-tip clades with SH-aLRT ≥ {r.subclade.min_sh_alrt} and UFBoot ≥ {r.subclade.min_ufboot}. {r.backbone_group}
+              {r.subclade.min_tips}–{r.subclade.max_tips}-tip clades with SH-aLRT ≥ {r.subclade.min_sh_alrt} and UFBoot ≥ {r.subclade.min_ufboot} in at least {r.min_searches} of {r.n_searches} tree searches. {r.backbone_group}
             </p>
             <p>
-              Support values shown on this site are the original IQ-TREE values mapped to the rooted tree by bipartition. Internal-node labels in the rooted
-              tree file are not used because several were found to be attached to the wrong nodes after re-rooting.
+              Support values on the tree are those of the release tree search (run1). Every internal label of the rooted tree file was checked against that
+              search: each is the value of the same branch. In the earlier tree file, MR_RT_003, 17 labels stood one branch off.
             </p>
 
             <h2>Release provenance</h2>

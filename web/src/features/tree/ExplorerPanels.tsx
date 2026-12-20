@@ -131,7 +131,8 @@ export interface PlacementInfo {
   edge: string | null;
   targets: number[];
   placement: Record<string, unknown> | null;
-  isTip: boolean;
+  /** The reference tip that holds the record, when it has no placement. It can be a source entry other than sourceAcc. */
+  tip: string | null;
 }
 
 const PL_FIELDS: [string, string][] = [
@@ -150,8 +151,10 @@ export function PlacementPanel({ tree, info, mrdb, onFocus }: { tree: XTree; inf
       {info !== "loading" && info !== "error" ? (
         !info.entry ? (
           <p className="text-sm text-[#8a3c04]" data-testid="placement-missing">No record {mrdb} in v2.1.0.</p>
-        ) : info.isTip ? (
-          <p className="text-sm" data-testid="placement-is-tip">Source <span className="font-mono">{info.sourceAcc}</span> is itself a reference tip, so it has no placement. <a href={href.phylogeny(phyloQueryString({ tip: info.sourceAcc }))}>Show the tip</a>.</p>
+        ) : info.tip ? (
+          <p className="text-sm" data-testid="placement-is-tip">{info.tip === info.sourceAcc
+            ? <>Source <span className="font-mono">{info.tip}</span> is itself a reference tip, so it has no placement.</>
+            : <>The record has no placement: its source entry <span className="font-mono">{info.tip}</span>, with the same sequence as {info.sourceAcc}, is a reference tip.</>} <a href={href.phylogeny(phyloQueryString({ tip: info.tip }))}>Show the tip</a>.</p>
         ) : !info.placement ? (
           <p className="text-sm text-ink-2" data-testid="placement-none">No placement is recorded for source <span className="font-mono">{info.sourceAcc}</span>.</p>
         ) : (

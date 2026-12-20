@@ -87,6 +87,8 @@ describe("clades of the earlier reference tree", () => {
     expect(published("MR_CLD3_017").successors.map((s) => [s.clade_id, s.n_shared])).toEqual([["MR_CLD5_009", 870], ["MR_CLD5_007", 678]]);
     expect(published("MR_CLD3_B01").successors).toEqual([{ clade_id: "MR_CLD5_B02", n_shared: 90, frac_of_published: 1, frac_of_current: 1 }]);
     expect(published("MR_CLD3_B02").successors).toEqual([]);
+    expect(published("MR_CLD3_009.01").successors.map((s) => [s.clade_id, s.n_shared])).toEqual([["MR_CLD5_B01", 22]]);
+    expect(published("MR_CLD3_002.01").successors.map((s) => [s.clade_id, s.n_shared])).toEqual([["MR_CLD5_002.01", 28], ["MR_CLD5_002", 3]]);
   });
   it("never share an ID with a current clade", () => {
     const current = new Set([...C.level1, ...C.subclades].map((c) => c.clade_id));

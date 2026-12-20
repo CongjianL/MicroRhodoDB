@@ -166,6 +166,12 @@ export const PDB_RE = /^[1-9][A-Z0-9]{3}$/;
 export const CLADE_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})$/;
 export const SUBCLADE_RE = /^MR_CLD[35]_(?:\d{3}|B\d{2})\.\d{2}$/;
 
+/** The ID of an earlier clade (MR_CLD3, reference tree MR_RT_003), or null. Its page names the clades that hold its records now. */
+export function earlierCladeId(raw: string): string | null {
+  const up = raw.trim().toUpperCase();
+  return up.startsWith("MR_CLD3_") && (CLADE_RE.test(up) || SUBCLADE_RE.test(up)) ? up : null;
+}
+
 /**
  * Universal search routing (Home and header search). Pure function; unit tested.
  * Accessions open the record route (which resolves source accessions and reports unknown ones);
@@ -176,7 +182,8 @@ export function routeForQuery(raw: string): string {
   if (!q) return href.browse();
   const up = q.toUpperCase();
   if (MRDB_RE.test(up) || UNIPROT_RE.test(up)) return href.record(up);
-  if (/^MR_CLD3_/.test(up) && (CLADE_RE.test(up) || SUBCLADE_RE.test(up))) return href.clade(up);   // earlier clades: their page names the successors
+  const earlier = earlierCladeId(up);
+  if (earlier) return href.clade(earlier);
   const base = new URLSearchParams({ group: "all", eng: "1" });
   if (PDB_RE.test(up) && /[A-Z]/.test(up)) base.set("pdbid", up);
   else if (CLADE_RE.test(up)) base.set("clade", up);

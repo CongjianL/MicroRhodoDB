@@ -52,38 +52,39 @@ python web/scripts/pr1_support_label_audit.py
 
 | Input | Check | On failure |
 |---|---|---|
-| `releases/v1.6.0/db/microrhododb_v1.6.0.sqlite` | SHA-256 `379a2543...dce17f` | exit 2 `BLOCKED_DATA_SOURCE` |
+| `releases/v2.1.0/db/microrhododb_v2.1.0.sqlite` (or `--db`) | SHA-256 `f915f77e...1d46` | exit 2 `BLOCKED_DATA_SOURCE` |
+| `releases/v2.1.0/db/microrhododb_v2.1.0_audit.sqlite` (or `--audit`) | SHA-256 `3856cb15...846e` | exit 2 `BLOCKED_DATA_SOURCE` |
 | `refpkg/MR_RT_005/{tree/MR_RT_005.rooted.treefile, tree/run1.treefile, tips.tsv, clades/*.tsv}` | `refpkg/MR_RT_005/SHA256SUMS`; rooted tree pinned | exit 2 `BLOCKED_DATA_SOURCE` |
 | `predicted_structure.pdb_file` (stored release-relative, e.g. `structures/B0R633_esmfold.pdb`) | resolved by `releases/*/<pdb_file>`; exactly one match; SHA-256 equals the frozen value | exit 3 `STRUCTURE_SOURCE_ANOMALY` |
 | Any contract invariant (empty strings outside `EMPTY_STRING_RULES`, tip/clade mismatches, distribution totals vs denominators, ...) | in-exporter `require(...)` | exit 4 `CONTRACT_VIOLATION` |
 
-The exporter writes into `<out>/.staging-v1.6.0/` and renames it into place. It only replaces an existing
-`<out>/v1.6.0/` that contains `export_manifest.json` (a previous export).
+The exporter writes into `<out>/.staging-v2.1.0/` and renames it into place. It only replaces an existing
+`<out>/v2.1.0/` that contains `export_manifest.json` (a previous export).
 
 ## Output (`<out>/`)
 
 ```
 current.json                         {"dataset_release","path","schema_version"}
-v1.6.0/manifest.json                 release, input checksums, counts, exporter commit + git_dirty (no timestamps)
-v1.6.0/summary.json                  28 metrics + 15 distributions, each with its SQL (or source file) and denominator
-v1.6.0/records-index.json            5,466 rows x 46 columns (Browse / search; 25 in schema 1.0.0)
-v1.6.0/accessions.json               by_source (5,466) and by_mrdb (5,299)
-v1.6.0/records/MRDB*.json            5,299 entries; every v_master column, PDB links, AFDB, predicted, publications
-v1.6.0/sequences/corpus.fasta        5,466 sequences
-v1.6.0/structures-index.json         438 PDB entries, 2 predicted models, AFDB URL template
-v1.6.0/structures/predicted/*.pdb    byte copies of releases/v1.0/structures/{A0A9X2L7U0,B0R633}_esmfold.pdb
-v1.6.0/evidence-index.json           E1 set, call conflicts, curated overrides, policies
-v1.6.0/clades.json                   17 level-1 clades + 2 backbone groups, 30 subclades, function consensus, support audit
+v2.1.0/manifest.json                 release, input checksums, counts, exporter commit + git_dirty (no timestamps)
+v2.1.0/summary.json                  36 metrics + 22 distributions, each with its SQL (or source file) and denominator
+v2.1.0/records-index.json            5,466 rows x 46 columns (Browse / search; 25 in schema 1.0.0)
+v2.1.0/accessions.json               by_source (5,466) and by_mrdb (5,299)
+v2.1.0/records/MRDB*.json            5,299 entries; every v_master column, PDB links, AFDB, predicted, publications
+v2.1.0/sequences/corpus.fasta        5,466 sequences
+v2.1.0/structures-index.json         438 PDB entries, 2 predicted models, AFDB URL template
+v2.1.0/structures/predicted/*.pdb    byte copies of releases/v1.0/structures/{A0A9X2L7U0,B0R633}_esmfold.pdb
+v2.1.0/evidence-index.json           E1 set, call conflicts, curated overrides, policies
+v2.1.0/clades.json                   18 level-1 clades + 2 backbone groups, 28 subclades, function consensus, support audit
                                      (+ IQ-TREE run1 SH-aLRT/UFBoot numbers, threshold flag, clade_rule; schema 1.1.0)
                                      (+ mrca_node, placement_counts, e1_anchors, representatives; schema 1.2.0)
                                      (+ assignment_counts, placement_counts.by_call_and_qc, placement_only_records; 1.3.0)
-v1.6.0/vocabulary.json               membership-status, function-class, E1-E5 and clade-state definitions (schema 1.1.0)
-v1.6.0/phylogeny/                    rooted Newick (byte copy), tips, clade_tips, tree_stats, support_audit, robustness, preview.svg
-                                     schema 1.2.0: explorer.json (943 nodes, 472 tips, run1 support, edge_map),
+v2.1.0/vocabulary.json               membership-status, function-class, E1-E5 and clade-state definitions (schema 1.1.0)
+v2.1.0/phylogeny/                    rooted Newick (byte copy), tips, clade_tips, tree_stats, support_audit, robustness, preview.svg
+                                     schema 1.2.0: explorer.json (941 nodes, 471 tips, run1 support, edge_map),
                                      run1.treefile (byte copy)
-v1.6.0/publications.json             121 publications, 255 active links, 7 inactive links (audit only)
-v1.6.0/watchlist.json                181 candidates, isolated from the corpus
-v1.6.0/export_manifest.json          sha256/bytes/records of every other file
+v2.1.0/publications.json             121 publications, 255 active links, 7 inactive links (audit only)
+v2.1.0/watchlist.json                181 candidates, isolated from the corpus
+v2.1.0/export_manifest.json          sha256/bytes/records of every other file
 ```
 
 Determinism: sorted keys, compact separators, UTF-8, `allow_nan=False`, trailing newline, stable row order, full

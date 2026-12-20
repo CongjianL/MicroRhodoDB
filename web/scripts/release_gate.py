@@ -215,25 +215,29 @@ def check_md5_maintenance(repo: Path, ctx: dict):
     return not hits, f"{len(hits)} placeholder line(s) in MAINTENANCE.md" + (": " + " | ".join(hits) if hits else "")
 
 
-def binaries_assets(repo: Path) -> tuple[list[dict], list[str]]:
+def binaries_assets(repo: Path) -> tuple[list[dict], dict[str, int | None]]:
     """Assets of the dataset release's GitHub Release: the 3-column BINARIES.md rows whose path is under
-    releases/v<rel>/ (the rule tools/export_web_data.py build_downloads uses), plus a MicroRhodoDB_v<rel>.tar.gz
-    archive if BINARIES.md names one. Rows of other releases stay on their own Releases."""
+    releases/v<rel>/ (the rule tools/export_web_data.py build_downloads uses), the 4-column "Download archives" rows
+    named *_v<rel>.tar.gz, plus a MicroRhodoDB_v<rel>.tar.gz archive if BINARIES.md names one. Rows of other releases
+    stay on their own Releases."""
     rel = dataset_release(repo)
     text = read(repo, "BINARIES.md")
     rows = re.findall(r"^\|\s*`(" + re.escape(f"releases/v{rel}/") + r"[^`]+)`\s*\|\s*(\d+)\s*\|\s*`([0-9a-f]{64})`\s*\|\s*$",
                       text, re.M)
     dbs = [{"name": Path(p).name, "path": p, "size": int(n), "sha256": h} for p, n, h in rows]
-    archives = sorted(set(re.findall(r"`(MicroRhodoDB_v" + re.escape(rel) + r"\.tar\.gz)`", text)))
-    return dbs, archives
+    archives = {name: None for name in re.findall(r"`(MicroRhodoDB_v" + re.escape(rel) + r"\.tar\.gz)`", text)}
+    archives |= {name: int(n) for name, n in re.findall(
+        r"^\|\s*`([^`/]+_v" + re.escape(rel) + r"\.tar\.gz)`\s*\|\s*(\d+)\s*\|\s*`[0-9a-f]{64}`\s*\|\s*`[0-9a-f]{64}`\s*\|\s*$",
+        text, re.M)}
+    return dbs, dict(sorted(archives.items()))
 
 
 def check_ra1_release_assets(repo: Path, ctx: dict):
     """Every asset BINARIES.md lists is attached to the GitHub Release of the dataset release, with the stated size."""
     dbs, archives = binaries_assets(repo)
     expected = {d["name"]: d["size"] for d in dbs}
-    for a in archives:
-        expected[a] = None
+    for a, size in archives.items():
+        expected[a] = size
         expected[a + ".sha256"] = None
     rel = ctx.get("release")
     if rel is None:

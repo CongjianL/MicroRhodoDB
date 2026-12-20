@@ -134,6 +134,34 @@ test.describe("Clade Explorer pages", () => {
     await page.goto("#/clade/MR_CLD3_B02");
     await expect(old).toContainText("are in no clade now");
     await expect(page.getByTestId("clade-successors")).toHaveCount(0);
+    // a subclade whose records are now a backbone group, and one with records outside the subclades of their clade
+    await page.goto("#/clade/MR_CLD3_009.01");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("MR_CLD5_B01");
+    await expect(rows.first()).not.toContainText("no subclade");
+    await expect(old).toContainText("3 of its records are in no clade now");
+    await page.goto("#/clade/MR_CLD3_002.01");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText("MR_CLD5_002, no subclade");
+    await expect(old).not.toContainText("in no clade now");
+    expect(watch.errors).toEqual([]);
+  });
+
+  test("text search and the tree explorer link an earlier clade ID to its page", async ({ page, watch }) => {
+    await page.goto("#/search?q=MR_CLD3_017");
+    await expect(page.getByTestId("earlier-clade")).toContainText("earlier reference tree MR_RT_003");
+    await page.getByTestId("earlier-clade").getByRole("link").click();
+    await expect(page.getByTestId("published-clade-page")).toHaveAttribute("data-clade", "MR_CLD3_017");
+    await page.goto("#/search?q=MR_CLD3_999");
+    await expect(page.getByTestId("text-status")).toContainText("No corpus record matches");
+    await page.goto("#/phylogeny?clade=MR_CLD3_009.01");
+    await page.getByTestId("clade-missing").getByRole("link").click();
+    await expect(page.getByTestId("published-clade-page")).toHaveAttribute("data-clade", "MR_CLD3_009.01");
+    await page.goto("#/phylogeny?clade=MR_CLD5_999");
+    await expect(page.getByTestId("clade-missing")).toContainText("MR_CLD5_999 is not a clade of MR_RT_005");
+    await page.goto("#/phylogeny?clade=MR_CLD5_B01");
+    await expect(page.getByTestId("tree-toolbar")).toBeVisible();
+    await expect(page.getByTestId("clade-missing")).toHaveCount(0);
     expect(watch.errors).toEqual([]);
   });
 

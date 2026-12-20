@@ -27,7 +27,7 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   {
     id: "tentative",
     q: "What does a tentative clade mean?",
-    a: <>The placement model put the record in a clade but the placement failed quality control (distant placement, low confidence). Tentative placements are shown separately and are not counted as clade assignments. See <a href={href.section("methods", "s=phylogeny")}>Methods: clades</a>.</>,
+    a: <>The placement model put the record in a clade but the record is too far from the reference tips: its pendant branch is longer than 1.0 substitutions per site (LWR-weighted mean). Tentative placements are shown separately and are not counted as clade assignments. See <a href={href.section("methods", "s=phylogeny")}>Methods: clades</a>.</>,
   },
   {
     id: "sequence-search",

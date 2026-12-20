@@ -110,7 +110,9 @@ bR position 96, so it cannot yet be derived from them.
 | `clade_function_consensus` | (`level`, `group_id`) | E1 consensus per clade and subclade | `clade_function_consensus` |
 | `clade_crosswalk` | (`clade_id`, `scheme`, `other_id`) | overlap between clade schemes | `clade_crosswalk` |
 
-MR_RT_001 and MR_RT_002, their placements and MR_CLD/MR_CLD2 clades go to the audit file.
+MR_RT_001 and MR_RT_002, their placements and MR_CLD/MR_CLD2 clades go to the audit file. The audit table `placement` holds
+only those two trees, all with `is_current = 0`. Its data dictionary still describes MR_RT_003 as the current placement; that
+text is from v1.x, and current placements are in the core table `clade_assignment`.
 
 For a record's clade, read `clade_assignment` with `is_current = 1`: one row per record on the canonical tree (MR_RT_005 from
 v2.1.0, docs/adr/0007). On MR_RT_005 `clade_id` holds only a usable clade, and the `placement_*` columns the raw group. The

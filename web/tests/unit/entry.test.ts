@@ -210,7 +210,20 @@ describe("record position", () => {
       expect(recordPosition(e, rep), id).toMatchObject({ placed: false, recordTip: tip, ownTip: null });
       expect(treeHighlight(e, rep, tips())?.tip, id).toBe(tip);
       expect(explorerLink(e, rep), id).toBe(`#/phylogeny?tip=${tip}`);
+      expect(recordPosition(e, rep).otherTips, id).toEqual([]);
     }
+  });
+  it("names the second tip of the three records that are in the tree twice", () => {
+    for (const [id, shown, other] of [["MRDB000238", "A0A1I3DJQ0", "A0ABY1EHF9"], ["MRDB001659", "H2F487", "I0YUS5"],
+      ["MRDB003166", "A0A8S9SVI8", "A0ABW8X909"]] as const) {
+      const e = rec(id);
+      const tipsOf = (acc: string) => { const p = recordPosition(e, srcOf(e, acc)); return [p.recordTip, p.ownTip, p.otherTips.map((s) => s.source_acc)]; };
+      expect(tipsOf(shown), id).toEqual([shown, shown, [other]]);
+      expect(tipsOf(other), id).toEqual([shown, other, []]);
+    }
+    // a source entry that is not a tip itself names both
+    const e = rec("MRDB003166");
+    expect(recordPosition(e, srcOf(e, "A0ABW8WY98"))).toMatchObject({ recordTip: "A0A8S9SVI8", ownTip: null, otherTips: [{ source_acc: "A0ABW8X909" }] });
   });
 });
 

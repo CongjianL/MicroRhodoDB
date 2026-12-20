@@ -259,5 +259,5 @@ cd releases/v1.7.0 && sha256sum -c SHA256SUMS
 ## Licence and citation
 
 Data: CC BY 4.0 (GTDB-derived tables: CC BY-SA 4.0). Code: MIT. Cite the release you used via `CITATION.cff`. No DOI has been minted yet: cite the
-release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0).
+release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0).
 Maintenance, hosting and update policy: `MAINTENANCE.md`.

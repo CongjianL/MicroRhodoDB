@@ -1341,7 +1341,7 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     put(R + "structures-index.json", dumps({"dataset_release": DATASET_RELEASE, "pdb": pdb_index,
                                             "predicted": pred_index,
                                             "afdb_url_template": "https://alphafold.ebi.ac.uk/files/AF-<acc>-F1-model_v6.pdb",
-                                            "chain_mapping": "not provided in v2.0 (no PDB chain/residue to UniProt mapping is claimed)"}),
+                                            "chain_mapping": f"not provided in v{DATASET_RELEASE} (no PDB chain/residue to UniProt mapping is claimed)"}),
         len(pdb_index))
 
     # ---------------- evidence index
@@ -1549,13 +1549,26 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
     for c in rows(con, "SELECT clade_id, level, name, coalesce(parent_clade_id, parent_label) AS parent_clade_id FROM clade "
                        "WHERE tree_id = ? ORDER BY level, clade_id", OLD_TREE_ID):
         column = "clade_id" if c["level"] == 1 else "subclade_id"
-        n = con.execute(f"SELECT count(*) FROM clade_assignment WHERE tree_id = ? AND model = 'Q_pfam_F_R9' AND {column} = ?",
-                        (OLD_TREE_ID, c["clade_id"])).fetchone()[0]
-        published.append(dict(c, n_records=n, successors=rows(con, """
-            SELECT other_id AS clade_id, n_shared, frac_of_mr_cld3 AS frac_of_published, frac_of_other AS frac_of_current
-            FROM clade_crosswalk WHERE clade_id = ? AND scheme = ? ORDER BY n_shared DESC, other_id""", c["clade_id"], SCHEME)))
+        # clade_crosswalk compares clades with clades and subclades with subclades. Records of a subclade can now be in a
+        # clade or backbone group and in no subclade, so a subclade counts them under that level-1 group.
+        now = "clade_id" if c["level"] == 1 else "coalesce(subclade_id, clade_id)"
+        members = [r["now"] for r in rows(con, f"""
+            SELECT n.now FROM clade_assignment o JOIN (SELECT mrdb_acc, {now} AS now FROM clade_assignment WHERE is_current = 1) n
+            USING (mrdb_acc) WHERE o.tree_id = ? AND o.model = 'Q_pfam_F_R9' AND o.{column} = ?""", OLD_TREE_ID, c["clade_id"])]
+        shared = Counter(x for x in members if x)
+        n = len(members)
+        successors = [{"clade_id": x, "n_shared": k, "frac_of_published": round(k / n, 3), "frac_of_current": round(k / con.execute(
+            "SELECT count(*) FROM clade_assignment WHERE is_current = 1 AND ? IN (clade_id, subclade_id)", (x,)).fetchone()[0], 3)}
+            for x, k in sorted(shared.items(), key=lambda kv: (-kv[1], kv[0]))]
+        crosswalk = {r["other_id"]: (r["n_shared"], r["frac_of_mr_cld3"], r["frac_of_other"]) for r in rows(
+            con, "SELECT other_id, n_shared, frac_of_mr_cld3, frac_of_other FROM clade_crosswalk WHERE clade_id = ? AND scheme = ?",
+            c["clade_id"], SCHEME)}
+        require({x["clade_id"]: (x["n_shared"], x["frac_of_published"], x["frac_of_current"]) for x in successors
+                 if c["level"] == 1 or "." in x["clade_id"]} == crosswalk,
+                f"{c['clade_id']}: the successors differ from clade_crosswalk")
+        published.append(dict(c, n_records=n, successors=successors))
     require({x["clade_id"] for p in published for x in p["successors"]} <= {c["clade_id"] for c in level1 + sub},
-            "clade_crosswalk names an unknown clade")
+            "a successor is not a current clade")
     put(R + "clades.json", dumps({"dataset_release": DATASET_RELEASE, "tree_id": TREE_ID, "scheme": SCHEME,
                                   "display": f"{sum(c['kind'] == 'clade' for c in level1)} level-1 clades + "
                                              f"{sum(c['kind'] == 'backbone_group' for c in level1)} backbone groups",

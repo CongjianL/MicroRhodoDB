@@ -143,6 +143,17 @@ test.describe("Phylogeny explorer", () => {
     expect(watch.errors).toEqual([]);
   });
 
+  test("a placement link of a record that is a tip through another source entry shows that tip", async ({ page, watch }) => {
+    await page.goto("#/phylogeny?placement=MRDB000004");
+    const panel = page.getByTestId("placement-is-tip");
+    await expect(panel).toContainText("its source entry P0DMH7, with the same sequence as B0R2U4, is a reference tip");
+    await panel.getByRole("link", { name: "Show the tip" }).click();
+    await expect(page.getByTestId("info-tip")).toHaveAttribute("data-acc", "P0DMH7");
+    await page.goto("#/record/MRDB001659?section=phylogeny");
+    await expect(page.getByTestId("record-other-tip")).toContainText("Also a reference tip: I0YUS5");
+    expect(watch.errors).toEqual([]);
+  });
+
   test("placement deep link highlights only the best_edge branch and shows stored fields verbatim", async ({ page, watch }) => {
     await page.goto("#/phylogeny?placement=MRDB000101");
     const pp = page.getByTestId("placement-panel");

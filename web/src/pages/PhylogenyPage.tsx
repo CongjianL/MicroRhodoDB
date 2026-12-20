@@ -15,6 +15,7 @@ import { loadRecord, releaseFileUrl } from "../data/loaders";
 import type { Clades, MrdbEntry } from "../data/types";
 import { fmtInt } from "../lib/format";
 import { searchesText, supportBySearch, thresholdText } from "../lib/summary";
+import { recordPosition } from "../features/entry/PhylogenySection";
 import { downloadText } from "../features/entry/ui";
 import {
   COLOR_MODES, buildColorScheme, collapsedAncestors, isDescendant, level1Mrcas, placementTargets, scopeScheme, searchTips, subcladeMrcas,
@@ -84,6 +85,8 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
   const tipMissing = !!q.tip && tipPre === null;
   // ?clade=
   const cladePre = q.clade ? mrcas.get(q.clade) ?? null : null;
+  const cladeMissing = !!q.clade && cladePre === null;
+  const earlierClade = cladeMissing && clades.published.clades.some((c) => c.clade_id === q.clade);
   // ?placement=
   const placement = usePlacement(tree, q.placement, q.src);
   const placementPre = placement !== "loading" && placement !== "error" && placement ? placement.targets : [];
@@ -179,6 +182,9 @@ function Explorer({ tree, clades, params }: { tree: XTree; clades: Clades; param
 
       {crumbs ? <Breadcrumbs items={crumbs} /> : null}
       {tipMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="tip-missing">Tip <span className="font-mono">{q.tip}</span> is not a tip of MR_RT_005. Placed records are not tips; use the record's placement link instead.</p> : null}
+      {cladeMissing ? <p className="mb-2 text-sm text-[#8a3c04]" data-testid="clade-missing">{earlierClade
+        ? <><span className="font-mono">{q.clade}</span> is a clade of the earlier reference tree {clades.published.tree_id}. <a href={href.clade(q.clade!)}>See where its records are now</a>.</>
+        : <><span className="font-mono">{q.clade}</span> is not a clade of MR_RT_005.</>}</p> : null}
       {q.edge ? <p className="mb-2 text-sm wrap-anywhere">{queryTargets.length
         ? <>Placement of <strong>{q.label ?? "query"}</strong> on reference branch {q.edge}.</>
         : <>Reference branch {q.edge} is unavailable.</>}</p> : null}
@@ -285,12 +291,12 @@ function usePlacement(tree: XTree, mrdb: string | null, src: string | null): Pla
     loadRecord(mrdb).then(
       (entry: MrdbEntry | null) => {
         if (!alive) return;
-        if (!entry) return setSt({ entry: null, sourceAcc: null, edge: null, targets: [], placement: null, isTip: false });
+        if (!entry) return setSt({ entry: null, sourceAcc: null, edge: null, targets: [], placement: null, tip: null });
         const s = entry.sources.find((x) => x.source_acc === src) ?? entry.sources.find((x) => x.source_acc === entry.representative_source_acc) ?? entry.sources[0];
-        const ph = s.phylogeny;
-        const pl = (ph.placement ?? null) as Record<string, unknown> | null;
+        const { recordTip, ownTip } = recordPosition(entry, s);
+        const pl = (s.phylogeny.placement ?? null) as Record<string, unknown> | null;
         const edge = pl ? ((pl.best_edge as string | null) ?? null) : null;
-        setSt({ entry, sourceAcc: s.source_acc, edge, targets: placementTargets(tree, edge), placement: pl, isTip: ph.is_reference_tip });
+        setSt({ entry, sourceAcc: s.source_acc, edge, targets: placementTargets(tree, edge), placement: pl, tip: ownTip ?? recordTip });
       },
       () => alive && setSt("error"),
     );

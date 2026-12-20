@@ -7,20 +7,25 @@ Every difference must follow from ADR 0005: a non-representative source entry ta
 E1 call is made once (MRDB001659 and MRDB001838 become E1 at record level), and the two pointers that v2 no longer
 stores per entry (exact_duplicate_of, e1_representative) are derived from the record. Three more reasons come from later
 releases: a signed correction (audit.curation_decision), the canonical tree MR_RT_005 of v2.1.0 (the clade fields), and
-the function rules run again on its clades. `explain()` checks each of them against the v2 tables and returns the reason
-for each changed cell.
+the function rules run again on its clades. `explain()` checks each of them and returns the reason for each changed cell: the
+clade fields against the files of refpkg/MR_RT_005, the others against the v2 tables.
 
     python web/scripts/record_changes_v200.py --v170 OLD.sqlite --db CORE.sqlite --audit AUDIT.sqlite \
         --out tests/data/web_record_changes_v200.json
 """
 import argparse
+import csv
+import functools
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_queries import SOURCE_FIELDS  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
 
 V170_SQL = """
 SELECT v.*, f.e2_ref, f.e2_identity, f.override_rule, m.status_reason, p.reviewed, r.pocket_string_br,
@@ -49,6 +54,9 @@ FROM audit.curation_decision
 WHERE table_name IN ('function_call', 'membership') AND release NOT LIKE '1.%' AND release <> '2.0.0'
 """
 CANONICAL_TREE = "MR_RT_005"
+PRIMARY_MODEL = "Q_pfam_F_I_R8"
+BACKBONE_RE = re.compile(r"MR_CLD5_B\d\d")
+E2_MIN_IDENTITY = 0.60
 CLADE_FIELDS = {"clade_id", "subclade_id", "clade_source", "clade_lwr", "placement_call", "clade_name",
                 "tentative_clade_id", "tentative_clade_name", "placement_qc_flag"}
 CALL_FIELDS = {"evidence_level", "function_basis", "e2_ref", "e2_identity", "override_rule", "call_conflict_detail"}
@@ -80,9 +88,76 @@ def load(v170, core, audit):
         signed.setdefault(mrdb, {})[field] = (decision, value)
     trees = {t for (t,) in new.execute("SELECT DISTINCT tree_id FROM clade_assignment WHERE is_current = 1")}
     assert trees == {CANONICAL_TREE}, trees
+    consensus = dict(tuple(r) for r in new.execute(
+        "SELECT group_id, clade_function FROM clade_function_consensus WHERE consensus_status = 'consensus'"))
+    expected = reference_package_clades(b)
     for row in b.values():
         row["signed_corrections"] = signed.get(row["mrdb_acc"], {})
+        row["reference_package"] = expected[row["mrdb_acc"]]
+        # the function of the subclade, or of the clade when the subclade has none
+        row["clade_function"] = consensus.get(row["subclade_id"]) or consensus.get(row["clade_id"])
     return a, b
+
+
+def _tsv(path):
+    with open(path) as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def reference_package_clades(b):
+    """{mrdb_acc: {clade field: value}} from the files of refpkg/MR_RT_005 and the signed clade names, without the database's
+    clade tables. Tips come from MR_CLD5_tips.tsv and the outgroup of tips.tsv, all others from the primary placement."""
+    pkg = REPO / "refpkg" / CANONICAL_TREE
+    names = {r["clade_id"]: r["name"] for r in _tsv(REPO / "curation/v210/clade_names_v210.tsv")}
+    group = {r["source_acc"]: r for r in _tsv(pkg / "clades/MR_CLD5_tips.tsv")}
+    tips = {r["source_acc"] for r in _tsv(pkg / "tips.tsv")}
+    placed = {r["source_acc"]: r for r in _tsv(pkg / "placement/mr_rt_005_placements_all_models.tsv") if r["model_tag"] == PRIMARY_MODEL}
+
+    def level1(row):   # the files keep a backbone group in subclade_id
+        sub, clade = row["subclade_id"] or None, row["clade_id"] or None
+        if sub and BACKBONE_RE.fullmatch(sub):
+            return sub, None
+        return (clade, sub) if clade and clade.startswith("MR_CLD5_") else (None, None)
+
+    out = {}
+    for acc, row in b.items():
+        record = row["mrdb_acc"]
+        e = dict.fromkeys(CLADE_FIELDS)
+        if acc in tips:
+            e["clade_source"] = "reference_tip" if acc in group else None
+            if acc in group:
+                e["clade_id"], e["subclade_id"] = level1(group[acc])
+        elif acc in placed:
+            p = placed[acc]
+            clade, sub = level1(p)
+            backbone = bool(clade and BACKBONE_RE.fullmatch(clade))
+            call = p["subclade_call"] if backbone else p["clade_call"]
+            lwr = p["subclade_lwr"] if backbone else p["clade_lwr"]
+            if call != "outgroup_heliorhodopsin" and call != "unassigned" and p["placement_qc"] == "long_pendant":
+                call = "distant_" + call
+            e.update(clade_source="placement", clade_lwr=float(lwr) if lwr else None, placement_call=call)
+            if call == "assigned":
+                e["clade_id"], e["subclade_id"] = clade, sub if p["subclade_call"] == "assigned" else None
+            elif call == "distant_assigned":
+                e["tentative_clade_id"] = clade
+            if call == "outgroup_heliorhodopsin" and row["membership_status"].startswith("typeI_"):
+                models = {r["clade_call"] for r in _models(pkg)[acc]}
+                e["placement_qc_flag"] = "typeI_status_in_heliorhodopsin_outgroup:" + (
+                    "consistent_outgroup_placement" if models == {"outgroup_heliorhodopsin"} else "model_sensitive")
+        else:
+            continue
+        e["clade_name"], e["tentative_clade_name"] = names.get(e["clade_id"]), names.get(e["tentative_clade_id"])
+        assert out.setdefault(record, e) == e, f"{record}: its source entries have different positions on {CANONICAL_TREE}"
+    assert out.keys() == {row["mrdb_acc"] for row in b.values()}, f"{CANONICAL_TREE} does not cover the records"
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def _models(pkg):
+    rows = {}
+    for r in _tsv(pkg / "placement/mr_rt_005_placements_all_models.tsv"):
+        rows.setdefault(r["source_acc"], []).append(r)
+    return rows
 
 
 def changes(a, b):
@@ -98,15 +173,26 @@ def changes(a, b):
 
 
 def follows_the_clade(old, new, b):
-    """Whether a changed call is what the function rules give on the record's current clade: E3 names that clade, and E2
-    takes the call of an E1 record in the same clade. Only E4 records rise, and no function class changes."""
+    """Whether a changed call is what the function rules give on the record's current clade: E3 names that clade, and the
+    E1 consensus of its subclade or clade is the record's function (sensory_like is the motif's name for sensory); E2 takes
+    the call of an E1 record in the same clade at 60% identity or more. Only E4 records rise, no function class
+    changes, and a curated rule is dropped only when its E4 call rises."""
     if old["func_class"] != new["func_class"] or new["evidence_level"] not in ("E2", "E3"):
         return False
+    rises = old["evidence_level"] == "E4"
+    if not _same(old["override_rule"], new["override_rule"]) and not (rises and not new["override_rule"]):
+        return False
+    if not _same(old["call_conflict_detail"], new["call_conflict_detail"]) and not (
+            rises and new["call_conflict_detail"] == re.sub(r"action=\w+$", f"action=flag_only_{new['evidence_level']}",
+                                                            old["call_conflict_detail"] or "")):
+        return False
     if new["evidence_level"] == "E3":
-        return (old["evidence_level"] in ("E3", "E4") and bool(new["clade_id"])
-                and new["function_basis"] == f"motif+phylogeny:{new['clade_id']}")
+        return (old["evidence_level"] in ("E3", "E4") and bool(new["clade_id"]) and not new["e2_ref"]
+                and new["function_basis"] == f"motif+phylogeny:{new['clade_id']}"
+                and new["clade_function"] == {"sensory_like": "sensory"}.get(new["func_class"], new["func_class"]))
     ref = b[new["e2_ref"]]
-    return old["evidence_level"] == "E4" and ref["evidence_level"] == "E1" and ref["clade_id"] == new["clade_id"] is not None
+    return (rises and ref["evidence_level"] == "E1" and ref["func_class"] == new["func_class"]
+            and ref["clade_id"] == new["clade_id"] is not None and new["e2_identity"] >= E2_MIN_IDENTITY)
 
 
 def explain(a, b, ch):
@@ -116,7 +202,7 @@ def explain(a, b, ch):
         rep = b[s]["representative_source_acc"]
         for f, v in fields.items():
             correction = b[s]["signed_corrections"].get(f)
-            if f in CLADE_FIELDS:
+            if f in CLADE_FIELDS and _same(b[s]["reference_package"][f], v):
                 why = f"reference tree {CANONICAL_TREE}"
             elif f in DERIVED:
                 why = "pointer derived from the record (v1.7.0 stored it per entry)"

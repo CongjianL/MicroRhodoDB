@@ -596,24 +596,30 @@ def test_binaries_assets_are_compared_with_the_release(tmp_path):
 
 
 def test_ra1_and_md2_use_the_real_binaries_for_the_dataset_release():
-    """The v2.1.0 Release carries exactly the seven releases/v2.1.0/ rows of BINARIES.md (v1.x rows stay on their
-    own Releases), and MD-2 asks for no in-repo release notes because releases/v2.1.0/ is not in git."""
+    """The v2.1.0 Release carries exactly the seven releases/v2.1.0/ rows of BINARIES.md and the MR_RT_005 package with its
+    checksum file (v1.x rows stay on their own Releases), and MD-2 asks for no in-repo release notes because releases/v2.1.0/ is not in git."""
     rel = G.dataset_release(REPO)
     assert rel == CONTRACT["dataset_release"] == "2.1.0"
     dbs, archives = G.binaries_assets(REPO)
     want = re.findall(r"^\| `releases/v2\.1\.0/([^`]+)` \| (\d+) \| `[0-9a-f]{64}` \|$", (REPO / "BINARIES.md").read_text(), re.M)
-    assert len(want) == 7 and archives == []
+    refpkg = "mrdb-refpkg-MR_RT_005_v2.1.0.tar.gz"
+    assert len(want) == 7 and archives == {refpkg: 2444860}
     assert [(d["path"], d["size"]) for d in dbs] == [(f"releases/v2.1.0/{p}", int(n)) for p, n in want]
     assert {d["name"] for d in dbs} == {"microrhododb_v2.1.0_sequences.fasta", "microrhododb_v2.1.0.sqlite",
                                         "microrhododb_v2.1.0_audit.sqlite", "microrhododb_v2.1.0_parquet.tar.gz",
                                         "data_dictionary_v210.tsv", "data_dictionary_audit_v210.tsv",
                                         "microrhododb_env_v0.3.0.sqlite"}
-    release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]}
+    release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]
+               + [{"name": refpkg, "size": archives[refpkg]}, {"name": refpkg + ".sha256", "size": 100}]}
     ctx = {"online": True, "blocker": {}}
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": release})
     assert ok is True, detail
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": release["assets"][1:]}})
     assert ok is False and "microrhododb_v2.1.0_sequences.fasta" in detail
+    for name in (refpkg, refpkg + ".sha256"):
+        rest = [x for x in release["assets"] if x["name"] != name]
+        ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": rest}})
+        assert ok is False and f"missing ['{name}']" in detail
     assert not G.release_dir_in_git(REPO, "2.1.0") and G.release_dir_in_git(REPO, "1.7.0")
     detail = G.check_md2_dates(REPO, {"online": False, "blocker": {}})[1]
     assert "RELEASE_NOTES" not in detail and "CHANGELOG.md" in detail and ".zenodo.json" in detail

@@ -41,6 +41,9 @@ const percent = (x: number) => `${(100 * x).toFixed(x > 0 && x < 1 ? 1 : 0)}%`;
 function PublishedCladeEntry({ c, clades }: { c: PublishedClade; clades: Clades }) {
   const p = clades.published;
   const names = new Map([...clades.level1, ...clades.subclades].map((x) => [x.clade_id, x.name]));
+  // Records of a subclade that are now in a clade with subclades, but in none of them
+  const parents = new Set(clades.subclades.map((x) => x.parent_clade_id));
+  const noSubclade = (id: string) => c.level === 2 && parents.has(id);
   const placed = c.successors.reduce((n, x) => n + x.n_shared, 0);
   return (
     <div className="container-page pt-6" data-testid="published-clade-page" data-clade={c.clade_id}>
@@ -61,7 +64,7 @@ function PublishedCladeEntry({ c, clades }: { c: PublishedClade; clades: Clades 
               <tbody>
                 {c.successors.map((x) => (
                   <tr key={x.clade_id}>
-                    <td><a href={href.clade(x.clade_id)} className="font-mono">{x.clade_id}</a></td>
+                    <td><a href={href.clade(x.clade_id)} className="font-mono">{x.clade_id}</a>{noSubclade(x.clade_id) ? <span className="text-sm text-ink-2">, no subclade</span> : null}</td>
                     <td>{names.get(x.clade_id) ?? <span className="text-ink-2">Unnamed</span>}</td>
                     <td className="num">{fmtInt(x.n_shared)}</td><td className="num">{percent(x.frac_of_published)}</td><td className="num">{percent(x.frac_of_current)}</td>
                   </tr>
@@ -70,7 +73,7 @@ function PublishedCladeEntry({ c, clades }: { c: PublishedClade; clades: Clades 
             </table>
           </div>
         ) : null}
-        {placed < c.n_records ? <p className="mt-2 text-sm text-ink-2">{fmtInt(c.n_records - placed)} of its records {c.level === 1 ? "are in no clade now" : "are in no subclade now"}.</p> : null}
+        {placed < c.n_records ? <p className="mt-2 text-sm text-ink-2">{fmtInt(c.n_records - placed)} of its records {c.n_records - placed === 1 ? "is" : "are"} in no clade now.</p> : null}
       </section>
     </div>
   );

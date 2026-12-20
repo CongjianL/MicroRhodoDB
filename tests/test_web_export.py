@@ -657,7 +657,8 @@ def legacy():
 
 def test_record_changes_file_is_recomputed_and_explained():
     """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.1.0 per-entry difference set; every
-    change follows from ADR 0005 (record value, record-level E1, derived pointers)."""
+    change follows from ADR 0005 (record value, record-level E1, derived pointers), a signed decision, the files of
+    refpkg/MR_RT_005 or the function rules."""
     v170 = os.getenv("MRDB_DB170") or str(REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite")
     if not Path(v170).is_file():
         pytest.skip("v1.7.0 database not available (set MRDB_DB170)")
@@ -681,6 +682,22 @@ def test_record_changes_file_is_recomputed_and_explained():
     signed = {b[s]["mrdb_acc"] for (s, f), why in reasons.items()
               if f == "membership_status" and why.startswith("signed correction 2.1.0")}
     assert len(signed) == 39
+    # The clade fields agree with the reference package for every entry, and a wrong value is not explained.
+    assert all(rc._same(r["reference_package"][f], r[f]) for r in b.values() for f in rc.CLADE_FIELDS)
+    by_reason = {}
+    for (s, f), why in reasons.items():
+        by_reason.setdefault((f, why, b[s]["evidence_level"]), s)
+    e3, e2 = (next(s for (f, why, e), s in by_reason.items() if f == "evidence_level" and why == later[1] and e == level)
+              for level in ("E3", "E2"))
+    moved = next(s for (f, why, _), s in by_reason.items() if f == "clade_id" and why == later[0])
+    for s, field, wrong in [(moved, "clade_id", "MR_CLD5_999"), (moved, "subclade_id", "MR_CLD5_001.01"), (moved, "clade_lwr", 0.5),
+                            (moved, "clade_name", "another name"), (e3, "clade_function", "another_function"),
+                            (e3, "function_basis", "motif+phylogeny:MR_CLD5_999"), (e3, "override_rule", "another_rule"),
+                            (e3, "call_conflict_detail", "another detail"), (e2, "e2_identity", 0.59),
+                            (e2, "override_rule", "another_rule")]:
+        broken = {**b, s: {**b[s], field: wrong}}
+        with pytest.raises(AssertionError, match="unexplained change"):
+            rc.explain(a, broken, rc.changes(a, broken))
 
 
 def test_legacy_oracle_cells(legacy, records, con):

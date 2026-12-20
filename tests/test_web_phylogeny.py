@@ -293,20 +293,29 @@ def test_root_split_shown_once(ex, rooted):
 
 # ----------------------------------------------------------------------------------------------- published clades
 def test_published_clades_name_their_successors(clades, con):
-    """Every MR_CLD3 clade resolves to the MR_CLD5 clades that hold its records, recomputed from the assignments."""
+    """Every MR_CLD3 clade resolves to the MR_CLD5 clades that hold its records, recomputed from the assignments. A subclade also
+    names the level-1 groups that hold its records outside a subclade."""
     p = clades["published"]
     assert (p["tree_id"], p["scheme"]) == ("MR_RT_003", "MR_CLD3") and len(p["clades"]) == 49
+    now = {a: (c, s) for a, c, s in con.execute("SELECT mrdb_acc, clade_id, subclade_id FROM clade_assignment WHERE is_current")}
+    size = collections.Counter(g for groups in now.values() for g in groups if g)
     for level, column in ((1, "clade_id"), (2, "subclade_id")):
-        old, new = (dict(con.execute(f"SELECT mrdb_acc, {column} FROM clade_assignment WHERE tree_id = ? AND model = ?", a))
-                    for a in (("MR_RT_003", "Q_pfam_F_R9"), ("MR_RT_005", "Q_pfam_F_I_R8")))
+        old = dict(con.execute(f"SELECT mrdb_acc, {column} FROM clade_assignment WHERE tree_id = ? AND model = ?",
+                               ("MR_RT_003", "Q_pfam_F_R9")))
+        new = {a: c if level == 1 else s or c for a, (c, s) in now.items()}
         for c in (c for c in p["clades"] if c["level"] == level):
             members = [a for a, g in old.items() if g == c["clade_id"]]
             assert c["n_records"] == len(members), c["clade_id"]
             want = collections.Counter(new[a] for a in members if new[a])
             assert {s["clade_id"]: s["n_shared"] for s in c["successors"]} == want, c["clade_id"]
             assert [s["n_shared"] for s in c["successors"]] == sorted(want.values(), reverse=True)
+            for s in c["successors"]:
+                assert (s["frac_of_published"], s["frac_of_current"]) == (
+                    round(s["n_shared"] / len(members), 3), round(s["n_shared"] / size[s["clade_id"]], 3))
     by = {c["clade_id"]: [s["clade_id"] for s in c["successors"]] for c in p["clades"]}
     assert by["MR_CLD3_017"] == ["MR_CLD5_009", "MR_CLD5_007"] and by["MR_CLD3_B02"] == []
+    assert by["MR_CLD3_009.01"] == ["MR_CLD5_B01"]
+    assert by["MR_CLD3_002.01"] == ["MR_CLD5_002.01", "MR_CLD5_002"] and by["MR_CLD3_003.01"] == ["MR_CLD5_003.01", "MR_CLD5_003"]
 
 
 # ----------------------------------------------------------------------------------------------- clades

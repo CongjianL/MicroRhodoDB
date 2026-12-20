@@ -25,8 +25,8 @@ Routing is hash-based (`#/record/MRDB000001`), so deep links need no server-side
 are published: switching Pages from "branch main / root" to "GitHub Actions" stops serving the other repository
 paths (legacy `site/`, `releases/`, `docs/` ...) from Pages. They remain in git and on GitHub.
 
-Invariants are fixed in `web/release/release_contract.json` (dataset 2.1.0, schema 1.5.0, base path, core DB SHA-256
-`ba05fcac...6cca` / 99,725,312 B, audit DB SHA-256 `dbcb1e8e...c14d` / 20,074,496 B, tree SHA-256 `c5619697...9aef`, legacy rollback commit, Pages size limits).
+Invariants are fixed in `web/release/release_contract.json` (dataset 2.1.0, schema 1.6.0, base path, core DB SHA-256
+`f915f77e...1d46` / 103,686,144 B, audit DB SHA-256 `3856cb15...846e` / 20,234,240 B, tree SHA-256 `7b7e52a9...87c0`, legacy rollback commit, Pages size limits).
 
 ## 2. Build data dependency
 
@@ -103,8 +103,8 @@ SMOKE_BASE_URL=https://congjianl.github.io/MicroRhodoDB/ SMOKE_LIVE=1 SMOKE_EXPE
 same commit; CSP and no test endpoints; Home, Browse, Entry, Phylogeny, Clade, Structures, Statistics,
 Evidence, Watchlist, Search (text and sequence), Downloads, Methods, Citation, Help and Not Found render with
 one h1, no console errors and no horizontal overflow; same-origin-only network sweep; deep links
-`MRDB000001`, `P02945`, `q9f7p4` -> `MRDB000011`; MR_CLD3_017 tentative caveat with corrected run1 support
-SH-aLRT 50.3 / UFBoot 72 on the record, clade and home pages; PDB and AlphaFold DB structures load (answered
+`MRDB000001`, `P02945`, `q9f7p4` -> `MRDB000011`; a tentative record; MR_CLD5_018's support in each
+search (UFBoot 91, 98, 99; 2 of 3 searches) on the clade page and 95.7 / 91 on the home page; the page of the earlier clade MR_CLD3_017; PDB and AlphaFold DB structures load (answered
 from committed fixtures); missing `summary.json` shows Retry and recovers; RCSB/AFDB 503 shows a viewer error
 while the record stays usable; axe (serious/critical) and overflow at 375 px and 1440 px on 8 routes.
 
