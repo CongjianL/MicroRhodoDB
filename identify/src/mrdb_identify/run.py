@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .bundle import EVAL_TREE, PRIMARY_MODEL, Bundle, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from .bundle import Bundle, canonical_tree, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
 from .bundle import br_sequence, release_versions
 from . import alignment, domain_trim, reference_sets, scoring, tm
 from ._frozen import FROZEN
@@ -176,9 +176,9 @@ def placement_branches(jplace):
     return result
 
 
-def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE, segments=None):
-    """Primary-model placement on MR_RT_003 as in pipeline/v150/place_queries.sh, summarised as in
-    placement_assign.py. Query keys are internal and cannot clash with reference tips. `segments` ({query: (residues,
+def place(seqs, refpkg, tree, workdir, threads, *, search_space=scoring.SEARCH_SPACE, segments=None):
+    """Primary-model placement on the release's reference tree (`tree`, a bundle.ReferenceTree; its files in `refpkg`) as
+    in pipeline/v150/place_queries.sh and pipeline/v210/place_records_v210.sh, summarised as in placement_assign.py. Query keys are internal and cannot clash with reference tips. `segments` ({query: (residues,
     start)}) are the trimmed queries to place, the v2.1 trim of the selected domain; without them the v1.5 trim runs."""
     import pandas as pd
     from placement_assign import assign, edge_sets, parse_jplace
@@ -199,18 +199,18 @@ def place(seqs, refpkg, workdir, threads, *, search_space=scoring.SEARCH_SPACE, 
             w("q.dom_coords.tsv"), sep="\t", index=False)
     with open(w("ref_plus_q.msa.faa"), "w") as out, open(w("mafft.log"), "w") as log:
         subprocess.run(["mafft", "--thread", str(threads), "--addfragments", w("q.dom.faa"), "--keeplength",
-                        str(rp / "alignment/MR_RT_003.msa.faa")], check=True, stdout=out, stderr=log)
+                        str(rp / tree.alignment)], check=True, stdout=out, stderr=log)
     subprocess.run(py + [str(src / "apply_clipkit_mask.py"), w("ref_plus_q.msa.faa"),
-                         str(rp / "alignment/MR_RT_003.trim.faa.log"), str(rp / "alignment/MR_RT_003.msa.faa"),
+                         str(rp / tree.mask), str(rp / tree.alignment),
                          w("ref.trim.faa"), w("q.trim.faa")], check=True, stdout=subprocess.DEVNULL)
-    model = (rp / "placement_models" / PRIMARY_MODEL).read_text().strip()
+    model = (rp / tree.model).read_text().strip()
     with open(w("epa.log"), "w") as log:
-        subprocess.run(["epa-ng", "--ref-msa", w("ref.trim.faa"), "--tree", str(rp / "placement_models" / EVAL_TREE),
+        subprocess.run(["epa-ng", "--ref-msa", w("ref.trim.faa"), "--tree", str(rp / tree.tree),
                         "--query", w("q.trim.faa"), "--model", model, "--threads", str(threads), "--outdir", workdir,
                         "--redo", "--filter-max", "7"], check=True, stdout=log, stderr=subprocess.STDOUT)
     A = pd.read_csv(rp / "tips_annot.tsv", sep="\t")
     og = frozenset(A.loc[A.tip_role == "outgroup_heliorhodopsin", "source_acc"])
-    T = pd.read_csv(rp / "clades/MR_CLD3_tips.tsv", sep="\t").fillna("")
+    T = pd.read_csv(rp / tree.clades, sep="\t").fillna("")
     L1 = {c: set(g.source_acc) for c, g in T[T.clade_id != "backbone_unassigned"].groupby("clade_id")}
     L2 = {c: set(g.source_acc) for c, g in T[T.subclade_id != ""].groupby("subclade_id")}
     t, P = parse_jplace(w("epa_result.jplace"))
@@ -251,17 +251,17 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
             if db_path or refpkg_dir:
                 raise ValueError("a bundle carries its own database and reference package; drop --db")
             return Bundle.open(release)
-        refpkg = refpkg_dir or (CHECKOUT / "refpkg" / "MR_RT_003" if CHECKOUT else None)
-        if refpkg is None:
+        if refpkg_dir is None and CHECKOUT is None:
             raise FileNotFoundError(f"{release} is not an identification bundle and there is no repository checkout "
-                                    f"to take refpkg/MR_RT_003 from")
-        return Bundle.from_release_dir(release, release_db(release, db_path), refpkg)
+                                    f"to take its reference package from")
+        db = release_db(release, db_path)
+        return Bundle.from_release_dir(release, db, refpkg_dir or CHECKOUT / canonical_tree(db).path)
     tag = tag_of(release)
     rd = CHECKOUT / "releases" / tag if CHECKOUT else None
     if rd is not None and rd.is_dir():
         try:
-            return Bundle.from_release_dir(rd, release_db(str(rd), db_path),
-                                           refpkg_dir or CHECKOUT / "refpkg" / "MR_RT_003")
+            db = release_db(str(rd), db_path)
+            return Bundle.from_release_dir(rd, db, refpkg_dir or CHECKOUT / canonical_tree(db).path)
         except FileNotFoundError:
             if db_path:
                 raise
@@ -274,7 +274,7 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
 
 
 def reported_clade_lwr(v, p):
-    """The placement weight behind the clade the verdict reports: backbone groups (MR_CLD3_B01/B02) are level-2
+    """The placement weight behind the clade the verdict reports: backbone groups (such as MR_CLD3_B01) are level-2
     groups promoted to the clade (rules.classify), so they carry the level-2 weight; no clade, no weight.
     Summed EPA-ng weights may exceed 1 by floating-point rounding."""
     if p is None or v.clade_id is None:
@@ -513,7 +513,7 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
         to_place = {q: seqs[q] for q, v in first.items()
                     if v.detection == "type_I_rhodopsin" and not any(r.is_reference_tip for r in same[q])}
         start("placement")
-        placed = (place(to_place, b.refpkg, os.path.join(wd, "place"), threads, search_space=search_space,
+        placed = (place(to_place, b.refpkg, b.tree, os.path.join(wd, "place"), threads, search_space=search_space,
                         segments=segments if v21 else None) if to_place else {})
         verdicts = [decide(Evidence(**base(q), placement=placed.get(q))) if q in to_place else first[q] for q in ids]
         records, search = {}, None

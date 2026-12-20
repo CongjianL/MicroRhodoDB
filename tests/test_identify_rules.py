@@ -91,8 +91,9 @@ def test_type_I_query_placed_in_the_heliorhodopsin_outgroup_is_unassigned_and_fl
 
 
 def test_backbone_group_counts_as_the_clade():
-    v = decide(evidence(placement=placed(clade_id="", clade_lwr=0.0, subclade_id="MR_CLD3_B01", subclade_lwr=0.97)))
-    assert (v.classification, v.clade_id, v.subclade_id) == ("assigned", "MR_CLD3_B01", None)
+    for group in ("MR_CLD3_B01", "MR_CLD5_B02"):
+        v = decide(evidence(placement=placed(clade_id="", clade_lwr=0.0, subclade_id=group, subclade_lwr=0.97)))
+        assert (v.classification, v.clade_id, v.subclade_id) == ("assigned", group, None)
 
 
 def test_only_type_I_queries_are_classified():

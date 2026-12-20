@@ -25,4 +25,5 @@ reviews, and after its results and those of the alternatives (one search, mean U
   levels). Calls set by a signed decision stay.
 - Published releases, their files and the v1.5 scripts are not changed; the release notes of v2.1.0 correct them
   (`curation/v210/corrections_to_published_clades.md`).
-- Identification of a release uses that release's tree, so the v2.1.0 bundle must ship MR_RT_005 (ADR 0001).
+- Identification places a query on the canonical tree of its release, so the v2.1.0 bundle ships MR_RT_005 (ADR 0001;
+  `mrdb_identify.bundle.TREES`).

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "identify" / "src"))
 
-from mrdb_identify.bundle import build, sha256_file  # noqa: E402
+from mrdb_identify.bundle import build, canonical_tree, sha256_file  # noqa: E402
 from mrdb_identify.run import release_db  # noqa: E402
 
 PINS = ROOT / "identify" / "src" / "mrdb_identify" / "bundles.json"
@@ -29,12 +29,12 @@ def main():
     ap.add_argument("--db", default=None, help="release database (default: the one in RELEASE_DIR/db)")
     ap.add_argument("--scorer", default=None, metavar="RELEASE_DIR",
                     help="release directory whose scorer/ to ship (default: RELEASE_DIR; v2 releases: releases/v1.7.0)")
-    ap.add_argument("--refpkg", default=str(ROOT / "refpkg" / "MR_RT_003"))
+    ap.add_argument("--refpkg", default=None, help="reference package (default: that of the database's canonical tree)")
     ap.add_argument("-o", "--out", default=str(ROOT / "work" / "identify_bundles"))
     ap.add_argument("--pin", action="store_true", help="record the archive in bundles.json")
     a = ap.parse_args()
     db = a.db or release_db(a.release_dir, None)
-    out = build(a.release_dir, db, a.refpkg, a.out, scorer_dir=a.scorer)
+    out = build(a.release_dir, db, a.refpkg or ROOT / canonical_tree(db).path, a.out, scorer_dir=a.scorer)
     pin = {"file": out.name, "sha256": sha256_file(out), "size": os.path.getsize(out)}
     tag = out.name[len("mrdb-identify-bundle_"): -len(".tar.gz")]
     print(f"{out}\t{pin['size']}\t{pin['sha256']}")

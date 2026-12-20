@@ -4,7 +4,7 @@ A bundle is a directory
 
     MANIFEST.json                  format, release, source database SHA-256, SHA-256 and size of every other file
     scorer/...                     the release's frozen scorer files (seeds, Pfam HMMs, family HMMs)
-    refpkg/MR_RT_003/...           the reference tree files placement reads
+    refpkg/<tree>/...              the reference tree files placement reads: the release's canonical tree (TREES)
     db/identify.sqlite             the slim identification database: the rows identification reads, copied from
                                    the release database unchanged (v1 releases) or read from its current record
                                    tables (v2 core files, V2_ROWS)
@@ -36,15 +36,45 @@ FORMAT_VERSION_V2 = "1.1.0"   # bundles of v2 core files: the same layout, but p
                               # v2.1 domain rules (run.domain_rules) must refuse them, not apply the v1.7.0 rules
 MANIFEST = "MANIFEST.json"
 DB_FILE = "db/identify.sqlite"
-REFPKG = "refpkg/MR_RT_003"
-PRIMARY_MODEL = "model_Q_pfam_F_R9.full.txt"
-EVAL_TREE = "eval_Q_pfam_F_R9.treefile"
 FAMILIES = ("MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin")  # family_flag.py
 SCORER_FILES = ("seeds.faa", "seed_meta.tsv", "PF01036.25.hmm", "PF18761.8.hmm",
                 *(f"family_hmms/{f}.hmm" for f in FAMILIES))
-REFPKG_FILES = ("hmm/PF01036.25.hmm", "hmm/PF18761.8.hmm", "alignment/MR_RT_003.msa.faa",
-                "alignment/MR_RT_003.trim.faa.log", f"placement_models/{PRIMARY_MODEL}",
-                f"placement_models/{EVAL_TREE}", "tips_annot.tsv", "clades/MR_CLD3_tips.tsv")
+
+
+@dataclass(frozen=True)
+class ReferenceTree:
+    """The files of one reference package that placement reads, as paths in the package."""
+    tree_id: str
+    model: str       # the EPA-ng model string of the primary model
+    tree: str        # the tree with the branch lengths of that model
+    clades: str      # the clade and subclade of every tip
+
+    @property
+    def alignment(self):
+        return f"alignment/{self.tree_id}.msa.faa"
+
+    @property
+    def mask(self):
+        return f"alignment/{self.tree_id}.trim.faa.log"
+
+    @property
+    def path(self):
+        return f"refpkg/{self.tree_id}"
+
+    @property
+    def files(self):
+        return ("hmm/PF01036.25.hmm", "hmm/PF18761.8.hmm", self.alignment, self.mask, self.model, self.tree,
+                "tips_annot.tsv", self.clades)
+
+
+# The canonical tree of a release: MR_RT_003 up to v2.0.1, MR_RT_005 from v2.1.0 (docs/adr/0007). A query is placed on the
+# tree of the release it is identified against (docs/adr/0001).
+V1_TREE = "MR_RT_003"
+TREES = {t.tree_id: t for t in (
+    ReferenceTree("MR_RT_003", "placement_models/model_Q_pfam_F_R9.full.txt",
+                  "placement_models/eval_Q_pfam_F_R9.treefile", "clades/MR_CLD3_tips.tsv"),
+    ReferenceTree("MR_RT_005", "placement/model/Q_pfam_F_I_R8.epa.txt", "placement/model/Q_pfam_F_I_R8.treefile",
+                  "clades/MR_CLD5_tips.tsv"))}
 
 # Download locations, tried in order: {base}/{tag}/{file}.
 # MRDB_BUNDLE_BASE_URLS (space-separated) replaces the list.
@@ -73,14 +103,14 @@ V2_ROWS = {
                f.helixc_motif AS helixC_motif, r.is_engineered
         FROM {s}.source_entry s JOIN {s}.record r USING (mrdb_acc) JOIN {s}.membership m USING (mrdb_acc)
         LEFT JOIN {s}.function_call f USING (mrdb_acc)
-        LEFT JOIN {s}.clade_assignment a ON a.mrdb_acc = s.mrdb_acc AND a.tree_id = 'MR_RT_003'
-             AND a.model = 'Q_pfam_F_R9'""",
+        LEFT JOIN {s}.clade_assignment a ON a.mrdb_acc = s.mrdb_acc AND a.is_current = 1""",
     # Being a tree tip is a fact of one source entry, not of its record: an identical protein may be the tip.
     "record_clade": """
         SELECT s.source_acc, CASE WHEN t.source_acc IS NOT NULL THEN 'reference_tip' ELSE 'placement' END AS source
         FROM {s}.source_entry s
-        LEFT JOIN {s}.clade_tip t ON t.tree_id = 'MR_RT_003' AND t.source_acc = s.source_acc
-        LEFT JOIN {s}.tree_node n ON n.tree_id = 'MR_RT_003' AND n.tip_accession = s.source_acc
+        JOIN {s}.tree c ON c.role = 'canonical_release'
+        LEFT JOIN {s}.clade_tip t ON t.tree_id = c.tree_id AND t.source_acc = s.source_acc
+        LEFT JOIN {s}.tree_node n ON n.tree_id = c.tree_id AND n.tip_accession = s.source_acc
         WHERE t.source_acc IS NOT NULL OR n.tip_accession IS NULL""",
 }
 V2_SLIM_ROWS = {
@@ -96,6 +126,17 @@ def is_v2_core(con, schema="main"):
     """Whether `schema` of a connection is a v2 core file (record-keyed tables), not a v1 release or a slim database."""
     tables = {name for (name,) in con.execute(f"SELECT name FROM {schema}.sqlite_schema WHERE type = 'table'")}
     return {"record", "source_entry", "membership", "clade_assignment"} <= tables
+
+
+def canonical_tree(db):
+    """The ReferenceTree of a release database: the canonical tree a v2 core file names, MR_RT_003 for a v1 release."""
+    with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as con:
+        tree = (con.execute("SELECT tree_id FROM tree WHERE role = 'canonical_release'").fetchall()
+                if is_v2_core(con) else [(V1_TREE,)])
+    if len(tree) != 1 or tree[0][0] not in TREES:
+        raise ValueError(f"{db}: this version of mrdb-identify cannot place queries on its reference tree "
+                         f"({', '.join(t for (t,) in tree) or 'none named'})")
+    return TREES[tree[0][0]]
 
 
 def sha256_file(path):
@@ -131,6 +172,13 @@ class Bundle:
     format_version: str = FORMAT_VERSION
 
     @property
+    def tree(self):
+        """The ReferenceTree of the package placement reads, named by its directory."""
+        if self.refpkg.name not in TREES:
+            raise BundleError(f"{self.refpkg} is not a known reference package ({', '.join(TREES)})")
+        return TREES[self.refpkg.name]
+
+    @property
     def scorer(self):
         return self.scorer_root / "scorer"
 
@@ -147,6 +195,9 @@ class Bundle:
 
     @classmethod
     def from_release_dir(cls, release_dir, db, refpkg):
+        tree = canonical_tree(db)
+        if Path(refpkg).name != tree.tree_id:
+            raise ValueError(f"{db} is placed on {tree.tree_id}, not on {Path(refpkg).name}")
         return cls(scorer_root=Path(release_dir), refpkg=Path(refpkg), db=Path(db))
 
     @classmethod
@@ -156,13 +207,14 @@ class Bundle:
         mpath = root / MANIFEST
         if not mpath.is_file():
             raise BundleError(f"{root} is not an identification bundle (no {MANIFEST})")
-        want = {DB_FILE, *(f"scorer/{f}" for f in SCORER_FILES), *(f"{REFPKG}/{f}" for f in REFPKG_FILES)}
         try:
             raw = mpath.read_bytes()
             m = json.loads(raw)
             if m["format"] != FORMAT or m["format_version"] not in (FORMAT_VERSION, FORMAT_VERSION_V2):
                 raise BundleError(f"{mpath}: not a {FORMAT} {FORMAT_VERSION} or {FORMAT_VERSION_V2} manifest")
-            if set(m["files"]) != want:
+            trees = [t for t in TREES.values() if any(f.startswith(f"{t.path}/") for f in m["files"])]
+            want = {DB_FILE, *(f"scorer/{f}" for f in SCORER_FILES), *(f"{t.path}/{f}" for t in trees for f in t.files)}
+            if len(trees) != 1 or set(m["files"]) != want:
                 raise BundleError(f"{mpath}: unexpected file list")
             source_sha = m["source_database"]["sha256"]
             if any(not isinstance(s, str) or not s for s in (source_sha, m["release_tag"], m["dataset_release"])):
@@ -174,7 +226,7 @@ class Bundle:
                     raise BundleError(f"{p} is missing or differs from {MANIFEST}; fetch the bundle again")
         except (OSError, ValueError, KeyError, TypeError) as e:
             raise BundleError(f"{mpath}: cannot verify identification bundle; fetch the bundle again") from e
-        return cls(scorer_root=root, refpkg=root / REFPKG, db=root / DB_FILE,
+        return cls(scorer_root=root, refpkg=root / trees[0].path, db=root / DB_FILE,
                    manifest_sha256=hashlib.sha256(raw).hexdigest(),
                    _source_db_sha256=source_sha, format_version=m["format_version"])
 
@@ -271,12 +323,15 @@ def dataset_release(db):
 
 def build(release_dir, db, refpkg, out_dir, *, scorer_dir=None):
     """Write mrdb-identify-bundle_<tag>.tar.gz for the release database `db` into `out_dir`; returns its path.
+    `refpkg` is the reference package of the database's canonical tree.
     `scorer_dir` is the release directory whose scorer/ to ship, when `release_dir` has none (v2 releases keep the
     frozen v1.7.0 scorer). The archive is a function of its inputs: entries sorted, fixed mtimes, owners and modes,
     gzip without a time."""
     scorer_dir = Path(scorer_dir or release_dir)
     release_dir, refpkg, out_dir = Path(release_dir), Path(refpkg), Path(out_dir)
-    release = dataset_release(db)
+    release, tree = dataset_release(db), canonical_tree(db)
+    if refpkg.name != tree.tree_id:
+        raise ValueError(f"{db} needs the reference package {tree.tree_id}, not {refpkg.name}")
     tag = tag_of(release)
     top = archive_name(tag)[: -len(".tar.gz")]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -284,8 +339,8 @@ def build(release_dir, db, refpkg, out_dir, *, scorer_dir=None):
         stage = Path(tmp) / top
         for rel in SCORER_FILES:
             _copy(scorer_dir / "scorer" / rel, stage / "scorer" / rel)
-        for rel in REFPKG_FILES:
-            _copy(refpkg / rel, stage / REFPKG / rel)
+        for rel in tree.files:
+            _copy(refpkg / rel, stage / tree.path / rel)
         (stage / DB_FILE).parent.mkdir(parents=True)
         build_slim_db(db, stage / DB_FILE)
         files = {}

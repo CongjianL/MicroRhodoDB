@@ -15,12 +15,13 @@ HintNote = Literal["not_classified", "unassigned", "no_E1_in_clade", "motif_diff
 
 DETECTION_THRESHOLD = 0.70   # recommended discovery threshold since v1.6.0 (tools/mrdb_search.py, typeI_detected_070)
 MEMBER_SCORE = 0.86          # frozen high-confidence threshold that release membership needs (docs/SCIENTIFIC_SCOPE.md)
-# MR_RT_003 record clade rule (pipeline/v150/placement_assign.py, record_clades.py)
+# Record clade rule, the same on every reference tree (pipeline/v150/placement_assign.py, record_clades.py;
+# pipeline/v210/reference_tree_v210.py)
 CLADE_LWR = 0.90             # summed LWR inside a clade for clade_call 'assigned'
 OUTGROUP_LWR = 0.50          # summed LWR in the heliorhodopsin outgroup for 'outgroup_heliorhodopsin'
 PENDANT_MAX = 1.0            # LWR-weighted pendant length above which placement_qc is 'long_pendant'
 OUTGROUP = "__outgroup__"    # group name of the heliorhodopsin outgroup in a Placement
-BACKBONE_RE = re.compile(r"^MR_CLD3_B\d{2}$")
+BACKBONE_RE = re.compile(r"^MR_CLD\d_B\d{2}$")
 
 
 @dataclass(frozen=True)
@@ -33,8 +34,8 @@ class PlacementBranch:
 
 @dataclass(frozen=True)
 class Placement:
-    """Primary-model placement of one query on MR_RT_003: the best-supported level-1 group (a clade or OUTGROUP)
-    and level-2 group (a subclade, a backbone group MR_CLD3_Bnn, or OUTGROUP), with their summed LWR."""
+    """Primary-model placement of one query on the release's reference tree: the best-supported level-1 group (a clade or OUTGROUP)
+    and level-2 group (a subclade, a backbone group such as MR_CLD3_B01, or OUTGROUP), with their summed LWR."""
     clade_id: str
     clade_lwr: float
     subclade_id: str

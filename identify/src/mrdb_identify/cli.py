@@ -5,8 +5,8 @@
   mrdb-identify proteome input.faa[.gz] -o verdicts.tsv
   mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
 
-One row per query: detection (gated 0.70 threshold), classification on MR_RT_003 (MR_CLD3 clade/subclade under the
-record rule), function hint (a hypothesis from the nearest E1 record in the clade with the same helix-C motif, never
+One row per query: detection (gated 0.70 threshold), classification on the release's reference tree (MR_RT_003 with
+MR_CLD3 clades up to v2.0.1, MR_RT_005 with MR_CLD5 clades from v2.1.0; the record rule), function hint (a hypothesis from the nearest E1 record in the clade with the same helix-C motif, never
 an evidence level) and identical release records. --release takes a release tag (the bundle installed by `fetch`, or
 the release directory when run from a repository checkout), a bundle directory, or a checkout's release directory.
 Local installation: https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences
