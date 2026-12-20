@@ -1,0 +1,21 @@
+clade_id	n_tips	searches_passed	ufboot_searches	sh_alrt_searches	published_clade	proposed_name	naming_basis	name_basis_type
+MR_CLD5_001	5	3	100/100/100	98.5/97.8/98.6	MR_CLD3_001	Schizorhodopsins	contains SzR seeds QBQ84358/QBQ84355 (Inoue 2020); Asgard archaea; YSD motif	characterised_member
+MR_CLD5_002	5	3	100/100/100	100/100/100	MR_CLD3_002	Eukaryotic ETK rhodopsins (enzyme-rhodopsin-like)	v1.4 enzyme_rhodopsin 5/5; ETK motif; no characterized member	provisional_motif_taxonomy
+MR_CLD5_003	31	3	100/100/100	98/98.3/97.3	MR_CLD3_003	Chlorophyte channelrhodopsins	E1 ChR members (cation + anion channels); Chlorophyta 93%	characterised_member
+MR_CLD5_004	25	3	99/100/100	95.6/91.7/92.6	MR_CLD3_004	Eukaryotic enzyme rhodopsins (Rh-GC and relatives)	E1 BeGC1 (A0A060H1D7) in subclade .02; Chlorophyta/Chytridiomycota	characterised_member
+MR_CLD5_005	10	2	100/100/-	93.2/99.6/-	MR_CLD3_015	Eukaryotic DTN rhodopsins	no characterized member	provisional_motif_taxonomy
+MR_CLD5_006	11	3	95/99/96	89.6/92.8/90.7		Dinoflagellate DTD/DTE rhodopsins	all 11 tips are dinoflagellates (Oxyrrhis, Symbiodiniaceae); 11 of the 14 tips of MR_CLD3_014; no characterized member	provisional_motif_taxonomy
+MR_CLD5_007	52	3	97/97/97	91.9/94.1/92.6		LR / NOP-1-like rhodopsins (fungi and chlorophytes)	E1 LR (Q9HGT7); contains NOP-1 (Q9UW81); 30 Ascomycota, 20 Basidiomycota and 2 chlorophyte (Apatococcus) tips; 52 of the 100 tips of MR_CLD3_017	characterised_member
+MR_CLD5_008	5	3	100/100/100	98.7/98.8/99	MR_CLD3_016	Chlorophyte DTD pumps	E1 outward H+ pump x1	characterised_member
+MR_CLD5_009	48	3	100/100/100	100/100/100		CarO-like fungal rhodopsins	contains CarO (Q70LL3; E1 annotation re-tiered to E4 by signed override in v1.6.0); 27 Ascomycota and 21 Basidiomycota tips; 48 of the 100 tips of MR_CLD3_017	characterised_member
+MR_CLD5_010	42	3	100/99/98	95.8/96.3/96.6		Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins	E1 PvR/PspR (DTG), xenorhodopsin, ASR; 42 of the 50 tips of MR_CLD3_009, without the cyanobacterial Cl- pumps (MR_CLD5_B01); mixed function at level 1 - use subclades	characterised_member
+MR_CLD5_011	6	3	99/99/99	94.5/95.7/94.9	MR_CLD3_010	Chloroflexota/Actinomycetota DTD pumps	E1 Q1AUE6 (Rubrobacter) outward H+ pump	characterised_member
+MR_CLD5_012	5	2	99/95/94	96/94.8/90.3	MR_CLD3_011	Archaeal BR-like pumps (non-Halobacterium)	E1 proton pumps x3; DTD	characterised_member
+MR_CLD5_013	9	3	100/100/100	100/100/100	MR_CLD3_012	Halorhodopsins	E1 HsHR, NpHR, HR (Cl- pumps); TSA motif	characterised_member
+MR_CLD5_014	38	2	99/97/-	93.6/93.7/-	MR_CLD3_013	Archaeal sensory rhodopsins (SRI/SRII/SRIII)	E1 SRI, SRII, SRIII; DTY motif	characterised_member
+MR_CLD5_015	5	3	100/100/100	100/100/100	MR_CLD3_008	Eukaryotic DTE BR-like group A	v1.4 bacteriorhodopsin 5/5; no characterized member	provisional_motif_taxonomy
+MR_CLD5_016	11	3	100/100/100	100/100/100	MR_CLD3_005	Bacteroidota DTK SRI-like rhodopsins	DTK motif 60%; Bacteroidota 91%; no characterized member	provisional_motif_taxonomy
+MR_CLD5_017	27	2	95/81/96	96.3/92/93.7		Proteorhodopsins and relatives	E1 GPR/BPR (Q6J4G7, Q9AFF7, Q9F7P4), NdR1 (A0ABX5PZH6) and B1YFV8; MR_CLD3_006 (20 tips, now subclade .01) plus 7 tips	characterised_member
+MR_CLD5_018	83	2	91/98/99	95.7/95.4/95.2	MR_CLD3_007	Xanthorhodopsin / NDQ-NTQ ion-pump superclade	E1 Na+ pumps (KR2-type NDQ), Cl- pumps (NTQ), xanthorhodopsin; also the actinorhodopsin KrActR (A6W8Z2, E4: lambda-max-only source, not E1-eligible); mixed function at level 1 - use subclades	characterised_member
+MR_CLD5_B01	4	3	100/100/100	99.5/99.2/99.9		Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)	E1 MrHR (A0A6P3CW41) and SyHR (A0A9X9ZA75); also Rubricoccus and Truepera; split from MR_CLD3_009; supported 4-tip group below level-1 size window	characterised_member
+MR_CLD5_B02	4	2	100/96/-	96.7/97.2/-	MR_CLD3_B01	Haloarchaeal bacteriorhodopsins / archaerhodopsins (backbone group)	E1 BR (P02945), AR-1 (P69051), HwBR-I (Q18DH8); supported 4-tip group below level-1 size window	characterised_member

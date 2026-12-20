@@ -9,7 +9,9 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 | Heliorhodopsin lysine rule | `heliorhodopsin_rule.py` | unsigned curation decisions (`curation_v201_signed.tsv` format); reads the lysine from `record_domain` only, and only from a `record_domain.tsv` its manifest shows is complete for the release (release, record and domain counts, SHA-256) |
 | Trim for the next tree | `domain_trim_v210.py` | trimmed FASTA and coordinates; `--all-domains` gives tandem domains their own tips |
 | Next reference tree, MR_RT_005 | `assemble_tips_v210.py`, then `build_tree_v210.sh` | the MR_RT_003 tips without `tree_exclusions_v210.tsv` (471); alignment, the ML tree and two replicate searches by the MR_RT_003 recipe |
-| Clades on it, MR_CLD5 | `define_clades_v210.py` | the v1.5 rule with branch support looked up by bipartition after rooting (the v1.5 script moves it one node along the rerooting path; released MR_CLD3_017 and MR_CLD4_019 pass only because of that). `--pooled` uses the mean UFBoot of the three searches |
+| Clades on it, MR_CLD5 | `define_clades_v210.py` | clades, subclades, tips, per-clade stability and the rooted tree. A branch counts if it passes UFBoot >= 95 and SH-aLRT >= 80 together in at least two of the three searches, with support looked up by bipartition (see below) |
+| EPA-ng model strings | `epa_model_v210.py` | the IQ-TREE model written so that EPA-ng places with it, and a likelihood check of that |
+| Placement of every record | `place_records_v210.sh` | `mr_rt_005_placements_all_models.tsv` and the model-sensitivity table; stops if the likelihood check fails |
 | Build v2.1.0 | `build_v210.py` (`snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD`) | v2.1.0 core and audit files from the published v2.0.1 pair, the signed decisions and `record_domain` |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries
@@ -51,6 +53,32 @@ With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
   `boundary_family` (`heliorhodopsin_retinal_site_lacking_homolog`) and 21 to `decoy_or_rejected`. MRDB005035 is a
   tip of MR_RT_003 and MR_RT_004; the next trees leave it out of the outgroup.
 
+## Clades and placement on MR_RT_005
+
+Clade rule, chosen on 2026-12-20 after two outside reviews and after the results of the alternatives were seen (one
+search, mean UFBoot, all three searches): both cutoffs in at least two of the three searches. It gives 18 clades with 418
+of the 456 ingroup tips, and two backbone groups of 4 tips, one of them bacteriorhodopsin's. 13 of the 17 MR_CLD3 clades
+keep their exact tips. Five clades (MR_CLD5_005, 012, 014, 017, 018) and the bacteriorhodopsin group pass in two searches
+only; `searches_passed`, `ufboot_searches` and `sh_alrt_searches` show it. Proposed names, not yet approved:
+`curation/v210/clade_names_v210_proposed.tsv`.
+
+Errors found in released work while doing this. The released files and scripts stay as they are:
+
+- MR_CLD3_017 and MR_CLD4_019 were released with the support of a neighbouring branch (`define_clades.py` rerooting);
+  with their own support they do not pass.
+- 12 of the 27 MR_CLD4 stability values stand beside the wrong clade (`pipeline/env_scan/make_mr004_tables.py` joins
+  by row position). The stability table here carries the clade ID.
+- The MR_RT_003 and MR_RT_004 placements did not use the model of the tree: EPA-ng 0.3.8 flattens `+FC` frequencies by
+  counting gaps, and ignores free-rate weights when it places a query (`epa_model_v210.py`). On MR_RT_003 the effect is
+  small: the published string gives all 4,837 published placements again, the corrected one changes 50 clade
+  assignments, all between MR_CLD3_017 and none at the pendant cutoff, none to another clade, and all of records whose
+  function call is `insufficient`. MR_RT_004 has not been measured.
+
+Placement of the v2.0.1 records (2026-12-20): 4,833 placed, 466 are tips. 4,014 records have a clade (4,020 on
+MR_RT_003), and 29 of the 2,619 core members have none (56 before). No record moves between clades other than by the
+splits: MR_CLD3_009 into 010 and B01, MR_CLD3_017 into 007 and 009. The two LG models never give a record another clade.
+The pendant cutoff of 1.0 still fits: no member crosses it, and the 99th percentile of placed members is 0.57.
+
 ## Building v2.1.0
 
 `build_v210.py` verifies the published v2.0.1 checksums, copies both files, applies the 193 signed decisions (each only
@@ -68,9 +96,9 @@ absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` che
 
 Not part of this build, and needed before v2.1.0 can be published:
 
-- the rest of the MR_RT_005 work: clades from the finished tree, placement of every record on it, and the clade
-  assignments and names that follow. Its tips are those of MR_RT_003 without MRDB005035, so that the clades can be
-  compared; the v2.1 trim gives five tips the rest of their domain and leaves the other 466 unchanged;
+- the rest of the MR_RT_005 work: approved clade names, then the clade assignments, function consensus and crosswalk that
+  follow from the placements. Its tips are those of MR_RT_003 without MRDB005035, so that the clades can be compared;
+  the v2.1 trim gives five tips the rest of their domain and leaves the other 466 unchanged;
 - the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file, with the
   current calls and the curated retinal sites (`bundle.V2_ROWS`), but it ships the reference tree, so build and pin the
   final one after the new trees. Until then a trial bundle places queries on MR_RT_003;
