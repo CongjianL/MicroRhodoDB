@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mrdb-identify"
-version = "1.7.3"
+version = "2.1.0"
 description = "Identify protein queries against a frozen MicroRhodoDB release"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"

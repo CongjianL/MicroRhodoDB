@@ -14,15 +14,18 @@ For a PyPI installation, create the pinned tool environment first.
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install mrdb-identify==1.7.3
+pip install mrdb-identify==2.1.0
 ```
 
 With either installation, fetch the bundle and run identification.
 
 ```sh
-mrdb-identify fetch v1.7.0
+mrdb-identify fetch v2.1.0
 mrdb-identify queries.faa -o verdicts.tsv --json verdicts.json
 ```
+
+Version 2.1.0 identifies against MicroRhodoDB v2.1.0 by default. `fetch v1.7.0` and `--release v1.7.0` select the earlier
+release. Versions up to 1.7.3 cannot read the v2.1.0 bundle.
 
 Each query receives a detection, classification and function hint. The separate
 nearest-record table ranks release accessions in the selected reference set.

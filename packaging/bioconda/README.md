@@ -39,3 +39,5 @@ Before publication, build a source archive with
 of the recipe, set `source.url` to the local archive's absolute `file://` URL and set
 `source.sha256` to its digest. Build and run the recipe's tests with
 `conda build /path/to/temporary/recipe --no-anaconda-upload --override-channels -c conda-forge -c bioconda`.
+
+Version 2.1.0 is not on PyPI yet, so `meta.yaml` still has 1.7.3. Change `version` and `source.sha256` after 2.1.0 is published.

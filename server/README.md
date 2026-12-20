@@ -37,13 +37,13 @@ All endpoints are under `/api/`. Times are ISO 8601 in UTC. Errors are JSON:
 
 ```console
 $ curl https://microrhododb.org/api/health
-{"status": "ok", "accepting_jobs": true, "dataset_release": "1.7.0", "release_tag": "v1.7.0",
- "bundle_manifest_sha256": "…", "package_version": "1.7.3", "server_version": "1.7.3",
+{"status": "ok", "accepting_jobs": true, "dataset_release": "2.1.0", "release_tag": "v2.1.0",
+ "bundle_manifest_sha256": "…", "package_version": "2.1.0", "server_version": "2.1.0",
   "tm_predictor": "TMbed 1.0.2", "tm_max_queries": 50, "tm_max_length": 1500,
   "tools": {"hmmer": "3.4", "mafft": "7.526", "epa_ng": "0.3.8", "diamond": "2.1.10", "tm_predictor": "TMbed 1.0.2"},
   "thresholds": {"detection": 0.70, "member": 0.86},
   "models": ["PF01036.25", "PF18761.8", "MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin"],
-  "reference_sets": {"E1": 76, "E2": 174, "E3": 1306, "E4": 2308, "E5": 5191},
+  "reference_sets": {"E1": 76, "E2": 176, "E3": 1323, "E4": 2308, "E5": 5173},
   "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
   "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
                      "evalue": {"exclusive_min":0,"max":10}, "min_identity": {"min":0,"max":100}},
@@ -78,7 +78,7 @@ prediction. Setting `nearest` to `false` skips the reference-set search and omit
 ```console
 $ curl --data-binary @my.faa -H 'Content-Type: text/plain' https://microrhododb.org/api/jobs
 {"id": "Xb3…", "status": "queued", "submitted": "2026-12-07T10:00:00Z", "expires": "2026-12-14T10:00:00Z",
- "queries": 5, "release": "v1.7.0", "position": 1,
+ "queries": 5, "release": "v2.1.0", "position": 1,
  "urls": {"status": "/api/jobs/Xb3…", "verdicts_json": "/api/jobs/Xb3…/verdicts.json",
           "verdicts_tsv": "/api/jobs/Xb3…/verdicts.tsv", "nearest_tsv": "/api/jobs/Xb3…/nearest.tsv"}}
 ```
@@ -113,7 +113,7 @@ The `queries.faa` endpoint is unavailable for proteome jobs.
 ```console
 $ curl https://microrhododb.org/api/jobs/Xb3…
 {"id": "Xb3…", "status": "done", "submitted": "…", "started": "…", "finished": "…", "expires": "…",
- "queries": 5, "release": "v1.7.0", "position": null, "error": null, "options": {"tm": true, "nearest": true}, "urls": {…}}
+ "queries": 5, "release": "v2.1.0", "position": null, "error": null, "options": {"tm": true, "nearest": true}, "urls": {…}}
 ```
 
 `status` is `queued`, `running`, `done` or `failed`. `position` is the place within the job's queue (1 is
@@ -215,12 +215,12 @@ queues, `microrhododb.org` sets `MRDB_PROTEOME_RATE_LIMIT=2`.
 
 ```console
 $ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-    ghcr.io/congjianl/mrdb-identify:1.7.3 my.faa -o v.tsv --json v.json
+    ghcr.io/congjianl/mrdb-identify:2.1.0 my.faa -o v.tsv --json v.json
 ```
 
-The image holds the v1.7.0 bundle and the pinned tools. `--user` lets the container write into your directory on
-Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:1.7.3 fetch --list` to list
-installed bundles. The dataset tag `ghcr.io/congjianl/mrdb-identify:v1.7.0` tracks the latest published package
+The image holds the v2.1.0 bundle and the pinned tools. `--user` lets the container write into your directory on
+Linux. Use `docker run --rm --platform linux/amd64 ghcr.io/congjianl/mrdb-identify:2.1.0 fetch --list` to list
+installed bundles. The dataset tag `ghcr.io/congjianl/mrdb-identify:v2.1.0` tracks the latest published package
 image for that dataset. Pin the package tag for reproducible identification.
 
 ## Running the server
@@ -229,7 +229,7 @@ The image runs the server with `mrdb-server`:
 
 ```console
 $ docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -v mrdb-jobs:/data \
-    ghcr.io/congjianl/mrdb-identify:1.7.3 mrdb-server
+    ghcr.io/congjianl/mrdb-identify:2.1.0 mrdb-server
 $ curl http://127.0.0.1:8000/api/health
 ```
 
@@ -237,7 +237,7 @@ Settings (environment variables):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MRDB_RELEASE` | `v1.7.0` | release tag of the bundle served (from `MRDB_CACHE`), or a bundle directory |
+| `MRDB_RELEASE` | `v2.1.0` | release tag of the bundle served (from `MRDB_CACHE`), or a bundle directory |
 | `MRDB_CACHE` | `/opt/mrdb/cache` in the image | bundle cache (`mrdb-identify fetch`) |
 | `MRDB_DATA` | `/data` | job data, one directory per job |
 | `MRDB_THREADS` | 4 (2 in `compose.yaml`) | `--threads` of `mrdb-identify` |
@@ -268,8 +268,8 @@ with the local CLI to inspect tool output.
 for the public service. To try the image locally, run from `server/`:
 
 ```console
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose pull
-$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3 docker compose up -d --no-build
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:2.1.0 docker compose pull
+$ MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:2.1.0 docker compose up -d --no-build
 ```
 
 - `identify`: the image, running `mrdb-server` under a minimal init (`init: true`), limited to 2 CPUs and 6 GB of
@@ -319,22 +319,22 @@ $ docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
 ```
 
 `workflow/envs/identify.yml` is installed unchanged, then `mrdb-identify`, `microrhododb` and this server (Python
-packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v1.7.0`)
+packages pinned in `server/constraints.txt`). The bundles named in `--build-arg MRDB_BUNDLES` (default `v2.1.0`)
 are installed with `mrdb-identify fetch`, which checks the pinned SHA-256. Put the archives in `server/bundles/` to
 install from local copies; otherwise they are downloaded. `--build-arg MRDB_BUNDLES=` builds without a bundle (as CI
 does). The image prebuilds the DIAMOND databases of all five reference sets for each installed release under /opt/mrdb/cache/reference_sets.
 The server runs as an unprivileged user with read-only access to them. The image installs TMbed and CPU-only
 PyTorch. The model volume supplies the weights at runtime.
 
-The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:1.7.3` and its dataset tag,
-`ghcr.io/congjianl/mrdb-identify:v1.7.0`, when manually run on main. Upload the pinned identification bundle
+The `identify-image.yml` workflow publishes `ghcr.io/congjianl/mrdb-identify:2.1.0` and its dataset tag,
+`ghcr.io/congjianl/mrdb-identify:v2.1.0`, when manually run on main. Upload the pinned identification bundle
 before dispatching the workflow.
 
 ## Tests
 
 ```console
 $ python -m pytest tests/test_identify_server.py       # no tools or bundle needed
-$ MRDB_BUNDLE_ARCHIVE=…/mrdb-identify-bundle_v1.7.0.tar.gz python -m pytest tests/test_identify_server_e2e.py
+$ MRDB_BUNDLE_ARCHIVE=…/mrdb-identify-bundle_v2.1.0.tar.gz python -m pytest tests/test_identify_server_e2e.py
 ```
 
 Both need the packages of `server/pyproject.toml` (`pip install -c server/constraints.txt "./server[test]"`); the

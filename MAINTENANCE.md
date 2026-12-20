@@ -16,8 +16,8 @@ maintainer on 2026-10-24.
   record (`sequence_source.source_release`), and reports InterPro counts with retrieval dates.
 - **Curation updates:** literature-driven E1 changes and error corrections reported by users are batched into
   the next minor release. Every curator decision is recorded with decider and date in the release database.
-- **Versioning:** `microrhododb` 2.1.0 reads the v2.1.0 database and opens v2.0.x files. `mrdb-identify` 1.7.3
-  uses the v1.7.0 bundle by default. Released databases are immutable. Dataset
+- **Versioning:** `microrhododb` 2.1.0 reads the v2.1.0 database and opens v2.0.x files. `mrdb-identify` 2.1.0
+  uses the v2.1.0 bundle by default. Released databases are immutable. Dataset
   corrections go into a new release with a `CHANGELOG.md` entry.
 
 ## Release date (release step)
@@ -51,10 +51,9 @@ release database is final:
    `work/identify_bundles/mrdb-identify-bundle_v<version>.tar.gz` and records its size and SHA-256 in
    `identify/src/mrdb_identify/bundles.json`. Build with the `workflow/envs` environment: another SQLite version may
    write the slim database with other bytes.
-   A v2 release is built from its core file with the frozen v1.7.0 scorer:
-   `python tools/build_identify_bundle.py releases/v2.1.0 --db <core file> --scorer releases/v1.7.0 --pin`.
+   A v2 release is built from its core file with the frozen v1.7.0 scorer, which the tool takes by itself.
    Its bundle holds the current calls (not those of the v1.7.0 compatibility views) and has format 1.1.0, which
-   `mrdb-identify` 1.7.3 and earlier refuse, so publish a package version that reads it first.
+   `mrdb-identify` 1.7.3 and earlier refuse. 2.1.0 is the first version that reads it and pins it.
 2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`, and for a v2 release
    `MRDB_IDENTIFY_GATE=1 MRDB_DB210=<core file> pytest tests/test_identify_bundle_v2.py`, which also identifies every
    record against the bundle.
@@ -82,9 +81,11 @@ publisher was added on 2026-12-15 and 1.7.3 was its first upload. If the publish
 `invalid-publisher`, compare the publisher on pypi.org with the claims printed in the job log (owner, repository,
 workflow file name and environment); a publisher saved with the wrong owner must be deleted and added again.
 
-After release approval and merge, upload the two bundles using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
+After release approval and merge, upload the release's bundle and reference sets using the commands in [BINARIES.md](BINARIES.md#identification-bundles).
 Dispatch the image workflow from `main`. Once Trusted Publishing is configured, run the PyPI workflow
-only for packages with a new version.
+only for packages with a new version. Publish `mrdb-identify` before `microrhododb`, whose `identify` extra pins it. The
+image build downloads the pinned bundle, so upload the bundle first. Then update the Bioconda recipe
+(`packaging/bioconda/README.md`): until it has 2.1.0, a Conda installation cannot fetch the v2.1.0 bundle.
 
 ```bash
 gh workflow run identify-image.yml --ref main -R CongjianL/MicroRhodoDB
@@ -94,8 +95,8 @@ gh workflow run publish-pypi.yml --ref main -R CongjianL/MicroRhodoDB -f package
 
 After the first image push, set the `mrdb-identify` package visibility to **Public** in GitHub's package
 settings. If GHCR accepts the image layers but denies the tag push, check for the tag and retry the failed
-publishing job once. The server pins `ghcr.io/congjianl/mrdb-identify:1.7.3`. The moving dataset tag
-`ghcr.io/congjianl/mrdb-identify:v1.7.0` follows package releases for that dataset.
+publishing job once. The server pins `ghcr.io/congjianl/mrdb-identify:2.1.0`. The moving dataset tag
+`ghcr.io/congjianl/mrdb-identify:v2.1.0` follows package releases for that dataset.
 
 ## Hosting
 
@@ -199,7 +200,9 @@ python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit 
 A 1.7.3 server writes verdict schema 1.2.0, which websites built before 1.7.3 refuse. Deploy the website (on the
 VPS and the GitHub Pages mirror) together with or before the 1.7.3 server, never after it. The 1.7.3 website works
 with an older server and shows the reference-set options once the server's health lists the reference sets.
-Before deploying, upload the v1.7.0 reference-set FASTAs, record metadata TSV, structure index TSV,
+The 2.1.0 website and server must change together: each refuses the other's release (v1.7.0 before, v2.1.0 after). Results
+of v1.7.0 jobs still stored on the server can then no longer be opened on the website; they expire after 7 days.
+Before deploying, upload the v2.1.0 bundle and reference-set FASTAs, and the v1.7.0 record metadata TSV, structure index TSV,
 experimental structures archive and AlphaFold fetch script with their SHA-256 sidecars to GitHub Releases
 and the download mirror. See `BINARIES.md` for the checksums and upload commands.
 
@@ -208,7 +211,7 @@ the public image anonymously. Keep GitHub authentication on the Mac. The site di
 source commit so a rollback can remount a previous artifact.
 
 ```bash
-ssh vps 'mkdir -p ~/mrdb/sites ~/mrdb/downloads/v1.6.2 ~/mrdb/downloads/v1.7.0'
+ssh vps 'mkdir -p ~/mrdb/sites ~/mrdb/downloads/v1.6.2 ~/mrdb/downloads/v1.7.0 ~/mrdb/downloads/v2.1.0'
 ssh vps "mkdir -p ~/mrdb/sites/$site_sha"
 rsync -a "$artifact/" "vps:mrdb/sites/$site_sha/"
 ssh vps "cd ~/mrdb/sites/$site_sha && sha256sum -c SHA256SUMS"
@@ -217,13 +220,14 @@ bundles=/Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles
 for tag in v1.6.2 v1.7.0; do
   rsync -a "$bundles/mrdb-identify-bundle_$tag.tar.gz" "vps:mrdb/downloads/$tag/"
 done
+rsync -a /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.1.0/identify/mrdb-*_v2.1.0* vps:mrdb/downloads/v2.1.0/
 ssh vps 'cd ~/mrdb/downloads && sha256sum v*/mrdb-identify-bundle_*.tar.gz'
-# Compare both hashes with BINARIES.md.
+# Compare the hashes with BINARIES.md.
 
 scp server/compose.yaml server/Caddyfile vps:mrdb/
 ssh vps "cat > ~/mrdb/.env" <<EOF
-MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:1.7.3
-MRDB_RELEASE=v1.7.0
+MRDB_IMAGE=ghcr.io/congjianl/mrdb-identify:2.1.0
+MRDB_RELEASE=v2.1.0
 MRDB_SITE_ADDRESS=microrhododb.org
 MRDB_WWW_ADDRESS=www.microrhododb.org
 MRDB_SITE_DIR=./sites/$site_sha
@@ -241,13 +245,13 @@ Caddy serves the verified site at the apex, keeps its CSP meta tag and serves it
 ssh vps 'cd ~/mrdb && docker compose ps'
 curl --retry 10 --retry-all-errors --retry-delay 5 -fsS https://microrhododb.org/api/health
 curl -fsSI https://www.microrhododb.org/
-curl -fsSI https://microrhododb.org/downloads/v1.7.0/mrdb-identify-bundle_v1.7.0.tar.gz
+curl -fsSI https://microrhododb.org/downloads/v2.1.0/mrdb-identify-bundle_v2.1.0.tar.gz
 curl -fsS -D - -o /dev/null -H 'Origin: https://congjianl.github.io' https://microrhododb.org/api/health
 python web/scripts/site_rollback.py verify-served \
   --base https://microrhododb.org/MicroRhodoDB/ --sums "$artifact/SHA256SUMS"
 ```
 
-Health should show `"accepting_jobs": true`, `"release_tag": "v1.7.0"` and `"package_version": "1.7.3"`.
+Health should show `"accepting_jobs": true`, `"release_tag": "v2.1.0"` and `"package_version": "2.1.0"`.
 Check the manifest SHA-256 against [BINARIES.md](BINARIES.md#identification-bundles). The `www` redirect should
 point to `https://microrhododb.org/`. The final API request should return
 `Access-Control-Allow-Origin: https://congjianl.github.io`.

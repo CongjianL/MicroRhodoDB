@@ -222,7 +222,7 @@ Measurements identify the assayed source entry. Active publication links identif
 
 The core file holds current facts. The optional audit file holds validation results and
 screening counts. The API opens both files read-only. See [the data model](DATA_MODEL.md).
-Identification still uses the v1.7.0 bundle.
+Identification uses the v2.1.0 bundle by default (`mrdb-identify` 2.1.0).
 
 ## What is active vs frozen
 

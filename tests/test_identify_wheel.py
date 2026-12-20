@@ -75,7 +75,7 @@ def test_fetch_then_identify_outside_the_checkout_gives_the_checkouts_verdicts(i
     kw = dict(cwd=installed["work"], env=installed["env"])
     run([exe, "fetch", "v1.7.0"], **kw)
     assert (installed["cache"] / "bundles" / "v1.7.0" / "MANIFEST.json").is_file()
-    run([exe, "queries.faa", "-o", "v.tsv", "--json", "v.json"], **kw)
+    run([exe, "queries.faa", "--release", "v1.7.0", "-o", "v.tsv", "--json", "v.json"], **kw)
     doc = json.loads((installed["work"] / "v.json").read_text())
 
     from mrdb_identify import run_identification
@@ -112,9 +112,9 @@ def test_wheel_metadata_and_compatibility_import(tmp_path):
 
     core, = dist.glob("microrhododb-*.whl")
     identify, = dist.glob("mrdb_identify-*.whl")
-    assert metadata(core)["Version"] == "2.0.1"
-    assert metadata(identify)["Version"] == "1.7.3"
-    assert 'mrdb-identify==1.7.3; extra == "identify"' in metadata(core).get_all("Requires-Dist")
+    assert metadata(core)["Version"] == "2.1.0"
+    assert metadata(identify)["Version"] == "2.1.0"
+    assert 'mrdb-identify==2.1.0; extra == "identify"' in metadata(core).get_all("Requires-Dist")
     assert "six>=1.16" in metadata(identify).get_all("Requires-Dist")
     assert all("microrhododb" not in dep for dep in metadata(identify).get_all("Requires-Dist"))
 

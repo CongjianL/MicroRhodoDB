@@ -4,7 +4,7 @@
 # Build from the repository root (the build context is the repository; .dockerignore keeps it small):
 #   docker build --platform linux/amd64 -f server/Dockerfile -t mrdb-identify .
 # Build arguments:
-#   MRDB_BUNDLES    release tags whose identification bundles are installed (default "v1.7.0"; "" for none, as in CI).
+#   MRDB_BUNDLES    release tags whose identification bundles are installed (default "v2.1.0"; "" for none, as in CI).
 #                   Each comes from server/bundles/mrdb-identify-bundle_<tag>.tar.gz if present (bind-mounted, so
 #                   the archive is in no image layer), else it is downloaded; either way `mrdb-identify fetch`
 #                   checks the pinned SHA-256. Needs BuildKit (the default builder of current Docker).
@@ -44,7 +44,7 @@ RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.or
  && rm -r "$cnn" && ln -s /opt/mrdb/tmbed-model/cnn "$cnn"
 
 # Identification bundles, installed read-only into the image's cache.
-ARG MRDB_BUNDLES="v1.7.0"
+ARG MRDB_BUNDLES="v2.1.0"
 ENV MRDB_CACHE=/opt/mrdb/cache
 USER root
 RUN mkdir -p /opt/mrdb/cache && chown $MAMBA_USER:$MAMBA_USER /opt/mrdb/cache

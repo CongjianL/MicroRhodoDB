@@ -291,6 +291,14 @@ def test_root_split_shown_once(ex, rooted):
     assert between == {"outgroup_heliorhodopsin"}
 
 
+def test_the_sample_placement_lies_on_its_branch_of_this_tree(ex):
+    """The edge names of mrdb-identify are those of the explorer: the sample query is placed on the branch of A0A411LJN5."""
+    sample = json.loads((REPO / "web/tests/fixtures/identify/verdicts_v2.1.0.json").read_text())
+    branch, = next(v for v in sample["verdicts"] if v["query"] == "q_A0ABR6K4I3")["placement_branches"]
+    tip = ex["tips"]["A0A411LJN5"]
+    assert ex["edge_map"][branch["edge"]] == [tip["pre"]] and tip["mrdb_acc"] == "MRDB001838"
+
+
 # ----------------------------------------------------------------------------------------------- published clades
 def test_published_clades_name_their_successors(clades, con):
     """Every MR_CLD3 clade resolves to the MR_CLD5 clades that hold its records, recomputed from the assignments. A subclade also

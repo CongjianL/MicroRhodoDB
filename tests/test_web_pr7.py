@@ -596,27 +596,30 @@ def test_binaries_assets_are_compared_with_the_release(tmp_path):
 
 
 def test_ra1_and_md2_use_the_real_binaries_for_the_dataset_release():
-    """The v2.1.0 Release carries exactly the seven releases/v2.1.0/ rows of BINARIES.md and the MR_RT_005 package with its
-    checksum file (v1.x rows stay on their own Releases), and MD-2 asks for no in-repo release notes because releases/v2.1.0/ is not in git."""
+    """The v2.1.0 Release carries exactly the seven releases/v2.1.0/ rows of BINARIES.md, the MR_RT_005 package, and the
+    identification bundle and reference sets, each with its checksum file (v1.x rows stay on their own Releases), and MD-2 asks for no in-repo release notes because releases/v2.1.0/ is not in git."""
     rel = G.dataset_release(REPO)
     assert rel == CONTRACT["dataset_release"] == "2.1.0"
     dbs, archives = G.binaries_assets(REPO)
     want = re.findall(r"^\| `releases/v2\.1\.0/([^`]+)` \| (\d+) \| `[0-9a-f]{64}` \|$", (REPO / "BINARIES.md").read_text(), re.M)
     refpkg = "mrdb-refpkg-MR_RT_005_v2.1.0.tar.gz"
-    assert len(want) == 7 and archives == {refpkg: 2444860}
+    sets = {"E1": 24444, "E2": 52532, "E3": 378492, "E4": 694262, "E5": 1741730}
+    assert len(want) == 7 and archives == {
+        refpkg: 2444860, "mrdb-identify-bundle_v2.1.0.tar.gz": 1421348,
+        **{f"mrdb-reference-set_v2.1.0_{level}.faa": size for level, size in sets.items()}}
     assert [(d["path"], d["size"]) for d in dbs] == [(f"releases/v2.1.0/{p}", int(n)) for p, n in want]
     assert {d["name"] for d in dbs} == {"microrhododb_v2.1.0_sequences.fasta", "microrhododb_v2.1.0.sqlite",
                                         "microrhododb_v2.1.0_audit.sqlite", "microrhododb_v2.1.0_parquet.tar.gz",
                                         "data_dictionary_v210.tsv", "data_dictionary_audit_v210.tsv",
                                         "microrhododb_env_v0.3.0.sqlite"}
     release = {"assets": [{"name": d["name"], "size": d["size"]} for d in dbs]
-               + [{"name": refpkg, "size": archives[refpkg]}, {"name": refpkg + ".sha256", "size": 100}]}
+               + [x for name, size in archives.items() for x in ({"name": name, "size": size}, {"name": name + ".sha256", "size": 100})]}
     ctx = {"online": True, "blocker": {}}
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": release})
     assert ok is True, detail
     ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": release["assets"][1:]}})
     assert ok is False and "microrhododb_v2.1.0_sequences.fasta" in detail
-    for name in (refpkg, refpkg + ".sha256"):
+    for name in [x for a in archives for x in (a, a + ".sha256")]:
         rest = [x for x in release["assets"] if x["name"] != name]
         ok, detail = G.check_ra1_release_assets(REPO, {**ctx, "release": {"assets": rest}})
         assert ok is False and f"missing ['{name}']" in detail

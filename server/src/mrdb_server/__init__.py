@@ -3,4 +3,4 @@
 The server never identifies anything itself. Each identification job runs `python -m mrdb_identify` against
 the identification bundle the server serves, so an online and a local identification are the same code path.
 """
-__version__ = "1.7.3"   # equal to the mrdb-identify version it serves
+__version__ = "2.1.0"   # equal to the mrdb-identify version it serves

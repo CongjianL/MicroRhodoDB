@@ -218,7 +218,7 @@ def check_md5_maintenance(repo: Path, ctx: dict):
 def binaries_assets(repo: Path) -> tuple[list[dict], dict[str, int | None]]:
     """Assets of the dataset release's GitHub Release: the 3-column BINARIES.md rows whose path is under
     releases/v<rel>/ (the rule tools/export_web_data.py build_downloads uses), the 4-column "Download archives" rows
-    named *_v<rel>.tar.gz, plus a MicroRhodoDB_v<rel>.tar.gz archive if BINARIES.md names one. Rows of other releases
+    named *_v<rel>.tar.gz, the identification bundle and reference sets of the release, plus a MicroRhodoDB_v<rel>.tar.gz archive if BINARIES.md names one. Rows of other releases
     stay on their own Releases."""
     rel = dataset_release(repo)
     text = read(repo, "BINARIES.md")
@@ -229,6 +229,10 @@ def binaries_assets(repo: Path) -> tuple[list[dict], dict[str, int | None]]:
     archives |= {name: int(n) for name, n in re.findall(
         r"^\|\s*`([^`/]+_v" + re.escape(rel) + r"\.tar\.gz)`\s*\|\s*(\d+)\s*\|\s*`[0-9a-f]{64}`\s*\|\s*`[0-9a-f]{64}`\s*\|\s*$",
         text, re.M)}
+    archives |= {name: int(n) for name, n in re.findall(
+        r"^\|\s*`v" + re.escape(rel) + r"`\s*\|\s*`(mrdb-identify-bundle_v[^`]+)`\s*\|\s*(\d+)\s*\|", text, re.M)}
+    archives |= {name: int(n) for name, n in re.findall(
+        r"^\|\s*`(mrdb-reference-set_v" + re.escape(rel) + r"_E[1-5]\.faa)`\s*\|\s*\d+\s*\|\s*(\d+)\s*\|", text, re.M)}
     return dbs, dict(sorted(archives.items()))
 
 

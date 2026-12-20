@@ -162,7 +162,7 @@ test.describe("PR-5 section pages", () => {
     for (const { level, records, bytes } of referenceSets) {
       const label = referenceSetLabel(level);
       const row = sets.getByRole("row").filter({ has: page.getByRole("link", { name: `Download ${label} FASTA`, exact: true }) });
-      const asset = `v1.7.0/mrdb-reference-set_v1.7.0_${level}.faa`;
+      const asset = `v2.1.0/mrdb-reference-set_v2.1.0_${level}.faa`;
       await expect(row.getByRole("cell").first()).toHaveText(records.toLocaleString("en-US"));
       await expect(row).toContainText(fmtBytes(bytes));
       await expect(row.getByRole("link", { name: `Download ${label} FASTA`, exact: true })).toHaveAttribute("href", `${repo}/releases/download/${asset}`);

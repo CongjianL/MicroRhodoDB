@@ -3,12 +3,12 @@
  * web/src/data/schemas/web-data.schema.json (checked by tests/unit/release.test.ts). Change all three together
  * when the website moves to a new dataset release.
  */
-// Identification stays on its own frozen bundle, including verdict and server validation.
-export const IDENTIFY_RELEASE = "1.7.0";
+// The release of the identification bundle, which the server's health and every verdict file must name.
+export const IDENTIFY_RELEASE = "2.1.0";
 export const IDENTIFY_LABEL = `v${IDENTIFY_RELEASE}`;
 export const IDENTIFY_DATABASE = {
   dataset_release: IDENTIFY_RELEASE,
-  sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974",
+  sha256: "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46",
 } as const;
 
 export const DATASET_RELEASE = "2.1.0";

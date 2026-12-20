@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { VerdictFile } from "../../src/data/identifyTypes";
-import { IDENTIFY_DATABASE, IDENTIFY_RELEASE, TREE_ID, treeOfRelease } from "../../src/data/release";
+import { IDENTIFY_DATABASE } from "../../src/data/release";
 import { IDENTIFY_E2E_URL, MOCK_IDENTIFY_ORIGIN } from "../identifyE2eConfig";
 
 const ID = "result-test".padEnd(32, "x");
@@ -12,8 +12,8 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 
 test.use({ baseURL: IDENTIFY_E2E_URL });
 
-function fixture(version = ""): VerdictFile {
-  return JSON.parse(readFileSync(new URL(`../fixtures/identify/verdicts_v1.7.0${version}.json`, import.meta.url), "utf8"));
+function fixture(name = "v2.1.0"): VerdictFile {
+  return JSON.parse(readFileSync(new URL(`../fixtures/identify/verdicts_${name}.json`, import.meta.url), "utf8"));
 }
 
 function currentFile(): VerdictFile {
@@ -46,7 +46,7 @@ async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = tru
     statusRequests++;
     return route.fulfill({ headers: CORS, json: {
       status: "done", submitted: new Date().toISOString(), expires: new Date(Date.now() + 86_400_000).toISOString(),
-      queries: file.verdicts.length, release: "v1.7.0", options: { tm, nearest },
+      queries: file.verdicts.length, release: "v2.1.0", options: { tm, nearest },
       urls: { ...(hasTsv ? { nearest_tsv: `/api/jobs/${ID}/nearest.tsv` } : {}),
         ...(alignment ? { alignment_faa: `/api/jobs/${ID}/alignment.faa` } : {}) },
     } });
@@ -78,7 +78,7 @@ test("the Overview table fits at 1280 px and exposes the states of compact value
   const typeI = rows.filter({ has: page.getByRole("link", { name: "q_P02945", exact: true }) });
   await expect(typeI.getByRole("cell", { name: "Passed: PF01036 250.1 bits" })).toBeVisible();
   await expect(typeI.getByRole("cell", { name: "Passed: K229" })).toBeVisible();
-  await expect(typeI.getByRole("link", { name: "Passed: MR_CLD3_B01" })).toHaveAttribute("href", "#/clade/MR_CLD3_B01");
+  await expect(typeI.getByRole("link", { name: "Passed: MR_CLD5_B02" })).toHaveAttribute("href", "#/clade/MR_CLD5_B02");
   await expect(typeI.getByRole("link", { name: "Passed: MRDB000001" })).toHaveAttribute("href", "#/record/MRDB000001");
   await expect(typeI.getByText("100% · E1", { exact: true })).toBeVisible();
   const negative = rows.filter({ has: page.getByRole("link", { name: "q_ubiquitin", exact: true }) });
@@ -104,7 +104,7 @@ test("Overview uses visible state symbols and distinct empty values in forced co
 
 test("unknown clade and query filters use the all-results option", async ({ page }) => {
   await mockJob(page, currentFile());
-  await page.goto(BASE + "?clade=MR_CLD3_999");
+  await page.goto(BASE + "?clade=MR_CLD5_999");
   await expect(page.getByRole("combobox", { name: "Clade", exact: true })).toHaveValue("");
   await expect(page.getByRole("status")).toContainText("Showing 1–5 of 5 queries");
   await page.goto(BASE + "/nearest?query=999");
@@ -142,16 +142,16 @@ test("Overview pages 500 queries and preserves filters, sorting and paging in sh
   await expect(page).toHaveURL(/sort=score&dir=desc$/);
   await page.getByRole("button", { name: /200\s*Type-I rhodopsin$/ }).click();
   await expect(page.getByRole("status")).toHaveText(/of 200 queries/);
-  await page.getByRole("combobox", { name: "Clade", exact: true }).selectOption("MR_CLD3_B01");
+  await page.getByRole("combobox", { name: "Clade", exact: true }).selectOption("MR_CLD5_B02");
   await page.getByRole("combobox", { name: "Function hint", exact: true }).selectOption("with");
-  await page.getByLabel("Find a query").fill("MR_CLD3_B01");
+  await page.getByLabel("Find a query").fill("MR_CLD5_B02");
   await expect(page.getByRole("status")).toHaveText(/of 100 queries/);
   await expect(rows).toHaveCount(50);
   const filteredUrl = page.url();
   expect(requests()).toEqual({ statusRequests: 1, verdictRequests: 1 });
   await page.reload();
   await expect(page).toHaveURL(filteredUrl);
-  await expect(page.getByLabel("Find a query")).toHaveValue("MR_CLD3_B01");
+  await expect(page.getByLabel("Find a query")).toHaveValue("MR_CLD5_B02");
   await expect(page.getByRole("combobox", { name: "Function hint", exact: true })).toHaveValue("with");
   await page.getByLabel("Only queries with warnings").check();
   await expect(page.getByText("No queries match these filters.")).toBeVisible();
@@ -313,7 +313,7 @@ test("Parameters show release provenance, counts, command and API URLs", async (
   await expect(page.getByRole("row").filter({ hasText: "Rhodopsin domain and membership score" })).toContainText("HMMER 3.4");
   await expect(page.getByRole("row").filter({ hasText: "Nearest records" })).toContainText("0 of 5 queries");
   await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveCount(0);
-  const command = "mrdb-identify queries.faa --release v1.7.0 --tm none --tm-max 50 --tm-max-length 1500 --no-nearest -o verdicts.tsv --json verdicts.json";
+  const command = "mrdb-identify queries.faa --release v2.1.0 --tm none --tm-max 50 --tm-max-length 1500 --no-nearest -o verdicts.tsv --json verdicts.json";
   await expect(page.locator("pre")).toHaveText(command);
   await page.getByRole("button", { name: "Copy command" }).click();
   await expect(page.getByText("Command copied.")).toBeVisible();
@@ -336,7 +336,7 @@ test("copies a filtered result link and resubmits its original FASTA and setting
   }, { tm: false, hasTsv: false });
   await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, contentType: "text/plain", body: fasta }));
   await page.route(`${MOCK_IDENTIFY_ORIGIN}/api/health`, (route) => route.fulfill({ headers: CORS, json: {
-    accepting_jobs: true, dataset_release: "1.7.0", release_tag: "v1.7.0",
+    accepting_jobs: true, dataset_release: "2.1.0", release_tag: "v2.1.0",
   } }));
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(BASE + "?hint=with");
@@ -368,7 +368,9 @@ test("the job header updates its existing action feedback region", async ({ page
 
 for (const version of ["1.0.0", "1.1.0"]) {
   test(`Renders legacy schema ${version} without coordinates or tool versions`, async ({ page }) => {
-    await mockJob(page, fixture(`.schema-${version}`), { hasTsv: false });
+    // early schemas were written for v1.7.0; only the layout matters here
+    await mockJob(page, { ...fixture(`v1.7.0.schema-${version}`), dataset_release: IDENTIFY_DATABASE.dataset_release,
+      database_sha256: IDENTIFY_DATABASE.sha256 }, { hasTsv: false });
     await page.goto(BASE + "/query/4");
     await expect(page.getByRole("button", { name: /^TM helices · Not available/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Lysine · Not available/ })).toBeVisible();
@@ -385,44 +387,9 @@ for (const version of ["1.0.0", "1.1.0"]) {
   });
 }
 
-function placementFile(): VerdictFile {
-  const file = currentFile();
-  return { ...file, verdicts: file.verdicts.map((v, i) => i === 2 ? {
-    ...v, placement_branches: [{ edge: "E0517", lwr: 1, pendant_length: 0.0572446857, distal_length: 0.0581149522 }],
-  } : { ...v, placement_branches: null }) };
-}
-
-/** A placement on the tree this website shows. Until identification moves to such a release, placements are listed only. */
-const DRAWN = treeOfRelease(IDENTIFY_RELEASE) === TREE_ID;
-function served(file: VerdictFile): VerdictFile {
-  return { ...file, dataset_release: IDENTIFY_DATABASE.dataset_release, database_sha256: IDENTIFY_DATABASE.sha256 };
-}
-function drawnFile(): VerdictFile {
-  const file = served(placementFile());
-  Object.assign(file.verdicts[2], { clade_id: "MR_CLD5_010", subclade_id: "MR_CLD5_010.01",
-    placement_branches: [{ edge: "E0309", lwr: 1, pendant_length: 0.0516354422, distal_length: 0.0581149522 }] });
-  return file;
-}
-
-test("a placement on the tree of another release is listed, not drawn", async ({ page }) => {
-  test.skip(DRAWN, "identification uses the tree of this website");
-  await mockJob(page, placementFile());
-  await page.goto(BASE + "/query/3");
-  const other = page.getByTestId("placement-other-tree");
-  await expect(other).toContainText("MicroRhodoDB v1.7.0 uses reference tree MR_RT_003. This website shows MR_RT_005");
-  await expect(other.getByRole("list", { name: "Placement branches" })).toContainText("Best branch E0517 of MR_RT_003");
-  await expect(page.getByTestId("query-tree")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open in Phylogeny" })).toHaveCount(0);
-  // the clade link opens the page that names the clades of this release
-  await other.getByRole("link", { name: "MR_CLD3_009", exact: true }).click();
-  await expect(page.getByTestId("published-clade-page")).toHaveAttribute("data-clade", "MR_CLD3_009");
-  await expect(page.getByTestId("clade-successors")).toContainText("MR_CLD5_010");
-});
-
 test("placement shows the release branch, opens it in Phylogeny and exports SVG", async ({ page }) => {
-  test.skip(!DRAWN, "identification uses the tree of another release");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await mockJob(page, drawnFile());
+  await mockJob(page, currentFile());
   await page.goto(BASE + "/query/3");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
   await expect(tree.getByTestId("query-tree")).toHaveAttribute("data-visible-leaves", "42");
@@ -454,8 +421,7 @@ test("placement shows the release branch, opens it in Phylogeny and exports SVG"
 });
 
 test("the root-split placement draws one best marker in the report and in Phylogeny", async ({ page }) => {
-  test.skip(!DRAWN, "identification uses the tree of another release");
-  const file = drawnFile();
+  const file = currentFile();
   Object.assign(file.verdicts[2].placement_branches![0], { edge: "E0599" });
   await mockJob(page, file);
   await page.goto(BASE + "/query/3");
@@ -468,9 +434,8 @@ test("the root-split placement draws one best marker in the report and in Phylog
 });
 
 test("an identical reference tip without a clade has a scrollable 15-tip neighbourhood at 390 px", async ({ page }) => {
-  test.skip(!DRAWN, "identification uses the tree of another release");
   await page.setViewportSize({ width: 390, height: 844 });
-  const file = drawnFile();
+  const file = currentFile();
   const v = file.verdicts[3];
   const tip = { ...v.identical_records.find((record) => record.is_reference_tip)!, source_acc: "G3CEP6",
     mrdb_acc: "MRDB001647", clade_id: null, subclade_id: null };
@@ -520,15 +485,13 @@ test("query nearest table keeps record IDs, status and clade IDs on one line wit
 });
 
 test("reference tips and ineligible or older placements have individual explanations", async ({ page }) => {
-  await mockJob(page, served(currentFile()));
+  const file = currentFile();
+  // query 3 as before placement branches were reported
+  await mockJob(page, { ...file, verdicts: file.verdicts.map((v, i) => i === 2 ? { ...v, placement_branches: undefined } : v) });
   await page.goto(BASE + "/query/4");
   const tree = page.getByRole("region", { name: "Placement on the reference tree" });
-  if (DRAWN) {
-    await expect(tree.getByTestId("tree-highlight-tip")).toBeVisible();
-    await expect(tree.locator("#query-tree-caption")).toContainText(/P02945.*MRDB000001/);
-  } else {
-    await expect(tree.getByTestId("placement-other-tree")).toContainText("Identical to reference-tree tip P02945; not placed.");
-  }
+  await expect(tree.getByTestId("tree-highlight-tip")).toBeVisible();
+  await expect(tree.locator("#query-tree-caption")).toContainText(/P02945.*MRDB000001/);
   for (const [i, message] of [
     [1, "Rhodopsin-like queries are outside Type-I placement."],
     [2, "Heliorhodopsin queries are outside Type-I placement."],
@@ -544,7 +507,7 @@ test("reference tips and ineligible or older placements have individual explanat
 test("query alignment loads on demand, switches regions and downloads the active view", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fasta = readFileSync(new URL("../fixtures/identify/q_A0ABR6K4I3_alignment.faa", import.meta.url), "utf8");
-  const file = placementFile();
+  const file = currentFile();
   const helio = file.verdicts[1];
   Object.assign(helio, { tm_status: "predicted", tm_helices: 7, tm_segments: file.verdicts[2].tm_segments });
   await mockJob(page, file, { alignment: true });
@@ -598,8 +561,9 @@ test("query alignment loads on demand, switches regions and downloads the active
   await expect(alignmentTitle.filter({ hasText: "q_A0ABR6K4I3" })).toHaveCount(0);
   await section.scrollIntoViewIfNeeded();
   await expect(section.getByRole("button", { name: "Helix C", exact: true })).toBeEnabled();
-  await expect(section.getByRole("button", { name: "Helix G", exact: true })).toBeEnabled();
-  await expect(section.getByRole("button", { name: /· (motif|lysine)/ })).toHaveCount(0);
+  // from v2.1.0 a heliorhodopsin has its retinal lysine, and never a helix-C motif
+  await expect(section.getByRole("button", { name: "Helix G · lysine", exact: true })).toBeEnabled();
+  await expect(section.getByRole("button", { name: /· motif/ })).toHaveCount(0);
   await expect(section.getByText("PF18761 domain · query")).toBeVisible();
   await expect(alignmentTitle).toContainText(helio.query);
   expect(requests).toBe(1);
@@ -607,7 +571,7 @@ test("query alignment loads on demand, switches regions and downloads the active
 
 test("the query alignment can retry a failed fetch", async ({ page }) => {
   const fasta = readFileSync(new URL("../fixtures/identify/q_A0ABR6K4I3_alignment.faa", import.meta.url), "utf8");
-  await mockJob(page, placementFile(), { alignment: true });
+  await mockJob(page, currentFile(), { alignment: true });
   let requests = 0;
   await page.route(`${JOB}/alignment.faa`, (route) => ++requests === 1
     ? route.fulfill({ headers: CORS, status: 503 })

@@ -6,13 +6,17 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { IDENTIFY_DATABASE } from "../../src/data/release";
 import { parseVerdictFile } from "../../src/lib/identify";
 
 const WEB = resolve(__dirname, "../..");
-const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
+const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v2.1.0.json"), "utf8");
+/** The same queries against v1.7.0, the release identification used before. */
+const FIXTURE_170 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
 /** Written by package 1.7.1 (schema 1.0.0, before identification bundles); the job reader also accepts this earlier schema. */
 const FIXTURE_100 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.0.0.json"), "utf8");
-const SERVED = { dataset_release: "1.7.0", sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974" };
+const SERVED = IDENTIFY_DATABASE;
+const SERVED_170 = { dataset_release: "1.7.0", sha256: "06d2bd8b50bb86c3b7652f20fd514e37cf4ab0afe445f6c378aa12ebfacd0974" };
 
 describe("parseVerdictFile", () => {
   it("accepts the verdict file written by mrdb-identify --json for the served release", () => {
@@ -26,15 +30,15 @@ describe("parseVerdictFile", () => {
       ["q_P02945", "type_I_rhodopsin"],
       ["q_ubiquitin", "not_a_rhodopsin"],
     ]);
-    expect(r.file.verdicts[2].clade_id).toBe("MR_CLD3_009");
+    expect(r.file.verdicts[2].clade_id).toBe("MR_CLD5_010");
     expect(r.file.verdicts[2]).toMatchObject({ domain_model: "PF01036", clade_lwr: 1, retinal_lysine: true });
     expect(r.file.verdicts[4]).toMatchObject({ domain_model: null, tm_status: "not_applicable", tm_helices: null });
     expect(r.file.schema_version).toBe("1.2.0");
     expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it("accepts a schema 1.0.0 file written before identification bundles, with the same verdicts", () => {
-    const old = parseVerdictFile(FIXTURE_100, SERVED);
-    const now = parseVerdictFile(FIXTURE, SERVED);
+    const old = parseVerdictFile(FIXTURE_100, SERVED_170);
+    const now = parseVerdictFile(FIXTURE_170, SERVED_170);
     expect(old.ok && now.ok).toBe(true);
     if (!old.ok || !now.ok) return;
     expect(old.file.schema_version).toBe("1.0.0");
@@ -44,7 +48,7 @@ describe("parseVerdictFile", () => {
       tm_note, ...v }) => v));
     expect(old.file.verdicts[0].tm_status).toBeUndefined();
     const prior = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.schema-1.1.0.json"), "utf8");
-    expect(parseVerdictFile(prior, SERVED).ok).toBe(true);
+    expect(parseVerdictFile(prior, SERVED_170).ok).toBe(true);
   });
   it("accepts a file made from a repository checkout (bundle null)", () => {
     expect(parseVerdictFile(edit((d) => { d.bundle = null; }), SERVED).ok).toBe(true);
@@ -71,9 +75,9 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     if (!r.ok) expect(r.reason).toContain("2.1.0");
   });
   it("a file made against another release, naming both releases", () => {
-    const r = parseVerdictFile(edit((d) => { d.dataset_release = "1.6.2"; }), SERVED);
+    const r = parseVerdictFile(FIXTURE_170, SERVED);
     expect(r).toMatchObject({ ok: false, kind: "other_release" });
-    if (!r.ok) expect([r.reason.includes("v1.6.2"), r.reason.includes("v1.7.0")]).toEqual([true, true]);
+    if (!r.ok) expect([r.reason.includes("v1.7.0"), r.reason.includes("v2.1.0")]).toEqual([true, true]);
   });
   it("a bundle field that is not the bundle provenance", () => {
     const r = parseVerdictFile(edit((d) => { d.bundle = { format_version: "1.0.0", manifest_sha256: "x" }; }), SERVED);
