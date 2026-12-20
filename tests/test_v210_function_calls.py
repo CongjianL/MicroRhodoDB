@@ -54,6 +54,30 @@ def test_calls_follow_the_new_clade():
     assert not any(f == "func_class" for _, f in got)
 
 
+def test_a_record_takes_its_clades_function_if_its_subclade_has_none():
+    """The step v1.6.0 to v2.0.1 missed: the old clades repeat that, the new ones follow the rule, under any pandas."""
+    rows = {"P1": e1("E1A"), "P2": e1("E1B"),
+            "M1": record(func_class="proton_pump", evidence_level="E4", basis="legacy_v14_concordant_motif:DTD",
+                         func_class_v14="proton_pump"),
+            "M2": record(is_member=0)}
+    clades = ({a: "A" for a in rows}, {"M1": "A.1", "M2": "A.1"})
+    changed, _ = fc.changes(rows, {}, HITS, clades, clades)
+    assert {(a, f): new for a, f, _, new in changed} == {
+        ("M1", "evidence_level"): "E3", ("M1", "basis"): "motif+phylogeny:A", ("M1", "clade_function"): "proton_pump",
+        ("M2", "clade_function"): "proton_pump"}
+    assert fc.clade_function({"A": "x", "A.1": "y"}, "A", "A.1") == "y"
+    assert fc.clade_function({"A": "x", "A.1": None}, "A", "A.1", fall_back=False) is None
+    assert fc.clade_function({}, None, None) is None
+
+
+def test_a_curated_rule_goes_where_e2_replaces_it():
+    hits = pd.DataFrame([("C1", "P1", 0.97, 1.0, 1.0, 400.0)], columns=fc.HIT_FIELDS)
+    changed, _ = fc.changes(ROWS, {}, hits, OLD, NEW)
+    got = {(a, f): new for a, f, _, new in changed}
+    assert got["C1", "evidence_level"] == "E2" and got["C1", "override_rule"] is None
+    assert got["C1", "call_conflict_detail"].endswith("action=flag_only_E2")
+
+
 def test_signed_calls_stay():
     got, _ = run(ROWS)
     # the clade confirms the curated class, the motif does not: the call is neither raised nor withdrawn

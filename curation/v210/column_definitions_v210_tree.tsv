@@ -14,7 +14,7 @@ clade	ufboot_searches	UFBoot support of the clade's branch in searches run1/run2
 clade	sh_alrt_searches	SH-aLRT support of the clade's branch in searches run1/run2/run3; - where the search has no such branch (MR_CLD5 only).	e.g. 93.6/93.7/-
 clade_assignment	tree_id	Reference tree on which the assignment was made.	MR_RT_003 | MR_RT_004 | MR_RT_005
 clade_assignment	model	Substitution model used for EPA-ng placement. The primary model is Q_pfam_F_I_R8 on MR_RT_005 and Q_pfam_F_R9 on MR_RT_003 and MR_RT_004.	LG_G4 | LG_R4 | Q_pfam_F_I_R8 | Q_pfam_F_R9
-clade_assignment	clade_id	Formal clade identifier from the tip or placement. On MR_RT_005 a placement gives one only if it is usable: clade weight >= 0.90 and weighted pendant length <= 1.0, under every model.	
+clade_assignment	clade_id	Formal clade identifier from the tip or placement. On MR_RT_005 a placement gives one only if it is usable: clade weight >= 0.90 and weighted pendant length <= 1.0 in that row. The rows of all three models follow this rule.	
 clade_assignment	subclade_id	Formal subclade identifier from the tip or placement. On MR_RT_005 only with a usable clade.	
 clade_assignment	clade_label	Published non-clade label or empty string attached to the clade assignment. Not used on MR_RT_005.	
 clade_assignment	is_current	1 for the primary assignment on the canonical tree of the release (MR_RT_005 from v2.1.0, MR_RT_003 before): one row per record.	0 or 1
@@ -30,7 +30,10 @@ clade_crosswalk	other_id	Identifier of the overlapping clade/cluster in the othe
 clade_crosswalk	n_shared	Number shared between clade_id and other_id: records (unique sequences) for MR_CLD5, source entries for the older schemes.	count
 clade_crosswalk	frac_of_mr_cld3	n_shared as a fraction of the MR_CLD3 clade; for MR_CLD5, of all its records, with or without an MR_CLD5 clade.	fraction 0-1
 clade_crosswalk	frac_of_other	n_shared as a fraction of the other clade/cluster; for MR_CLD5, of all its records.	fraction 0-1
-clade_function_consensus	group_id	Clade or subclade identifier. The function calls use the MR_CLD5 rows; the MR_CLD3 rows are those of v1.6.0 to v2.0.1.	MR_CLD3 or MR_CLD5 id
+clade_function_consensus	group_id	Clade or subclade identifier. The current calls use the MR_CLD5 rows only: filter by group_id LIKE 'MR_CLD5%', because the MR_CLD3 rows (v1.6.0 to v2.0.1) stay beside them and count source entries.	MR_CLD3 or MR_CLD5 id
 clade_function_consensus	n_records	Number assigned to the group: records (unique sequences) for MR_CLD5, source entries for MR_CLD3.	count
 clade_function_consensus	n_e1	Number of non-engineered E1 records in the group (source entries for MR_CLD3).	count
-function_call	clade_function	E1-consensus function of the record's clade on the canonical tree (>=2 non-engineered E1 records, >=80% agreement; subclade checked first; see clade_function_consensus). MR_CLD5 from v2.1.0.	anion_pump | enzyme_rhodopsin | light_gated_channel | proton_pump | sensory
+function_call	clade_function	E1-consensus function of the record's clade on the canonical tree (>=2 non-engineered E1 records, >=80% agreement; the subclade's function if it has one, else the clade's; see clade_function_consensus). MR_CLD5 from v2.1.0. Up to v2.0.1, records in a subclade without a function have none.	anion_pump | enzyme_rhodopsin | light_gated_channel | proton_pump | sensory
+clade_tip	clade_id	Formal level-1 clade that contains the tip. On MR_RT_005 also a backbone group; on MR_RT_003 and MR_RT_004 a backbone group stands in subclade_id.	clade ID
+clade_tip	subclade_id	Formal subclade that contains the tip, if assigned. On MR_RT_003 and MR_RT_004 also a backbone group.	subclade ID
+v_clade_counts	n_e1	Number of records with E1 evidence, engineered constructs included (clade_function_consensus.n_e1 leaves them out).	count

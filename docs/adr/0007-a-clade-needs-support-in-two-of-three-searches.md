@@ -21,7 +21,8 @@ reviews, and after its results and those of the alternatives (one search, mean U
   model. `clade_crosswalk` links MR_CLD3 to MR_CLD5 by shared records.
 - `clade` gives the support in each search, so a clade that passes in two only is visible as such.
 - E2, E3 and the clade consensus are computed again by the v1.6.0 rules (`pipeline/v210/function_calls_v210.py`). A call
-  changes only where the new clades change the outcome. Calls set by a signed decision stay.
+  changes where the new clades change the outcome, and where v1.6.0 to v2.0.1 missed the function of a clade (97 records, five
+  levels). Calls set by a signed decision stay.
 - Published releases, their files and the v1.5 scripts are not changed; the release notes of v2.1.0 correct them
   (`curation/v210/corrections_to_published_clades.md`).
 - Identification of a release uses that release's tree, so the v2.1.0 bundle must ship MR_RT_005 (ADR 0001).

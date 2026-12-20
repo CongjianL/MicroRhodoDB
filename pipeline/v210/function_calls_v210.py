@@ -2,14 +2,22 @@
 """Function calls that follow from the MR_CLD5 clades (E2, E3, clade consensus), by the unchanged v1.6.0 rules.
 
 The rules are those of pipeline/v160 (mrdb_v160_lib.py, r2_clade_function.py), run per record instead of per UniProtKB
-entry. Only an effect of the new clades may change a call: the rules run on the old clades and on the new ones, and a
-record changes where the two results differ. They must first give the published call on the old clades, except for
-calls set by a signed decision, which stay as signed:
+entry. They run on the old clades and on the new ones, and a record changes where the two results differ. On the old
+clades they must give the published call.
+
+One published error is corrected on the way. The rule is that a record takes its subclade's function if the subclade has
+one, else its clade's. r2_clade_function.py tests a missing function with `is None`, but pandas 3 stores it as NaN, so from
+v1.6.0 to v2.0.1 a record in a subclade without a function got none (97 records). `clade_function` below is free of pandas:
+it repeats the published behaviour on the old clades (`fall_back=False`) and follows the rule on the new ones. Approved by the
+curator on 2026-12-20.
+
+Calls set by a signed decision stay as signed:
 
   - per-record rulings (SIGNED, SIGNED_RECORD): the ASR/XeR and OpsA-like audit rules, carO, the E2 motif mismatch, the
     two schizorhodopsins and MRDB001805;
   - a curated rule (DTK_EsR_group, DTK_Bacteroidota_SRI_like) whose class the new clade confirms but whose motif reads
-    otherwise. The conflict rule exempts curated rules (v1.6.0), so the call stays E4 and is not withdrawn;
+    otherwise. The conflict rule exempts curated rules (v1.6.0), so the call stays E4 and is not withdrawn. Where E2 evidence
+    replaces a curated call, its override_rule goes too;
   - MRDB001935, a member by the v2.1.0 decisions, which left its function unresolved.
 
 E2 needs the MMseqs2 hits of every record against the E1 records. They do not depend on the clades and are frozen in
@@ -37,7 +45,7 @@ SIGNED = ("audit_rule_", "carO_v160_signed", "e2_motif_mismatch_v162", "schizorh
 SIGNED_RECORD = "MRDB001805"      # decision V161-080 set its class to sensory_like
 UNRESOLVED_MEMBER = "MRDB001935"
 FIELDS = ("func_class", "evidence_level", "basis", "e2_ref", "e2_identity", "clade_function", "call_conflict",
-          "call_conflict_exact", "call_conflict_detail")
+          "call_conflict_exact", "call_conflict_detail", "override_rule")
 CALL = ("evidence_level", "func_class", "basis", "e2_ref", "clade_function")
 
 
@@ -69,13 +77,21 @@ def is_signed(row):
     return (row["override_rule"] or "").startswith(SIGNED)
 
 
-def calls(rows, entries, hits, clade, subclade):
+def clade_function(consensus, clade, subclade, fall_back=True):
+    """Function of the subclade if it has one, else of the clade; without fall_back, a subclade's lack of one is final."""
+    if subclade and (consensus[subclade] or not fall_back):
+        return consensus[subclade]
+    return consensus[clade] if clade else None
+
+
+def calls(rows, entries, hits, clade, subclade, fall_back=True):
     """The rules on one set of clades ({mrdb_acc: clade or None}): ({mrdb_acc: call fields}, consensus table)."""
     refs = references(rows)
     groups = pd.DataFrame({"source_acc": list(rows), "clade_id": [clade.get(a) or "" for a in rows],
                            "subclade_id": [subclade.get(a) or "" for a in rows]})
-    consensus, per_record = recompute(groups, refs)
-    function = {a: f if isinstance(f, str) else None for a, f in zip(per_record.source_acc, per_record.clade_function)}
+    consensus, _ = recompute(groups, refs)
+    group_function = {g: f if isinstance(f, str) else None for g, f in zip(consensus.group_id, consensus.clade_function)}
+    function = {a: clade_function(group_function, clade.get(a), subclade.get(a), fall_back) for a in rows}
     # The published reference stays the reported one where it is among the tied best hits (e2_assign).
     published = {a: entries[r["e2_ref"]] for a, r in rows.items() if r["e2_ref"]}
     e2 = {r.source_acc: r for r in e2_assign(hits, refs, clade, published).itertuples()}
@@ -100,13 +116,14 @@ def calls(rows, entries, hits, clade, subclade):
             kind = "legacy_v14_concordant_motif:" if motif_testable(motif) else "legacy_v14_motif_untestable:"
             basis = kind + basis[len("motif_only:"):]
         out[acc] = {"evidence_level": level, "func_class": cls, "basis": basis, "e2_ref": ref if level == "E2" else None,
-                    "e2_identity": hit.e2_identity if level == "E2" else None, "clade_function": function[acc]}
+                    "e2_identity": hit.e2_identity if level == "E2" else None, "clade_function": function[acc],
+                    "override_rule": None if curated and not basis.startswith("curated_rule:") else r["override_rule"]}
     return out, consensus
 
 
 def changes(rows, entries, hits, old_clades, new_clades):
     """([(mrdb_acc, field, old, new)], consensus on the new clades). old/new_clades: (clade, subclade) dicts."""
-    old, _ = calls(rows, entries, hits, *old_clades)
+    old, _ = calls(rows, entries, hits, *old_clades, fall_back=False)   # as published
     new, consensus = calls(rows, entries, hits, *new_clades)
     off = [a for a, r in rows.items() if any(old[a][f] != r[f] for f in CALL) and not is_signed(r)
            and a not in (UNRESOLVED_MEMBER, SIGNED_RECORD)]

@@ -104,7 +104,8 @@ def read_fasta(path):
 
 
 def check(report, tree, msa, model, epa="epa-ng"):
-    """(IQ-TREE, EPA-ng reference tree, [EPA-ng tree plus a copy of a tip]) log-likelihoods."""
+    """(IQ-TREE, EPA-ng reference tree, [EPA-ng tree plus a copy of a tip]) log-likelihoods. One thread: with four,
+    EPA-ng 0.3.8 can crash on a larger tree (seen on MR_RT_004, 872 tips)."""
     want = float(re.search(r"Log-likelihood of the tree: (-[\d.]+)", report)[1])
     ref = read_fasta(msa)
     with tempfile.TemporaryDirectory() as td:
@@ -113,7 +114,7 @@ def check(report, tree, msa, model, epa="epa-ng"):
         with open(f"{td}/copies.faa", "w") as f:
             f.writelines(f">copy_{k}\n{ref[k]}\n" for k in sorted(ref)[:: max(1, len(ref) // 8)])
         log = subprocess.run([epa, "--verbose", "--no-pre-mask", "--ref-msa", f"{td}/ref.faa", "--tree", tree,
-                              "--query", f"{td}/copies.faa", "--model", model, "--threads", "4", "--outdir", td,
+                              "--query", f"{td}/copies.faa", "--model", model, "--threads", "1", "--outdir", td,
                               "--redo"], capture_output=True, text=True, check=True).stdout
         got = float(re.search(r"Reference tree log-likelihood: (-[\d.]+)", log)[1])
         j = json.load(open(f"{td}/epa_result.jplace"))

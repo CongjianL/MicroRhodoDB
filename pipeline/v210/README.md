@@ -81,7 +81,9 @@ Errors found in released work while doing this. The released files and scripts s
 Placement of the v2.0.1 records (2026-12-20): 4,833 placed, 466 are tips. 4,014 records have a clade (4,020 on
 MR_RT_003), and 29 of the 2,619 core members have none (56 before). No record moves between clades other than by the
 splits: MR_CLD3_009 into 010 and B01, MR_CLD3_017 into 007 and 009. The two LG models never give a record another clade.
-The pendant cutoff of 1.0 still fits: no member crosses it, and the 99th percentile of placed members is 0.57.
+The pendant cutoff of 1.0 still fits: no core member exceeds it (largest value 0.78). Over all placed members the 99th
+percentile is 0.57, and seven exceed it: four architecture-supported and three curated members, the same seven as on
+MR_RT_003.
 
 ## Building v2.1.0
 
@@ -97,9 +99,11 @@ absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` che
 - `record_domain`: 5,303 domains; the records credited with a lysine are exactly those whose call domain has one;
 - one current clade row per record: 4,014 with a clade, and 29 core members without one. No Type-I member or candidate is
   placed in the heliorhodopsin outgroup any more (49 were on MR_RT_003), so `placement_qc_flag` is empty on MR_RT_005;
-- function calls: 12 records change level and none changes class. Ten DTE pumps of *Microbacteriaceae* go from E4 to E3,
+- function calls: 17 records change level and none changes class. Ten DTE pumps of *Microbacteriaceae* go from E4 to E3,
   because proteorhodopsins now include them, and two *Exiguobacterium* pumps from E4 to E2 by B1YFV8 at 97% identity. The
-  E3 basis names the MR_CLD5 clade. All 14 E2 calls in the former MR_CLD3_017 stand;
+  E3 basis names the MR_CLD5 clade. All 14 E2 calls in the former MR_CLD3_017 stand. Five more go from E4 to
+  E3 because the published clade function was wrong, not because of the clades: 97 records in a subclade without a function
+  lacked the function of their clade (`function_calls_v210.py`);
 - calls kept against the plain rule: four more *Exiguobacterium* pumps stay E4 by their signed rule (DTK_EsR_group). Their
   clade now confirms the class, but their motif reads sensory-like, and the conflict rule would have withdrawn the call.
   MRDB001935 stays unresolved, as the decisions left it;
@@ -113,6 +117,9 @@ Not part of this build, and needed before v2.1.0 can be published:
   final one on `refpkg/MR_RT_005`. Until identification reads that package, a trial bundle places queries on MR_RT_003 and
   reports MR_CLD3 clades;
 - the website export, which still reads MR_RT_003;
+- the Python package (`src/microrhododb/api.py` accepts schema v200.1 only), a Parquet rule for v2.1.0 in the Snakefile,
+  `tools/build_download_archives.py` (packs MR_RT_003), `tests/test_sequences_fasta_v200.py` (v2.0.1 counts) and the main
+  README;
 - the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
 
 The gene-model checks of MRDB001935, MRDB003109 and MRDB005189 are done (`curation/v210/gene_model_checks_v210.md`): the

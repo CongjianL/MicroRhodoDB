@@ -8,6 +8,7 @@ import csv
 import os
 import sqlite3
 import sys
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
@@ -148,7 +149,8 @@ def test_record_domain(core):
     assert lysine == calls
 
 
-CLADE_FIELDS = {"evidence_level", "basis", "e2_ref", "e2_identity", "clade_function", "call_conflict_detail"}
+CLADE_FIELDS = {"evidence_level", "basis", "e2_ref", "e2_identity", "clade_function", "call_conflict_detail",
+                "override_rule"}
 REFPKG = REPO / "refpkg" / "MR_RT_005"
 
 
@@ -166,17 +168,56 @@ def test_every_record_has_one_current_clade_row(core):
 
 def test_record_clades_equal_the_placement_table(core):
     """Read again from the package, without the builder: a clade needs weight >= 0.90 and pendant length <= 1.0."""
+    entry = dict(core.execute("SELECT representative_source_acc, mrdb_acc FROM main.record"))
     want = {}
     for r in build_v210.read_tsv(REFPKG / "placement" / "mr_rt_005_placements_all_models.tsv"):
-        if r["model_tag"] != "Q_pfam_F_I_R8":
-            continue
-        groups = [(float(r[f"{g}_lwr"]), r[f"{g}_id"]) for g in ("clade", "subclade")
-                  if r[f"{g}_id"].startswith("MR_CLD5_")]
-        usable = [g for lwr, g in groups if lwr >= 0.90] if float(r["lwr_weighted_pendant"]) <= 1.0 else []
-        want[r["source_acc"]] = usable[0] if usable else None   # the clade, or the backbone group
-    got = dict(core.execute("""SELECT r.representative_source_acc, a.clade_id FROM main.clade_assignment a
-        JOIN main.record r USING (mrdb_acc) WHERE a.is_current = 1 AND a.basis = 'placement'"""))
-    assert got == want
+        near = float(r["lwr_weighted_pendant"]) <= 1.0
+        usable = [r[f"{g}_id"] if near and float(r[f"{g}_lwr"]) >= 0.90 and r[f"{g}_id"].startswith("MR_CLD5_") else None
+                  for g in ("clade", "subclade")]
+        if usable[0] is None and (usable[1] or "").startswith("MR_CLD5_B"):   # a backbone group is the clade
+            usable = [usable[1], None]
+        want[entry[r["source_acc"]], r["model_tag"]] = (*usable, f"E{int(r['best_edge']):04d}", float(r["best_lwr"]))
+    got = {(a, m): (c, s, e, w) for a, m, c, s, e, w in core.execute("""
+        SELECT mrdb_acc, model, clade_id, subclade_id, best_edge, best_lwr FROM main.clade_assignment
+        WHERE tree_id = 'MR_RT_005' AND basis = 'placement'""")}
+    assert len(got) == 3 * 4833 and got == want
+
+
+def test_the_package_tables_follow_from_its_trees(core):
+    """Support of every MR_RT_005 branch, read from run1 by bipartition, and the clades from the three searches."""
+    ete3 = pytest.importorskip("ete3")
+    trees = [ete3.Tree(str(REFPKG / "tree" / f"run{i}.treefile"), format=1) for i in (1, 2, 3)]
+    every = frozenset(trees[0].get_leaf_names())
+
+    def split(tips):
+        return min(frozenset(tips), every - frozenset(tips), key=lambda x: (len(x), sorted(x)))
+
+    support = []
+    for t in trees:
+        support.append({split(n.get_leaf_names()): tuple(map(float, n.name.split("/"))) for n in t.traverse()
+                        if not n.is_leaf() and "/" in n.name})
+    children = {}
+    for parent, child in core.execute("SELECT parent_node, child_node FROM main.tree_edge WHERE tree_id = 'MR_RT_005'"):
+        children.setdefault(parent, []).append(child)
+    tip = dict(core.execute("SELECT node_id, tip_accession FROM main.tree_node WHERE tree_id = 'MR_RT_005'"))
+
+    def below(node):
+        return [x for c in children[node] for x in below(c)] if node in children else [tip[node]]
+
+    nodes = core.execute("SELECT node_id, sh_alrt, ufboot FROM main.tree_node WHERE tree_id = 'MR_RT_005' "
+                         "AND kind = 'internal' AND ufboot IS NOT NULL").fetchall()
+    assert len(nodes) == 468 and {split(below(n)): (a, u) for n, a, u in nodes} == support[0]
+    tips = {}
+    for acc, clade, subclade in core.execute("SELECT source_acc, clade_id, subclade_id FROM main.clade_tip "
+                                             "WHERE tree_id = 'MR_RT_005'"):
+        for group in (clade, subclade):
+            tips.setdefault(group, set()).add(acc)
+    for group, passed, ufb, alrt in core.execute("SELECT clade_id, searches_passed, ufboot_searches, sh_alrt_searches "
+                                                 "FROM main.clade WHERE scheme = 'MR_CLD5'"):
+        found = [s.get(split(tips[group])) for s in support]
+        assert sum(v is not None and v[1] >= 95 and v[0] >= 80 for v in found) == passed >= 2, group
+        for text, i in ((alrt, 0), (ufb, 1)):
+            assert [None if x == "-" else float(x) for x in text.split("/")] == [v and v[i] for v in found], group
 
 
 def test_clades_of_the_release(core):
@@ -198,14 +239,36 @@ def test_clades_of_the_release(core):
         WHERE c.group_id LIKE 'MR_CLD5%' AND (x.n IS NOT c.n_records OR x.e1 IS NOT c.n_e1)""").fetchall() == []
 
 
+def test_clade_function_follows_the_documented_rule(core):
+    """The subclade's function if it has one, else the clade's, for every record."""
+    assert core.execute("""
+        SELECT f.mrdb_acc FROM main.function_call f JOIN main.clade_assignment a ON a.mrdb_acc = f.mrdb_acc AND a.is_current = 1
+        LEFT JOIN main.clade_function_consensus s ON s.group_id = a.subclade_id
+        LEFT JOIN main.clade_function_consensus c ON c.group_id = a.clade_id
+        WHERE f.clade_function IS NOT coalesce(s.clade_function, c.clade_function)""").fetchall() == []
+    assert core.execute("SELECT count(*) FROM main.function_call WHERE override_rule IS NOT NULL "
+                        "AND evidence_level IN ('E1', 'E2', 'E3')").fetchone() == (0,)
+
+
+def test_e2_hits_are_those_of_the_release(core):
+    """The frozen hits name the E1 records that transfer now, each with its own full-length hit."""
+    hits = build_v210.read_tsv(REPO / "curation" / "v210" / "e2_hits_v210.tsv")
+    e1 = {a for (a,) in core.execute("SELECT mrdb_acc FROM main.function_call JOIN main.record USING (mrdb_acc) "
+                                     "WHERE evidence_level = 'E1' AND is_engineered = 0")}
+    assert {h["t"] for h in hits} == e1 == {h["q"] for h in hits if h["q"] == h["t"] and float(h["fident"]) == 1}
+
+
 def test_function_calls_on_the_new_clades(core):
     changed = core.execute("""
         SELECT n.mrdb_acc, o.evidence_level || n.evidence_level, a.clade_id FROM main.function_call n
         JOIN old.function_call o USING (mrdb_acc) JOIN main.clade_assignment a ON a.mrdb_acc = n.mrdb_acc AND a.is_current = 1
         WHERE (n.evidence_level, n.func_class) <> (o.evidence_level, o.func_class)""").fetchall()
     assert {a for a, c, _ in changed if c == "E4E2"} == {"MRDB003836", "MRDB003960"}   # 97% to B1YFV8
-    assert sorted(c for _, c, _ in changed) == ["E4E2"] * 2 + ["E4E3"] * 10
-    assert {clade for *_, clade in changed} == {"MR_CLD5_017"}
+    # five records whose published clade function was missing; the rest follow from the new clades
+    corrected = {"MRDB001338", "MRDB002786", "MRDB003518", "MRDB003572", "MRDB003582"}
+    assert {a for a, c, clade in changed if clade != "MR_CLD5_017"} == corrected
+    assert sorted(c for a, c, _ in changed if a not in corrected) == ["E4E2"] * 2 + ["E4E3"] * 10
+    assert {c for a, c, _ in changed if a in corrected} == {"E4E3"}
     assert core.execute("SELECT count(*) FROM main.function_call n JOIN old.function_call o USING (mrdb_acc) "
                         "WHERE n.func_class <> o.func_class").fetchone() == (0,)
     # E2 and E3 rest on the current clade; signed rulings and curated rules keep their calls
@@ -229,6 +292,15 @@ def test_crosswalk_from_the_published_clades(core):
     split = {old: {d for c, d, *_ in rows if c == old} for old in ("MR_CLD3_009", "MR_CLD3_017")}
     assert split == {"MR_CLD3_009": {"MR_CLD5_010", "MR_CLD5_B01"}, "MR_CLD3_017": {"MR_CLD5_007", "MR_CLD5_009"}}
     assert len({c for c, *_ in rows}) == 18 and len({d for _, d, *_ in rows}) == 20
+    for level, column in (("clade", "clade_id"), ("subclade", "subclade_id")):
+        groups = [dict(core.execute(f"SELECT mrdb_acc, {column} FROM {db}.clade_assignment WHERE is_current = 1"))
+                  for db in ("old", "main")]
+        sizes = [Counter(g.values()) for g in groups]
+        shared = Counter((groups[0][a], groups[1][a]) for a in groups[0] if groups[0][a] and groups[1][a])
+        assert {(c, d): (n, f, g) for c, d, n, f, g in core.execute(
+            "SELECT clade_id, other_id, n_shared, frac_of_mr_cld3, frac_of_other FROM main.clade_crosswalk "
+            "WHERE scheme = 'MR_CLD5' AND level = ?", (level,))} == {
+            (c, d): (n, round(n / sizes[0][c], 3), round(n / sizes[1][d], 3)) for (c, d), n in shared.items()}
 
 
 def test_compatibility_views_keep_v170(core):
@@ -260,6 +332,9 @@ def test_metadata_and_provenance(core, audit):
         for name, n in con.execute("SELECT DISTINCT object_name, n_rows FROM main.data_dictionary "
                                    "WHERE object_name <> 'data_dictionary'").fetchall():
             assert con.execute(f"SELECT count(*) FROM main.{ident(name)}").fetchone()[0] == n, name
+            assert con.execute("SELECT column_name FROM main.data_dictionary WHERE object_name = ? ORDER BY ordinal",
+                               (name,)).fetchall() == [(c[1],) for c in con.execute(
+                                   f"PRAGMA main.table_info({ident(name)})")], name
 
 
 def test_decisions_are_recorded_in_the_audit(audit, decisions):

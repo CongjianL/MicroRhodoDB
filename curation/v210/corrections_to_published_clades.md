@@ -27,5 +27,11 @@ the distance cutoff; the other three (MRDB004189, MRDB004192 and MRDB004205, on 
 placement weight. None moves to another clade, none is a confirmed member, and all have the function call
 `insufficient`. The same error is in the LG+R4 sensitivity runs, which were not repeated.
 
+**4. Some records lack the function of their clade (v1.6.0 to v2.0.1).** A record takes the function of its subclade, or of
+its clade if the subclade has none. The second step did not run, so 97 records in MR_CLD3_004.01, 013.01 and 013.02 have no
+`clade_function`. Five of them should be E3 instead of E4: MRDB001338, MRDB002786, MRDB003518, MRDB003572 and MRDB003582. No
+function class is affected.
+
 **In v2.1.0.** A clade needs both cutoffs in at least two of three tree searches, with support read per branch. This rule
-was chosen after its results and those of three alternatives had been seen. Every clade shows its support in each search.
+was chosen after its results and those of three alternatives had been seen. Every clade shows its support in each search. The 97 records have
+their clade's function, and the five are E3.

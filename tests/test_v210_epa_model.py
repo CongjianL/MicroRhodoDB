@@ -65,3 +65,15 @@ def test_likelihood_check_tells_the_strings_apart(mod):
     assert all(abs(x - want) < mod.TOLERANCE for x in (got, *copies))
     want, got, copies = mod.check(report, tree, msa, old)
     assert abs(got - want) > 1000 and abs(max(copies) - got) > 50
+
+
+@pytest.mark.skipif(not shutil.which("epa-ng"), reason="needs epa-ng")
+def test_the_model_behind_the_mr_rt_005_placements(mod):
+    """The shipped string is the one of the shipped IQ-TREE report, and EPA-ng gives that run's likelihood with it."""
+    place = ROOT / "refpkg/MR_RT_005/placement"
+    report, string = ((place / f"model/Q_pfam_F_I_R8.{x}").read_text() for x in ("iqtree", "epa.txt"))
+    _, rates = mod.rate_categories(report)
+    assert numbers(string, "+R40") == pytest.approx(mod.equal_weight(rates), abs=1e-6)
+    want, got, copies = mod.check(report, str(place / "model/Q_pfam_F_I_R8.treefile"), str(place / "ref.trim.faa"),
+                                  string.strip())
+    assert all(abs(x - want) < mod.TOLERANCE for x in (got, *copies))

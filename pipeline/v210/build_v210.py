@@ -274,6 +274,11 @@ def add_reference_tree(con, log):
     reference_tree.add_crosswalk(con)
     con.execute("DELETE FROM vocabulary WHERE table_name = 'function_call' AND column_name = 'basis' "
                 "AND value LIKE 'motif+phylogeny:MR_CLD3%'")
+    for table, text in (("clade_crosswalk", "Overlap of the MR_CLD3 clades with the clades of other schemes, the current "
+                         "MR_CLD5 included: shared records or source entries, and fractions."),
+                        ("build_provenance", "Source data, transformation and frozen input parameters of each core table, "
+                         "with the release that last changed it.")):
+        con.execute("UPDATE data_dictionary SET object_description = ? WHERE object_name = ?", (text, table))
     types = {t: declared_types(con, t) for t in ("clade",)}
     for r in read_tsv(TREE_COLUMN_DEFS):
         key = (r["table_name"], r["column_name"])
@@ -369,6 +374,13 @@ def build(core201, audit201, decisions_path, out_core, out_audit, log, *, releas
                                "base_release_sha256": BASE_CORE_SHA256, "release_date": release_date})
             changed = sorted({d["table_name"] for d in decisions}
                              | {"compat_entry_v1", "release_metadata", "status_definition", "vocabulary"})
+            for table in changed:
+                con.execute("""
+                    UPDATE build_provenance
+                    SET script = ?, algorithm = algorithm || '; v2.1.0: apply curation/v210 decisions',
+                        params = ?, release = ?
+                    WHERE table_name = ?
+                """, (SCRIPT, f"base_release_sha256={BASE_CORE_SHA256}", RELEASE, table))
             for table in ("tree", "tree_node", "tree_edge", "clade", "clade_tip", "clade_assignment",
                           "clade_function_consensus", "clade_crosswalk", "function_call"):
                 con.execute("""
@@ -379,13 +391,6 @@ def build(core201, audit201, decisions_path, out_core, out_audit, log, *, releas
                 """, (SCRIPT, RELEASE, "; v2.1.0: E2, E3 and clade consensus on MR_CLD5 (function_calls_v210.py)"
                       if table == "function_call" else "; v2.1.0: add MR_RT_005 / MR_CLD5 (reference_tree_v210.py)",
                       f"base_release_sha256={BASE_CORE_SHA256}", table))
-            for table in changed:
-                con.execute("""
-                    UPDATE build_provenance
-                    SET script = ?, algorithm = algorithm || '; v2.1.0: apply curation/v210 decisions',
-                        params = ?, release = ?
-                    WHERE table_name = ?
-                """, (SCRIPT, f"base_release_sha256={BASE_CORE_SHA256}", RELEASE, table))
             con.execute("INSERT INTO build_provenance VALUES (?, ?, ?, ?, ?, ?)", (
                 "record_domain", "record, refpkg/MR_RT_003/hmm, curation/v210/retinal_site_exceptions_v210.tsv",
                 "pipeline/v210/record_domain.py",
