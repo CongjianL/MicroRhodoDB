@@ -36,7 +36,6 @@ npx playwright install chromium  # once
 npx playwright test              # end-to-end, accessibility (axe) and failure-injection tests
 cd .. && python -m pytest -q     # release + website data-contract tests (repository root)
 python web/scripts/schema_to_ts.py --check
-python web/scripts/pr5_reconciliation.py --out /tmp/recon      # SQL replay of every displayed statistic
 python web/scripts/pr6_scientific_audit.py --out /tmp/sci      # independent tree/clade/placement audit
 ```
 
