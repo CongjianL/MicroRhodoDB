@@ -33,7 +33,7 @@ First v2 release that changes science. It is built from the unchanged v2.0.1 fil
   the domain, so long fusion proteins get a prediction. Verdicts against v1.7.0 are unchanged.
 - Queries are placed on the canonical tree of the release they are identified against: MR_RT_003 with MR_CLD3 clades up to
   v2.0.1, MR_RT_005 with MR_CLD5 clades from v2.1.0. The bundle ships that tree's package, and a database is refused with
-  another one. Against a trial v2.1.0 bundle, all 5,299 records get their clade and subclade of the release. Verdicts
+  another one. Against the v2.1.0 bundle, all 5,299 records get their clade and subclade of the release. Verdicts
   against v1.7.0 are unchanged, and its bundle is byte-identical.
 - Against releases from v2.1.0 on, placement trims to the merged domain, the helix-C motif and E1 neighbours read the
   domain, and a heliorhodopsin needs a lysine at the retinal site of some domain (`run.domain_rules`).
@@ -82,8 +82,8 @@ First v2 release that changes science. It is built from the unchanged v2.0.1 fil
 
 - The website serves v2.1.0 on MR_RT_005. Each clade shows its support in the three tree searches. The address of an
   MR_CLD3 clade shows which clades hold its records now.
-- Identification still uses v1.7.0, which places queries on MR_RT_003. Such a placement is listed, not drawn on MR_RT_005.
-- Downloads offers the MR_RT_005 reference package.
+- Identification uses v2.1.0, and placements are drawn on MR_RT_005. Verdict files made against another release are refused.
+- Downloads offers the MR_RT_005 reference package and the v2.1.0 identification bundle and reference sets.
 
 ## [2.0.1] - 2026-12-17
 
