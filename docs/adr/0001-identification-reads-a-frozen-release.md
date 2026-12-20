@@ -11,6 +11,9 @@ stay curated and immutable, which was the reason the project previously said it 
 alternative, storing identified sequences as new rows, was rejected: adding sequences to the database stays a curated
 release step.
 
+Since 2026-12-20 the tree is that of the release: MR_RT_003 and MR_CLD3 up to v2.0.1, MR_RT_005 and MR_CLD5 from v2.1.0
+(ADR 0007). The rules below are the same on both.
+
 ## Consequences
 
 - A function hint is a hypothesis and never carries an E1-E5 evidence level. Evidence levels belong to records only.

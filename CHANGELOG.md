@@ -22,6 +22,10 @@ detail.
 - Nearest records and TM helices are found from the query's rhodopsin domain (+/- 15 residues) instead of the whole
   protein. A fusion partner no longer adds hits or helices, and the server's 1,500-residue TM limit now applies to
   the domain, so long fusion proteins get a prediction. Verdicts against v1.7.0 are unchanged.
+- Queries are placed on the canonical tree of the release they are identified against: MR_RT_003 with MR_CLD3 clades up to
+  v2.0.1, MR_RT_005 with MR_CLD5 clades from v2.1.0. The bundle ships that tree's package, and a database is refused with
+  another one. Against a trial v2.1.0 bundle, all 5,299 records get their clade and subclade of the release. Verdicts
+  against v1.7.0 are unchanged, and its bundle is byte-identical.
 - Against releases from v2.1.0 on, placement trims to the merged domain, the helix-C motif and E1 neighbours read the
   domain, and a heliorhodopsin needs a lysine at the retinal site of some domain (`run.domain_rules`).
 

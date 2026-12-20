@@ -24,7 +24,7 @@ from mrdb_identify import bundle as B  # noqa: E402
 from mrdb_identify import reference_sets, run  # noqa: E402
 
 CORE = os.environ.get("MRDB_DB210")
-SCORER, REFPKG = REPO / "releases" / "v1.7.0", REPO / "refpkg" / "MR_RT_003"
+SCORER, REFPKG = REPO / "releases" / "v1.7.0", REPO / "refpkg" / "MR_RT_005"
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 needs_core = pytest.mark.skipif(not CORE, reason="set MRDB_DB210 to a v2.1.0 core file")
 
@@ -43,15 +43,18 @@ SMALL_CORE = """
         ('R3', 'unresolved', 'E5', NULL), ('R4', 'unresolved', 'E5', NULL);
     CREATE TABLE clade_assignment (mrdb_acc TEXT, tree_id TEXT, model TEXT, basis TEXT, clade_id TEXT, clade_label TEXT,
         subclade_id TEXT, subclade_label TEXT, is_current INTEGER);
-    INSERT INTO clade_assignment VALUES ('R1', 'MR_RT_003', 'Q_pfam_F_R9', 'reference_tip', 'C1', NULL, 'C1.01', NULL, 1),
-        ('R2', 'MR_RT_003', 'Q_pfam_F_R9', 'placement', NULL, NULL, NULL, NULL, 1),
+    INSERT INTO clade_assignment VALUES ('R1', 'MR_RT_005', 'Q_pfam_F_I_R8', 'reference_tip', 'C1', NULL, 'C1.01', NULL, 1),
+        ('R1', 'MR_RT_003', 'Q_pfam_F_R9', 'placement', 'OLD', NULL, NULL, NULL, 0),
+        ('R2', 'MR_RT_005', 'Q_pfam_F_I_R8', 'placement', NULL, NULL, NULL, NULL, 1),
         ('R2', 'MR_RT_004', 'Q_pfam_F_R9', 'placement', 'OTHER', NULL, NULL, NULL, 0),
-        ('R3', 'MR_RT_003', 'Q_pfam_F_R9', 'outgroup_tip', NULL, 'outgroup', NULL, NULL, 1),
-        ('R4', 'MR_RT_003', 'Q_pfam_F_R9', 'placement', NULL, NULL, NULL, NULL, 1);
+        ('R3', 'MR_RT_005', 'Q_pfam_F_I_R8', 'outgroup_tip', NULL, 'outgroup', NULL, NULL, 1),
+        ('R4', 'MR_RT_005', 'Q_pfam_F_I_R8', 'placement', NULL, NULL, NULL, NULL, 1);
+    CREATE TABLE tree (tree_id TEXT PRIMARY KEY, role TEXT);
+    INSERT INTO tree VALUES ('MR_RT_003', 'superseded'), ('MR_RT_004', 'supplementary'), ('MR_RT_005', 'canonical_release');
     CREATE TABLE clade_tip (tree_id TEXT, source_acc TEXT);
-    INSERT INTO clade_tip VALUES ('MR_RT_003', 'P02945');
+    INSERT INTO clade_tip VALUES ('MR_RT_005', 'P02945'), ('MR_RT_003', 'B2');
     CREATE TABLE tree_node (tree_id TEXT, tip_accession TEXT);
-    INSERT INTO tree_node VALUES ('MR_RT_003', 'P02945'), ('MR_RT_003', 'D1'), ('MR_RT_004', 'C1');
+    INSERT INTO tree_node VALUES ('MR_RT_005', 'P02945'), ('MR_RT_005', 'D1'), ('MR_RT_003', 'B2'), ('MR_RT_004', 'C1');
     CREATE TABLE record_domain (mrdb_acc TEXT, domain_index INTEGER, model TEXT, retinal_site_residue TEXT,
         retinal_site_position INTEGER, site_source TEXT);
     INSERT INTO record_domain VALUES ('R1', 1, 'PF01036', 'K', 2, 'alignment'), ('R3', 1, 'PF18761', 'K', 3, 'curated');
@@ -118,10 +121,29 @@ def test_a_v2_bundle_has_its_own_format_version(small_core, tmp_path):
     b = B.Bundle.open(root)
     assert b.provenance()["format_version"] == b.format_version == B.FORMAT_VERSION_V2 != B.FORMAT_VERSION
     assert run.domain_rules(b) is True
+    assert b.tree.tree_id == b.refpkg.name == "MR_RT_005" and all((b.refpkg / f).is_file() for f in b.tree.files)
     manifest = json.loads((root / "MANIFEST.json").read_text())
     (root / "MANIFEST.json").write_text(json.dumps({**manifest, "format_version": "1.2.0"}))
     with pytest.raises(B.BundleError):
         B.Bundle.open(root)
+
+
+def test_a_release_is_placed_on_its_own_tree(small_core, tmp_path):
+    """The canonical tree the database names decides; another package or an unknown tree is refused."""
+    old = REPO / "refpkg" / "MR_RT_003"
+    assert B.canonical_tree(small_core).tree_id == "MR_RT_005"
+    with pytest.raises(ValueError, match="needs the reference package MR_RT_005, not MR_RT_003"):
+        B.build(tmp_path, small_core, old, tmp_path / "out", scorer_dir=SCORER)
+    with pytest.raises(ValueError, match="is placed on MR_RT_005, not on MR_RT_003"):
+        run.resolve(str(tmp_path), small_core, old)
+    assert run.resolve(str(tmp_path), small_core).refpkg == REFPKG
+    with closing(sqlite3.connect(small_core)) as con:      # as in v2.0.1
+        con.executescript("UPDATE tree SET role = 'x'; UPDATE tree SET role = 'canonical_release' WHERE tree_id = 'MR_RT_003'")
+    assert run.resolve(str(tmp_path), small_core).refpkg == old
+    with closing(sqlite3.connect(small_core)) as con:
+        con.executescript("UPDATE tree SET tree_id = 'MR_RT_006' WHERE role = 'canonical_release'")
+    with pytest.raises(ValueError, match="cannot place queries on its reference tree .MR_RT_006."):
+        B.canonical_tree(small_core)
 
 
 # ------------------------------------------------------------------------------------------------------- v2.1.0 data
@@ -149,17 +171,18 @@ def test_the_v210_bundle_holds_the_current_calls(v210):
 @pytest.mark.skipif(os.environ.get("MRDB_IDENTIFY_GATE") != "1", reason="opt-in: set MRDB_IDENTIFY_GATE=1")
 @pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
 def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
-    """A query identical to a record gets its score, helix-C motif, retinal lysine and family, and its clade except at
-    the placement cut-offs (the tolerance of tests/test_identify_release_gate.py)."""
+    """A query identical to a record gets its score, helix-C motif, retinal lysine, family, E2 function (as the hint;
+    engineered constructs differ from their reference's motif by design),
+    and its clade and subclade except at the placement cut-offs (the tolerance of tests/test_identify_release_gate.py)."""
     with closing(sqlite3.connect(f"file:{CORE}?mode=ro", uri=True)) as con:
         records = {r[0]: r[1:] for r in con.execute("""
             SELECT m.mrdb_acc, r.sequence, m.membership_status, m.membership_score, q.has_retinal_lysine,
-                   f.helixc_motif, CASE WHEN a.basis <> 'outgroup_tip' THEN coalesce(a.clade_id, a.clade_label) END,
-                   a.clade_lwr, a.lwr_weighted_pendant
+                   f.helixc_motif, a.clade_id, a.subclade_id, a.clade_lwr, a.subclade_lwr, a.lwr_weighted_pendant,
+                   CASE WHEN f.evidence_level = 'E2' AND r.is_engineered = 0 THEN f.func_class END
             FROM membership m JOIN record r USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)
             LEFT JOIN function_call f USING (mrdb_acc)
             LEFT JOIN clade_assignment a
-                ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.model = 'Q_pfam_F_R9'""")}
+                ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_005' AND a.is_current = 1""")}
     queries = tmp_path / "records.faa"
     run.write_fasta(queries, {acc: r[0] for acc, r in records.items()})
     result = run.run_identification(queries, release_dir=str(v210), nearest=None, tm_mode="none",
@@ -167,7 +190,7 @@ def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
     verdicts = {v.query: v for v in result.verdicts}
     assert verdicts.keys() == records.keys()
     wrong, at_cutoff = [], []
-    for acc, (_, status, score, lysine, motif, clade, lwr, pendant) in records.items():
+    for acc, (_, status, score, lysine, motif, clade, subclade, lwr, sublwr, pendant, e2) in records.items():
         v = verdicts[acc]
         checks = {
             "status": any(r.mrdb_acc == acc and r.membership_status == status for r in v.identical_records),
@@ -178,10 +201,11 @@ def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
             v.detection != "type_I_rhodopsin" or status.startswith("typeI_candidate"),
             "lysine": bool(v.retinal_lysine) == bool(lysine),
             "motif": v.helixC_motif is None or v.helixC_motif == motif,
+            "E2 function": e2 is None or v.function_hint == e2,
         }
         wrong += [(acc, name) for name, ok in checks.items() if not ok]
-        if v.detection == "type_I_rhodopsin" and (v.clade_id or None) != (clade or None):
-            near = lwr is not None and abs(lwr - 0.9) <= 0.02 or pendant is not None and abs(pendant - 1.0) <= 0.05
+        if v.detection == "type_I_rhodopsin" and (v.clade_id, v.subclade_id) != (clade, subclade):
+            near = any(w is not None and abs(w - 0.9) <= 0.02 for w in (lwr, sublwr)) or pendant is not None and abs(pendant - 1.0) <= 0.05
             (at_cutoff if near else wrong).append((acc, "clade"))
     print(f"\n{len(records)} records identified; clade differs at a cut-off for {at_cutoff}")
     assert wrong == []

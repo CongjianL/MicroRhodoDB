@@ -112,10 +112,10 @@ absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` che
 
 Not part of this build, and needed before v2.1.0 can be published:
 
-- the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file, with the
-  current calls and the curated retinal sites (`bundle.V2_ROWS`), but it ships the reference tree, so build and pin the
-  final one on `refpkg/MR_RT_005`. Until identification reads that package, a trial bundle places queries on MR_RT_003 and
-  reports MR_CLD3 clades;
+- the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file with the
+  current calls, the curated retinal sites and `refpkg/MR_RT_005`, the canonical tree the core names. Build and pin the final
+  one from the released core. `tests/test_identify_bundle_v2.py` identifies every record against a trial bundle
+  (`MRDB_IDENTIFY_GATE=1`): on 2026-12-20 all 5,299 got their clade and subclade of the release;
 - the website export, which still reads MR_RT_003;
 - the Python package (`src/microrhododb/api.py` accepts schema v200.1 only), a Parquet rule for v2.1.0 in the Snakefile,
   `tools/build_download_archives.py` (packs MR_RT_003), `tests/test_sequences_fasta_v200.py` (v2.0.1 counts) and the main
