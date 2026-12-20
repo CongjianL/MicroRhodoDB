@@ -72,8 +72,8 @@ Errors found in released work while doing this. The released files and scripts s
   counting gaps, and ignores free-rate weights when it places a query (`epa_model_v210.py`). On MR_RT_003 the effect is
   small: the published string gives all 4,837 published placements again, the corrected one changes 50 clade
   assignments. All 50 are records crossing the pendant cutoff in or out of MR_CLD3_017, with function call
-  `insufficient`; none moves to another clade. On MR_RT_004 it changes 23, in the
-  same way. Draft note for the release: `curation/v210/corrections_to_published_clades_draft.md`.
+  `insufficient`; none moves to another clade. On MR_RT_004 it changes 23:
+  20 at the pendant cutoff and 3 that fall just below the 0.90 placement weight. Draft note for the release: `curation/v210/corrections_to_published_clades_draft.md`.
 
 Placement of the v2.0.1 records (2026-12-20): 4,833 placed, 466 are tips. 4,014 records have a clade (4,020 on
 MR_RT_003), and 29 of the 2,619 core members have none (56 before). No record moves between clades other than by the

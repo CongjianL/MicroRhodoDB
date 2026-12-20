@@ -22,8 +22,10 @@ call that this made wrong: MR_CLD3_017 has no function consensus and no call res
 **3. Placements did not use the model of the tree.** EPA-ng 0.3.8 counted alignment gaps in the amino-acid frequencies
 and ignored the weights of the rate categories when placing a sequence. Placing the same 4,837 records again with the
 model written correctly changes the clade of 50 on MR_RT_003 (49 leave MR_CLD3_017, one joins it) and of 23 on MR_RT_004
-(all lose a clade). All of them lie at the distance cutoff, none moves to another clade, none is a confirmed member, and
-all have the function call `insufficient`. The same error is in the LG+R4 sensitivity runs, which were not repeated.
+(all lose a clade). 70 of the 73 cross
+the distance cutoff; the other three (MRDB004189, MRDB004192 and MRDB004205, on MR_RT_004) fall just below the 0.90
+placement weight. None moves to another clade, none is a confirmed member, and all have the function call
+`insufficient`. The same error is in the LG+R4 sensitivity runs, which were not repeated.
 
 **In v2.1.0.** A clade needs both cutoffs in at least two of three tree searches, with support read per branch. This rule
 was chosen after its results and those of three alternatives had been seen. Every clade shows its support in each search.
