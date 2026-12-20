@@ -12,7 +12,9 @@ Steps for the next release that changes science (docs/adr/0006). None is applied
 | Clades on it, MR_CLD5 | `define_clades_v210.py` | clades, subclades, tips, per-clade stability and the rooted tree. A branch counts if it passes UFBoot >= 95 and SH-aLRT >= 80 together in at least two of the three searches, with support looked up by bipartition (see below) |
 | EPA-ng model strings | `epa_model_v210.py` | the IQ-TREE model written so that EPA-ng places with it, and a likelihood check of that |
 | Placement of every record | `place_records_v210.sh` | `mr_rt_005_placements_all_models.tsv` and the model-sensitivity table; stops if the likelihood check fails |
-| Build v2.1.0 | `build_v210.py` (`snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD`) | v2.1.0 core and audit files from the published v2.0.1 pair, the signed decisions and `record_domain` |
+| Reference package | `make_refpkg_v210.py` | `refpkg/MR_RT_005`: alignment, trees, clades, placements, tree tables and checksums |
+| Function calls on MR_CLD5 | `function_calls_v210.py` (run by the build) | the E2, E3 and consensus changes that follow from the new clades; `hits` writes `curation/v210/e2_hits_v210.tsv` |
+| Build v2.1.0 | `build_v210.py` (`snakemake -c 4 all_v210 --config v210_release_date=YYYY-MM-DD`) | v2.1.0 core and audit files from the published v2.0.1 pair, the signed decisions, `record_domain` and MR_RT_005 (`reference_tree_v210.py`) |
 
 The domain logic is `tools/rhodopsin_domains.py`; identification runs a frozen copy of it. Data dictionary entries
 for `record_domain` are in `curation/v210/`.
@@ -57,10 +59,10 @@ With them, the review of v2.0.1 gives 5,303 domains for 5,299 records:
 
 Clade rule, chosen on 2026-12-20 after two outside reviews and after the results of the alternatives were seen (one
 search, mean UFBoot, all three searches): both cutoffs in at least two of the three searches. It gives 18 clades with 418
-of the 456 ingroup tips, and two backbone groups of 4 tips, one of them bacteriorhodopsin's. 13 of the 17 MR_CLD3 clades
+of the 457 ingroup tips, and two backbone groups of 4 tips, one of them bacteriorhodopsin's. 13 of the 17 MR_CLD3 clades
 keep their exact tips. Five clades (MR_CLD5_005, 012, 014, 017, 018) and the bacteriorhodopsin group pass in two searches
-only; `searches_passed`, `ufboot_searches` and `sh_alrt_searches` show it. Proposed names, not yet approved:
-`curation/v210/clade_names_v210_proposed.tsv`.
+only; `searches_passed`, `ufboot_searches` and `sh_alrt_searches` show it. Names, approved on 2026-12-20:
+`curation/v210/clade_names_v210.tsv`. Decision record: `docs/adr/0007`.
 
 Errors found in released work while doing this. The released files and scripts stay as they are:
 
@@ -73,7 +75,8 @@ Errors found in released work while doing this. The released files and scripts s
   small: the published string gives all 4,837 published placements again, the corrected one changes 50 clade
   assignments. All 50 are records crossing the pendant cutoff in or out of MR_CLD3_017, with function call
   `insufficient`; none moves to another clade. On MR_RT_004 it changes 23:
-  20 at the pendant cutoff and 3 that fall just below the 0.90 placement weight. Draft note for the release: `curation/v210/corrections_to_published_clades_draft.md`.
+  20 at the pendant cutoff and 3 that fall just below the 0.90 placement weight. Approved note for the release:
+  `curation/v210/corrections_to_published_clades.md`.
 
 Placement of the v2.0.1 records (2026-12-20): 4,833 placed, 466 are tips. 4,014 records have a clade (4,020 on
 MR_RT_003), and 29 of the 2,619 core members have none (56 before). No record moves between clades other than by the
@@ -83,26 +86,33 @@ The pendant cutoff of 1.0 still fits: no member crosses it, and the 99th percent
 ## Building v2.1.0
 
 `build_v210.py` verifies the published v2.0.1 checksums, copies both files, applies the 193 signed decisions (each only
-if the current value equals its recorded old value), adds the new vocabulary and status definitions and the
-`record_domain` table, and keeps v1.7.0 exact: a compatibility-view cell a decision changes keeps its v1.7.0 value as a
+if the current value equals its recorded old value), adds MR_RT_005 with its clades and record clades, the
+new vocabulary and status definitions and the `record_domain` table, and keeps v1.7.0 exact: a compatibility-view cell a decision changes keeps its v1.7.0 value as a
 source-entry override, and a reconstructed v1.7.0 cell keeps it in `audit.value_history` (a new flag row is marked
-absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` checks the result; on 2026-12-19:
+absent from v1.7.0 in `audit.v170_row_change`). `tests/test_v210_release.py` checks the result; on 2026-12-20:
 
-- all 193 decisions applied and no other cell changed; status counts 2,619 core members, 373 architecture-supported
-  members, 4 curated members, 214 / 273 / 856 candidates (plain / architecture-supported / unresolved), 487 boundary,
+- all 193 decisions applied, and no other cell of those tables changed except the function calls below; status counts
+  2,619 core members, 373 architecture-supported members, 4 curated members, 214 / 273 / 856 candidates (plain / architecture-supported / unresolved), 487 boundary,
   353 heliorhodopsins, 120 rejected;
 - `record_domain`: 5,303 domains; the records credited with a lysine are exactly those whose call domain has one;
+- one current clade row per record: 4,014 with a clade, and 29 core members without one. No Type-I member or candidate is
+  placed in the heliorhodopsin outgroup any more (49 were on MR_RT_003), so `placement_qc_flag` is empty on MR_RT_005;
+- function calls: 12 records change level and none changes class. Ten DTE pumps of *Microbacteriaceae* go from E4 to E3,
+  because proteorhodopsins now include them, and two *Exiguobacterium* pumps from E4 to E2 by B1YFV8 at 97% identity. The
+  E3 basis names the MR_CLD5 clade. All 14 E2 calls in the former MR_CLD3_017 stand;
+- calls kept against the plain rule: four more *Exiguobacterium* pumps stay E4 by their signed rule (DTK_EsR_group). Their
+  clade now confirms the class, but their motif reads sensory-like, and the conflict rule would have withdrawn the call.
+  MRDB001935 stays unresolved, as the decisions left it;
 - every v1.7.0 compatibility view unchanged, and all 100 v1.7.0 objects rebuilt exactly from the new pair;
 - the build is deterministic (the same SHA-256 from the script and from the Snakefile target).
 
 Not part of this build, and needed before v2.1.0 can be published:
 
-- the rest of the MR_RT_005 work: approved clade names, then the clade assignments, function consensus and crosswalk that
-  follow from the placements. Its tips are those of MR_RT_003 without MRDB005035, so that the clades can be compared;
-  the v2.1 trim gives five tips the rest of their domain and leaves the other 466 unchanged;
 - the published identification bundle for v2.1.0. `tools/build_identify_bundle.py` builds it from the core file, with the
   current calls and the curated retinal sites (`bundle.V2_ROWS`), but it ships the reference tree, so build and pin the
-  final one after the new trees. Until then a trial bundle places queries on MR_RT_003;
+  final one on `refpkg/MR_RT_005`. Until identification reads that package, a trial bundle places queries on MR_RT_003 and
+  reports MR_CLD3 clades;
+- the website export, which still reads MR_RT_003;
 - the release step: date, notes, FASTA, Parquet, website export, API version (MAINTENANCE.md).
 
 The gene-model checks of MRDB001935, MRDB003109 and MRDB005189 are done (`curation/v210/gene_model_checks_v210.md`): the

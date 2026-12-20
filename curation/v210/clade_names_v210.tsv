@@ -1,4 +1,4 @@
-clade_id	n_tips	searches_passed	ufboot_searches	sh_alrt_searches	published_clade	proposed_name	naming_basis	name_basis_type
+clade_id	n_tips	searches_passed	ufboot_searches	sh_alrt_searches	published_clade	name	naming_basis	name_basis_type
 MR_CLD5_001	5	3	100/100/100	98.5/97.8/98.6	MR_CLD3_001	Schizorhodopsins	contains SzR seeds QBQ84358/QBQ84355 (Inoue 2020); Asgard archaea; YSD motif	characterised_member
 MR_CLD5_002	5	3	100/100/100	100/100/100	MR_CLD3_002	Eukaryotic ETK rhodopsins (enzyme-rhodopsin-like)	v1.4 enzyme_rhodopsin 5/5; ETK motif; no characterized member	provisional_motif_taxonomy
 MR_CLD5_003	31	3	100/100/100	98/98.3/97.3	MR_CLD3_003	Chlorophyte channelrhodopsins	E1 ChR members (cation + anion channels); Chlorophyta 93%	characterised_member

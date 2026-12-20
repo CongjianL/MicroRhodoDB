@@ -25,7 +25,20 @@ detail.
 - Against releases from v2.1.0 on, placement trims to the merged domain, the helix-C motif and E1 neighbours read the
   domain, and a heliorhodopsin needs a lysine at the retinal site of some domain (`run.domain_rules`).
 
-### Database (for v2.1.0, not applied)
+### Reference tree and clades (for v2.1.0, not released)
+
+- New canonical tree MR_RT_005 (471 tips, `refpkg/MR_RT_005/`) with 18 clades and two backbone groups, MR_CLD5. A clade
+  needs UFBoot >= 95 and SH-aLRT >= 80 in at least two of three searches (ADR 0007). 14 groups keep their tips and names;
+  the fungal rhodopsins (MR_CLD3_017) and the xenorhodopsin group (MR_CLD3_009) are split, and proteorhodopsins gain seven
+  tips. 4,014 records have a clade (4,020 before), and 29 of 2,619 core members have none (56 before).
+- `clade_assignment.is_current` now marks MR_RT_005. `clade` has new columns for the support in each search, and
+  `clade_crosswalk` links MR_CLD3 to MR_CLD5. MR_RT_003 and the v1.7.0 compatibility views are unchanged.
+- Function calls on the new clades: 12 records change level (10 from E4 to E3, 2 from E4 to E2), none changes class.
+- Corrections to the published clades, approved for the release notes
+  (`curation/v210/corrections_to_published_clades.md`): two clades released with a neighbour's support, 12 stability values
+  beside the wrong clade, and placements that did not use the model of the tree.
+
+### Database (for v2.1.0, not released)
 
 - `pipeline/v210/`: a `record_domain` table with every domain of every record and its retinal-site residue, a trim
   that keeps the pieces of a domain, and the heliorhodopsin lysine rule as unsigned curation decisions. On v2.0.1:
@@ -39,8 +52,7 @@ detail.
   identification credits the lysine read from a query's domains, so queries score as the corrected records.
 - `pipeline/v210/build_v210.py` (Snakefile target `all_v210`) builds the v2.1.0 core and audit files from the published
   v2.0.1 pair, the signed decisions and `record_domain`, keeping the v1.7.0 compatibility views and all 100 v1.7.0
-  objects exact; `tests/test_v210_release.py` checks it. The reference trees and the identification bundle for
-  v2.1.0 are still to be built.
+  objects exact; `tests/test_v210_release.py` checks it. The identification bundle for v2.1.0 is still to be built.
 - Gene-model checks of MRDB001935, MRDB003109 and MRDB005189 (`curation/v210/gene_model_checks_v210.md`): the three
   retinal lysines are genuine and the signed statuses hold, but the deposited gene models are wrong. MRDB001935 joins
   two adjacent genes and is not a natural tandem protein. Signed decisions flag the records (`gene_model_fusion`,

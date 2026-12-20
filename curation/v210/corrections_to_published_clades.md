@@ -1,6 +1,6 @@
-# Draft: corrections to the published clades (for the v2.1.0 release notes)
+# Corrections to the published clades (for the v2.1.0 release notes)
 
-Status: draft of 2026-12-20, not approved. Published files stay as they are; v2.1.0 brings new clades (MR_CLD5 on
+Approved by the curator on 2026-12-20. Published files stay as they are; v2.1.0 brings new clades (MR_CLD5 on
 MR_RT_005).
 
 **1. Two clades were released with the support of a neighbouring branch.** Rooting the tree moved the support values on

@@ -73,7 +73,8 @@ V2_ROWS = {
                f.helixc_motif AS helixC_motif, r.is_engineered
         FROM {s}.source_entry s JOIN {s}.record r USING (mrdb_acc) JOIN {s}.membership m USING (mrdb_acc)
         LEFT JOIN {s}.function_call f USING (mrdb_acc)
-        LEFT JOIN {s}.clade_assignment a ON a.mrdb_acc = s.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1""",
+        LEFT JOIN {s}.clade_assignment a ON a.mrdb_acc = s.mrdb_acc AND a.tree_id = 'MR_RT_003'
+             AND a.model = 'Q_pfam_F_R9'""",
     # Being a tree tip is a fact of one source entry, not of its record: an identical protein may be the tip.
     "record_clade": """
         SELECT s.source_acc, CASE WHEN t.source_acc IS NOT NULL THEN 'reference_tip' ELSE 'placement' END AS source

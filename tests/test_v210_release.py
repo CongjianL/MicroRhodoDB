@@ -22,10 +22,14 @@ from v200_lib import ident, sha256  # noqa: E402
 
 # Tables whose contents may differ from v2.0.1 (record_domain is new); every other table and view must be identical,
 # except the two current views built on the changed tables.
-CORE_CHANGED = {"function_call", "membership", "record_qc", "record_architecture_flag", "compat_entry_v1",
+TREE_TABLES = {"tree", "tree_node", "tree_edge", "clade", "clade_tip", "clade_assignment", "clade_function_consensus",
+               "clade_crosswalk"}
+CORE_CHANGED = TREE_TABLES | {"function_call", "v_clade_counts", "v_func_class_counts", "membership", "record_qc", "record_architecture_flag", "compat_entry_v1",
                 "status_definition", "vocabulary", "release_metadata", "build_provenance", "data_dictionary",
                 "structure", "v_status_counts"}
 AUDIT_CHANGED = {"curation_decision", "value_history", "v170_row_change", "release_metadata", "data_dictionary"}
+# Objects whose definition changes: clade gains columns, and the views select their tree by model, not by is_current.
+SCHEMA_CHANGED = {"clade", "v_master", "v_record_clade_mr_cld4", "v_clade_counts"}
 # Record counts by status with the signed decisions (the curation review's expectation).
 STATUS_COUNTS = {"typeI_member_core": 2619, "typeI_member_architecture_supported": 373, "typeI_member_curated": 4,
                  "typeI_candidate": 214, "typeI_candidate_architecture_supported": 273,
@@ -71,9 +75,11 @@ def objects(con, schema):
 
 
 def differences(con, name):
-    q = 'SELECT count(*) FROM (SELECT * FROM main.{0} EXCEPT SELECT * FROM old.{0})'
-    p = 'SELECT count(*) FROM (SELECT * FROM old.{0} EXCEPT SELECT * FROM main.{0})'
-    return con.execute(q.format(ident(name))).fetchone()[0] + con.execute(p.format(ident(name))).fetchone()[0]
+    """Rows that differ in the columns both releases have."""
+    columns = ", ".join(ident(c[1]) for c in con.execute(f"PRAGMA old.table_info({ident(name)})"))
+    q = "SELECT count(*) FROM (SELECT {1} FROM {2}.{0} EXCEPT SELECT {1} FROM {3}.{0})"
+    return sum(con.execute(q.format(ident(name), columns, a, b)).fetchone()[0]
+               for a, b in (("main", "old"), ("old", "main")))
 
 
 def test_inputs_are_the_published_v201_files():
@@ -89,13 +95,15 @@ def test_only_expected_objects_change(request, fixture, changed, added):
     assert con.execute("PRAGMA main.foreign_key_check").fetchall() == []
     new, old = objects(con, "main"), objects(con, "old")
     assert {name for name in new if name not in old and not name.startswith("sqlite_autoindex")} == added
-    assert {k: v for k, v in new.items() if k in old} == old, "schema of an existing object changed"
+    redefined = {k for k in old if new[k] != old[k]}
+    assert redefined == (SCHEMA_CHANGED if fixture == "core" else set())
     names = [name for (name,) in con.execute("SELECT name FROM main.sqlite_schema WHERE type IN ('table', 'view')")]
     touched = {name for name in names if name not in added and differences(con, name)}
     assert touched <= changed, touched - changed
 
 
 def test_the_decisions_change_exactly_their_cells(core, decisions):
+    """Nothing else changes in these tables, except the function_call fields that follow from the new clades."""
     expected = {(d["mrdb_acc"], d["table_name"], d["field"]): d for d in decisions
                 if d["table_name"] != "record_architecture_flag"}
     found = {}
@@ -107,6 +115,8 @@ def test_the_decisions_change_exactly_their_cells(core, decisions):
                 WHERE n.{ident(column)} IS NOT o.{ident(column)}
             """):
                 found[(acc, table, column)] = (old, new)
+    by_clades = {k for k in found.keys() - expected.keys() if k[1] == "function_call" and k[2] in CLADE_FIELDS}
+    found = {k: v for k, v in found.items() if k not in by_clades}
     assert found.keys() == expected.keys()
     for key, (old, new) in found.items():
         d = expected[key]
@@ -138,6 +148,89 @@ def test_record_domain(core):
     assert lysine == calls
 
 
+CLADE_FIELDS = {"evidence_level", "basis", "e2_ref", "e2_identity", "clade_function", "call_conflict_detail"}
+REFPKG = REPO / "refpkg" / "MR_RT_005"
+
+
+def test_every_record_has_one_current_clade_row(core):
+    assert core.execute("SELECT tree_id, model, basis, count(*), count(DISTINCT mrdb_acc), count(clade_id) "
+                        "FROM main.clade_assignment WHERE is_current = 1 GROUP BY 1, 2, 3").fetchall() == [
+        ("MR_RT_005", "Q_pfam_F_I_R8", "outgroup_tip", 14, 14, 0),
+        ("MR_RT_005", "Q_pfam_F_I_R8", "placement", 4833, 4833, 3592),
+        ("MR_RT_005", "Q_pfam_F_I_R8", "reference_tip", 452, 452, 422)]
+    # the rows of the earlier trees are unchanged except is_current
+    names = [c[1] for c in core.execute("PRAGMA old.table_info(clade_assignment)") if c[1] != "is_current"]
+    assert core.execute(f"""SELECT count(*) FROM (SELECT {', '.join(names)} FROM old.clade_assignment EXCEPT
+                            SELECT {', '.join(names)} FROM main.clade_assignment)""").fetchone() == (0,)
+
+
+def test_record_clades_equal_the_placement_table(core):
+    """Read again from the package, without the builder: a clade needs weight >= 0.90 and pendant length <= 1.0."""
+    want = {}
+    for r in build_v210.read_tsv(REFPKG / "placement" / "mr_rt_005_placements_all_models.tsv"):
+        if r["model_tag"] != "Q_pfam_F_I_R8":
+            continue
+        groups = [(float(r[f"{g}_lwr"]), r[f"{g}_id"]) for g in ("clade", "subclade")
+                  if r[f"{g}_id"].startswith("MR_CLD5_")]
+        usable = [g for lwr, g in groups if lwr >= 0.90] if float(r["lwr_weighted_pendant"]) <= 1.0 else []
+        want[r["source_acc"]] = usable[0] if usable else None   # the clade, or the backbone group
+    got = dict(core.execute("""SELECT r.representative_source_acc, a.clade_id FROM main.clade_assignment a
+        JOIN main.record r USING (mrdb_acc) WHERE a.is_current = 1 AND a.basis = 'placement'"""))
+    assert got == want
+
+
+def test_clades_of_the_release(core):
+    names = {r["clade_id"]: r["name"] for r in build_v210.read_tsv(REPO / "curation/v210/clade_names_v210.tsv")}
+    assert dict(core.execute("SELECT clade_id, name FROM main.clade WHERE scheme = 'MR_CLD5' AND level = 1")) == names
+    assert core.execute("SELECT level, parent_label, count(*), min(searches_passed) FROM main.clade "
+                        "WHERE scheme = 'MR_CLD5' GROUP BY 1, 2").fetchall() == [
+        (1, None, 18, 2), (1, "backbone", 2, 2), (2, None, 28, 2)]
+    assert core.execute("SELECT tree_id, role FROM main.tree ORDER BY 1").fetchall() == [
+        ("MR_RT_003", "superseded"), ("MR_RT_004", "supplementary"), ("MR_RT_005", "canonical_release")]
+    # Consensus counts are those of the current calls (engineered constructs do not vote).
+    assert core.execute("""
+        SELECT c.group_id FROM main.clade_function_consensus c LEFT JOIN (
+            SELECT g, count(*) AS n, sum(f.evidence_level = 'E1' AND r.is_engineered = 0) AS e1 FROM (
+                SELECT mrdb_acc, clade_id AS g FROM main.clade_assignment WHERE is_current = 1
+                UNION ALL SELECT mrdb_acc, subclade_id FROM main.clade_assignment WHERE is_current = 1)
+            JOIN main.function_call f USING (mrdb_acc) JOIN main.record r USING (mrdb_acc) GROUP BY g
+        ) x ON x.g = c.group_id
+        WHERE c.group_id LIKE 'MR_CLD5%' AND (x.n IS NOT c.n_records OR x.e1 IS NOT c.n_e1)""").fetchall() == []
+
+
+def test_function_calls_on_the_new_clades(core):
+    changed = core.execute("""
+        SELECT n.mrdb_acc, o.evidence_level || n.evidence_level, a.clade_id FROM main.function_call n
+        JOIN old.function_call o USING (mrdb_acc) JOIN main.clade_assignment a ON a.mrdb_acc = n.mrdb_acc AND a.is_current = 1
+        WHERE (n.evidence_level, n.func_class) <> (o.evidence_level, o.func_class)""").fetchall()
+    assert {a for a, c, _ in changed if c == "E4E2"} == {"MRDB003836", "MRDB003960"}   # 97% to B1YFV8
+    assert sorted(c for _, c, _ in changed) == ["E4E2"] * 2 + ["E4E3"] * 10
+    assert {clade for *_, clade in changed} == {"MR_CLD5_017"}
+    assert core.execute("SELECT count(*) FROM main.function_call n JOIN old.function_call o USING (mrdb_acc) "
+                        "WHERE n.func_class <> o.func_class").fetchone() == (0,)
+    # E2 and E3 rest on the current clade; signed rulings and curated rules keep their calls
+    assert core.execute("""
+        SELECT f.mrdb_acc FROM main.function_call f JOIN main.clade_assignment a ON a.mrdb_acc = f.mrdb_acc AND a.is_current = 1
+        LEFT JOIN main.source_entry s ON s.source_acc = f.e2_ref
+        LEFT JOIN main.clade_assignment b ON b.mrdb_acc = s.mrdb_acc AND b.is_current = 1
+        WHERE (f.evidence_level = 'E2' AND a.clade_id IS NOT b.clade_id)
+           OR (f.evidence_level = 'E3' AND f.basis IS NOT 'motif+phylogeny:' || a.clade_id)""").fetchall() == []
+    assert core.execute("SELECT count(*) FROM main.function_call WHERE basis LIKE '%MR_CLD3%'").fetchone() == (0,)
+
+
+def test_crosswalk_from_the_published_clades(core):
+    rows = core.execute("""
+        SELECT x.clade_id, x.other_id, x.n_shared, x.frac_of_mr_cld3, n.r FROM main.clade_crosswalk x JOIN (
+            SELECT o.clade_id AS c, n.clade_id AS d, count(*) AS r FROM old.clade_assignment o
+            JOIN main.clade_assignment n ON n.mrdb_acc = o.mrdb_acc AND n.is_current = 1
+            WHERE o.is_current = 1 GROUP BY 1, 2) n ON (n.c, n.d) = (x.clade_id, x.other_id)
+        WHERE x.scheme = 'MR_CLD5' AND x.level = 'clade'""").fetchall()
+    assert len(rows) == 20 and all(shared == r for _, _, shared, _, r in rows)
+    split = {old: {d for c, d, *_ in rows if c == old} for old in ("MR_CLD3_009", "MR_CLD3_017")}
+    assert split == {"MR_CLD3_009": {"MR_CLD5_010", "MR_CLD5_B01"}, "MR_CLD3_017": {"MR_CLD5_007", "MR_CLD5_009"}}
+    assert len({c for c, *_ in rows}) == 18 and len({d for _, d, *_ in rows}) == 20
+
+
 def test_compatibility_views_keep_v170(core):
     for view in VIEWS:
         assert differences(core, view) == 0, view
@@ -161,7 +254,7 @@ def test_metadata_and_provenance(core, audit):
     assert ameta["core_sha256"] == sha256(release_path("MRDB_DB210"))
     assert {t for (t,) in core.execute("SELECT table_name FROM main.build_provenance WHERE release = '2.1.0'")} == {
         "compat_entry_v1", "function_call", "membership", "record_architecture_flag", "record_domain", "record_qc",
-        "release_metadata", "status_definition", "vocabulary"}
+        "release_metadata", "status_definition", "vocabulary"} | TREE_TABLES
     for con in (core, audit):
         assert con.execute("SELECT DISTINCT release FROM main.data_dictionary").fetchall() == [("2.1.0",)]
         for name, n in con.execute("SELECT DISTINCT object_name, n_rows FROM main.data_dictionary "

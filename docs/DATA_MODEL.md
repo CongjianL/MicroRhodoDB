@@ -96,15 +96,19 @@ bR position 96, so it cannot yet be derived from them.
 
 | Table | Key | Content | From v1.7.0 |
 |---|---|---|---|
-| `tree` | `tree_id` | MR_RT_003 (canonical) and MR_RT_004 (supplementary): method, model, log-likelihood, checksum, role | `reference_tree` |
-| `tree_node`, `tree_edge` | `node_id` / `edge_id` | nodes and edges of both trees; a tip node names its `source_acc` | `tree_node`, `tree_edge` |
-| `clade` | `clade_id` | `tree_id`, `scheme` (MR_CLD3, MR_CLD4), `level`, `parent_clade_id`, `name`, `naming_basis`, `name_basis_type`, `ufboot`, `sh_alrt`, stability (`jaccard_run2`, `jaccard_run3`, `jaccard_midpoint_rooting`, `min_cross_replicate_jaccard`) | `clade` |
+| `tree` | `tree_id` | MR_RT_003 (canonical up to v2.0.1), MR_RT_004 (supplementary) and, from v2.1.0, MR_RT_005 (canonical; MR_RT_003 is then `superseded`): method, model, log-likelihood, checksum, role | `reference_tree` |
+| `tree_node`, `tree_edge` | `node_id` / `edge_id` | nodes and edges of every tree; a tip node names its `source_acc` | `tree_node`, `tree_edge` |
+| `clade` | `clade_id` | `tree_id`, `scheme` (MR_CLD3, MR_CLD4; from v2.1.0 MR_CLD5), `level`, `parent_clade_id`, `name`, `naming_basis`, `name_basis_type`, `ufboot`, `sh_alrt`, stability (`jaccard_run2`, `jaccard_run3`, `jaccard_midpoint_rooting`, `min_cross_replicate_jaccard`); from v2.1.0 `jaccard_run1` and the support in each search (`searches_passed`, `ufboot_searches`, `sh_alrt_searches`) | `clade` |
 | `clade_tip` | (`tree_id`, `source_acc`) | `clade_id`, `subclade_id` | `clade_tip` |
 | `clade_assignment` | (`mrdb_acc`, `tree_id`, `model`) | `basis` (`reference_tip`, `placement`, `outgroup_tip`), `clade_id`, `subclade_id`, `clade_lwr`, `subclade_lwr`, `best_edge`, `best_lwr`, `best_pendant`, `n_credible95`, `lwr_weighted_pendant`, `clade_call`, `subclade_call`, `placement_qc`, `clade_call_qc`, `placement_qc_flag`, `is_current` | `placement`, `record_clade` |
 | `clade_function_consensus` | (`level`, `group_id`) | E1 consensus per clade and subclade | `clade_function_consensus` |
 | `clade_crosswalk` | (`clade_id`, `scheme`, `other_id`) | overlap between clade schemes | `clade_crosswalk` |
 
 MR_RT_001 and MR_RT_002, their placements and MR_CLD/MR_CLD2 clades go to the audit file.
+
+For a record's clade, read `clade_assignment` with `is_current = 1`: one row per record on the canonical tree (MR_RT_005 from
+v2.1.0, docs/adr/0007). On MR_RT_005 `clade_id` holds only a usable clade, and the `placement_*` columns the raw group. The
+compatibility views keep the MR_CLD3 clades of v1.7.0.
 
 ### 3.6 Novel-family watchlist
 

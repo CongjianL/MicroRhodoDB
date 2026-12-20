@@ -22,6 +22,10 @@ class Projection:
 
 
 LEGACY_TREES = "tree_id IN ('MR_RT_001', 'MR_RT_002')"
+# The two trees of v1.7.0 that the core holds, and the canonical placement of v1.7.0. Later releases add trees and move
+# clade_assignment.is_current to them.
+V170_TREES = "tree_id IN ('MR_RT_003', 'MR_RT_004')"
+V170_CURRENT = "a.tree_id = 'MR_RT_003' AND a.model = 'Q_pfam_F_R9'"
 PROJECTIONS = {
     "accession_map": Projection("source_acc", """
         SELECT s.source_acc, s.mrdb_acc, s.source_database, a.release_added, (a.status = 'current') AS is_current
@@ -61,12 +65,14 @@ PROJECTIONS = {
                f.e1_classes AS e1_classes_records
         FROM $core.clade c JOIN $core.v_clade_counts n USING (clade_id)
         LEFT JOIN $core.clade_function_consensus f ON f.group_id = c.clade_id
+        WHERE c.""" + V170_TREES),
+    "clade_crosswalk": Projection("clade_id scheme other_id", "SELECT * FROM $core.clade_crosswalk WHERE scheme <> 'MR_CLD5'"),
+    "clade_function_consensus": Projection("level group_id", f"""
+        SELECT f.* FROM $core.clade_function_consensus f JOIN $core.clade c ON c.clade_id = f.group_id WHERE c.{V170_TREES}
     """),
-    "clade_crosswalk": Projection("clade_id scheme other_id", "SELECT * FROM $core.clade_crosswalk"),
-    "clade_function_consensus": Projection("level group_id", "SELECT * FROM $core.clade_function_consensus"),
     "clade_tip": Projection("tree_id source_acc", """
         SELECT tree_id, source_acc, coalesce(clade_id, clade_label) AS clade_id, subclade_id FROM $core.clade_tip
-    """),
+        WHERE """ + V170_TREES),
     "curation_v160_decision": Projection("decision_id", """
         SELECT CAST(decision_id AS INTEGER) AS decision_id, source_acc, mrdb_acc, field AS field_changed,
                old_value, new_value, rationale, decided_by, decided_at
@@ -131,7 +137,7 @@ PROJECTIONS = {
         SELECT s.source_acc, f.* FROM $core.source_entry s JOIN $core.novel_family_flag f USING (mrdb_acc)
     """, "novel_family_hit family_evalue family_bits pf01036_bits"),
     "pdb_structure": Projection("pdb_id", "SELECT *, CAST(year AS TEXT) AS old_year FROM $core.pdb_structure"),
-    "placement": Projection("tree_id source_acc model_tag", """
+    "placement": Projection("tree_id source_acc model_tag", f"""
         WITH master AS MATERIALIZED (
             SELECT source_acc, clade_lwr, placement_call, tentative_clade_id FROM $core.v_master
         ), cld4 AS MATERIALIZED (
@@ -140,11 +146,11 @@ PROJECTIONS = {
         ), entries AS (
             SELECT s.source_acc, a.*, v.clade_lwr AS cld3_lwr, v.placement_call AS cld3_call,
                    v.tentative_clade_id, w.mr_cld4_clade_id, w.mr_cld4_subclade_id, w.mr_cld4_clade_lwr, w.mr_cld4_call,
-                   a.is_current = 1 AS current_model, a.tree_id = 'MR_RT_004' AND w.source_acc IS NOT NULL AS cld4_model
+                   {V170_CURRENT} AS current_model, a.tree_id = 'MR_RT_004' AND w.source_acc IS NOT NULL AS cld4_model
             FROM $core.source_entry s JOIN $core.clade_assignment a USING (mrdb_acc)
-            LEFT JOIN master v ON v.source_acc = s.source_acc AND a.is_current = 1
+            LEFT JOIN master v ON v.source_acc = s.source_acc AND {V170_CURRENT}
             LEFT JOIN cld4 w ON w.source_acc = s.source_acc AND a.tree_id = 'MR_RT_004' AND a.model = 'Q_pfam_F_R9'
-            WHERE a.best_edge IS NOT NULL
+            WHERE a.best_edge IS NOT NULL AND a.{V170_TREES}
         )
         SELECT tree_id, source_acc, model AS model_tag, best_edge, best_lwr, best_pendant,
                CASE WHEN cld4_model THEN mr_cld4_clade_id
@@ -155,7 +161,7 @@ PROJECTIONS = {
                subclade_lwr, n_credible95, lwr_weighted_pendant, clade_call, subclade_call, placement_qc,
                CASE WHEN current_model THEN cld3_call
                     WHEN cld4_model THEN mr_cld4_call ELSE clade_call_qc END AS clade_call_qc,
-               is_current, CASE tree_id WHEN 'MR_RT_004' THEN 'supplementary_MR_RT_004' END AS track
+               current_model AS is_current, CASE tree_id WHEN 'MR_RT_004' THEN 'supplementary_MR_RT_004' END AS track
         FROM entries
     """, "best_edge best_lwr best_pendant clade_id clade_lwr subclade_id subclade_lwr n_credible95 lwr_weighted_pendant "
          "clade_call subclade_call placement_qc clade_call_qc", LEGACY_TREES),
@@ -180,13 +186,13 @@ PROJECTIONS = {
     "qc_feature": Projection("source_acc", """
         SELECT s.source_acc, q.* FROM $core.source_entry s JOIN $core.record_qc q USING (mrdb_acc)
     """, "hmm_cov has_retinal_lysine complete_core arch_primary"),
-    "record_clade": Projection("source_acc", """
+    "record_clade": Projection("source_acc", f"""
         WITH legacy AS MATERIALIZED (SELECT * FROM $core.v_master WHERE clade_source IS NOT NULL)
         SELECT v.source_acc, v.clade_id, v.subclade_id, v.clade_source AS source, v.clade_lwr,
                a.clade_call, f.clade_function, coalesce(nullif(v.subclade_id,''), nullif(v.clade_id,'')) AS clade_function_source,
                v.placement_qc_flag
         FROM legacy v
-        LEFT JOIN $core.clade_assignment a ON a.mrdb_acc = v.mrdb_acc AND a.tree_id = 'MR_RT_003' AND a.is_current = 1
+        LEFT JOIN $core.clade_assignment a ON a.mrdb_acc = v.mrdb_acc AND {V170_CURRENT}
         JOIN $core.function_call f ON f.mrdb_acc = v.mrdb_acc
     """, "clade_call clade_function"),
     "redundancy": Projection("source_acc", """
@@ -205,8 +211,7 @@ PROJECTIONS = {
     "reference_tree": Projection("tree_id", """
         SELECT t.*, t.checksum AS treefile_md5, t.role AS status,
                (SELECT count(*) FROM $core.tree_node n WHERE n.tree_id = t.tree_id AND n.kind = 'tip') AS n_tips
-        FROM $core.tree t
-    """, legacy_filter=LEGACY_TREES),
+        FROM $core.tree t WHERE t.""" + V170_TREES, legacy_filter=LEGACY_TREES),
     "retinal_pocket": Projection("source_acc br_position", """
         SELECT s.source_acc, r.ref_position AS br_position, r.pf01036_match_state, r.residue, r.seq_position,
                a.plddt AS afdb_plddt
@@ -232,11 +237,10 @@ PROJECTIONS = {
         SELECT c.*, m.source_acc, m.value_text AS supported_assertion, m.assay_type
         FROM $audit.tier_a_context c JOIN $core.measurement m ON c.assertion_id = m.measurement_id
     """),
-    "tree_edge": Projection("tree_id edge_id", "SELECT * FROM $core.tree_edge", legacy_filter=LEGACY_TREES),
+    "tree_edge": Projection("tree_id edge_id", "SELECT * FROM $core.tree_edge WHERE " + V170_TREES, legacy_filter=LEGACY_TREES),
     "tree_node": Projection("tree_id node_id", """
         SELECT tree_id, node_id, kind, label, tip_accession AS source_acc, sh_alrt, ufboot, branch_length
-        FROM $core.tree_node
-    """, legacy_filter=LEGACY_TREES),
+        FROM $core.tree_node WHERE """ + V170_TREES, legacy_filter=LEGACY_TREES),
 }
 
 
