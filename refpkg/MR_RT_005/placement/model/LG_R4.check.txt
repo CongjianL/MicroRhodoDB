@@ -1,0 +1,1 @@
+LG_R4 log-likelihood: IQ-TREE -190321.33; EPA-ng tree -190321.48; EPA-ng with a copied tip -190321.51 to -190321.51 (9 copies)
