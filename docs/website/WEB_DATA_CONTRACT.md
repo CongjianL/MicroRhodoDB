@@ -713,7 +713,9 @@ The website moves to dataset release v2.1.0 (`data/v2.1.0/`); the website versio
   `#/clade/<MR_CLD3 id>` shows that list, and text search and `#/phylogeny?clade=` link to it. Browse filters accept MR_CLD5 clades only.
 - **Reference tips.** `e1_anchors` and `representatives` gain `reference_tip`: the source entry of the record that is a tip. For
   five records it is not the representative (halorhodopsin, sensory rhodopsin II and *Anabaena* sensory rhodopsin among them).
-- **Identification** stays on v1.7.0. Its placements name branches of MR_RT_003, so they are listed and not drawn.
+- **Identification** uses the v2.1.0 bundle, so its placements are drawn on the tree of this site. The server must serve v2.1.0
+  (`IDENTIFY_RELEASE`); verdict files made against another release are refused. The structure files and detection profiles are
+  still those of v1.7.0.
 - **Record changes.** `tests/data/web_record_changes_v200.json` lists every cell that differs from v1.7.0, each explained by a
   signed decision, the new tree (checked against the files of `refpkg/MR_RT_005`) or the function rules.
 - **Downloads.** `release_files` lists the seven v2.1.0 release assets pinned in BINARIES.md.

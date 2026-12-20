@@ -13,6 +13,11 @@ First v2 release that changes science. It is built from the unchanged v2.0.1 fil
 
 ### Identification
 
+- `mrdb-identify` 2.1.0 identifies against v2.1.0 by default and pins its bundle. The website, the server and the image use
+  it too, and the website draws placements on its tree again. `--release v1.7.0` still gives the v1.7.0 verdicts.
+  The reference sets are exported for v2.1.0: E2 has 176 records (174 before), E3 1,323 (1,306) and E5 5,173 (5,191).
+- A v2 release folder is read without `--db`: the audit file beside the core file is skipped and the frozen v1.7.0 scorer
+  is used. A database given without `--release` is read as its own release.
 - The reported rhodopsin domain is the whole domain where HMMER reports it in pieces (`tools/rhodopsin_domains.py`,
   ADR 0006); before, it was the best piece. `domain_start`, `domain_end`, `domain_score`, `domain_coverage` and the
   retinal lysine describe that domain. The query alignment aligns the whole protein as before, and only the selected

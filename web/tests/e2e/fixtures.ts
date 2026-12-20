@@ -17,7 +17,7 @@ export const IDENTIFY_HEALTH_URL = "https://microrhododb.org/api/health";
 export async function mockIdentifyHealth(page: Page): Promise<void> {
   await page.route(IDENTIFY_HEALTH_URL, (route) => route.fulfill({
     headers: { "Access-Control-Allow-Origin": "*" },
-    json: { accepting_jobs: false, dataset_release: "1.7.0", release_tag: "v1.7.0", fasta_limits: {} },
+    json: { accepting_jobs: false, dataset_release: "2.1.0", release_tag: "v2.1.0", fasta_limits: {} },
   }));
 }
 

@@ -1,9 +1,9 @@
 """mrdb-identify: identify protein queries against a frozen MicroRhodoDB release.
 
-  mrdb-identify fetch [v1.7.0 ...] [--from PATH] [--list]      install identification bundles
-  mrdb-identify reference-sets [--release v1.7.0] [--export DIR] [--build]
+  mrdb-identify fetch [v2.1.0 ...] [--from PATH] [--list]      install identification bundles
+  mrdb-identify reference-sets [--release v2.1.0] [--export DIR] [--build]
   mrdb-identify proteome input.faa[.gz] -o verdicts.tsv
-  mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v1.7.0] [--threads 4]
+  mrdb-identify queries.faa -o verdicts.tsv [--json verdicts.json] [--release v2.1.0] [--threads 4]
 
 One row per query: detection (gated 0.70 threshold), classification on the release's reference tree (MR_RT_003 with
 MR_CLD3 clades up to v2.0.1, MR_RT_005 with MR_CLD5 clades from v2.1.0; the record rule), function hint (a hypothesis from the nearest E1 record in the clade with the same helix-C motif, never
@@ -54,9 +54,9 @@ def build_parser(scan=False):
     ap.add_argument("query")
     ap.add_argument("-o", "--out", default="mrdb_identify.tsv")
     ap.add_argument("--json", default=None, help="also write JSON for programs, alongside the TSV for reading")
-    ap.add_argument("--release", default=DEFAULT_TAG,
+    ap.add_argument("--release", default=None,
                     help="release tag, identification bundle directory or checkout release directory (default "
-                         f"{DEFAULT_TAG})")
+                         f"{DEFAULT_TAG}, or the release of --db)")
     ap.add_argument("--db", default=None, help="checkout release database (default: MRDB_DB, else the one in "
                                                "--release/db); not used with a bundle")
     ap.add_argument("--threads", type=int, default=4)
@@ -153,7 +153,7 @@ def fetch_main(argv):
 
 def reference_sets_main(argv):
     parser = argparse.ArgumentParser(prog="mrdb-identify reference-sets", description="List cumulative reference sets")
-    parser.add_argument("--release", default=DEFAULT_TAG)
+    parser.add_argument("--release", default=None, help=f"default {DEFAULT_TAG}")
     parser.add_argument("--export", type=Path, help="write FASTA and SHA-256 files in DIR", metavar="DIR")
     parser.add_argument("--build", action="store_true", help="prebuild all five DIAMOND databases")
     args = parser.parse_args(argv)

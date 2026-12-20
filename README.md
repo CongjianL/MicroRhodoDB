@@ -128,8 +128,8 @@ calls are marked in every export (`clade_confidence`, and `clade_display` = `TEN
 ## Identify your own sequences
 
 Each protein query gets a verdict against the frozen release. The verdict reports *detection* (Type-I rhodopsin at
-the gated 0.70 threshold, heliorhodopsin, rhodopsin-like outside Type-I, or no rhodopsin), MR_CLD3 clade and
-subclade placement on MR_RT_003 (the tree of v1.7.0, which identification uses) for Type-I queries, and any release records with the identical sequence. A
+the gated 0.70 threshold, heliorhodopsin, rhodopsin-like outside Type-I, or no rhodopsin), MR_CLD5 clade and
+subclade placement on the release's reference tree (MR_RT_005) for Type-I queries, and any release records with the identical sequence. A
 *function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
 Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
@@ -137,11 +137,11 @@ Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict
 500 sequences and 1 MB per submission. The server processes sequences in the United States and deletes them
 after 7 days. Keep confidential sequences on your own computer. [Open Identify](https://microrhododb.org/#/identify)
 
-**Local.** The linux/amd64 container includes the tools and the v1.7.0 identification bundle:
+**Local.** The linux/amd64 container includes the tools and the v2.1.0 identification bundle:
 
 ```bash
 docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-  ghcr.io/congjianl/mrdb-identify:1.7.3 my_proteins.faa -o verdicts.tsv --json verdicts.json
+  ghcr.io/congjianl/mrdb-identify:2.1.0 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
 Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
@@ -156,13 +156,13 @@ For a PyPI installation, use the pinned Linux environment for the command-line t
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install mrdb-identify==1.7.3
+pip install mrdb-identify==2.1.0
 ```
 
 With either installation, fetch the bundle and run identification.
 
 ```bash
-mrdb-identify fetch v1.7.0
+mrdb-identify fetch v2.1.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
@@ -170,6 +170,8 @@ Read `verdicts.tsv` for the identification and top nearest record, or `verdicts_
 The default search reports up to ten nearest records from E1–E5. Use `--reference-set E3` to search E1–E3 or
 `mrdb-identify reference-sets --export work/reference_sets` to export all five sets. Choosing a set only changes
 the nearest records. The JSON file includes search settings and the structured verdicts.
+To identify against an earlier release, fetch its bundle and name it: `--release v1.7.0` places queries on MR_RT_003 with
+MR_CLD3 clades.
 
 When nearest records are searched, `mrdb-identify` also writes `<out>_alignment.faa` (`verdicts_alignment.faa`
 in the example). It aligns each query's rhodopsin domain with up to five nearest records and includes

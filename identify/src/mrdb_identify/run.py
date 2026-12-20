@@ -9,6 +9,7 @@ import contextlib
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .bundle import Bundle, canonical_tree, connect_ro, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
+from .bundle import Bundle, canonical_tree, connect_ro, dataset_release, installed, sha256_file, tag_of  # noqa: F401 (sha256_file: tools/mrdb_search.py)
 from .bundle import br_sequence, release_versions
 from . import alignment, domain_trim, reference_sets, scoring, tm
 from ._frozen import FROZEN
@@ -26,7 +27,8 @@ import rhodopsin_domains as rd  # frozen copy of tools/rhodopsin_domains.py
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
 
-DEFAULT_TAG = "v1.7.0"
+DEFAULT_TAG = "v2.1.0"
+SCORER_TAG = "v1.7.0"   # v2 releases keep the frozen v1.7.0 scorer and have no scorer/ of their own
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
 # Releases from v2.1.0 on are built with merged rhodopsin domains (pipeline/v210/, docs/adr/0006): their trees are
 # trimmed with the v2.1 trim, their helix-C motifs and E2 transfers read the domain, and a heliorhodopsin needs its
@@ -62,7 +64,9 @@ def release_db(release_dir, db_path):
         if not os.path.exists(db):
             raise FileNotFoundError(f"release database not found: {db}")
         return db
-    dbs = [f for f in sorted(glob.glob(os.path.join(release_dir, "db", "microrhododb_v*.sqlite"))) if "env" not in f]
+    # beside the core file, a release can hold its audit file and the environmental database
+    dbs = [f for f in sorted(glob.glob(os.path.join(release_dir, "db", "microrhododb_v*.sqlite")))
+           if not re.search(r"_(audit|env_pilot)\.sqlite$", f)]
     if len(dbs) != 1:
         raise FileNotFoundError(f"expected one release database in {release_dir}/db (or set MRDB_DB), found {dbs}")
     return dbs[0]
@@ -241,10 +245,26 @@ class Identification:
     alignment_note: str | None = None
 
 
+def scorer_root(release_dir, db):
+    """The release directory whose scorer/ a database is scored with: its own, or for a v2 release in a checkout that of
+    v1.7.0."""
+    if not (Path(release_dir) / "scorer").is_dir() and CHECKOUT and release_version(db) >= (2,):
+        return CHECKOUT / "releases" / SCORER_TAG
+    return Path(release_dir)
+
+
+def from_release_dir(release_dir, db, refpkg_dir=None):
+    return Bundle.from_release_dir(scorer_root(release_dir, db), db, refpkg_dir or CHECKOUT / canonical_tree(db).path)
+
+
 def resolve(release=None, db_path=None, refpkg_dir=None):
-    """What to identify against. `release` is a release tag ('v1.7.0' or '1.7.0', default v1.7.0), an identification
-    bundle directory, or a release directory of a repository checkout. A tag means the checkout's release directory
-    when running from a checkout that has its database, else the bundle installed by `mrdb-identify fetch`."""
+    """What to identify against. `release` is a release tag ('v2.1.0' or '2.1.0'), an identification bundle directory, or a
+    release directory of a repository checkout. A tag means the checkout's release directory when running from a
+    checkout that has its database, else the bundle installed by `mrdb-identify fetch`. Without a release it is that of
+    the database given (in a checkout: `db_path`, else MRDB_DB), else DEFAULT_TAG."""
+    if not release and CHECKOUT and (db_path or os.environ.get("MRDB_DB")):
+        db = release_db(None, db_path)
+        return from_release_dir(CHECKOUT / "releases" / tag_of(dataset_release(db)), db, refpkg_dir)
     release = str(release or DEFAULT_TAG)
     if os.path.isdir(release):
         if os.path.isfile(os.path.join(release, "MANIFEST.json")):
@@ -255,13 +275,13 @@ def resolve(release=None, db_path=None, refpkg_dir=None):
             raise FileNotFoundError(f"{release} is not an identification bundle and there is no repository checkout "
                                     f"to take its reference package from")
         db = release_db(release, db_path)
-        return Bundle.from_release_dir(release, db, refpkg_dir or CHECKOUT / canonical_tree(db).path)
+        return from_release_dir(release, db, refpkg_dir)
     tag = tag_of(release)
     rd = CHECKOUT / "releases" / tag if CHECKOUT else None
     if rd is not None and rd.is_dir():
         try:
             db = release_db(str(rd), db_path)
-            return Bundle.from_release_dir(rd, db, refpkg_dir or CHECKOUT / canonical_tree(db).path)
+            return from_release_dir(rd, db, refpkg_dir)
         except FileNotFoundError:
             if db_path:
                 raise
@@ -581,6 +601,6 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
 
 def identify(fasta, db_path=None, release_dir=None, refpkg_dir=None, workdir=None, threads=4, bundle=None,
              nearest=NearestSearch(), *, tm_mode=None, tmhmm=None, tm_max=None, tm_max_length=None):
-    """One Verdict per query in `fasta`, in input order, against the frozen release (default v1.7.0)."""
+    """One Verdict per query in `fasta`, in input order, against a frozen release (resolve)."""
     return run_identification(fasta, db_path, release_dir, refpkg_dir, workdir, threads, bundle, nearest,
                               tm_mode=tm_mode, tmhmm=tmhmm, tm_max=tm_max, tm_max_length=tm_max_length).verdicts

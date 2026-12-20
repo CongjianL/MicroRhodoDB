@@ -1,12 +1,12 @@
-"""Online equals local (docs/adr/0002): an identification job on the server, with the real runner and the v1.7.0
-identification bundle, gives the verdict file and TSV that `mrdb-identify` gives when run directly on that bundle.
+"""Online equals local (docs/adr/0002): an identification job on the server, with the real runner and an
+identification bundle (v2.1.0, the release served, and v1.7.0), gives the verdict file and TSV that `mrdb-identify` gives when run directly on that bundle.
 
-Needs the pinned tools (workflow/envs/identify.yml), fastapi/uvicorn/httpx (server/pyproject.toml) and the v1.7.0
+Needs the pinned tools (workflow/envs/identify.yml), fastapi/uvicorn/httpx (server/pyproject.toml) and the
 bundle, taken from the first of:
-    MRDB_CACHE                  a cache with the v1.7.0 bundle installed (`mrdb-identify fetch v1.7.0`)
-    MRDB_BUNDLE_ARCHIVE         a local mrdb-identify-bundle_v1.7.0.tar.gz
+    MRDB_CACHE                  a cache with the bundle installed (`mrdb-identify fetch <tag>`)
+    MRDB_BUNDLE_ARCHIVE         a local mrdb-identify-bundle_<tag>.tar.gz, or the directory with them
     work/identify_bundles/      of this checkout (tools/build_identify_bundle.py writes it there)
-Skipped when none is present.
+A release is skipped when its bundle is not present.
 """
 import gzip
 import json
@@ -34,23 +34,26 @@ from mrdb_identify import bundle as B  # noqa: E402
 from mrdb_server.app import create_app  # noqa: E402
 from mrdb_server.settings import Settings  # noqa: E402
 
-TAG = "v1.7.0"
+E5_RECORDS = {"v2.1.0": 5173, "v1.7.0": 5191}   # release tag -> size of the E5 reference set
 QUERIES = REPO / "tests" / "data" / "identify" / "queries.faa"
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
 
 
-@pytest.fixture(scope="module")
-def bundle_dir(tmp_path_factory):
+@pytest.fixture(scope="module", params=E5_RECORDS)
+def bundle_dir(request, tmp_path_factory):
+    tag = request.param
     mp = pytest.MonkeyPatch()
     try:
-        if os.environ.get("MRDB_CACHE") and B.installed(TAG):
-            return B.installed(TAG).scorer_root
-        archive = os.environ.get("MRDB_BUNDLE_ARCHIVE") or REPO / "work" / "identify_bundles" / B.archive_name(TAG)
-        if not Path(archive).is_file():
-            pytest.skip(f"no {TAG} identification bundle: set MRDB_CACHE or MRDB_BUNDLE_ARCHIVE")
+        if os.environ.get("MRDB_CACHE") and B.installed(tag):
+            return B.installed(tag).scorer_root
+        archive = Path(os.environ.get("MRDB_BUNDLE_ARCHIVE") or REPO / "work" / "identify_bundles")
+        if archive.is_dir():
+            archive /= B.archive_name(tag)
+        if archive.name != B.archive_name(tag) or not archive.is_file():
+            pytest.skip(f"no {tag} identification bundle: set MRDB_CACHE or MRDB_BUNDLE_ARCHIVE")
         mp.setenv("MRDB_CACHE", str(tmp_path_factory.mktemp("cache")))
-        return B.fetch(TAG, archive=archive, log=lambda s: None).scorer_root
+        return B.fetch(tag, archive=archive, log=lambda s: None).scorer_root
     finally:
         mp.undo()
 
@@ -112,10 +115,10 @@ def test_an_online_job_equals_a_local_identification(bundle_dir, tmp_path, monke
     with TestClient(app) as c:
         health = c.get("/api/health").json()
         manifest = json.loads((Path(bundle_dir) / "MANIFEST.json").read_text())
-        assert (health["status"], health["dataset_release"], health["release_tag"]) == ("ok", "1.7.0", TAG)
+        tag = manifest["release_tag"]
+        assert (health["status"], health["dataset_release"], health["release_tag"]) == ("ok", tag[1:], tag)
         assert health["bundle_manifest_sha256"] == B.Bundle.open(bundle_dir).manifest_sha256
-        assert manifest["release_tag"] == TAG
-        assert health["reference_sets"]["E5"] == 5191
+        assert health["reference_sets"]["E5"] == E5_RECORDS[tag]
         assert health["tm_predictor"] is None
         assert health["thresholds"] == {"detection": 0.70, "member": 0.86}
         assert {"PF01036.25", "PF18761.8"} <= set(health["models"])

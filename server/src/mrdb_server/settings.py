@@ -19,7 +19,7 @@ def _list(env, name, default):
 @dataclass(frozen=True)
 class Settings:
     data: Path = Path("/data")                 # MRDB_DATA: one directory per identification job
-    release: str = "v1.7.0"                    # MRDB_RELEASE: release tag (bundle from MRDB_CACHE) or bundle directory
+    release: str = "v2.1.0"                    # MRDB_RELEASE: release tag (bundle from MRDB_CACHE) or bundle directory
     threads: int = 4                           # MRDB_THREADS: --threads of mrdb-identify
     tm: str = "tmbed"                          # MRDB_TM: tmbed or none on the server
     tmbed_model: Path = Path("/opt/mrdb/tmbed-model")  # MRDB_TMBED_MODEL: preinstalled model directory

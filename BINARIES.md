@@ -65,7 +65,7 @@ v2.0.1 is rebuilt from the two SQLite files below. They are rebuilt from v1.7.0 
 
 ## v1.7.0
 
-Identification still uses the v1.7.0 bundle. The v1.x databases are available from that release.
+Identification used the v1.7.0 bundle until v2.1.0. The v1.x databases are available from that release.
 
 | Path | Bytes | SHA-256 |
 |---|---|---|
@@ -112,8 +112,12 @@ checks the size and SHA-256 of every file against the bundled manifest. The GitH
 |---|---|---|---|---|
 | `v1.6.2` | `mrdb-identify-bundle_v1.6.2.tar.gz` | 1423085 | `951d7ad79c3c085f1f62889e899756d990a067b97a57b69ae6ca41b99ead6c4d` | `bcd1eb13ddb41923162d9558cab2db8cd866dbb4588ce7ee91dd6c9935ff38c1` |
 | `v1.7.0` | `mrdb-identify-bundle_v1.7.0.tar.gz` | 1423786 | `aa9af91330a66424a31b0eb373e230c469ba2488116c73d3c88096ac40a5a2a5` | `fe3a2ee6adb78397ecc13c753120b03baacdf42f8913ca6cccbba8d88944e3b2` |
+| `v2.1.0` | `mrdb-identify-bundle_v2.1.0.tar.gz` | 1421348 | `daf92d0f88ad1b93925d5536757b1287fe336679f2f1bc636ad2c114ea7ea79b` | `fdae028684738c342609b7f3770cd6c1f76538821348465b940cde4671f13c23` |
 
-Both archives were rebuilt from the frozen databases with SQLite 3.54.1, matched their existing pins, and
+The v2.1.0 bundle holds the current calls of the v2.1.0 core file and MR_RT_005, with the v1.7.0 scorer. It has format
+1.1.0, which `mrdb-identify` 1.7.3 and earlier refuse. Three builds gave the same bytes.
+
+The v1 archives were both rebuilt from the frozen databases with SQLite 3.54.1, matched their existing pins, and
 installed from a local directory with `mrdb-identify fetch`. Both reproduced all five verdicts in
 `web/tests/fixtures/identify/verdicts_v1.7.0.json`. The v1.7.0 database and manifest SHA-256s also match the
 fixture. Each verdict file records its own release and tool version.
@@ -123,6 +127,9 @@ After release approval, upload from the main checkout's `work/bundles/` director
 ```bash
 gh release upload v1.6.2 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.6.2.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
 gh release upload v1.7.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mrdb-identify-bundle_v1.7.0.tar.gz --clobber=false -R CongjianL/MicroRhodoDB
+# v2.1.0: the bundle and the five reference sets with their checksum files
+gh release upload v2.1.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.1.0/identify/mrdb-*_v2.1.0* --clobber=false -R CongjianL/MicroRhodoDB
+rsync -a /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.1.0/identify/mrdb-*_v2.1.0* vps:mrdb/downloads/v2.1.0/
 ```
 
 ## Download archives
@@ -188,7 +195,7 @@ The v1.3.0 and v1.0 databases are needed only by the historical v1.4.0 test suit
 
 ## Identification reference sets
 
-Export the v1.7.0 sets with `mrdb-identify reference-sets --release v1.7.0 --export work/reference_sets`.
+Export a release's sets with `mrdb-identify reference-sets --release <tag> --export work/reference_sets`.
 The command also writes a SHA-256 sidecar for each FASTA. Each FASTA record is one MRDB accession.
 
 | FASTA | Records | Bytes | SHA-256 |
@@ -198,6 +205,11 @@ The command also writes a SHA-256 sidecar for each FASTA. Each FASTA record is o
 | `mrdb-reference-set_v1.7.0_E3.faa` | 1306 | 373065 | `b9f00afbddfd520e10868114aa41cade5384a8c4259830bd8190b48cb83b7c93` |
 | `mrdb-reference-set_v1.7.0_E4.faa` | 2308 | 694262 | `72fa710bf9bd6eb3f6f9a9c0b39b4e4263336deb74f9f301f21230fd0b3c18d7` |
 | `mrdb-reference-set_v1.7.0_E5.faa` | 5191 | 1745761 | `7cd1341944ad8c70951ca7142a1c177f39da1f0e304030f7e20d1c9952261cf8` |
+| `mrdb-reference-set_v2.1.0_E1.faa` | 76 | 24444 | `32529e4ac5b8b937877ed570919dc374b75c33df5b908c121a47fcfa0c798f07` |
+| `mrdb-reference-set_v2.1.0_E2.faa` | 176 | 52532 | `eb0b667d7f005572bd1a124de6ea6a7407f8b854dbe0462e87deb3cc1dedfa29` |
+| `mrdb-reference-set_v2.1.0_E3.faa` | 1323 | 378492 | `62763f77a311800092a318f4a76737e71b31fda5540a3a647bacd9c0b4f97661` |
+| `mrdb-reference-set_v2.1.0_E4.faa` | 2308 | 694262 | `60f3073d9ca97726204df7f5a6405dce87822e84abf9f50b97184e0ba7d4a4db` |
+| `mrdb-reference-set_v2.1.0_E5.faa` | 5173 | 1741730 | `b2b4f233a7099e91e8319276ecad1de9260fd99baf90395de1dbd43760b188c2` |
 
 Attach the five FASTAs and their sidecars to the v1.7.0 GitHub Release and copy them to the download mirror before
 deploying a website that links to them:
