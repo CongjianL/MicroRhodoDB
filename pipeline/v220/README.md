@@ -20,10 +20,10 @@ All three paths are needed: without them the workflow rebuilds v2.1.0 and the re
 `curation/v220/`:
 
 - `curation_v220_signed.tsv`: one signed row per changed cell. V220-C1 is the 17-record decision sheet of 2026-12-21.
-  MRDB003515 was reviewed and keeps its call, so it has no row. V220-C2 is the 61-record sheet of the same day (E4 calls of
-  other clades).
+  MRDB003515 was reviewed and keeps its call, so it has no row. V220-C2 is the 61-record sheet of the same day (other
+  clades: 58 records at E4 and 3 at E5).
 - `evidence/` also holds one negative result: CfRhPDE2 (MRDB000549) was tested three times without activity. Its entry has no
-  `exp_class` and is not E1-eligible.
+  `exp_class` and is not E1-eligible, and its three links do not count as support.
 - `evidence/`: the papers and measurements behind the new E1 records, one file per table. Quotes are verbatim.
 - `definitions_v220.tsv`: new vocabulary.
 - `e2_hits_v220.tsv`: MMseqs2 hits against the E1 records. After a decision that adds or withdraws an E1 record, run
@@ -34,10 +34,15 @@ To add a signed set, append its rows (V220-C3, ...) and, for new E1 records, the
 A call set by a signed decision is not recomputed. The curated rules `MR_CLD5_B01_TSD_TSA_anion_pump` and
 `DTG_DTS_proton_pump_branch` take their class from the clade or branch, so agreement with the clade is no second line of
 evidence, and their calls stay at E4. The second rule stops at the smallest branch of MR_CLD5_010.01 that holds the tested
-pumps SpaR, PspR and PvR, and at the tested motifs. Its calls carry `call_conflict = 1`, because the motif table reads DTG and
-DTS as sensory-like. A release built on v2.2.0 must
-keep this exemption (`function_calls_v220.signed_records`): its script lists these records as known exceptions, as
-`V210_SIGNED_RECORDS` does here for v2.1.0. Without them the rules stop with "the rules do not give the published calls".
+pumps SpaR, PspR and PvR, and at the tested motifs. That branch has SH-aLRT 62.8, 96.2 and 95.2 and UFBoot 100, 99 and 100 in
+the three searches; the values in the decision file are those of the wider branch around it. Its calls carry
+`call_conflict = 1`, because the motif table reads DTG and DTS as sensory-like. The three fungal enzyme rhodopsins at E3 (MRDB000151,
+MRDB000544, MRDB001525) are signed calls: an intact cyclase domain and the consensus of MR_CLD5_004.02. The motif table has
+no class for ETL, so the rules alone would not give E3.
 
-The build also stops if the E1 records that can transfer to a signed call change: a new one, one of another class, or one that
-is gone. A signed E2 call that the rules confirm passes.
+A release built on v2.2.0 must keep this exemption (`function_calls_v220.signed_records`): its script lists these records as
+known exceptions, as `V210_SIGNED_RECORDS` does here for v2.1.0. Without them the rules stop with "the rules do not give the
+published calls".
+
+The build also stops if the E1 records that can transfer to a signed call change: a new one, one of another class, or one
+that is gone. A signed E2 call that the rules confirm passes.

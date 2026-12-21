@@ -49,6 +49,8 @@ def add_evidence(con, log):
     for table in EVIDENCE_TABLES:
         path = EVIDENCE / f"{table}.tsv"
         rows, types = v210.read_tsv(path), v210.declared_types(con, table)
+        if not rows:
+            raise ValueError(f"{path.name}: no rows")
         if unknown := set(rows[0]) - set(types):
             raise ValueError(f"{path.name}: no column {sorted(unknown)}")
         columns = list(rows[0])
@@ -59,8 +61,11 @@ def add_evidence(con, log):
 
 
 def add_definitions(con):
+    rows = v210.read_tsv(DEFINITIONS)
+    if kinds := {r["kind"] for r in rows} - {"vocabulary"}:
+        raise ValueError(f"{DEFINITIONS.name}: unknown kind {sorted(kinds)}")
     con.executemany("INSERT INTO vocabulary (table_name, column_name, value, definition) VALUES (?, ?, ?, ?)",
-                    [(r["table_name"], r["column_name"], r["value"], r["definition"]) for r in v210.read_tsv(DEFINITIONS)])
+                    [(r["table_name"], r["column_name"], r["value"], r["definition"]) for r in rows])
 
 
 def check_e1(con):

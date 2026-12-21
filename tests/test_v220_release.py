@@ -165,6 +165,51 @@ def test_the_branch_rule_stops_at_the_branch_of_the_tested_pumps(core, run):
     assert not inside & {f"MRDB{n}" for n in UNRESOLVED}
 
 
+def test_the_branch_rule_covers_every_tested_motif_of_the_branch(core):
+    """All records, by their tip or best placement edge: the smallest branch with SpaR, PvR and PspR."""
+    parent, node = {}, {}
+    for above, below, edge in core.execute("SELECT parent_node, child_node, edge_id FROM main.tree_edge "
+                                           "WHERE tree_id = 'MR_RT_005'"):
+        parent[below], node[edge] = above, below
+    at = {a: node[e] for a, e in core.execute("SELECT mrdb_acc, best_edge FROM main.clade_assignment "
+                                              "WHERE is_current = 1 AND best_edge IS NOT NULL")}
+    at |= dict(core.execute("SELECT s.mrdb_acc, n.node_id FROM main.tree_node n JOIN main.source_entry s USING (source_acc) "
+                            "WHERE n.tree_id = 'MR_RT_005'"))
+
+    def path(acc):
+        nodes = [at[acc]]
+        while nodes[-1] in parent:
+            nodes.append(parent[nodes[-1]])
+        return nodes
+
+    spar, pvr, pspr = (path(a) for a in ("MRDB001838", "MRDB001575", "MRDB001251"))
+    top = next(n for n in spar if n in pvr and n in pspr)
+    calls = {a: rest for a, *rest in core.execute("SELECT mrdb_acc, evidence_level, helixc_motif, func_class "
+                                                  "FROM main.function_call")}
+    inside = {a for a in at if top in path(a)}
+    assert len(inside) == 32 and not inside & {f"MRDB{n}" for n in OUTSIDE}
+    assert {a for a in inside if calls[a][0] == "E4"} == {f"MRDB{n}" for n in PUMPS}
+    assert {(a, *calls[a]) for a in inside if calls[a][0] not in ("E1", "E2", "E4")} == {("MRDB002595", "E5", "DTT", "unresolved")}
+    assert {calls[a][2] for a in inside if calls[a][0] in ("E1", "E2")} == {"proton_pump"}
+
+
+def test_counts_and_vocabulary(core):
+    old, new = (dict(zip(("total", "natural", "engineered"), core.execute(f"SELECT * FROM {s}.v_record_counts").fetchone()))
+                for s in ("old", "main"))
+    assert new == {"total": 5299, "natural": 5292, "engineered": 7} and old == new | {"natural": 5293, "engineered": 6}
+    v210.check_vocabulary(core)
+
+
+def test_the_clade_function_of_each_record_is_that_of_its_group(core):
+    """The subclade's function, or the clade's where the subclade has none; records off the rule are those of v2.1.0."""
+    off = {s: {a for (a,) in core.execute(f"""
+        SELECT f.mrdb_acc FROM {s}.function_call f JOIN {s}.clade_assignment a ON a.mrdb_acc = f.mrdb_acc AND a.is_current = 1
+        LEFT JOIN {s}.clade_function_consensus sub ON sub.level = 'subclade' AND sub.group_id = a.subclade_id
+        LEFT JOIN {s}.clade_function_consensus c ON c.level = 'clade' AND c.group_id = a.clade_id
+        WHERE f.clade_function IS NOT coalesce(sub.clade_function, c.clade_function)""")} for s in ("old", "main")}
+    assert off["main"] == off["old"] == set()
+
+
 def test_the_inactive_phosphodiesterase_is_a_negative_result(core):
     assert core.execute("SELECT exp_class, e1_eligible, e1_exclusion_reason LIKE 'no_activity_detected%' "
                         "FROM main.characterized_entry WHERE source_acc = 'A0A513ZS48'").fetchall() == [(None, 0, 1)]
@@ -184,7 +229,21 @@ def test_new_e1_records_rest_on_a_paper(core):
         """).fetchall()
     assert set(papers) == {("MRDB002277", 29553064, 1), ("MRDB000326", 33742139, 1), ("MRDB000326", 29553064, 0),
                            ("MRDB002882", "10.1074/jbc.m115.688614", 1)} | {
-        (a, pmid, 1) for a in ("MRDB000547", "MRDB000548", "MRDB000549") for pmid in (32426619, 35053236, 40081574)}
+        (a, pmid, n) for a, n in (("MRDB000547", 1), ("MRDB000548", 1), ("MRDB000549", 0))   # 0: tested without activity
+        for pmid in (32426619, 35053236, 40081574)}
+
+
+def test_the_phosphodiesterase_quotes_fit_their_assay(core):
+    """The 2020 paper tested CfRhPDE1 and CfRhPDE4 with cAMP in cells and with cGMP by HPLC; the notes tell which."""
+    links = {key: rest for *key, snippet, caveat in core.execute("""
+        SELECT measurement_id, publication_id, snippet, caveat FROM main.measurement_publication
+        WHERE measurement_id IN (643, 644)""") for key, rest in [(tuple(key), (snippet, caveat))]}
+    assert len(links) == 6
+    assert "toward cGMP" in links[643, 123][0] and "cAMP" in links[643, 123][1]
+    assert "in response to cAMP" in links[644, 123][0] and "no clear activity" in links[644, 123][0]
+    assert "1.4" in links[644, 124][1] and "did not detect any light dependence" in links[644, 125][0]
+    assert core.execute("SELECT DISTINCT assay_type FROM main.measurement WHERE measurement_id BETWEEN 643 AND 647"
+                        ).fetchall() == [("cyclic nucleotide (cGMP/cAMP) hydrolysis assay (dark vs. light)",)]
 
 
 def test_consensus_counts_the_new_natural_e1_records(core):

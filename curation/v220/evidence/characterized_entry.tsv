@@ -1,5 +1,5 @@
 source_acc	protein_label	exp_class	exp_class_basis	mapping_identity	e1_eligible	e1_exclusion_reason	curation_note
-A0A259U296	RmHR	anion_pump	curator_v220:function_call_review_promote_E1	100.0%id/100%cov (WP_094550238)	1		E1 anion_pump (PMID 29553064): inward Cl-/Br- pump in E. coli, weak with NO3-; no signal with NaI or Na2SO4.
+A0A259U296	RmHR	anion_pump	curator_v220:function_call_review_promote_E1	100.0%id/100%cov (WP_094550238)	1		E1 anion_pump (PMID 29553064): inward Cl-/Br- pump in E. coli, weak with NO3-; the signal almost disappeared with NaI and Na2SO4.
 A0A271IU12	R28HR2	anion_pump	curator_v220:function_call_review_promote_E1	100.0%id/100%cov (WP_095512583)	1		E1 anion_pump (PMID 33742139). The photocurrent in ND7/23 cells was recorded at 0 mV only and does not tell a pump from a channel. No pH signal in PMID 29553064, measured at 4 C with 520 nm light (absorption maximum 577 nm).
 A0A7M4DUE4	MrHR T74D	proton_pump_outward	curator_v220:function_call_review_promote_E1	100.0%id/100%cov (MrHR T74D with C-terminal LEHHHHHH)	1		E1 proton_pump_outward (PMID 26578511). Engineered: it does not vote in the clade consensus and is no reference for E2.
 A0A513ZS42	CfRhPDE1	enzyme	curator_v220:function_call_review_promote_E1	100.0%id/100%cov (QDH43408.1)	1		E1 enzyme_rhodopsin (PMID 32426619, 35053236, 40081574): light-activated cGMP phosphodiesterase.
