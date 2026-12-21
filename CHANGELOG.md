@@ -7,6 +7,25 @@ detail.
 
 ## [Unreleased]
 
+### Database (v2.2.0, in preparation)
+
+- `pipeline/v220/` builds from the unchanged v2.1.0 files and applies the signed decisions in `curation/v220/`. The first
+  set corrects 16 records, most of them in MR_CLD5_B01, whose v1.4 labels (proton pump, channel) had no support:
+  - MRDB002277 (RmHR) and MRDB000326 (R28HR2) are E1 anion pumps, and MRDB002882 (MrHR T74D, engineered) is an E1 proton pump.
+    Their papers and measurements are added.
+  - Six TSD/TSA records are anion pumps at E4 by a curated rule. The rule takes its class from the clade, so the calls do not rise
+    to E3.
+  - Five records with untested motifs (TSL, TSI, SSI, ASL) are now unresolved. MRDB002737 loses a rule meant for Bacteroidota.
+  - MRDB002830 (MrHR N63A/P118A) is marked as engineered.
+- The second set corrects 61 records of other clades, most of them in MR_CLD5_010.01:
+  - 24 DTG/DTS records are proton pumps at E4 by a curated rule, limited to the branch that holds the tested pumps SpaR, PspR
+    and PvR. Most had been called channels.
+  - 32 records are now unresolved: relatives without a tested protein or with an untested motif. They include the 18 relatives of
+    the reported sodium pump MpR, and MRDB002386, a proteorhodopsin relative with a chloride-pump motif.
+  - MRDB000548 (CfRhPDE1) and MRDB000547 (CfRhPDE4, weak light control) are E1 enzyme rhodopsins. Three fungal records with an
+    intact cyclase domain are enzyme rhodopsins at E3 (MRDB000151, MRDB000544, MRDB001525).
+  - CfRhPDE2 (MRDB000549) is recorded as tested without activity.
+
 ## [2.1.0] - 2026-12-20
 
 First v2 release that changes science. It is built from the unchanged v2.0.1 files (`pipeline/v210/`, schema `v210.1`).

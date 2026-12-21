@@ -26,6 +26,8 @@ LEGACY_TREES = "tree_id IN ('MR_RT_001', 'MR_RT_002')"
 # clade_assignment.is_current to them.
 V170_TREES = "tree_id IN ('MR_RT_003', 'MR_RT_004')"
 V170_CURRENT = "a.tree_id = 'MR_RT_003' AND a.model = 'Q_pfam_F_R9'"
+# The last publication-linked assertion of v1.7.0; its structured observations follow it. Later releases append both kinds.
+V170_LAST_ASSERTION = "243"
 PROJECTIONS = {
     "accession_map": Projection("source_acc", """
         SELECT s.source_acc, s.mrdb_acc, s.source_database, a.release_added, (a.status = 'current') AS is_current
@@ -40,7 +42,7 @@ PROJECTIONS = {
     "characterized_protein": Projection("source_acc", """
         WITH observations AS (
             SELECT source_acc, property, min(measurement_id) AS measurement_id
-            FROM $core.measurement WHERE measurement_id > (SELECT max(measurement_id) FROM $core.measurement_publication)
+            FROM $core.measurement WHERE measurement_id > """ + V170_LAST_ASSERTION + """
             GROUP BY source_acc, property
         )
         SELECT c.*, s.organism, f.assay_type, f.evidence_basis, f.snippet,

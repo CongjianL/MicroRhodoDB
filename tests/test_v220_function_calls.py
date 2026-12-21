@@ -1,0 +1,83 @@
+"""The rules rerun after signed decisions (pipeline/v220/function_calls_v220.py)."""
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "pipeline" / "v220"))
+import function_calls_v220 as fc  # noqa: E402
+
+V210 = fc.v210
+
+
+def record(**kw):
+    row = dict(func_class="unresolved", evidence_level="E5", basis="insufficient", helixc_motif="TSD", motif_class="unassigned",
+               exp_class=None, e2_ref=None, e2_identity=None, clade_function="anion_pump", override_rule=None, call_conflict=0,
+               call_conflict_exact=0, call_conflict_detail=None, is_engineered=0, representative_source_acc=None, is_member=1,
+               func_class_v14=None)
+    return row | kw
+
+
+def e1(acc, **kw):
+    return record(func_class="anion_pump", evidence_level="E1", basis="experimental:this_protein", exp_class="anion_pump",
+                  representative_source_acc=acc) | kw
+
+
+LEGACY = dict(func_class="proton_pump", evidence_level="E4", basis="legacy_v14_motif_untestable:TSD",
+              func_class_v14="proton_pump")
+BEFORE = {"P1": e1("A1"), "P2": e1("A2"), "N1": record(**LEGACY), "R1": record(**LEGACY), "W1": record(**LEGACY),
+          "O1": record(**LEGACY)}
+AFTER = BEFORE | {
+    "N1": BEFORE["N1"] | dict(func_class="anion_pump", evidence_level="E1", basis="experimental:this_protein",
+                              exp_class="anion_pump", representative_source_acc="A3"),
+    "R1": BEFORE["R1"] | dict(func_class="anion_pump", basis=f"curated_rule:{fc.GROUP_RULE}:TSD", override_rule=fc.GROUP_RULE),
+    "W1": BEFORE["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="insufficient")}
+CLADES = ({a: "B" for a in BEFORE}, {})
+SIGNED = {"N1", "R1", "W1"}
+
+
+def hits(*rows):
+    return pd.DataFrame(rows, columns=V210.HIT_FIELDS)
+
+
+def run(after=AFTER, new_hits=hits(), signed=SIGNED):
+    changed, consensus = fc.follow_up(BEFORE, after, {}, hits(), new_hits, CLADES, signed)
+    return {(a, f): new for a, f, _, new in changed}, consensus
+
+
+def test_signed_calls_stay_and_the_new_e1_record_votes():
+    got, consensus = run()
+    assert got == {}
+    (row,) = [r for r in consensus.itertuples() if r.group_id == "B"]
+    assert (row.n_E1, row.clade_function) == (3, "anion_pump")
+
+
+def test_the_rules_alone_would_undo_the_signed_calls():
+    """Why the calls need the exemption: the clade's own class raises the group rule to E3, and the v1.4 label returns."""
+    got, _ = run(signed={"N1"})
+    assert got["R1", "evidence_level"] == "E3"
+    assert (got["W1", "func_class"], got["W1", "evidence_level"]) == ("proton_pump", "E4")
+
+
+def test_a_new_e1_record_transfers_to_its_close_relatives():
+    got, _ = run(new_hits=hits(("O1", "N1", 0.95, 1.0, 1.0, 400.0)))
+    assert (got["O1", "func_class"], got["O1", "evidence_level"], got["O1", "e2_ref"]) == ("anion_pump", "E2", "A3")
+
+
+def test_a_new_transfer_to_a_signed_call_stops_the_build():
+    with pytest.raises(ValueError, match="W1: an E1 record now transfers"):
+        run(new_hits=hits(("W1", "N1", 0.95, 1.0, 1.0, 400.0)))
+
+
+def test_an_engineered_e1_record_does_not_vote():
+    _, consensus = run(AFTER | {"N1": AFTER["N1"] | {"is_engineered": 1, "exp_class": "proton_pump_outward",
+                                                     "func_class": "proton_pump"}})
+    assert [r.n_E1 for r in consensus.itertuples() if r.group_id == "B"] == [2]
+
+
+def test_the_published_calls_must_follow_the_rules():
+    with pytest.raises(ValueError, match="published calls: \\['O1'\\]"):
+        fc.follow_up(BEFORE | {"O1": BEFORE["O1"] | {"func_class": "sensory"}}, AFTER, {}, hits(), hits(), CLADES, SIGNED)
