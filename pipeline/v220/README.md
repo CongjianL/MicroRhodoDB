@@ -4,8 +4,18 @@ Builds from the published v2.1.0 files. Trees, clades, membership and schema sta
 
 | Step | Script | Input |
 |---|---|---|
-| Build | `build_v220.py` (`snakemake -c 4 all_v220 --config v220_release_date=YYYY-MM-DD`) | the v2.1.0 core and audit files, `curation/v220/` |
+| Build | `build_v220.py` (Snakemake target `all_v220`, see below) | the v2.1.0 core and audit files, `curation/v220/` |
 | Calls that follow | `function_calls_v220.py` (run by the build) | the v2.1.0 rules, run again with the new E1 records |
+
+From the repository root, with the published v2.1.0 and v1.7.0 files (`BINARIES.md`) in `MRDB_DB210`, `MRDB_AUDIT210` and
+`MRDB_DB170`:
+
+```bash
+snakemake -s workflow/Snakefile --cores 4 all_v220 --config \
+  v210_core="$MRDB_DB210" v210_audit="$MRDB_AUDIT210" v170_db="$MRDB_DB170" v220_release_date=YYYY-MM-DD
+```
+
+All three paths are needed: without them the workflow rebuilds v2.1.0 and the releases before it, which needs their own inputs.
 
 `curation/v220/`:
 
@@ -26,4 +36,8 @@ A call set by a signed decision is not recomputed. The curated rules `MR_CLD5_B0
 evidence, and their calls stay at E4. The second rule stops at the smallest branch of MR_CLD5_010.01 that holds the tested
 pumps SpaR, PspR and PvR, and at the tested motifs. Its calls carry `call_conflict = 1`, because the motif table reads DTG and
 DTS as sensory-like. A release built on v2.2.0 must
-keep this exemption (`function_calls_v220.signed_records`).
+keep this exemption (`function_calls_v220.signed_records`): its script lists these records as known exceptions, as
+`V210_SIGNED_RECORDS` does here for v2.1.0. Without them the rules stop with "the rules do not give the published calls".
+
+The build also stops if a new E1 record would give a signed record another E2 transfer, from another E1 record or of another
+class.

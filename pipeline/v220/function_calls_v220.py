@@ -11,7 +11,8 @@ A record whose call a signed decision sets keeps it. The rules alone would undo 
     branch, so the clade cannot confirm them. The calls are signed at E4; the ladder would raise those of the first to E3;
   - the withdrawn calls would come back from their v1.4 labels.
 
-The build stops if a new E1 record would transfer its function to a record with such a call; the curator then decides.
+The build stops if a record with such a call would now get another E2 transfer (a first one, or one from another E1 record
+or of another class); the curator then decides.
 
 E2 needs the MMseqs2 hits of every record against the E1 records, frozen in curation/v220/e2_hits_v220.tsv:
 
@@ -39,6 +40,11 @@ def signed_records(decisions):
             if d["table_name"] == "function_call" and d["field"] in ("func_class", "evidence_level")}
 
 
+def transfer(call):
+    """What an E2 call takes from which E1 record; None without a transfer."""
+    return (call["func_class"], call["e2_ref"]) if call["evidence_level"] == "E2" else None
+
+
 def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     """([(mrdb_acc, field, old, new)], consensus). before/after: v210.records() without and with the decisions."""
     old, _ = v210.calls(before, entries, old_hits, *clades)
@@ -51,7 +57,7 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     for acc, r in after.items():
         call = dict(new[acc])
         if acc in signed or acc in fixed:
-            if call["evidence_level"] == "E2" and old[acc]["evidence_level"] != "E2" and r["evidence_level"] != "E1":
+            if transfer(call) not in (None, transfer(old[acc])):
                 raise ValueError(f"{acc}: an E1 record now transfers to a call set by a signed decision")
             call = {"clade_function": call["clade_function"]}
         elif any(call[f] != r[f] for f in ("func_class", "evidence_level")):

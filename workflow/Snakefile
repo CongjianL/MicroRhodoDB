@@ -922,12 +922,21 @@ rule parquet_v210:
 
 # ================================================================ v2.2.0 (target all_v220; in preparation, not released)
 # Corrected function calls: the immutable v2.1.0 core and audit, the signed decisions and their evidence in curation/v220/.
-#   snakemake -c 4 all_v220 --config v220_release_date=YYYY-MM-DD
+#   snakemake -s workflow/Snakefile -c 4 all_v220 --config v210_core=... v210_audit=... v170_db=... \
+#     v220_release_date=YYYY-MM-DD
+# The three databases are the published files. Without v210_core and v210_audit, v2.1.0 is rebuilt first.
 V220_OUT = config.get("v220_out", "work/v220_rebuild")
 V210_CORE = config.get("v210_core", rules.rebuild_v210.output.core)
 V210_AUDIT = config.get("v210_audit", rules.rebuild_v210.output.audit)
 V220_SRC = f"{RP}pipeline/v220"
 V220_CUR = f"{RP}curation/v220"
+# The modules that the scripts import, so that an edit of one runs the rules again.
+V170_LIBS = expand(f"{V200_SRC}/{{module}}.py", module=[
+    "build_core_v200", "compat_v200", "v170_projections", "v200_lib"])
+V220_LIBS = V170_LIBS + [
+    f"{V200_SRC}/reconstruct_v170.py", f"{V210_SRC}/build_v210.py", f"{V210_SRC}/function_calls_v210.py",
+    f"{V210_SRC}/record_domain.py", f"{V210_SRC}/reference_tree_v210.py", f"{RP}tools/rhodopsin_domains.py",
+    f"{RP}pipeline/v160/mrdb_v160_lib.py", f"{RP}pipeline/v160/r2_clade_function.py"]
 
 rule all_v220:
     input:
@@ -936,7 +945,7 @@ rule all_v220:
 rule rebuild_v220:
     input:
         core=V210_CORE, audit=V210_AUDIT, script=f"{V220_SRC}/build_v220.py", calls=f"{V220_SRC}/function_calls_v220.py",
-        lib=f"{V210_SRC}/build_v210.py", decisions=f"{V220_CUR}/curation_v220_signed.tsv",
+        libs=V220_LIBS, decisions=f"{V220_CUR}/curation_v220_signed.tsv",
         definitions=f"{V220_CUR}/definitions_v220.tsv", old_hits=f"{V210_CUR}/e2_hits_v210.tsv",
         hits=f"{V220_CUR}/e2_hits_v220.tsv", evidence=expand(f"{V220_CUR}/evidence/{{table}}.tsv", table=[
             "publication", "characterized_entry", "measurement", "measurement_publication"])
@@ -955,7 +964,7 @@ rule rebuild_v220:
 rule lossless_v220:
     input:
         base=V200_BASE, core=rules.rebuild_v220.output.core, audit=rules.rebuild_v220.output.audit,
-        script=f"{V200_SRC}/reconstruct_v170.py"
+        script=f"{V200_SRC}/reconstruct_v170.py", libs=V170_LIBS
     output:
         report=f"{V220_OUT}/lossless_v220.tsv"
     shell:
@@ -965,7 +974,9 @@ rule test_v220:
     input:
         core=rules.rebuild_v220.output.core, audit=rules.rebuild_v220.output.audit, core210=V210_CORE,
         audit210=V210_AUDIT, lossless=rules.lossless_v220.output.report, tests=f"{RP}tests/test_v220_release.py",
-        rules=f"{RP}tests/test_v220_function_calls.py"
+        rules=f"{RP}tests/test_v220_function_calls.py", libs=V220_LIBS, build=f"{V220_SRC}/build_v220.py",
+        calls=f"{V220_SRC}/function_calls_v220.py", decisions=f"{V220_CUR}/curation_v220_signed.tsv",
+        hits=f"{V220_CUR}/e2_hits_v220.tsv", trees=expand(f"{RP}refpkg/MR_RT_005/tree/run{{n}}.treefile", n=[1, 2, 3])
     output:
         touch(f"{V220_OUT}/.tests_v220_passed")
     shell:
