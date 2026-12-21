@@ -11,8 +11,8 @@ A record whose call a signed decision sets keeps it. The rules alone would undo 
     branch, so the clade cannot confirm them. The calls are signed at E4; the ladder would raise those of the first to E3;
   - the withdrawn calls would come back from their v1.4 labels.
 
-The build stops if a record with such a call would now get another E2 transfer (a first one, or one from another E1 record
-or of another class); the curator then decides.
+The build stops if the E1 records that can transfer to such a call change (a new one, one of another class, or one that is
+gone); the curator then decides. A signed E2 call that the rules confirm, and a signed E1 call, pass.
 
 E2 needs the MMseqs2 hits of every record against the E1 records, frozen in curation/v220/e2_hits_v220.tsv:
 
@@ -45,6 +45,16 @@ def transfer(call):
     return (call["func_class"], call["e2_ref"]) if call["evidence_level"] == "E2" else None
 
 
+def donors(rows, hits, clade):
+    """{mrdb_acc: {(E1 record, class)}}: what E2 can take from. The hits are those that pass the E2 thresholds; e2_assign
+    drops a record whose E1 records contradict each other, so a contradiction shows only here."""
+    refs, out = v210.references(rows), {}
+    for hit in hits.itertuples():
+        if hit.q != hit.t and hit.t in refs and clade.get(hit.q) and clade.get(hit.q) == clade.get(hit.t):
+            out.setdefault(hit.q, set()).add((hit.t, refs[hit.t]))
+    return out
+
+
 def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     """([(mrdb_acc, field, old, new)], consensus). before/after: v210.records() without and with the decisions."""
     old, _ = v210.calls(before, entries, old_hits, *clades)
@@ -53,12 +63,14 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     off = [a for a, r in before.items() if a not in fixed and any(old[a][f] != r[f] for f in v210.CALL)]
     if off:
         raise ValueError(f"the rules do not give the published calls: {off[:10]}")
+    donors_before, donors_after = donors(before, old_hits, clades[0]), donors(after, new_hits, clades[0])
     out = []
     for acc, r in after.items():
         call = dict(new[acc])
         if acc in signed or acc in fixed:
-            if transfer(call) not in (None, transfer(old[acc])):
-                raise ValueError(f"{acc}: an E1 record now transfers to a call set by a signed decision")
+            confirmed = r["evidence_level"] == "E1" or transfer(r) and transfer(r) == transfer(call)
+            if donors_after.get(acc) != donors_before.get(acc) and not confirmed:
+                raise ValueError(f"{acc}: the E1 records that can transfer to this signed call changed")
             call = {"clade_function": call["clade_function"]}
         elif any(call[f] != r[f] for f in ("func_class", "evidence_level")):
             cls, motif = call["func_class"], r["motif_class"]

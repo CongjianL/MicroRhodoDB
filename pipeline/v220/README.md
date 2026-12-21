@@ -39,5 +39,5 @@ DTS as sensory-like. A release built on v2.2.0 must
 keep this exemption (`function_calls_v220.signed_records`): its script lists these records as known exceptions, as
 `V210_SIGNED_RECORDS` does here for v2.1.0. Without them the rules stop with "the rules do not give the published calls".
 
-The build also stops if a new E1 record would give a signed record another E2 transfer, from another E1 record or of another
-class.
+The build also stops if the E1 records that can transfer to a signed call change: a new one, one of another class, or one that
+is gone. A signed E2 call that the rules confirm passes.

@@ -37,6 +37,7 @@ AFTER = BEFORE | {
     "W1": BEFORE["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="insufficient")}
 CLADES = ({a: "B" for a in BEFORE}, {})
 SIGNED = {"N1", "R1", "W1"}
+ENTRIES = {"A1": "P1", "A2": "P2", "A3": "N1"}
 
 
 def hits(*rows):
@@ -44,7 +45,7 @@ def hits(*rows):
 
 
 def run(after=AFTER, new_hits=hits(), signed=SIGNED):
-    changed, consensus = fc.follow_up(BEFORE, after, {}, hits(), new_hits, CLADES, signed)
+    changed, consensus = fc.follow_up(BEFORE, after, ENTRIES, hits(), new_hits, CLADES, signed)
     return {(a, f): new for a, f, _, new in changed}, consensus
 
 
@@ -68,23 +69,42 @@ def test_a_new_e1_record_transfers_to_its_close_relatives():
 
 
 def test_a_new_transfer_to_a_signed_call_stops_the_build():
-    with pytest.raises(ValueError, match="W1: an E1 record now transfers"):
+    with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
         run(new_hits=hits(("W1", "N1", 0.95, 1.0, 1.0, 400.0)))
 
 
-def test_a_transfer_from_another_e1_record_to_a_signed_call_stops_the_build():
-    """W1 already had a transfer from P1 under the rules; a closer or a contradicting E1 record is for the curator."""
-    old = hits(("W1", "P1", 0.92, 1.0, 1.0, 400.0))
-    closer = hits(("W1", "P1", 0.92, 1.0, 1.0, 400.0), ("W1", "N1", 0.95, 1.0, 1.0, 420.0))
-    before = BEFORE | {"W1": BEFORE["W1"] | dict(func_class="anion_pump", evidence_level="E2", e2_ref="A1", e2_identity=0.92,
-                                                 basis="experimental_ortholog:A1@0.92:same_clade")}
-    after = AFTER | {"W1": before["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="insufficient",
-                                               e2_ref=None, e2_identity=None)}
-    entries = {"A1": "P1", "A2": "P2", "A3": "N1"}
-    changed, _ = fc.follow_up(before, after, entries, old, old, CLADES, SIGNED)   # the same transfer: the signed call stays
-    assert changed == []
-    with pytest.raises(ValueError, match="W1: an E1 record now transfers"):
-        fc.follow_up(before, after, entries, old, closer, CLADES, SIGNED)
+OLD_HIT, NEW_HIT = ("W1", "P1", 0.92, 1.0, 1.0, 400.0), ("W1", "N1", 0.95, 1.0, 1.0, 420.0)
+WITH_E2 = dict(func_class="anion_pump", evidence_level="E2", e2_ref="A1", e2_identity=0.92,
+               basis="experimental_ortholog:A1@0.92:same_clade")
+
+
+def run_withdrawn(new_hits, new_class="anion_pump"):
+    """W1 had a transfer from P1 and a signed decision withdrew its call; N1 is the new E1 record."""
+    pump = {"anion_pump": "anion_pump", "proton_pump_outward": "proton_pump"}[new_class]
+    before = BEFORE | {"W1": BEFORE["W1"] | WITH_E2}
+    after = AFTER | {"N1": AFTER["N1"] | dict(exp_class=new_class, func_class=pump),
+                     "W1": before["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="insufficient", e2_ref=None,
+                                               e2_identity=None)}
+    return fc.follow_up(before, after, ENTRIES, hits(OLD_HIT), new_hits, CLADES, SIGNED)[0]
+
+
+def test_a_signed_call_stays_while_its_e1_relatives_do():
+    assert run_withdrawn(hits(OLD_HIT)) == []
+
+
+@pytest.mark.parametrize("new_hits, new_class", [
+    (hits(OLD_HIT, NEW_HIT), "anion_pump"),            # a closer E1 record
+    (hits(OLD_HIT, NEW_HIT), "proton_pump_outward"),   # a contradicting one: the rules then give no transfer at all
+    (hits(), "anion_pump"),                            # the E1 record is gone
+])
+def test_other_e1_relatives_of_a_signed_call_stop_the_build(new_hits, new_class):
+    with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
+        run_withdrawn(new_hits, new_class)
+
+
+def test_a_signed_e2_call_that_the_rules_confirm_passes():
+    signed_e2 = AFTER | {"W1": BEFORE["W1"] | WITH_E2 | dict(e2_ref="A3", e2_identity=0.95)}
+    assert run(after=signed_e2, new_hits=hits(NEW_HIT))[0] == {}
 
 
 def test_an_engineered_e1_record_does_not_vote():
