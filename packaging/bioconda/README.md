@@ -8,7 +8,7 @@ and EPA-ng 0.3.8. MAFFT 7.526 comes from conda-forge. See the
 
 1. Publish `mrdb-identify` on PyPI from a revision that includes `mrdb-identify --version`.
    Download the published source distribution and compute its digest with
-   `shasum -a 256 mrdb_identify-1.7.3.tar.gz`. Update `version` if the release
+   `shasum -a 256 mrdb_identify-2.1.0.tar.gz`. Update `version` if the release
    version changed, replace the local checksum in `meta.yaml` with the published
    digest. `extra.recipe-maintainers` lists `CongjianL`.
 2. Fork [bioconda-recipes](https://github.com/bioconda/bioconda-recipes), clone
@@ -23,8 +23,8 @@ and EPA-ng 0.3.8. MAFFT 7.526 comes from conda-forge. See the
    See [Bioconda's contribution workflow](https://bioconda.github.io/contributor/workflow.html)
    for the review and build checks.
 
-Version 1.7.3 was submitted as [bioconda-recipes#73456](https://github.com/bioconda/bioconda-recipes/pull/73456)
-with the digest of the published sdist.
+The recipe was submitted as [bioconda-recipes#73456](https://github.com/bioconda/bioconda-recipes/pull/73456),
+first with version 1.7.3 and now with 2.1.0 and the digest of its published sdist.
 
 ## Update the recipe
 
@@ -39,5 +39,3 @@ Before publication, build a source archive with
 of the recipe, set `source.url` to the local archive's absolute `file://` URL and set
 `source.sha256` to its digest. Build and run the recipe's tests with
 `conda build /path/to/temporary/recipe --no-anaconda-upload --override-channels -c conda-forge -c bioconda`.
-
-Version 2.1.0 is not on PyPI yet, so `meta.yaml` still has 1.7.3. Change `version` and `source.sha256` after 2.1.0 is published.
