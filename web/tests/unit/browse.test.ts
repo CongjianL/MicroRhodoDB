@@ -69,13 +69,13 @@ describe("Browse filtering on the exported index", () => {
     expect(count("group=all&eng=1&unique=1")).toBe(5299);
   });
 
-  it("default view = Type-I member source entries minus engineered constructs (3,088); unique=1 counts records", () => {
+  it("default view = Type-I member source entries minus engineered constructs (3,087); unique=1 counts records", () => {
     const members = mv(S, "typeI_members");
     const reps = all.filter((r) => r.is_mrdb_representative);
     const engMembers = reps.filter((r) => r.membership_group === "member" && r.is_engineered).length;
-    expect(count("")).toBe(3088);
+    expect(count("")).toBe(3087);
     expect(count("unique=1")).toBe(members - engMembers);
-    expect(count("unique=1")).toBe(2992);
+    expect(count("unique=1")).toBe(2991);
     expect(count("eng=1&unique=1")).toBe(members);
     // every source entry of a record shares the record's calls, so a call filter keeps whole records
     expect(distinctRecords("")).toBe(count("unique=1"));
@@ -113,7 +113,7 @@ describe("Browse filtering on the exported index", () => {
 
   it("PDB, AFDB, publications and length filters", () => {
     // structure links belong to source entries; the summary counts records with any linked entry
-    expect(count("group=all&eng=1&pdb=1")).toBe(66);
+    expect(count("group=all&eng=1&pdb=1")).toBe(65);
     expect(distinctRecords("group=all&eng=1&pdb=1")).toBe(mv(S, "records_with_pdb"));
     expect(distinctRecords("group=all&eng=1&afdb=1")).toBe(mv(S, "records_with_afdb"));
     expect(count("group=all&eng=1&pdbid=1C3W")).toBe(1);
@@ -146,8 +146,8 @@ describe("unique=1 structure and publication filters look at every source entry 
   const all = rows();
   const P1 = (q: string) => applyFilters(all, parseBrowse(new URLSearchParams(q)).state);
   const accs = (q: string) => new Set(P1(q).map((r) => r.mrdb_acc));
-  it("pdb=1 gives the 58 records with a PDB entry (Statistics, Structures)", () => {
-    expect(P1("group=all&eng=1&unique=1&pdb=1").length).toBe(58);
+  it("pdb=1 gives the 57 records with a PDB entry (Statistics, Structures)", () => {
+    expect(P1("group=all&eng=1&unique=1&pdb=1").length).toBe(57);
     expect(P1("group=all&eng=1&unique=1&pdb=1").length).toBe(mv(summary(), "records_with_pdb"));
     expect(P1("group=all&unique=1&pdb=1").length).toBe(mv(summary(), "records_with_pdb_counted"));
     expect(accs("group=all&eng=1&unique=1&pdb=1")).toContain("MRDB001659");

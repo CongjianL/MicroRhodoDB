@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_export.py
 Environment:
-    MRDB_DB    database under test (default releases/v2.1.0/db/microrhododb_v2.1.0.sqlite)
+    MRDB_DB    database under test (default releases/v2.2.0/db/microrhododb_v2.2.0.sqlite)
     MRDB_REPO  repository root (default '.')
 
 The exporter is run twice into fresh temporary directories through its CLI. Every expected value below is
@@ -13,6 +13,7 @@ section 1.3. The legacy site/data.js is read only as a regression oracle (WEB_DA
 Missing inputs fail; nothing is skipped.
 """
 import collections
+import csv
 import fnmatch
 import hashlib
 import json
@@ -28,15 +29,15 @@ import pandas as pd
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
-DB_SHA256 = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite"))
+DB_SHA256 = "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24"
 EXPORTER = REPO / "tools/export_web_data.py"
 SCHEMA = REPO / "web/src/data/schemas/web-data.schema.json"
 HABITAT_SCHEMA = REPO / "web/src/data/schemas/habitat.schema.json"
 FROZEN = REPO / "docs/website/baseline/frozen_sha256_fab9182.txt"
 TREE = REPO / "refpkg/MR_RT_005/tree/MR_RT_005.rooted.treefile"
 RUN1 = REPO / "refpkg/MR_RT_005/tree/run1.treefile"
-REL = "v2.1.0"
+REL = "v2.2.0"
 SUPPORT_RE = re.compile(r"^\d+(\.\d+)?/\d+(\.\d+)?$")
 ISO_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 
@@ -184,10 +185,10 @@ def test_json_canonical_encoding(out):
 
 def test_current_and_manifest(out, D, con):
     cur = json.loads((out / "current.json").read_text())
-    assert cur == {"dataset_release": "2.1.0", "path": "data/v2.1.0/", "schema_version": cur["schema_version"]}
+    assert cur == {"dataset_release": "2.2.0", "path": "data/v2.2.0/", "schema_version": cur["schema_version"]}
     m = load(D, "manifest.json")
     meta = dict(con.execute("SELECT key, value FROM release_metadata"))
-    assert m["dataset_release"] == "2.1.0"
+    assert m["dataset_release"] == "2.2.0"
     # schema 1.5.0 (section 18): the release date is CITATION.cff date-released, the DB date is database_built
     cff_date = re.search(r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', (REPO / "CITATION.cff").read_text(), re.M).group(1)
     assert m["release_date"] == cff_date and m["database_built"] == meta["release_date"]
@@ -206,7 +207,7 @@ def test_source_set_and_accessions(D, con, records, entries):
     assert len(vm) == 5466 and vm.source_acc.is_unique
     assert set(records) == set(vm.source_acc)
     assert len(entries) == vm.mrdb_acc.nunique() == 5299
-    assert int(vm.counts_eligible.sum()) == 5460
+    assert int(vm.counts_eligible.sum()) == 5459
     for acc, mrdb in zip(vm.source_acc, vm.mrdb_acc):
         assert records[acc][0]["mrdb_acc"] == mrdb
 
@@ -310,7 +311,7 @@ def test_sequences_fasta(D, records):
 # ----------------------------------------------------------------------------------------------- G1.3 structures
 def test_pdb_associations_per_record(D, con, records, entries):
     pp = sql_df(con, "SELECT source_acc, pdb_id FROM source_entry_pdb")
-    assert len(pp) == 472 and pp.pdb_id.nunique() == 438 and pp.source_acc.nunique() == 66
+    assert len(pp) == 473 and pp.pdb_id.nunique() == 439 and pp.source_acc.nunique() == 65
     want = pp.groupby("source_acc").pdb_id.apply(set).to_dict()
     for a, (e, s) in records.items():
         got = [x["pdb_id"] for x in s["structures"]["experimental"]]
@@ -321,7 +322,7 @@ def test_pdb_associations_per_record(D, con, records, entries):
     for k, e in entries.items():
         assert e["pdb_union"] == sorted(union.get(k, set())), k
     assert len(entries["MRDB000001"]["pdb_union"]) == 175
-    assert sum(1 for e in entries.values() if e["pdb_union"]) == 58
+    assert sum(1 for e in entries.values() if e["pdb_union"]) == 57
 
 
 def test_pdb_metadata(D, con, records):
@@ -360,7 +361,7 @@ def test_pdb_metadata(D, con, records):
             assert x["is_highest_res"] is bool(srow is not None and srow.highest_res_pdb_id == x["pdb_id"])
             assert x["shared_with"] == sorted(set(pp.source_acc[pp.pdb_id == x["pdb_id"]]) - {a})
     methods = collections.Counter(ps.method)
-    assert methods == {"X-RAY DIFFRACTION": 393, "ELECTRON MICROSCOPY": 32, "SOLUTION NMR": 7,
+    assert methods == {"X-RAY DIFFRACTION": 393, "ELECTRON MICROSCOPY": 33, "SOLUTION NMR": 7,
                        "ELECTRON CRYSTALLOGRAPHY": 6}
 
 
@@ -567,7 +568,7 @@ def test_clades(D, con):
         assert x["function_consensus"]["level"] == r.level
         assert x["function_consensus"]["consensus_status"] == r.consensus_status == x["consensus_status"]
         assert x["function_consensus"]["E1_classes"] == (None if pd.isna(r.e1_classes) else r.e1_classes or None)
-    # schema 1.1.0 (PR-2): run1 support parsed + predefined-threshold test; v2.1.0 keeps the v1.5 cutoffs and sizes
+    # schema 1.1.0 (PR-2): run1 support parsed + predefined-threshold test; v2.2.0 keeps the v1.5 cutoffs and sizes
     src = (REPO / "pipeline/v150/define_clades.py").read_text()
     assert 'PRIMARY = dict(rooting="outgroup", min_size=5, max_size=100, ufb=95, alrt=80)' in src
     assert "SUB = dict(min_size=3, max_size=40, ufb=95, alrt=80)" in src
@@ -656,9 +657,9 @@ def legacy():
 
 
 def test_record_changes_file_is_recomputed_and_explained():
-    """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.1.0 per-entry difference set; every
+    """tests/data/web_record_changes_v200.json is the independent v1.7.0 -> v2.2.0 per-entry difference set; every
     change follows from ADR 0005 (record value, record-level E1, derived pointers), a signed decision, the files of
-    refpkg/MR_RT_005 or the function rules."""
+    refpkg/MR_RT_005 or the function rules (from v2.2.0 also on the new E1 records)."""
     v170 = os.getenv("MRDB_DB170") or str(REPO / "releases/v1.7.0/db/microrhododb_v1.7.0.sqlite")
     if not Path(v170).is_file():
         pytest.skip("v1.7.0 database not available (set MRDB_DB170)")
@@ -668,17 +669,20 @@ def test_record_changes_file_is_recomputed_and_explained():
     ch = rc.changes(a, b)
     assert ch == json.loads((REPO / "tests/data/web_record_changes_v200.json").read_text())
     reasons = rc.explain(a, b, ch)
-    # Apart from the v2.1.0 reasons, representative entries change only in the two record-level E1 calls and the
-    # derived pointers.
+    # Apart from the reasons of v2.1.0 and v2.2.0, representative entries change only in the two record-level E1 calls
+    # and the derived pointers.
     later = ("reference tree MR_RT_005", "function rules on the MR_CLD5 clades")
     reps = {(s, f) for (s, f), why in reasons.items()
-            if b[s]["is_mrdb_representative"] and why not in later and not why.startswith("signed correction 2.1.0")}
+            if b[s]["is_mrdb_representative"] and why not in later and not why.startswith("signed correction 2.")}
     assert {b[s]["mrdb_acc"] for s, f in reps if f not in rc.DERIVED} == rc.E1_RECORDS
     levels = collections.Counter(why for (_, f), why in reasons.items() if f == "evidence_level")
     by_rule = {b[s]["mrdb_acc"]: (a[b[s]["representative_source_acc"]]["evidence_level"], b[s]["evidence_level"])
                for (s, f), why in reasons.items() if f == "evidence_level" and why == later[1]}
-    assert collections.Counter(by_rule.values()) == {("E4", "E3"): 15, ("E4", "E2"): 2}
-    assert sum(levels.values()) - levels[later[1]] == 9
+    # v2.1.0: 15 E4 -> E3 and 2 E4 -> E2 on the new clades; v2.2.0: 194 E4 -> E3, 29 E4 -> E2 and the E2 calls that
+    # follow the new E1 records (test_v220_release.py::test_unsigned_calls_are_those_of_the_rules)
+    assert collections.Counter(by_rule.values()) == {("E4", "E3"): 209, ("E4", "E2"): 31, ("E3", "E2"): 8,
+                                                     ("E5", "E2"): 2, ("E2", "E3"): 3}
+    assert sum(levels.values()) - levels[later[1]] == 118
     signed = {b[s]["mrdb_acc"] for (s, f), why in reasons.items()
               if f == "membership_status" and why.startswith("signed correction 2.1.0")}
     assert len(signed) == 39
@@ -698,6 +702,24 @@ def test_record_changes_file_is_recomputed_and_explained():
         broken = {**b, s: {**b[s], field: wrong}}
         with pytest.raises(AssertionError, match="unexplained change"):
             rc.explain(a, broken, rc.changes(a, broken))
+    # Calls the rules cannot give (outside review of PR #55): the rule check uses the release's E2 rule and frozen hits,
+    # not a looser one. Each mutation edits every source entry of one record.
+    def unexplained(acc, **fields):
+        broken = {**b, **{s: {**r, **fields} for s, r in b.items() if r["mrdb_acc"] == acc}}
+        with pytest.raises(AssertionError, match="unexplained change"):
+            rc.explain(a, broken, rc.changes(a, broken))
+    e2_row = next(r for r in b.values() if r["mrdb_acc"] == "MRDB000077")
+    assert (e2_row["evidence_level"], e2_row["e2_ref"], e2_row["e2_identity"]) == ("E2", "A0A074XU63", 0.956)
+    unexplained("MRDB000077", e2_identity=0.62, function_basis="experimental_ortholog:A0A074XU63@0.62:same_clade")
+    unexplained("MRDB000077", call_conflict=1)                       # the v1.6.0 conflict rule gives 0 (DTD pump)
+    unexplained("MRDB000077", helixC_motif="DTE")                    # E2M1: the donor's motif is DTD
+    unexplained("MRDB000077", membership_status="typeI_candidate")   # the rules give E2 to members only
+    unexplained("MRDB000043", signed_corrections={})                 # a candidate's E2 call needs its signed exception
+    e3_row = next(r for r in b.values() if r["mrdb_acc"] == "MRDB002050")
+    assert (e3_row["evidence_level"], e3_row["e2_donors"]) == ("E3", [])
+    unexplained("MRDB002050", e2_identity=0.912)                     # an E3 fallback clears the E2 fields
+    unexplained("MRDB002050", e2_donors=[{"mrdb_acc": "MRDB002576", "func_class": "proton_pump", "helixC_motif": "DTD",
+                                          "identity": 0.95, "bits": 500.0}])   # falls back only without a donor
 
 
 def test_legacy_oracle_cells(legacy, records, con):
@@ -737,27 +759,50 @@ def test_legacy_oracle_cells(legacy, records, con):
     assert not bad, bad
 
 
+def v220_evidence_entries(con):
+    """The source entries whose publication links the signed v2.2.0 evidence adds or edits (curation/v220/): the entries
+    of new measurements and of edited measurements and links, before and after a measurement moves."""
+    cur = REPO / "curation/v220"
+    with open(cur / "evidence/measurement.tsv", newline="") as fh:
+        touched = {r["source_acc"] for r in csv.DictReader(fh, delimiter="\t")}
+    ids = set()
+    with open(cur / "evidence_edits_v220_signed.tsv", newline="") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            if r["table_name"] in ("measurement", "measurement_publication"):
+                ids.add(int(re.search(r"measurement_id=(\d+)", r["row_key"]).group(1)))
+                if r["field"] == "source_acc":
+                    touched.add(r["old_value"])
+    touched |= {a for (a,) in con.execute(
+        f"SELECT source_acc FROM measurement WHERE measurement_id IN ({','.join(map(str, sorted(ids)))})")}
+    return touched
+
+
 def test_legacy_oracle_publications(legacy, records, con):
     pc = legacy["pub_columns"]
     assert pc == ["pmid", "doi", "title", "journal", "year", "link_role", "counts_as_support", "verdict", "caveat"]
+    # the entries whose links v2.2.0 adds or edits are compared in test_v220_release.py
+    touched = v220_evidence_entries(con)
+    assert len(touched) == 109
     with_pubs = {a for a, (_, s) in records.items() if s["publications"]}
-    assert with_pubs == set(legacy["pubs"])
+    assert with_pubs - touched == set(legacy["pubs"]) - touched
     for a, lst in legacy["pubs"].items():
+        if a in touched:
+            continue
         new = records[a][1]["publications"]
         conv = [tuple(p[k] if k != "counts_as_support" else int(p[k]) for k in pc) for p in new]
         assert collections.Counter(map(tuple, lst)) == collections.Counter(conv), a
         assert [(-x[6], x[4]) for x in lst] == [(-x[6], x[4]) for x in conv], a  # T7 order key
         assert all(type(x[0]) in (str, type(None)) and type(x[4]) is int for x in lst)
     n_active = con.execute("SELECT COUNT(*) FROM measurement_publication WHERE is_active=1").fetchone()[0]
-    assert sum(len(s["publications"]) for _, s in records.values()) == n_active == 255
+    assert sum(len(s["publications"]) for _, s in records.values()) == n_active == 349
 
 
 def test_publications_file(D, con):
     p = load(D, "publications.json")
-    assert len(p["publications"]) == con.execute("SELECT COUNT(*) FROM publication").fetchone()[0] == 121
-    assert len(p["links"]) == 255
+    assert len(p["publications"]) == con.execute("SELECT COUNT(*) FROM publication").fetchone()[0] == 166
+    assert len(p["links"]) == 349
     inactive = sql_df(con, "SELECT measurement_id AS assertion_id, publication_id, link_role FROM measurement_publication WHERE is_active=0")
-    assert len(p["inactive_links"]) == len(inactive) == 7
+    assert len(p["inactive_links"]) == len(inactive) == 6
     assert all(x["counts_as_support"] is False and x["is_active"] is False for x in p["inactive_links"])
     assert {x["link_role"] for x in p["inactive_links"]} <= {"dropped", "replaced"}
     assert sorted((x["assertion_id"], x["publication_id"]) for x in p["inactive_links"]) == \
@@ -820,11 +865,12 @@ def _independent_metrics(con):
     }, t
 
 
-BASELINE = {"records_total": 5299, "records_counted": 5293, "records_engineered": 6, "mrdb_accessions": 5299,
-            "mrdb_multi_source": 129, "e1_unique_sequences": 76, "call_conflict": 466, "pdb_links": 472,
-            "pdb_entries": 438, "records_with_pdb": 58, "mrdb_with_pdb": 58, "records_with_afdb": 4293,
+# v2.2.0: MRDB002830 is engineered, the function review adds E1 records and publications and moves PDB links
+BASELINE = {"records_total": 5299, "records_counted": 5292, "records_engineered": 7, "mrdb_accessions": 5299,
+            "mrdb_multi_source": 129, "e1_unique_sequences": 117, "call_conflict": 490, "pdb_links": 473,
+            "pdb_entries": 439, "records_with_pdb": 57, "mrdb_with_pdb": 57, "records_with_afdb": 4293,
             "predicted_models": 2, "tree_tips": 471, "level1_clades": 18, "backbone_groups": 2, "subclades": 28,
-            "placements_current": 4833, "watchlist": 181, "publications": 121, "publication_links_active": 255,
+            "placements_current": 4833, "watchlist": 181, "publications": 166, "publication_links_active": 349,
             # members + candidates and those with a clade: 4,335 / 3,712 in v2.0.1
             "members_candidates": 4339, "clade_confident_members_candidates": 3727, "novel_family_flag": 138}
 
@@ -921,7 +967,7 @@ def test_summary_distributions_recomputed(D, con, records):
     for k, d in got.items():
         assert {i["key"]: i["value"] for i in d["items"]} == dict(exp[k]), k
         assert d["total"] == sum(exp[k].values()) == d["denominator"]["value"], k
-    assert dict(exp["structure_coverage"]) == {"pdb": 58, "afdb_only": 4235, "none": 1006}
+    assert dict(exp["structure_coverage"]) == {"pdb": 57, "afdb_only": 4236, "none": 1006}
 
 
 # ----------------------------------------------------------------------------------------------- G1.7 watchlist
@@ -942,7 +988,7 @@ def test_json_schema_all_payloads(out):
     import jsonschema
     schema = json.loads(SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(schema)
-    # PR-7c.2: the habitat sidecar (v2.1.0/habitat/**) has its own schema; every other file uses the core schema.
+    # PR-7c.2: the habitat sidecar (v2.2.0/habitat/**) has its own schema; every other file uses the core schema.
     hschema = json.loads(HABITAT_SCHEMA.read_text())
     jsonschema.Draft202012Validator.check_schema(hschema)
     validators = {}
@@ -1008,11 +1054,11 @@ def test_refuses_to_replace_foreign_directory(tmp_path):
 def test_default_audit_is_beside_the_core_file(tmp_path):
     """Without --audit / MRDB_AUDIT200 / MRDB_AUDIT the audit file beside --db is used (WEB_DATA_CONTRACT section 17),
     then the repository default."""
-    db = tmp_path / "db" / "microrhododb_v2.1.0.sqlite"
+    db = tmp_path / "db" / "microrhododb_v2.2.0.sqlite"
     db.parent.mkdir()
     db.write_bytes(b"")
     assert ex.default_audit(REPO, db) == REPO / ex.AUDIT_REL
-    beside = db.parent / "microrhododb_v2.1.0_audit.sqlite"
+    beside = db.parent / "microrhododb_v2.2.0_audit.sqlite"
     beside.write_bytes(b"")
     assert ex.default_audit(REPO, db) == beside
 
@@ -1024,8 +1070,8 @@ def test_clade_e1_classes_records_is_the_consensus_breakdown(D, con):
     c = load(D, "clades.json")
     got = {x["clade_id"]: x["e1_classes_records"] for x in c["level1"] + c["subclades"]}
     assert got == want
-    assert sum(v is not None for v in got.values()) == 30 and sum(v is None for v in got.values()) == 18
-    assert got["MR_CLD5_010"] == "proton_pump:4;anion_pump:1;proton_pump_inward:1;sensory:1"
+    assert sum(v is not None for v in got.values()) == 34 and sum(v is None for v in got.values()) == 14
+    assert got["MR_CLD5_010"] == "proton_pump:4;proton_pump_inward:2;anion_pump:2;sensory:1"
 
 
 def test_policy_text_is_the_frozen_release_metadata(D, con):
@@ -1043,17 +1089,17 @@ def test_policy_text_is_the_frozen_release_metadata(D, con):
 
 
 # ----------------------------------------------------------------------------------------------- release date (1.5.0)
-PUBLISHED = "2026-12-22"  # a simulated publication day, later than the database build date
+PUBLISHED = "2026-12-23"  # a simulated publication day, later than the database build date
 
 
 def published_metadata(dst, day=PUBLISHED):
-    """Write the real v2.1.0 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
+    """Write the real v2.2.0 CITATION.cff, .zenodo.json and CHANGELOG.md into dst with every release date set to
     `day`, as on publication day (MAINTENANCE.md, Release date)."""
     cff, n = re.subn(r"^date-released: .*$", f'date-released: "{day}"', (REPO / "CITATION.cff").read_text(), flags=re.M)
     assert n == 1
     zen = json.loads((REPO / ".zenodo.json").read_text())
-    zen.update(version="2.1.0", publication_date=day)
-    log, n = re.subn(r"^## \[2\.1\.0\] - .*$", f"## [2.1.0] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
+    zen.update(version="2.2.0", publication_date=day)
+    log, n = re.subn(r"^## \[2\.2\.0\] - .*$", f"## [2.2.0] - {day}", (REPO / "CHANGELOG.md").read_text(), flags=re.M)
     assert n == 1
     (dst / "CITATION.cff").write_text(cff)
     (dst / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
@@ -1065,7 +1111,7 @@ def test_md2_passes_on_publication_day_and_ignores_the_database_date(tmp_path, c
     release_metadata.release_date (the build date) is never one of the compared dates."""
     import release_gate as G
     built = dict(con.execute("SELECT key, value FROM release_metadata"))["release_date"]
-    assert built == "2026-12-20" and built != PUBLISHED
+    assert built == "2026-12-22" and built != PUBLISHED
     repo = tmp_path / "published"
     repo.mkdir()
     published_metadata(repo)
@@ -1074,7 +1120,7 @@ def test_md2_passes_on_publication_day_and_ignores_the_database_date(tmp_path, c
     assert ok is True, detail
     assert detail.count(PUBLISHED) == 4 and built not in detail
     # a Release published the next UTC day, or any one file left at the build date, blocks
-    ok, detail = G.check_md2_dates(repo, {**on_day, "release": {"published_at": "2026-12-23T00:05:00Z"}})
+    ok, detail = G.check_md2_dates(repo, {**on_day, "release": {"published_at": "2026-12-24T00:05:00Z"}})
     assert ok is False, detail
     for name in ("CITATION.cff", ".zenodo.json", "CHANGELOG.md"):
         other = tmp_path / name.strip(".")
@@ -1106,7 +1152,7 @@ def test_export_shows_the_publication_day_and_the_database_build_date(tmp_path, 
     m = json.loads((out / REL / "manifest.json").read_text())
     dl = json.loads((out / REL / "downloads.json").read_text())
     assert m["release_date"] == dl["release"]["release_date"] == dl["citation"]["date-released"] == PUBLISHED
-    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-20"
+    assert m["database_built"] == dl["release"]["database_built"] == built == "2026-12-22"
     assert m["schema_version"] == "1.6.0"
     # a date-released earlier than the build date, or not a real date, stops the export
     for bad in ("2026-12-12", "2026-13-01", "TBD"):

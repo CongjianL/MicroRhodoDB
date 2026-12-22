@@ -12,22 +12,27 @@ UniProtKB proteins that carry the Pfam bacteriorhodopsin-like domains PF01036 an
 
 Every release is an immutable SQLite database with SHA-256 checksums. Earlier releases are never modified.
 
-## Current release: v2.1.0 (schema `v210.1`)
+## Current release: v2.2.0 (schema `v210.1`)
 
 A record is one unique sequence; a source entry is one UniProtKB protein with that sequence.
 
 | | |
 |---|---|
-| Records | 5,299 records from 5,466 UniProtKB source entries (UniProtKB 2026_02 and 2026_03); 5,293 counted after excluding 6 engineered constructs |
+| Records | 5,299 records from 5,466 UniProtKB source entries (UniProtKB 2026_02 and 2026_03); 5,292 counted after excluding 7 engineered constructs |
 | Membership | 2,996 Type-I members (2,619 core, 373 architecture-supported, 4 curated), 1,343 candidates, 487 boundary family, 353 heliorhodopsins, 120 decoy/rejected |
-| Function evidence (counted records) | E1 76, E2 100, E3 1,147, E4 985, E5 2,985 |
-| Function-call conflicts | 466 records flagged (`call_conflict = 1`) |
+| Function evidence (counted records) | E1 117, E2 139, E3 1,318, E4 711, E5 3,007 |
+| Function-call conflicts | 490 records flagged (`call_conflict = 1`) |
 | Reference tree | MR_RT_005: 471 tips, 18 clades, 2 backbone groups and 28 subclades (MR_CLD5); 4,833 records placed, 4,014 records with a clade |
-| Publications | 121 publications, 255 active record-publication links |
+| Publications | 166 publications, 349 active record-publication links |
 | Novel families | 138 records carry a family-HMM flag (best of five family HMMs beats PF01036); a Foldseek watchlist of 786 structure hits outside the corpus (181 `novel_family_candidate` rows); counts unaffected |
 | Genome context | GTDB R232: a rhodopsin profile of all 199,923 species representatives (13,147 with a Type-I rhodopsin, 7,834 with a heliorhodopsin); prevalence per phylum among 124,672 high-quality genomes |
 
-v2.1.0 changes science for the first time since v1.7.0. It reads the whole rhodopsin domain of every record
+v2.2.0 corrects function calls. 536 signed curation decisions set or fix the calls of 131 records, among them a literature review
+of the characterized proteins (417 papers), and 294 signed edits correct existing measurements and citations. 117 counted
+records now have experimental (E1) evidence, and 366 records change their call, 236 of them because the unchanged rules
+follow the new E1 records. Membership, the tree and the clades are those of v2.1.0; MRDB002830 is now marked as engineered.
+
+v2.1.0 changed science for the first time since v1.7.0. It reads the whole rhodopsin domain of every record
 (`record_domain`), applies 193 signed curation decisions for 51 records, and moves to the reference tree MR_RT_005, on which
 a clade must pass the support cutoffs in at least two of three tree searches. The v1.7.0 clades (MR_CLD3) are linked to the
 new ones in `clade_crosswalk`. `curation/v210/corrections_to_published_clades.md` lists the errors found in the published
@@ -46,21 +51,22 @@ website's Downloads page; v0.1.0 and v0.2.0 are attached to the v1.7.0 Release (
 experimental characterisation. In a blind re-annotation of 40 records per level, the stored call was reproduced
 for E2 39/40, E3 39/40 and E4 22/40. The re-annotation was drafted with an AI assistant and reviewed by the curator,
 and the annotator also used homology, so this measures reproducibility, not ground truth. A leave-one-clade-out test
-on the 76 unique E1 sequences gives the out-of-sample estimate: when a record's own clade is hidden, the inherited
+on the 76 unique E1 sequences of v1.6.0 gives the out-of-sample estimate: when a record's own clade is hidden, the inherited
 (legacy) class is correct for 52/70 records (0.743, 95% CI 0.63-0.83), against 36/76 (0.47) for transferring the
 class of the nearest other characterised protein. E3/E4 classes are inherited v1.4 labels; when they agree with the
 motif evidence the basis reads `legacy_v14_concordant_motif`. Treat E4 calls as hypotheses.
 
-**E5 mixes two cases.** E2-E4 calls are made only for Type-I members, so every candidate, boundary-family,
-heliorhodopsin and decoy record is E5 by construction (2,301 of the 2,985 counted E5 records); only 684 E5 records are
+**E5 mixes two cases.** The rules make E2-E4 calls only for Type-I members, so every candidate, boundary-family,
+heliorhodopsin and decoy record is E5 unless a signed decision gives it an experimental call (12 counted non-members in
+v2.2.0 are E1 or E2). 2,289 of the 3,007 counted E5 records are not members; only 718 E5 records are
 members for which the evidence was insufficient. Filter on `membership_status` before reading E5 as "no evidence".
 Membership needs a score of at least 0.86, while the command-line scorer's recommended discovery threshold is 0.70
 (`typeI_detected_070`), so a sequence the CLI detects can be a candidate in the database with no function call.
 
 ## Getting the data
 
-The SQLite databases are not in git. The v2.1.0 files are attached to the GitHub Release
-[v2.1.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0) (mirror: https://microrhododb.org/downloads/v2.1.0/) and the v1.x
+The SQLite databases are not in git. The v2.2.0 files are attached to the GitHub Release
+[v2.2.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.2.0) (mirror: https://microrhododb.org/downloads/v2.2.0/) and the v1.x
 databases to the GitHub Release [v1.7.0](https://github.com/CongjianL/MicroRhodoDB/releases/tag/v1.7.0);
 `BINARIES.md` lists every file with its size and SHA-256.
 
@@ -68,7 +74,7 @@ The website’s Downloads page also provides a sequences FASTA, a discovery kit 
 and a structure index with experimental mmCIF files and a script for fetching AlphaFold DB models.
 
 ```bash
-python web/scripts/fetch_release_db.py    # downloads releases/v2.1.0/db/microrhododb_v2.1.0.sqlite and verifies it
+python web/scripts/fetch_release_db.py    # downloads releases/v2.2.0/db/microrhododb_v2.2.0.sqlite and verifies it
 ```
 
 ## Quick start
@@ -77,7 +83,7 @@ python web/scripts/fetch_release_db.py    # downloads releases/v2.1.0/db/microrh
 https://congjianl.github.io/MicroRhodoDB/site/ (see `MAINTENANCE.md`).
 A self-contained copy of the v1.6.0 browser is in `site/`: open `site/index.html` in any modern browser (no server
 needed). Routes: `#/record/<MRDB or UniProt accession>`, `#/search` (Smith-Waterman/BLOSUM62 against all 5,466
-records, top 10 hits), `#/novel`, `#/about`. The website for v2.1.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
+records, top 10 hits), `#/novel`, `#/about`. The website for v2.2.0 is built from `web/` (see `docs/DEVELOPMENT.md`).
 
 **Command-line search** (full membership score, nearest neighbour and appended identification verdicts; needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 from the pinned env):
 
@@ -86,7 +92,7 @@ conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb   # Linux
 python tools/mrdb_search.py my_proteins.faa -o hits.tsv                 # default: releases/v1.7.0
 ```
 
-**Python API (v2.1.0).** Install `pip install microrhododb==2.1.0` and download the core file with the fetch
+**Python API (v2.2.0).** Install `pip install microrhododb==2.2.0` and download the core file with the fetch
 command above, or set `MRDB_DB` to a core file you built
 ([build instructions](docs/BUILD_PIPELINE.md#v200-python-api)). It also opens v2.0.x files. For v1.x databases, install `microrhododb==1.7.3`.
 
@@ -97,7 +103,7 @@ with that sequence is a source entry. The 5,299 records have 5,466 source entrie
 from microrhododb import MicroRhodoDB
 
 with MicroRhodoDB() as db:
-    db.records(counted=True)  # 5,293 records, excluding six engineered constructs
+    db.records(counted=True)  # 5,292 records, excluding seven engineered constructs
     db.records(membership_status="typeI_member_core", evidence_level="E1")
     record = db.get("P02945")  # same dict as db.get("MRDB000001")
     print([entry["source_acc"] for entry in record["source_entries"]])
@@ -110,9 +116,9 @@ with MicroRhodoDB() as db:
 ```
 
 The API opens files read-only. `db_path` takes precedence over `MRDB_DB`.
-The default is `releases/v2.1.0/db/microrhododb_v2.1.0.sqlite`.
+The default is `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite`.
 A missing path raises an error. For `loco_validation()` and `novel_family_funnel()`,
-pass `audit_path` or set `MRDB_AUDIT` to `microrhododb_v2.1.0_audit.sqlite`.
+pass `audit_path` or set `MRDB_AUDIT` to `microrhododb_v2.2.0_audit.sqlite`.
 The audit file also contains the blind audit. See the [method changes](CHANGELOG.md#200---2026-12-17).
 
 **SQL (v1.7.0).** The database is plain SQLite. Start from the view `v_master` (one row per record) or `v_counted`
@@ -130,21 +136,25 @@ calls are marked in every export (`clade_confidence`, and `clade_display` = `TEN
 Each protein query gets a verdict against the frozen release. The verdict reports *detection* (Type-I rhodopsin at
 the gated 0.70 threshold, heliorhodopsin, rhodopsin-like outside Type-I, or no rhodopsin), MR_CLD5 clade and
 subclade placement on the release's reference tree (MR_RT_005) for Type-I queries, and any release records with the identical sequence. A
-*function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
-Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
+*function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal. As
+the release's E2 rule, it is given only to a Type-I member: a query identical to a member record, or one that meets
+the member criteria (score at least 0.86, retinal lysine, complete core). Detected candidates are placed without a
+hint. Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
 **Online.** **Identify → Submit sequences** accepts pasted protein FASTA or a single file you choose or drag onto the form. The default limits are
 500 sequences and 1 MB per submission. The server processes sequences in the United States and deletes them
 after 7 days. Keep confidential sequences on your own computer. [Open Identify](https://microrhododb.org/#/identify)
 
-**Local.** The linux/amd64 container includes the tools and the v2.1.0 identification bundle:
+**Local.** The linux/amd64 container includes the tools and the v2.2.0 identification bundle:
 
 ```bash
 docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u):$(id -g)" \
-  ghcr.io/congjianl/mrdb-identify:2.1.0 my_proteins.faa -o verdicts.tsv --json verdicts.json
+  ghcr.io/congjianl/mrdb-identify:2.2.0 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
+Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng. Bioconda may still offer 2.1.0
+for a while, which cannot fetch the v2.2.0 bundle; check `mrdb-identify --version`, and until it reports 2.2.0 use the
+container image or the PyPI installation below.
 
 ```bash
 conda install -c conda-forge -c bioconda mrdb-identify
@@ -156,13 +166,13 @@ For a PyPI installation, use the pinned Linux environment for the command-line t
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install mrdb-identify==2.1.0
+pip install mrdb-identify==2.2.0
 ```
 
 With either installation, fetch the bundle and run identification.
 
 ```bash
-mrdb-identify fetch v2.1.0
+mrdb-identify fetch v2.2.0
 mrdb-identify my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
@@ -205,6 +215,7 @@ Each release is built from the database of the release before it plus signed cur
 
 | Target | Input database | Re-executable from public files? |
 |---|---|---|
+| v2.2.0: `snakemake -c 4 all_v220 --config v220_release_date=2026-12-22` (536 signed decisions and 294 signed evidence edits; v1.7.0 still rebuilt 100/100) | v2.1.0 (on the v2.1.0 GitHub Release, or rebuilt by `all_v210`) | Yes (SHA-256 in `BINARIES.md`) |
 | v2.1.0: `snakemake -c 4 all_v210 --config v210_release_date=2026-12-20` (signed decisions, `record_domain`, MR_RT_005; v1.7.0 still rebuilt 100/100) | v2.0.1 (on the v2.0.1 GitHub Release, or rebuilt by `all_v201`), `refpkg/MR_RT_005` | Yes (SHA-256 in `BINARIES.md`); the tree searches behind the package took days and are not part of the target (`pipeline/v210/README.md`) |
 | v2.0.1: `snakemake -c 1 all_v201` (one signed correction; v1.7.0 still rebuilt 100/100) | v2.0.0 (on the v2.0.0 GitHub Release, or rebuilt by `all_v200`) | Yes (SHA-256 in `BINARIES.md`) |
 | v2.0.0: `snakemake -c 4 all_v200` (deterministic transform; v1.7.0 rebuilt 100/100 from core + audit) | v1.7.0 (on the v1.7.0 GitHub Release) | Yes (SHA-256 in `BINARIES.md`) |
@@ -218,7 +229,7 @@ Each release is built from the database of the release before it plus signed cur
 
 ```bash
 conda env create -f workflow/envs/mrdb.lock.yml && conda activate mrdb
-# the fetch script defaults to the v2.1.0 core; the v1.x databases need the Release tag, asset and destination
+# the fetch script defaults to the v2.2.0 core; the v1.x databases need the Release tag, asset and destination
 python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.6.2.sqlite --dest releases/v1.6.2/db/microrhododb_v1.6.2.sqlite
 python web/scripts/fetch_release_db.py --tag v1.7.0 --asset microrhododb_v1.7.0.sqlite --dest releases/v1.7.0/db/microrhododb_v1.7.0.sqlite   # compared with the rebuild
 snakemake -c 1 all_v170          # writes to work/v170_rebuild/ and checks it with the v1.7.0 release tests
@@ -238,8 +249,8 @@ the repository does not contain for the releases before v1.5.0.
 | `releases_env/` | MicroRhodoDB-Env v0.1.0 and v0.2.0: data dictionaries and `SHA256SUMS` (DBs on the v1.7.0 GitHub Release; v0.3.0 is on the v2.x Releases and keeps its dictionary in the database) |
 | `envpkg/` | frozen genome-scan packages (GTDB R232, MGnify), inputs of v1.7.0 and MicroRhodoDB-Env |
 | `releases/v1.5.0/`, `releases/v1.4.0/`, `releases/v1.3.0/`, `releases/v1.0/` | immutable earlier releases (base of v1.6.0; read by the historical tests) |
-| `curation/v210/`, `curation/v201/`, `curation/v170/`, `curation/envdb_v0*/`, `curation/v162/`, `curation/v161/`, `curation/v160/` | signed curator decisions, publication metadata, data-dictionary definitions, audit inputs |
-| `pipeline/v210/`, `pipeline/v201/`, `pipeline/v200/`, `pipeline/v170/`, `pipeline/envdb/`, `pipeline/v162/`, `pipeline/v161/`, `pipeline/v160/` | release builds, data dictionaries, validation analyses, DB comparison |
+| `curation/v220/`, `curation/v210/`, `curation/v201/`, `curation/v170/`, `curation/envdb_v0*/`, `curation/v162/`, `curation/v161/`, `curation/v160/` | signed curator decisions, publication metadata, data-dictionary definitions, audit inputs |
+| `pipeline/v220/`, `pipeline/v210/`, `pipeline/v201/`, `pipeline/v200/`, `pipeline/v170/`, `pipeline/envdb/`, `pipeline/v162/`, `pipeline/v161/`, `pipeline/v160/` | release builds, data dictionaries, validation analyses, DB comparison |
 | `pipeline/env_scan/` | GTDB R232 and MGnify genome scan, trees, placements and packaging (run on a Slurm cluster) |
 | `pipeline/construction_review/` | read-only checks of the build method (helix-C motif, specificity by negative class, placement) |
 | `pipeline/v150/`, `pipeline/v140/` | v1.5.0 build and the v1.4.0 scorer/feature modules the scorer still imports |
@@ -261,5 +272,5 @@ cd releases/v1.7.0 && sha256sum -c SHA256SUMS
 ## Licence and citation
 
 Data: CC BY 4.0 (GTDB-derived tables: CC BY-SA 4.0). Code: MIT. Cite the release you used via `CITATION.cff`. No DOI has been minted yet: cite the
-release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0).
+release version and the GitHub Release (https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.2.0).
 Maintenance, hosting and update policy: `MAINTENANCE.md`.

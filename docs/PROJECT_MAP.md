@@ -1,6 +1,6 @@
 # Project Map
 
-> The tree below follows the v1.4.0 layout. The Python API now reads v2.1.0.
+> The tree below follows the v1.4.0 layout. The Python API now reads v2.2.0.
 > See [the README](../README.md#quick-start) for examples and [the data model](DATA_MODEL.md) for the schema.
 
 Annotated map of the repository. Every top-level directory has exactly one
@@ -25,7 +25,7 @@ MicroRhodoDB/
 │   └── repository_inventory.tsv  # machine-readable file classification
 │
 ├── src/
-│   └── microrhododb/          # Python package for v2.1.0
+│   └── microrhododb/          # Python package for v2.2.0
 │       ├── __init__.py        #   package exports
 │       └── api.py             #   records, source entries, measurements and audit queries
 │
@@ -114,11 +114,11 @@ MicroRhodoDB/
 
 | You want to… | Go to |
 |---|---|
-| Query v2.1.0 | Point `MRDB_DB` at the core file. Set `MRDB_AUDIT` for audit queries. |
+| Query v2.2.0 | Point `MRDB_DB` at the core file. Set `MRDB_AUDIT` for audit queries. |
 | Query v1.x | Install `microrhododb==1.7.3` |
 | Understand the system | `docs/ARCHITECTURE.md` |
 | Understand the tables | `docs/DATA_MODEL.md` (v2), `docs/DATA_MODEL_v1.md` (v1.x releases) |
-| Rebuild v2.0.0, v2.0.1 and v2.1.0 | [Build pipeline](BUILD_PIPELINE.md#v200-python-api) |
+| Rebuild v2.0.0, v2.0.1, v2.1.0 and v2.2.0 | [Build pipeline](BUILD_PIPELINE.md#v200-python-api) |
 | Check a release's integrity | `releases/v1.4.0/SHA256SUMS` (and each release's own) |
 | See how v1.0 was actually built | `notebooks/legacy_execution_trace/rhodo.ipynb` (historical evidence) |
 | Find why a decision was made | per-release `RELEASE_NOTES`/`report`, then `reports/` |

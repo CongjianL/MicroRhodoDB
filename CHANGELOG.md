@@ -5,26 +5,80 @@ release artifacts under `releases/`; see `docs/RELEASE_HISTORY.md` for the
 architectural narrative and per-release `RELEASE_NOTES`/`report_*.md` for full
 detail.
 
-## [Unreleased]
+## [2.2.0] - 2026-12-22
 
-### Database (v2.2.0, in preparation)
+Corrected function calls. v2.2.0 is built from the unchanged v2.1.0 files (`pipeline/v220/`, Snakefile target `all_v220`);
+the schema `v210.1` is unchanged. Records, membership, the reference tree MR_RT_005 and the clades are those of v2.1.0,
+except that MRDB002830 is now marked as engineered.
 
-- `pipeline/v220/` builds from the unchanged v2.1.0 files and applies the signed decisions in `curation/v220/`. The first
-  set corrects 16 records, most of them in MR_CLD5_B01, whose v1.4 labels (proton pump, channel) had no support:
-  - MRDB002277 (RmHR) and MRDB000326 (R28HR2) are E1 anion pumps, and MRDB002882 (MrHR T74D, engineered) is an E1 proton pump.
-    Their papers and measurements are added.
-  - Six TSD/TSA records are anion pumps at E4 by a curated rule. The rule takes its class from the clade, so the calls do not rise
-    to E3.
-  - Five records with untested motifs (TSL, TSI, SSI, ASL) are now unresolved. MRDB002737 loses a rule meant for Bacteroidota.
-  - MRDB002830 (MrHR N63A/P118A) is marked as engineered.
-- The second set corrects 61 records of other clades, most of them in MR_CLD5_010.01:
-  - 24 DTG/DTS records are proton pumps at E4 by a curated rule, limited to the branch that holds the tested pumps SpaR, PspR
-    and PvR. Most had been called channels.
-  - 32 records are now unresolved: relatives without a tested protein or with an untested motif. They include the 18 relatives of
-    the reported sodium pump MpR, and MRDB002386, a proteorhodopsin relative with a chloride-pump motif.
-  - MRDB000548 (CfRhPDE1) and MRDB000547 (CfRhPDE4, weak light control) are E1 enzyme rhodopsins. Three fungal records with an
-    intact cyclase domain are enzyme rhodopsins at E3 (MRDB000151, MRDB000544, MRDB001525).
-  - CfRhPDE2 (MRDB000549) is recorded as tested without activity.
+### Function calls
+
+- 536 signed decisions in four sets (`curation/v220/curation_v220_signed.tsv`) set or fix the call of 131 records.
+  - V220-C1 corrects 16 records, most of them in MR_CLD5_B01, whose v1.4 labels (proton pump, channel) had no support:
+    - MRDB002277 (RmHR) and MRDB000326 (R28HR2) are E1 anion pumps, and MRDB002882 (MrHR T74D, engineered) is an E1 proton pump.
+      Their papers and measurements are added.
+    - Six TSD/TSA records are anion pumps at E4 by a curated rule. The rule takes its class from the clade, so the calls do not rise
+      to E3. One of them, TcaR (MRDB001825), rises to E1 in V220-C3, so five remain at E4.
+    - Five records with untested motifs (TSL, TSI, SSI, ASL) are now unresolved. MRDB002737 loses a rule meant for Bacteroidota.
+    - MRDB002830 (MrHR N63A/P118A) is marked as engineered.
+  - V220-C2 corrects 61 records of other clades, most of them in MR_CLD5_010.01:
+    - 24 DTG/DTS records are proton pumps at E4 by a curated rule, limited to the branch that holds the tested pumps SpaR, PspR
+      and PvR. Most had been called channels.
+    - 32 records are now unresolved: relatives without a tested protein or with an untested motif. They include the 18 relatives of
+      the reported sodium pump MpR, and MRDB002386, a proteorhodopsin relative with a chloride-pump motif.
+    - MRDB000548 (CfRhPDE1) and MRDB000547 (CfRhPDE4, weak light control) are E1 enzyme rhodopsins. Three fungal records with an
+      intact cyclase domain are enzyme rhodopsins at E3 (MRDB000151, MRDB000544, MRDB001525).
+    - CfRhPDE2 (MRDB000549) is recorded as tested without activity.
+  - V220-C3 is the function literature review of 2026-12-22. 417 papers on the characterized records were read, and 116
+    rows of its decision sheet were accepted (10 are on hold). It sets the call of 55 records: 44 become E1 on their own
+    papers and measurements; 7 become E2 (four from E1, one from E3, two from E5); one E1 call drops to E3 and three
+    to E5. MRDB003608 (KCR1 C110A, engineered) drops from E1 to E5, because the wild-type measurements it rested on now belong to MRDB003606. TcaR (MRDB001825) rises from the
+    group-rule E4 to E1. MRDB004541 and MRDB000043 are E2 by signed decision.
+  - V220-C4 keeps MRDB001089 at its v2.1.0 call (unresolved, E5). The rules would give it E2 from CarO (Q70LL3, now E1) at
+    0.905 identity, but its helix-C motif (--D) differs from CarO's (DTD); as for MRDB003411 in v1.6.2, the signed
+    ruling `e2_motif_mismatch_v162` declines the transfer.
+- Signed experimental calls may stand on records that are not Type-I members: 12 counted non-members carry E1 or E2
+  (10 Type-I candidates, among them channelrhodopsins and Cyclop, and the heliorhodopsins MRDB004910 and MRDB005087).
+  The rules still give E2-E4 only to members, and membership does not change with evidence.
+- 294 signed evidence edits (`curation/v220/evidence_edits_v220_signed.tsv`) correct existing evidence rows: values,
+  the protein a measurement belongs to, 25 citations that test nothing (now context, `counts_as_support` 0) and PDB
+  links with their representative structure. Each applies only if the row still holds its old value.
+- Evidence: 166 publications (121 in v2.1.0), 724 measurements (626), 178 characterized source entries (107) and two
+  new PDB entries (8GI8, 3A7K). The experimental class `ion_channel` (a channel whose ion was not resolved) calls
+  `light_gated_channel`.
+- The unchanged rules follow the new E1 records: 236 calls that no decision names change level. 194 proton pumps of
+  MR_CLD5_009 go from E4 to E3, because tested Geodermatophilaceae pumps give the clade a proton-pump consensus.
+  39 records rise to E2 (29 from E4, 8 from E3, 2 from E5) and three E2 calls whose donor is gone fall back to E3.
+  16 E2 calls keep their level and take a new donor, the best qualifying hit by bit score among the E1 records (six at
+  higher identity, ten at lower).
+  MR_CLD5_010.01 loses its proton-pump consensus, because SlGHR is an anion pump; no call changes level by it.
+- In all, 366 records change their call (338 their level, 95 their class): 130 by signed decisions and 236 by the rules
+  (the 131st signed call, MRDB001089, keeps its call). Of the 5,292 counted records, 117 are E1, 139
+  E2, 1,318 E3, 711 E4 and 3,007 E5 (v2.1.0: 76, 100, 1,147, 985 and 2,985). 490 records carry a function-call
+  conflict (466).
+- MRDB002830 is engineered and no longer counted: 5,292 counted records represent 5,459 source entries.
+- The v1.7.0 tables are still rebuilt exactly (100/100); rows the evidence edits remove are kept in the audit file.
+  `tests/test_v220_release.py` checks the build. The target also exports Parquet.
+
+### Identification
+
+- `mrdb-identify` 2.2.0 identifies against v2.2.0 by default and pins its bundle; `--release v2.1.0` still gives the
+  v2.1.0 verdicts. The reference sets are exported for v2.2.0: E1 has 117 records (76), E2 256 (176), E3 1,574
+  (1,323), E4 2,285 (2,308) and E5 5,172 (5,173; MRDB002830 is engineered).
+- A function hint is given only to a Type-I member, as the release's E2 rule requires: a query identical to a member
+  record, or one the frozen scorer puts in a member category (score at least 0.86, retinal lysine, complete core). Up to
+  2.1.0 every detected Type-I query (score 0.70 or more) placed in a clade could get one, candidates included. Other
+  queries are still detected and placed; their hint note is `not_a_member`. Verdict files use schema 1.3.0, which
+  websites before 2.2.0 refuse.
+
+### Python API
+
+- `microrhododb` 2.2.0 reads the v2.2.0 files by default and still opens v2.0.x and v2.1.0 files.
+
+### Website
+
+- The website and the identification server serve v2.2.0. Downloads offers the v2.2.0 files, identification bundle and
+  reference sets; the MR_RT_005 reference package stays on the v2.1.0 Release.
 
 ## [2.1.0] - 2026-12-20
 

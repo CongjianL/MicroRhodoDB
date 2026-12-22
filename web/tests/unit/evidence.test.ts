@@ -7,24 +7,24 @@ import { json, rows, summary } from "./helpers";
 const none = { level: "", basis: "", group: "", conflict: false, eng: false };
 
 describe("Evidence explorer counts records, like the cards and the crosstab (ADR 0005)", () => {
-  it("E1 x experimental:this_protein gives the crosstab cell (76)", () => {
+  it("E1 x experimental:this_protein gives the crosstab cell (117)", () => {
     const x = summary().crosstabs.find((c) => c.id === "evidence_by_basis_category_counted")!;
     const cell = x.cells.find((c) => c.row === "experimental:this_protein" && c.col === "E1")!;
     const list = explorerRows(rows(), { ...none, level: "E1", basis: "experimental:this_protein" });
-    expect(list.length).toBe(76);
-    expect(cell.value).toBe(76);
-    expect(new Set(list.map((r) => r.mrdb_acc)).size).toBe(76);
+    expect(list.length).toBe(117);
+    expect(cell.value).toBe(117);
+    expect(new Set(list.map((r) => r.mrdb_acc)).size).toBe(117);
   });
 
-  it("no filter gives the 5,293 counted records; engineered included gives 5,299", () => {
-    expect(explorerRows(rows(), none).length).toBe(5293);
+  it("no filter gives the 5,292 counted records; engineered included gives 5,299", () => {
+    expect(explorerRows(rows(), none).length).toBe(5292);
     expect(explorerRows(rows(), none).length).toBe(mv(summary(), "records_counted"));
     expect(explorerRows(rows(), { ...none, eng: true }).length).toBe(5299);
-    expect(explorerRows(rows(), { ...none, level: "E1", eng: true }).length).toBe(79);
+    expect(explorerRows(rows(), { ...none, level: "E1", eng: true }).length).toBe(120);
   });
 
-  it("the conflict list has 466 records, as summary.json call_conflict", () => {
-    expect(conflictRows(rows()).length).toBe(466);
+  it("the conflict list has 490 records, as summary.json call_conflict", () => {
+    expect(conflictRows(rows()).length).toBe(490);
     expect(conflictRows(rows()).length).toBe(mv(summary(), "call_conflict"));
   });
 

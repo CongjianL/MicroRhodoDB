@@ -225,7 +225,7 @@ def test_cli_positions_provenance_and_progress(tmp_path, monkeypatch, query, opt
     for version in ("1.0.0", "1.1.0"):
         old = REPO / f"web/tests/fixtures/identify/verdicts_v1.7.0.schema-{version}.json"
         jsonschema.validate(json.loads(old.read_text()), schema)
-    assert doc["schema_version"] == "1.2.0"
+    assert doc["schema_version"] == "1.3.0"
     assert doc["tools"] == cli.check_tools()[0]
     assert (doc["detection_threshold"], doc["member_threshold"]) == (0.70, 0.86)
     mode = options[1]

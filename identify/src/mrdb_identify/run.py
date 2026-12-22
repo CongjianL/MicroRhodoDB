@@ -27,7 +27,7 @@ import rhodopsin_domains as rd  # frozen copy of tools/rhodopsin_domains.py
 from .reference_sets import NearestSearch
 from .rules import E1Neighbour, Evidence, IdenticalRecord, Placement, PlacementBranch, decide
 
-DEFAULT_TAG = "v2.1.0"
+DEFAULT_TAG = "v2.2.0"
 SCORER_TAG = "v1.7.0"   # v2 releases keep the frozen v1.7.0 scorer and have no scorer/ of their own
 DOMAIN_FLANK = 15    # pipeline/v150/place_queries.sh
 # Releases from v2.1.0 on are built with merged rhodopsin domains (pipeline/v210/, docs/adr/0006): their trees are
@@ -258,7 +258,7 @@ def from_release_dir(release_dir, db, refpkg_dir=None):
 
 
 def resolve(release=None, db_path=None, refpkg_dir=None):
-    """What to identify against. `release` is a release tag ('v2.1.0' or '2.1.0'), an identification bundle directory, or a
+    """What to identify against. `release` is a release tag ('v2.2.0' or '2.2.0'), an identification bundle directory, or a
     release directory of a repository checkout. A tag means the checkout's release directory when running from a
     checkout that has its database, else the bundle installed by `mrdb-identify fetch`. Without a release it is that of
     the database given (in a checkout: `db_path`, else MRDB_DB), else DEFAULT_TAG."""
@@ -527,7 +527,8 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
                         motif_class=None if m is None else none_if_blank(m.motif_class),
                         e1_neighbours=tuple(e1.get(q, ())),
                         novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None,
-                        heliorhodopsin_lysine=helio_lysine.get(q))
+                        heliorhodopsin_lysine=helio_lysine.get(q),
+                        meets_member_criteria=r.membership_category in ("high_confidence_type_I", "confirmed_type_I"))
 
         first = {q: decide(Evidence(**base(q))) for q in ids}
         to_place = {q: seqs[q] for q, v in first.items()

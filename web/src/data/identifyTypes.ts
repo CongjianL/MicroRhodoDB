@@ -13,7 +13,7 @@ export type Classification = "assigned" | "unassigned" | "not_classified";
 
 export type Detection = "type_I_rhodopsin" | "heliorhodopsin" | "rhodopsin_like_not_type_I" | "not_a_rhodopsin";
 
-export type HintNote = "not_classified" | "unassigned" | "no_E1_in_clade" | "motif_differs" | null;
+export type HintNote = "not_classified" | "unassigned" | "not_a_member" | "no_E1_in_clade" | "motif_differs" | null;
 
 export interface IdenticalRecord {
   readonly clade_id: CladeId;
@@ -141,7 +141,7 @@ export interface VerdictFile {
   readonly format: "microrhododb-identify-verdicts";
   readonly member_threshold?: number;
   readonly nearest_search?: NearestSearch | null;
-  readonly schema_version: "1.0.0" | "1.1.0" | "1.2.0";
+  readonly schema_version: "1.0.0" | "1.1.0" | "1.2.0" | "1.3.0";
   readonly tm_prediction?: TmPrediction;
   readonly tool: Tool;
   readonly tools?: ToolVersions;

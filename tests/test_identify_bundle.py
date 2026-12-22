@@ -168,7 +168,7 @@ def test_fetch_refuses_a_release_without_a_known_bundle(cache):
 
 
 def test_this_package_version_pins_the_v162_and_v170_bundles():
-    assert sorted(B.known()) == ["v1.6.2", "v1.7.0", "v2.1.0"]
+    assert sorted(B.known()) == ["v1.6.2", "v1.7.0", "v2.1.0", "v2.2.0"]
     assert all(pin["file"] == B.archive_name(tag) for tag, pin in B.known().items())
 
 

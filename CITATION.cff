@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: >-
   If you use MicroRhodoDB, please cite it using the metadata in this file.
-  No DOI has been minted for v2.1.0: cite the release version and the GitHub
-  Release https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0.
+  No DOI has been minted for v2.2.0: cite the release version and the GitHub
+  Release https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.2.0.
   A companion data-descriptor manuscript is in preparation for submission to
   Database (Oxford) or Scientific Data; this file will be updated with the
   paper citation once it is published.
@@ -10,13 +10,13 @@ title: >-
   MicroRhodoDB: a versioned, evidence-aware knowledgebase of Type-I microbial
   rhodopsins
 type: dataset
-version: 2.1.0
-date-released: "2026-12-20"
+version: 2.2.0
+date-released: "2026-12-22"
 authors:
   - given-names: CongJian
     family-names: Li
 repository-code: "https://github.com/CongjianL/MicroRhodoDB"
-url: "https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.1.0"
+url: "https://github.com/CongjianL/MicroRhodoDB/releases/tag/v2.2.0"
 license: CC-BY-4.0
 keywords:
   - microbial rhodopsins
@@ -36,12 +36,13 @@ abstract: >-
   which 15 are named after characterised members and 5 carry provisional
   names), and a five-level function evidence ladder (E1 experimental to E5
   none) with the basis of every call, function-call conflict flags and linked
-  publications. Engineered constructs are excluded from all counts, a
+  publications. Engineered constructs are excluded from the counted
+  statistics (record totals and membership figures include them), a
   family-HMM flag and a Foldseek watchlist point to novel families, every table
   and column is described in a data dictionary, and a read-only Python API, a
   command-line scorer and a static browser are provided. Releases are
   immutable, versioned SQLite databases with SHA-256 checksums. Since version 2.0.0,
-  each MRDB accession is one unique sequence. The 5,293 counted records
-  represent 5,460 source entries. A core database holds current facts and
-  an audit database preserves history and validation results. Identification
-  continues to use the v1.7.0 data.
+  each MRDB accession is one unique sequence. The 5,292 counted records
+  represent 5,459 source entries. A core database holds current facts and
+  an audit database preserves history and validation results. In v2.2.0, 117
+  counted records have experimental (E1) evidence.

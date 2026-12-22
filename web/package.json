@@ -1,9 +1,9 @@
 {
   "name": "microrhododb-web",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
-  "description": "MicroRhodoDB website 2.0 (dataset v2.1.0). Static React + TypeScript + Vite app served from /MicroRhodoDB/site/.",
+  "description": "MicroRhodoDB website 2.0 (dataset v2.2.0). Static React + TypeScript + Vite app served from /MicroRhodoDB/site/.",
   "license": "MIT",
   "engines": {
     "node": ">=22"

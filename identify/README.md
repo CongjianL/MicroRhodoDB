@@ -2,7 +2,9 @@
 
 Identify protein sequences against a frozen MicroRhodoDB release.
 
-Install the CLI from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
+Install the CLI from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng. Bioconda may still offer 2.1.0 for a
+while, which cannot fetch the v2.2.0 bundle; check `mrdb-identify --version`, and until it reports 2.2.0 use the PyPI
+installation below or the container image `ghcr.io/congjianl/mrdb-identify:2.2.0`.
 
 ```sh
 conda install -c conda-forge -c bioconda mrdb-identify
@@ -14,20 +16,22 @@ For a PyPI installation, create the pinned tool environment first.
 curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify
-pip install mrdb-identify==2.1.0
+pip install mrdb-identify==2.2.0
 ```
 
 With either installation, fetch the bundle and run identification.
 
 ```sh
-mrdb-identify fetch v2.1.0
+mrdb-identify fetch v2.2.0
 mrdb-identify queries.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Version 2.1.0 identifies against MicroRhodoDB v2.1.0 by default. `fetch v1.7.0` and `--release v1.7.0` select the earlier
-release. Versions up to 1.7.3 cannot read the v2.1.0 bundle.
+Version 2.2.0 identifies against MicroRhodoDB v2.2.0 by default. `fetch v2.1.0` or `fetch v1.7.0` and `--release` select an
+earlier release. Versions up to 1.7.3 cannot read v2 bundles, and 2.1.0 does not pin the v2.2.0 bundle.
 
-Each query receives a detection, classification and function hint. The separate
+Each query receives a detection, classification and function hint. The hint, the function of the nearest E1 record
+in the query's clade when the helix-C motifs are equal, is given only to a Type-I member: a query identical to a member
+record, or one that meets the member criteria (score at least 0.86, retinal lysine, complete core). The separate
 nearest-record table ranks release accessions in the selected reference set.
 Use `--reference-set E3` to search E1 through E3, or
 `mrdb-identify reference-sets --help` to list and export the sets.

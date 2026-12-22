@@ -719,3 +719,24 @@ The website moves to dataset release v2.1.0 (`data/v2.1.0/`); the website versio
 - **Record changes.** `tests/data/web_record_changes_v200.json` lists every cell that differs from v1.7.0, each explained by a
   signed decision, the new tree (checked against the files of `refpkg/MR_RT_005`) or the function rules.
 - **Downloads.** `release_files` lists the seven v2.1.0 release assets pinned in BINARIES.md.
+
+## 21. Dataset v2.2.0 (corrected function calls; schema 1.6.0)
+
+The website moves to dataset release v2.2.0 (`data/v2.2.0/`); the website version is also 2.2.0. The schema and the tree,
+clades and membership of v2.1.0 do not change.
+
+- **Inputs.** `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite` (103,870,464 bytes, SHA-256 `c1f31709...4f24`) and
+  `microrhododb_v2.2.0_audit.sqlite` (20,975,616 bytes, `8796cc0a...3f01`), read-only and checksum-verified (the full values
+  are in `web/release/release_contract.json`), and `refpkg/MR_RT_005/`.
+- **Publications.** A publication added after v2.1.0 has no row in `audit.publication_check`; its `doi_corrected` and
+  `verdict_summary` are null, as for the 49 earlier publications without a verdict.
+- **Identification** uses the v2.2.0 bundle; the server must serve v2.2.0 (`IDENTIFY_RELEASE`).
+- **Record changes.** `tests/data/web_record_changes_v200.json` also explains the v2.2.0 changes: signed decisions of
+  records and of source entries (protein names), `counts_eligible` from a signed `is_engineered`, and calls the function rules
+  give on the new E1 records. Only an unsigned call of a Type-I member can follow the rules. An E2 call follows the release's
+  transfer rule on the frozen hits (`curation/v220/e2_hits_v220.tsv`): its donor is the best hit by bit score among the E1
+  records of the same clade at 90% identity or more and 80% coverage of both sequences, all of one class; the class, helix-C
+  motif, identity and basis are the donor's and the hit's. An E3 call has no such donor, empty E2 fields and its clade's
+  consensus. The conflict flag and detail are those of the v1.6.0 conflict rule on the new call.
+- **Downloads.** `release_files` lists the seven v2.2.0 release assets pinned in BINARIES.md. The MR_RT_005 reference
+  package links to the v2.1.0 Release, which holds it.

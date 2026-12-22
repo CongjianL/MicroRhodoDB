@@ -2,6 +2,8 @@
   "A0A010RVL4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A017S0J0": {
@@ -56,7 +58,9 @@
   },
   "A0A060JDQ1": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A060JDQ1",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A060S7V8": {
@@ -89,6 +93,8 @@
   "A0A066X7B3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A066XXK7": {
@@ -120,6 +126,8 @@
   "A0A072PN09": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A072PR49": {
@@ -130,59 +138,90 @@
   "A0A074VEP5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074VM91": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074W9R1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074WCC5": {
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 0.9920753527999999,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.956,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.96:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A074WDV0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074WJL9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074XJ02": {
     "clade_id": "MR_CLD5_007",
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.953,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.95:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A074XU63": {
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 1.0,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e1_representative": "A0A074XU63",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A074XUR3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e1_representative": "A0A074XUR3",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074XWP4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e1_representative": "A0A074XWP4",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074YQI7": {
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 1.0,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.956,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.96:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A074Z002": {
@@ -191,8 +230,15 @@
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A074ZDQ9": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.9,
+    "e2_ref": "A0A074XUR3",
+    "evidence_level": "E2",
+    "func_class": "proton_pump",
+    "function_basis": "experimental_ortholog:A0A074XUR3@0.90:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A075VL04": {
@@ -296,6 +342,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9893144404,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A086TDC5": {
@@ -330,8 +378,13 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0A097ECI8": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A099J2X0": {
@@ -395,7 +448,9 @@
   "A0A0A7RP02": {
     "clade_id": "MR_CLD5_018",
     "clade_lwr": 0.9943025843,
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A0A7RP02",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A0A8UTW0": {
@@ -411,6 +466,9 @@
   "A0A0B4P477": {
     "clade_id": "MR_CLD5_006",
     "clade_name": "Dinoflagellate DTD/DTE rhodopsins",
+    "e1_representative": "A0A0B4P477",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_006.01"
   },
   "A0A0B4P4Z1": {
@@ -437,6 +495,10 @@
   "A0A0C1N3L3": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0ABW8X568",
+    "evidence_level": "E1",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": null
   },
   "A0A0C2F7L5": {
@@ -531,6 +593,9 @@
   "A0A0C6F7V1": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A0C9NB29": {
@@ -624,6 +689,8 @@
   "A0A0D1ZR18": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A0D2A606": {
@@ -813,6 +880,9 @@
   "A0A0D8ZW42": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "func_class": "anion_pump",
+    "function_basis": "curated_rule:MR_CLD5_B01_TSD_TSA_anion_pump:TSD",
+    "override_rule": "MR_CLD5_B01_TSD_TSA_anion_pump",
     "subclade_id": null
   },
   "A0A0E3ZSD4": {
@@ -844,6 +914,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9958632606000001,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A0F5PQY2": {
@@ -935,6 +1007,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9998792844,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A0G2UHH0": {
@@ -946,6 +1020,10 @@
     "tentative_clade_id": "MR_CLD5_004"
   },
   "A0A0G4EH05": {
+    "e1_representative": "A0A0G4EH05",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein",
     "tentative_clade_id": "MR_CLD5_002"
   },
   "A0A0G4FEK1": {
@@ -956,6 +1034,10 @@
     "clade_lwr": 0.9999909108
   },
   "A0A0G4GF51": {
+    "e1_representative": "A0A0G4GF51",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein",
     "tentative_clade_id": "MR_CLD5_002"
   },
   "A0A0G4GGE1": {
@@ -1009,6 +1091,9 @@
   "A0A0G9MUP2": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A0H1BBN6": {
@@ -1099,6 +1184,9 @@
   },
   "A0A0L0ST77": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E3",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "motif+phylogeny:MR_CLD5_004",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A0L0URT3": {
@@ -1177,6 +1265,8 @@
   "A0A0M9ETK3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A0M9F066": {
@@ -1353,6 +1443,8 @@
   "A0A135S2Q9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A135S591": {
@@ -1362,7 +1454,9 @@
   "A0A135SPI6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0A135S2Q9",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A135UKQ3": {
@@ -1392,11 +1486,15 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9963514697,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A139H898": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A139HD21": {
@@ -1430,11 +1528,15 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9983924305,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A139IQC2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A139X2U3": {
@@ -1725,11 +1827,15 @@
   "A0A166RWG0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A166ZYV5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A167E6W7": {
@@ -1812,9 +1918,31 @@
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A172M4H4": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=light_gated_channel; motif=proton_pump; action=flag_only_E1",
     "clade_lwr": 0.0,
+    "e1_representative": "A0A172M4H4",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein",
     "placement_call": "unassigned",
     "placement_qc_flag": null
+  },
+  "A0A172M4I5": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=light_gated_channel; motif=proton_pump; action=flag_only_E1",
+    "e1_representative": "A0A172M4I5",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein"
+  },
+  "A0A172M4P2": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=light_gated_channel; motif=proton_pump; action=flag_only_E1",
+    "e1_representative": "A0A172M4P2",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein"
   },
   "A0A172T7E0": {
     "clade_id": "MR_CLD5_018",
@@ -1835,6 +1963,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 1.0,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A177CUY9": {
@@ -1845,6 +1975,8 @@
   "A0A177E1U0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A177E306": {
@@ -1867,6 +1999,8 @@
   "A0A177TT11": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0A177VAV2": {
@@ -2000,6 +2134,8 @@
   "A0A1B8AUZ9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1B8B490": {
@@ -2062,6 +2198,8 @@
   "A0A1C1CTS3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1C1CZG1": {
@@ -2217,7 +2355,9 @@
   },
   "A0A1D9E0H1": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A1D9E0H1",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A1E1K884": {
@@ -2240,6 +2380,8 @@
   "A0A1E1L307": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1E1MKA3": {
@@ -2251,7 +2393,9 @@
   "A0A1E1MPL9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0A1E1L307",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1E3BB88": {
@@ -2331,12 +2475,16 @@
   },
   "A0A1E7EXA4": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A1E7EXA4",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A1E7G037": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A1E7G037",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A1F5LA76": {
@@ -2384,6 +2532,8 @@
   "A0A1G4BAU4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1G4MCY1": {
@@ -2395,7 +2545,11 @@
     "subclade_id": "MR_CLD5_018.02"
   },
   "A0A1G6KX45": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_012"
   },
   "A0A1G6V0T0": {
     "clade_id": "MR_CLD5_017",
@@ -2511,6 +2665,10 @@
   },
   "A0A1G9R6T4": {
     "clade_id": "MR_CLD5_018",
+    "e2_identity": 0.925,
+    "e2_ref": "D2SCA9",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:D2SCA9@0.93:same_clade",
     "subclade_id": "MR_CLD5_018.02"
   },
   "A0A1G9SQE7": {
@@ -2534,11 +2692,17 @@
   "A0A1H0HX60": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1H0JA11": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1H0JU09": {
@@ -2687,8 +2851,13 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0A1H7SYW1": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1H7TNK3": {
@@ -2708,7 +2877,10 @@
   },
   "A0A1H8KLR9": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e2_identity": 0.903,
+    "e2_ref": "M9RHM7",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:M9RHM7@0.90:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A1H8L9J9": {
@@ -2748,8 +2920,13 @@
     "tentative_clade_id": "MR_CLD5_014"
   },
   "A0A1H9MFN8": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1H9MM90": {
@@ -2777,6 +2954,10 @@
   },
   "A0A1I0CWW9": {
     "clade_id": "MR_CLD5_018",
+    "e2_identity": 0.96,
+    "e2_ref": "D2SCA9",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:D2SCA9@0.96:same_clade",
     "subclade_id": "MR_CLD5_018.02"
   },
   "A0A1I0P335": {
@@ -2902,11 +3083,17 @@
   "A0A1I4CY11": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1I4IKN1": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1I4JZ97": {
@@ -2923,6 +3110,9 @@
   },
   "A0A1I5C636": {
     "clade_id": "MR_CLD5_018",
+    "e1_representative": "A0A1I5C636",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.02"
   },
   "A0A1I5EML1": {
@@ -2931,7 +3121,9 @@
   "A0A1I5IH27": {
     "clade_id": "MR_CLD5_018",
     "clade_lwr": 0.9961590956,
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "A0A1I5IH27",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A1I5JCZ6": {
@@ -2943,8 +3135,13 @@
     "subclade_id": "MR_CLD5_018.03"
   },
   "A0A1I5TGT5": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A1I5WJ24": {
@@ -3045,6 +3242,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9980065057,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1L0BHF7": {
@@ -3082,6 +3281,10 @@
   "A0A1L7TZJ2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.996,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@1.00:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1L7U6V8": {
@@ -3100,7 +3303,11 @@
   "A0A1L7VZA4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.996,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
     "exact_duplicate_of": "A0A1L7TZJ2",
+    "function_basis": "experimental_ortholog:Q70LL3@1.00:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1L7W612": {
@@ -3421,6 +3628,11 @@
   },
   "A0A1U7EZ03": {
     "clade_id": "MR_CLD5_014",
+    "e1_representative": null,
+    "e2_identity": 0.979,
+    "e2_ref": "P42196",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:P42196@0.98:same_clade",
     "subclade_id": "MR_CLD5_014.04"
   },
   "A0A1U7EZK0": {
@@ -3751,6 +3963,8 @@
   "A0A1Y2LQA3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1Y6C0J2": {
@@ -3776,6 +3990,8 @@
   "A0A1Z5SWM7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A1Z5T7N8": {
@@ -3796,6 +4012,8 @@
   "A0A218YXL1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A218ZH68": {
@@ -4042,11 +4260,21 @@
   "A0A259U1H3": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "e1_representative": "A0A259U1H3",
+    "evidence_level": "E1",
+    "func_class": "proton_pump_inward",
+    "function_basis": "experimental:this_protein",
+    "override_rule": null,
+    "protein_name": "Xenorhodopsin RmXeR",
     "subclade_id": "MR_CLD5_010.02"
   },
   "A0A259U296": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0A259U296",
+    "evidence_level": "E1",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": null
   },
   "A0A265UWU7": {
@@ -4059,6 +4287,10 @@
   "A0A271IU12": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0A271IU12",
+    "evidence_level": "E1",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": null
   },
   "A0A271IX38": {
@@ -4069,6 +4301,9 @@
   "A0A271IYE2": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "func_class": "anion_pump",
+    "function_basis": "curated_rule:MR_CLD5_B01_TSD_TSA_anion_pump:TSA",
+    "override_rule": "MR_CLD5_B01_TSD_TSA_anion_pump",
     "subclade_id": null
   },
   "A0A285EAV3": {
@@ -4120,7 +4355,10 @@
   "A0A2A2SBC3": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
-    "function_basis": "motif+phylogeny:MR_CLD5_010",
+    "e1_representative": "A0A2A2SBC3",
+    "evidence_level": "E1",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A2A2SI75": {
@@ -4309,7 +4547,10 @@
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A2H4ZV59": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.976,
+    "e2_ref": "Q57101",
+    "function_basis": "experimental_ortholog:Q57101@0.98:same_clade"
   },
   "A0A2H4ZVH1": {
     "clade_id": "MR_CLD5_014",
@@ -4455,6 +4696,10 @@
   "A0A2K0WP13": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.977,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2K0WVW2": {
@@ -4497,6 +4742,10 @@
   },
   "A0A2K3D7N7": {
     "clade_id": "MR_CLD5_004",
+    "e1_representative": "A0A2K3D7N7",
+    "evidence_level": "E1",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_004.01"
   },
   "A0A2K3DJT8": {
@@ -4563,6 +4812,8 @@
   "A0A2L2SVC7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2L2TX60": {
@@ -4608,6 +4859,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9983437665999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2P5P543": {
@@ -4634,10 +4887,16 @@
   },
   "A0A2P6U313": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_004.01"
   },
   "A0A2P6UZS6": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_004.01"
   },
   "A0A2P7YE68": {
@@ -4660,7 +4919,11 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0A2R4S913": {
-    "clade_lwr": 1.0
+    "clade_lwr": 1.0,
+    "e1_representative": "A0A2R4S913",
+    "evidence_level": "E1",
+    "func_class": "photoreceptor_unassigned",
+    "function_basis": "experimental:this_protein"
   },
   "A0A2R5FHP5": {
     "clade_id": "MR_CLD5_B01",
@@ -4764,12 +5027,16 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.993847514,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2S6CMX6": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9965892145,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2S6CNJ8": {
@@ -4882,6 +5149,9 @@
   "A0A2T0WPG8": {
     "clade_id": "MR_CLD5_017",
     "clade_name": "Proteorhodopsins and relatives",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0A2T0WW90": {
@@ -4893,6 +5163,9 @@
   "A0A2T1DCP3": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": null
   },
   "A0A2T2NXF3": {
@@ -4942,6 +5215,8 @@
   "A0A2T4GV00": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2T4H4B3": {
@@ -4954,8 +5229,13 @@
     "tentative_clade_name": "CarO-like fungal rhodopsins"
   },
   "A0A2T4YTZ4": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A2T5GPE1": {
@@ -4989,6 +5269,9 @@
   "A0A2U8WSH2": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A2V0P2H6": {
@@ -5037,6 +5320,8 @@
   "A0A2W1GKL2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A2X0M979": {
@@ -5047,6 +5332,8 @@
   "A0A2X0PLK4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0A2Z2HBN7": {
@@ -5136,6 +5423,8 @@
   "A0A316VYM7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0A316YRK3": {
@@ -5319,7 +5608,11 @@
   },
   "A0A346PUS3": {
     "clade_id": "MR_CLD5_012",
-    "clade_lwr": 0.99535991
+    "clade_lwr": 0.99535991,
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_012"
   },
   "A0A364KL81": {
     "clade_lwr": 0.9999999978,
@@ -5354,6 +5647,8 @@
   "A0A366S8I1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A366SEJ6": {
@@ -5451,6 +5746,8 @@
   "A0A384J5B8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A384J8G6": {
@@ -5491,6 +5788,9 @@
   "A0A395LIT7": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A395LPE8": {
@@ -5640,6 +5940,8 @@
   "A0A3D8R183": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A3D8RJI5": {
@@ -5650,11 +5952,15 @@
   "A0A3D8RP29": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A3D8S9B7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A3D8SMV4": {
@@ -5965,7 +6271,10 @@
     "subclade_id": "MR_CLD5_018.03"
   },
   "A0A419WKJ3": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.907,
+    "e2_ref": "A0A4P9TF16",
+    "function_basis": "experimental_ortholog:A0A4P9TF16@0.91:same_clade"
   },
   "A0A420DPF8": {
     "clade_id": "MR_CLD5_018",
@@ -6130,6 +6439,8 @@
   "A0A428UYY9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A430M339": {
@@ -6147,6 +6458,8 @@
   "A0A430MBP2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A432W254": {
@@ -6180,6 +6493,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9994603583,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A443HH93": {
@@ -6196,6 +6511,8 @@
   "A0A484GB50": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A495R3K8": {
@@ -6270,10 +6587,16 @@
     "tentative_clade_name": "CarO-like fungal rhodopsins"
   },
   "A0A4C2EFU1": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.952,
+    "e2_ref": "Q57101",
+    "function_basis": "experimental_ortholog:Q57101@0.95:same_clade"
   },
   "A0A4C2EKJ3": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.955,
+    "e2_ref": "P94853",
+    "function_basis": "experimental_ortholog:P94853@0.95:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "A0A4C2EL48": {
@@ -6364,7 +6687,9 @@
   "A0A4Q4MIR8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0A177E1U0",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Q4P102": {
@@ -6375,6 +6700,8 @@
   "A0A4Q4SIR6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Q4SYR0": {
@@ -6510,6 +6837,9 @@
   "A0A4R6FC29": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A4R6QH27": {
@@ -6549,11 +6879,15 @@
   "A0A4R8QE65": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4R8RHG0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4R8RPD0": {
@@ -6688,6 +7022,8 @@
   "A0A4S8QJZ7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4S8R929": {
@@ -6754,6 +7090,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9997966492,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4U0WH68": {
@@ -6765,6 +7103,8 @@
   "A0A4U0WNF6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4U0WQG0": {
@@ -6823,6 +7163,8 @@
   "A0A4U6XBC4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4U7KN45": {
@@ -6923,6 +7265,8 @@
   "A0A4Y8CID4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Y8DFR1": {
@@ -7022,6 +7366,8 @@
   "A0A4Z1E8Y8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1F3B2": {
@@ -7037,11 +7383,15 @@
   "A0A4Z1G4E4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1H1C7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1H4X1": {
@@ -7057,6 +7407,8 @@
   "A0A4Z1HXK5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1IPJ6": {
@@ -7067,6 +7419,8 @@
   "A0A4Z1IXP2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1IZD4": {
@@ -7077,6 +7431,8 @@
   "A0A4Z1JGM1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1KND1": {
@@ -7087,6 +7443,8 @@
   "A0A4Z1L363": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A4Z1NPE2": {
@@ -7131,8 +7489,13 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0A506QI03": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A507AJG1": {
@@ -7175,6 +7538,9 @@
   },
   "A0A507FES2": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E3",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "motif+phylogeny:MR_CLD5_004",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A507FRN6": {
@@ -7217,14 +7583,25 @@
   },
   "A0A513ZS31": {
     "clade_id": "MR_CLD5_004",
+    "e1_representative": "A0A513ZS31",
+    "evidence_level": "E1",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A513ZS42": {
     "clade_id": "MR_CLD5_004",
+    "e1_representative": "A0A513ZS42",
+    "evidence_level": "E1",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A513ZS48": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0A513ZS49": {
@@ -7244,8 +7621,14 @@
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A517QXI7": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
     "clade_id": "MR_CLD5_017",
-    "clade_name": "Proteorhodopsins and relatives"
+    "clade_name": "Proteorhodopsins and relatives",
+    "e1_representative": null,
+    "evidence_level": "E5",
+    "func_class": "unassigned",
+    "function_basis": "conflict: v14=proton_pump; motif=sensory_like"
   },
   "A0A518EPB9": {
     "clade_id": "MR_CLD5_018",
@@ -7253,8 +7636,13 @@
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A518XJ13": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A521EPI2": {
@@ -7367,6 +7755,8 @@
   "A0A559LZB3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A562IFJ8": {
@@ -7470,6 +7860,8 @@
   "A0A5C3E5Q1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0A5C3ED44": {
@@ -7505,6 +7897,8 @@
   "A0A5C3FNP5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0A5C3FSG0": {
@@ -7703,6 +8097,8 @@
   "A0A5N5DSK4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A5N5U325": {
@@ -7847,6 +8243,8 @@
   "A0A5Q4BY96": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A5R8M166": {
@@ -7864,8 +8262,14 @@
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A5S9IPH6": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=downgraded_to_E5",
     "clade_id": "MR_CLD5_017",
-    "clade_name": "Proteorhodopsins and relatives"
+    "clade_name": "Proteorhodopsins and relatives",
+    "evidence_level": "E5",
+    "func_class": "unassigned",
+    "function_basis": "conflict: v14=proton_pump; motif=sensory_like",
+    "override_rule": null
   },
   "A0A642V845": {
     "tentative_clade_id": "MR_CLD5_009",
@@ -7964,6 +8368,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9961381921,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A5SNK3": {
@@ -8055,11 +8461,15 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9918375721,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A6CYB0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A6CZI8": {
@@ -8076,6 +8486,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9964326504,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A6F374": {
@@ -8194,6 +8606,8 @@
   "A0A6A6UC61": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A6UTA6": {
@@ -8240,6 +8654,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999471897,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6A6Z1V1": {
@@ -8360,6 +8776,9 @@
   "A0A6B9FVX0": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A6C1DMC4": {
@@ -8448,6 +8867,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.996420544,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A6G1LAY1": {
@@ -8670,7 +9091,10 @@
   "A0A6P3CW42": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
-    "subclade_id": null
+    "counts_eligible": 0,
+    "is_engineered": 1,
+    "subclade_id": null,
+    "wild_type_acc": "A0A6P3CW41"
   },
   "A0A6P8AZ57": {
     "clade_id": "MR_CLD5_009",
@@ -8972,8 +9396,16 @@
     "subclade_id": "MR_CLD5_016.01"
   },
   "A0A7M4DUE4": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0A7M4DUE4",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "func_class": "proton_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": null
   },
   "A0A7M4DUE9": {
@@ -9009,6 +9441,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9941827630000001,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A7T3FYM9": {
@@ -9052,6 +9486,9 @@
   "A0A7V7TUE7": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A7V7TUQ4": {
@@ -9078,16 +9515,27 @@
   "A0A7W6BLW8": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A7W6BWR9": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A7W7AHM2": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A7W7PWL5": {
@@ -10769,8 +11217,13 @@
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0A840FC48": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A840I0A9": {
@@ -10852,6 +11305,9 @@
     "clade_id": "MR_CLD5_B01",
     "clade_lwr": 1.0,
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "func_class": "anion_pump",
+    "function_basis": "curated_rule:MR_CLD5_B01_TSD_TSA_anion_pump:TSD",
+    "override_rule": "MR_CLD5_B01_TSD_TSA_anion_pump",
     "subclade_id": null
   },
   "A0A846LRN5": {
@@ -10869,6 +11325,9 @@
   "A0A850H3S9": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0A850H4I0": {
@@ -11026,12 +11485,16 @@
   "A0A8H2ZVS6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H3EGS9": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9931824715,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H3EKZ5": {
@@ -11108,6 +11571,8 @@
   "A0A8H4C858": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H4CB60": {
@@ -11148,6 +11613,10 @@
   "A0A8H4K5D4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.98,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H4KFG2": {
@@ -11226,6 +11695,10 @@
   "A0A8H4X0Z7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.964,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.96:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H4X3G0": {
@@ -11241,6 +11714,10 @@
   "A0A8H4ZGD2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.977,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H4ZUV7": {
@@ -11272,6 +11749,10 @@
   "A0A8H5JDQ4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.977,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5JKT2": {
@@ -11282,6 +11763,10 @@
   "A0A8H5KMV0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.98,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5MXS7": {
@@ -11293,11 +11778,19 @@
   "A0A8H5MYN3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.983,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5N866": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.98,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5NR05": {
@@ -11308,6 +11801,10 @@
   "A0A8H5PFV1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.993,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.99:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5PKN5": {
@@ -11332,6 +11829,10 @@
   "A0A8H5QX79": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.98,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5RH39": {
@@ -11352,12 +11853,20 @@
   "A0A8H5U761": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.977,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
     "exact_duplicate_of": "A0A8H5JDQ4",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5UCQ9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.98,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5UNI4": {
@@ -11417,6 +11926,10 @@
   "A0A8H5Y8A3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.993,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.99:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H5YK25": {
@@ -11450,6 +11963,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9954072520999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6CPB4": {
@@ -11460,6 +11975,10 @@
   "A0A8H6DNW1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.99,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.99:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6DQ58": {
@@ -11470,6 +11989,8 @@
   "A0A8H6ENE3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6INI4": {
@@ -11492,6 +12013,8 @@
   "A0A8H6KVH7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6L462": {
@@ -11508,7 +12031,9 @@
   "A0A8H6NGA1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0A8H6KVH7",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6PBD5": {
@@ -11523,6 +12048,8 @@
   "A0A8H6RGB0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H6RRA7": {
@@ -11554,6 +12081,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999999999999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H7AL73": {
@@ -11564,6 +12093,8 @@
   "A0A8H7B6L1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H7BA69": {
@@ -11595,6 +12126,8 @@
   "A0A8H7T9E0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H7TA34": {
@@ -11634,6 +12167,8 @@
   "A0A8H8REF5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8H8TP94": {
@@ -11869,6 +12404,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999999799,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8K0QVU0": {
@@ -11937,6 +12474,8 @@
   "A0A8T0CKP6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8T4GC90": {
@@ -11975,6 +12514,8 @@
   "A0A8T9B6P7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A8T9BID1": {
@@ -12218,6 +12759,9 @@
   },
   "A0A9D4YW44": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_004.01"
   },
   "A0A9E5JQF7": {
@@ -12268,17 +12812,27 @@
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 0.9910202215999999,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.976,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.98:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A9N8K7Q6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9N8K8S0": {
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 0.9961720038,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.958,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.96:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A9N8KDD8": {
@@ -12290,13 +12844,19 @@
   "A0A9N8KDR5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9N8KQU5": {
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 0.9910202215999999,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.976,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
     "exact_duplicate_of": "A0A9N8JJ55",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.98:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0A9N8LW45": {
@@ -12318,12 +12878,18 @@
   "A0A9N8P8U8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.906,
+    "e2_ref": "A0A074XUR3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A074XUR3@0.91:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9N8PHW9": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 1.0,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9N9KZU6": {
@@ -12460,12 +13026,16 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9933727106,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P3FDH2": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9988534137,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P3FEG6": {
@@ -12703,6 +13273,10 @@
   "A0A9P5EFM6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.977,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P5EKZ7": {
@@ -12755,6 +13329,8 @@
   "A0A9P6GJ74": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P6HVB7": {
@@ -12817,6 +13393,8 @@
   "A0A9P7GYL9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P7H8Y6": {
@@ -12826,6 +13404,10 @@
   "A0A9P7HED8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.967,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.97:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P7HTS4": {
@@ -12874,6 +13456,10 @@
   "A0A9P8D4C8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.983,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P8DQM0": {
@@ -12890,6 +13476,8 @@
   "A0A9P8FGK1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P8FHL0": {
@@ -12912,11 +13500,15 @@
   "A0A9P8FWZ9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P8G1J4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P8I4T9": {
@@ -12930,6 +13522,8 @@
   "A0A9P8JPI5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P8L9F7": {
@@ -13044,6 +13638,8 @@
   "A0A9P9G9A2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "function_basis": "e2_motif_mismatch:Q70LL3:--DvsDTD",
+    "override_rule": "e2_motif_mismatch_v162",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9P9GRI7": {
@@ -13114,6 +13710,8 @@
   "A0A9Q0B880": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9Q0BFU3": {
@@ -13153,6 +13751,8 @@
   "A0A9Q8P9T5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9Q8PHB6": {
@@ -13164,6 +13764,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9945265467,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9Q8TYU3": {
@@ -13175,7 +13777,9 @@
   "A0A9Q8WJV6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0A9Q0B880",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9Q9AI51": {
@@ -13253,6 +13857,8 @@
   "A0A9W4WKN5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W4XM63": {
@@ -13319,6 +13925,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9957167145,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W7SQG6": {
@@ -13349,6 +13957,8 @@
   "A0A9W8PUQ3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W8QZE9": {
@@ -13388,6 +13998,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999363571,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W8WMN3": {
@@ -13398,6 +14010,8 @@
   "A0A9W8X8F0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W8X9U2": {
@@ -13423,6 +14037,8 @@
   "A0A9W8ZQK8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9W9BIS0": {
@@ -13552,6 +14168,8 @@
   "A0A9W9XIB2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0A9X0AWP6": {
@@ -13631,6 +14249,9 @@
     "clade_id": "MR_CLD5_B01",
     "clade_lwr": 0.9999957653999999,
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": null
   },
   "A0A9X9LA03": {
@@ -13724,6 +14345,8 @@
   "A0AA37GMA1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AA37LA87": {
@@ -13734,11 +14357,17 @@
   "A0AA37MBQ6": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0AA37TCR8": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0AA37US51": {
@@ -13769,6 +14398,8 @@
   "A0AA38TXG8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AA38VAW6": {
@@ -13793,6 +14424,8 @@
   "A0AA38Y914": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AA39CI59": {
@@ -13993,12 +14626,18 @@
   },
   "A0AA49K3T1": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e2_identity": 0.957,
+    "e2_ref": "A0A1E7EXA4",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A1E7EXA4@0.96:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0AA49K4I1": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e2_identity": 0.965,
+    "e2_ref": "A0A0A7RP02",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A0A7RP02@0.96:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0AA49QB36": {
@@ -14106,6 +14745,8 @@
   "A0AAD4I8G8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD4KGU8": {
@@ -14247,6 +14888,8 @@
   "A0AAD8Q450": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD8Q9W5": {
@@ -14256,11 +14899,15 @@
   "A0AAD8UXI9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD9A424": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD9EE17": {
@@ -14296,12 +14943,16 @@
   "A0AAD9M044": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD9S7V6": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9960124592,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD9SGK5": {
@@ -14330,6 +14981,8 @@
   "A0AAD9Y995": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAD9YN24": {
@@ -14561,7 +15214,10 @@
     "subclade_id": "MR_CLD5_014.04"
   },
   "A0AAE4JGV5": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.976,
+    "e2_ref": "Q57101",
+    "function_basis": "experimental_ortholog:Q57101@0.98:same_clade"
   },
   "A0AAE4SYN2": {
     "clade_lwr": 0.9996648314
@@ -14581,6 +15237,8 @@
   "A0AAE8M4F5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAE8MJT6": {
@@ -14610,7 +15268,10 @@
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0AAF0P7U4": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.925,
+    "e2_ref": "A0A4P9TF16",
+    "function_basis": "experimental_ortholog:A0A4P9TF16@0.93:same_clade"
   },
   "A0AAF0PGD9": {
     "clade_id": "MR_CLD5_013",
@@ -14665,11 +15326,15 @@
   "A0AAI9XHR6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAI9YCK7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAI9YKC0": {
@@ -14679,11 +15344,15 @@
   "A0AAI9ZTF7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAJ0AFI0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAJ0BGY0": {
@@ -14704,6 +15373,8 @@
   "A0AAJ0DTG8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAJ0GBQ2": {
@@ -14829,11 +15500,15 @@
   "A0AAN6CA94": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN6DMU2": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN6DNG4": {
@@ -14843,6 +15518,8 @@
   "A0AAN6DTB8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN6DYA4": {
@@ -14869,6 +15546,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9996492763,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN6KUP7": {
@@ -14881,6 +15560,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9996456337,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN6M8T1": {
@@ -15084,6 +15765,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 1.0,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN7TBR8": {
@@ -15095,6 +15778,8 @@
   "A0AAN7TCJ9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN7UFW1": {
@@ -15121,6 +15806,8 @@
   "A0AAN7YFV7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN7YLE5": {
@@ -15142,6 +15829,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999591399,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAN8IM17": {
@@ -15307,6 +15996,8 @@
   "A0AAV9MTV0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAV9N165": {
@@ -15322,6 +16013,8 @@
   "A0AAV9NLA9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAV9NWD1": {
@@ -15339,6 +16032,8 @@
   "A0AAV9NXP9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAV9PEH9": {
@@ -15349,6 +16044,8 @@
   "A0AAV9PSJ0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAV9PVI3": {
@@ -15427,6 +16124,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9987617622,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAW0YR92": {
@@ -15569,6 +16268,8 @@
   "A0AAX4IN72": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0AAX4JLV5": {
@@ -15638,6 +16339,12 @@
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
     "subclade_id": "MR_CLD5_010.02"
   },
+  "A0AB38BLM1": {
+    "e1_representative": "A0AB38BLM1",
+    "evidence_level": "E1",
+    "func_class": "photoreceptor_unassigned",
+    "function_basis": "experimental:this_protein"
+  },
   "A0ABD5LYH2": {
     "clade_id": "MR_CLD5_014",
     "evidence_level": "E3",
@@ -15689,7 +16396,10 @@
     "function_basis": "motif+phylogeny:MR_CLD5_012"
   },
   "A0ABD5PQ40": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.92,
+    "e2_ref": "A0A4P9TF16",
+    "function_basis": "experimental_ortholog:A0A4P9TF16@0.92:same_clade"
   },
   "A0ABD5PRM2": {
     "clade_id": "MR_CLD5_013",
@@ -16085,8 +16795,12 @@
     "tentative_clade_name": "Chlorophyte channelrhodopsins"
   },
   "A0ABF7PQA2": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
     "clade_lwr": 1.0,
-    "e1_representative": "A0ABF7PQA2",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "tentative_clade_id": "MR_CLD5_003",
     "tentative_clade_name": "Chlorophyte channelrhodopsins"
   },
@@ -16133,8 +16847,13 @@
     "subclade_id": "MR_CLD5_010.02"
   },
   "A0ABN1HQC3": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABN1IYU7": {
@@ -16672,6 +17391,9 @@
   "A0ABP6XK90": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABP7CVE6": {
@@ -16836,6 +17558,9 @@
   "A0ABQ0Q1K1": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABQ1AAB0": {
@@ -16865,6 +17590,9 @@
   "A0ABQ1MD49": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABQ1Q656": {
@@ -17022,6 +17750,8 @@
   "A0ABQ7I7C8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABQ7J2Q8": {
@@ -17040,6 +17770,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9910691571,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABQ8K9W4": {
@@ -17073,6 +17805,8 @@
   "A0ABQ8R6I9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABQ8R8R0": {
@@ -17111,12 +17845,16 @@
   "A0ABQ9PZV5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0AAI9XHR6",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABQ9QRW8": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABQ9RK09": {
@@ -17130,7 +17868,9 @@
   "A0ABQ9SSU7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0AAI9XHR6",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0E0Z5": {
@@ -17141,12 +17881,16 @@
   "A0ABR0E9G9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0EHN1": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9998170732,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0F3H0": {
@@ -17200,6 +17944,8 @@
   "A0ABR0J0J9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0J382": {
@@ -17230,12 +17976,16 @@
   "A0ABR0KKH3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0KVS5": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9981808605,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0KW36": {
@@ -17248,6 +17998,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9998124771,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0LDQ6": {
@@ -17272,6 +18024,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999675514,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0R9K2": {
@@ -17286,7 +18040,9 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999591399,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0AAN8I8N8",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR0RTX1": {
@@ -17301,9 +18057,16 @@
     "tentative_clade_name": null
   },
   "A0ABR0TG20": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
     "clade_id": "MR_CLD5_007",
     "clade_lwr": 1.0000000001,
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "e2_identity": 0.956,
+    "e2_ref": "A0A074XU63",
+    "evidence_level": "E2",
+    "func_class": "proton_pump",
+    "function_basis": "experimental_ortholog:A0A074XU63@0.96:same_clade",
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0ABR0TLU8": {
@@ -17315,6 +18078,8 @@
   "A0ABR0TX68": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1EXR0": {
@@ -17351,6 +18116,8 @@
   "A0ABR1KKH4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1KQ64": {
@@ -17377,6 +18144,8 @@
   "A0ABR1MKF1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1N0T6": {
@@ -17388,7 +18157,9 @@
   "A0ABR1NK63": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
     "exact_duplicate_of": "A0ABR1MKF1",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1NYC0": {
@@ -17400,6 +18171,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9913736762,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1QI71": {
@@ -17411,12 +18184,16 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9964651986999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1R083": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9903457407,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1RAU5": {
@@ -17426,6 +18203,8 @@
   "A0ABR1RPK9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1S959": {
@@ -17452,18 +18231,24 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9971128814999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1VSL0": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9999999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1VWM7": {
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9940469641,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1W1X7": {
@@ -17478,6 +18263,8 @@
   "A0ABR1XIL7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1XZY0": {
@@ -17488,6 +18275,8 @@
   "A0ABR1YI02": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR1YU25": {
@@ -17520,6 +18309,8 @@
   "A0ABR2XA05": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR2XXQ3": {
@@ -17608,6 +18399,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9980656214,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR3TRU8": {
@@ -17619,6 +18412,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 1.0,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR3UJE5": {
@@ -17659,6 +18454,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9988539936999999,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR3XI66": {
@@ -17703,6 +18500,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9998338571,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ABR4BDP5": {
@@ -17797,6 +18596,9 @@
   },
   "A0ABR4NLF2": {
     "clade_id": "MR_CLD5_004",
+    "evidence_level": "E3",
+    "func_class": "enzyme_rhodopsin",
+    "function_basis": "motif+phylogeny:MR_CLD5_004",
     "subclade_id": "MR_CLD5_004.02"
   },
   "A0ABR4NMB7": {
@@ -17834,11 +18636,17 @@
   "A0ABR5H6Y2": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABR5HG14": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABR6K4I3": {
@@ -17847,8 +18655,13 @@
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABR6N636": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABR6WE89": {
@@ -17921,8 +18734,13 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0ABR9BWN3": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABR9ULD0": {
@@ -17963,8 +18781,13 @@
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0ABS1Z6C5": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABS2D0C9": {
@@ -18002,8 +18825,13 @@
     "subclade_id": "MR_CLD5_010.02"
   },
   "A0ABS3KVR5": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABS3T1C2": {
@@ -18095,6 +18923,9 @@
   "A0ABS8I594": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "func_class": "anion_pump",
+    "function_basis": "curated_rule:MR_CLD5_B01_TSD_TSA_anion_pump:TSD",
+    "override_rule": "MR_CLD5_B01_TSD_TSA_anion_pump",
     "subclade_id": null
   },
   "A0ABS9BDT5": {
@@ -18186,6 +19017,9 @@
   "A0ABT3JDL8": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABT3SYW1": {
@@ -18217,8 +19051,13 @@
     "clade_lwr": 0.999999917
   },
   "A0ABT6IL25": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABT6R1U8": {
@@ -18274,6 +19113,9 @@
   "A0ABT8BN08": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABT8C2L8": {
@@ -18317,10 +19159,16 @@
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0ABU2EWD0": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.996,
+    "e2_ref": "Q57101",
+    "function_basis": "experimental_ortholog:Q57101@1.00:same_clade"
   },
   "A0ABU2F0J9": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.981,
+    "e2_ref": "Q48314",
+    "function_basis": "experimental_ortholog:Q48314@0.98:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "A0ABU2F6D9": {
@@ -18421,8 +19269,13 @@
     "subclade_id": "MR_CLD5_018.02"
   },
   "A0ABU5LJT3": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABU5LT17": {
@@ -18447,6 +19300,9 @@
   "A0ABU7TSG0": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABU7V4U0": {
@@ -18471,8 +19327,13 @@
     "placement_call": "assigned"
   },
   "A0ABU8H3H6": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABU8M976": {
@@ -18518,12 +19379,18 @@
   "A0ABV0A173": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
     "exact_duplicate_of": "A0A0C6F7V1",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABV0K751": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": null
   },
   "A0ABV0KBG9": {
@@ -18534,6 +19401,9 @@
   "A0ABV0KNY1": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": null
   },
   "A0ABV0KRS0": {
@@ -18549,6 +19419,9 @@
   "A0ABV1R016": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABV2SCY6": {
@@ -18598,7 +19471,10 @@
   "A0ABV3XEE1": {
     "clade_id": "MR_CLD5_018",
     "clade_lwr": 0.999026294,
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e2_identity": 0.941,
+    "e2_ref": "A0A1I5IH27",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A1I5IH27@0.94:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0ABV3XGA3": {
@@ -18949,8 +19825,11 @@
   "A0ABW8WH70": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0ABW8X568",
+    "evidence_level": "E1",
     "exact_duplicate_of": "A0A0C1N3L3",
-    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "override_rule": null,
     "subclade_id": null
   },
@@ -18966,8 +19845,11 @@
   "A0ABW8X568": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0ABW8X568",
+    "evidence_level": "E1",
     "exact_duplicate_of": "A0A0C1N3L3",
-    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "override_rule": null,
     "subclade_id": null
   },
@@ -19012,8 +19894,13 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0ABX0YGJ2": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABX1GT96": {
@@ -19048,13 +19935,21 @@
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0ABX2JGI8": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABX2P4Q5": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABX2PX43": {
@@ -19091,8 +19986,13 @@
     "subclade_id": "MR_CLD5_007.04"
   },
   "A0ABX3IUA8": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABX5PZH6": {
@@ -19214,8 +20114,13 @@
     "status_reason": "PF18761_retinal_site_nonK:T"
   },
   "A0ABY2Z8A7": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABY2ZGF0": {
@@ -19234,8 +20139,13 @@
     "subclade_id": "MR_CLD5_018.01"
   },
   "A0ABY4X9P0": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTS",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABY4YHB5": {
@@ -19267,7 +20177,10 @@
   "A0ABY5IGE0": {
     "clade_id": "MR_CLD5_017",
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e2_identity": 0.988,
+    "e2_ref": "E0WCL9",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:E0WCL9@0.99:same_clade",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A0ABY5L7H1": {
@@ -19281,6 +20194,9 @@
   "A0ABY5SZY8": {
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABY5T0N1": {
@@ -19399,8 +20315,13 @@
     "subclade_id": "MR_CLD5_007.02"
   },
   "A0ABZ2FQU4": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ABZ2WG62": {
@@ -19476,6 +20397,8 @@
   "A0ACB6FSP5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ACB6FST4": {
@@ -19653,6 +20576,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9975116021,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ACC0QHN0": {
@@ -19841,6 +20766,8 @@
   "A0ACC2XCL7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "A0ACC2Z1W4": {
@@ -19890,6 +20817,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9982444752,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ACC3DUW9": {
@@ -19913,6 +20842,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9959707953,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "A0ACC3MTQ0": {
@@ -19978,6 +20909,9 @@
   },
   "A0ACC6VF42": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.978,
+    "e2_ref": "Q48314",
+    "function_basis": "experimental_ortholog:Q48314@0.98:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "A0ACC6VKE2": {
@@ -19985,7 +20919,10 @@
     "subclade_id": "MR_CLD5_014.03"
   },
   "A0ACC6VKK8": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.972,
+    "e2_ref": "Q57101",
+    "function_basis": "experimental_ortholog:Q57101@0.97:same_clade"
   },
   "A0ACC6VKN1": {
     "clade_id": "MR_CLD5_014",
@@ -20476,8 +21413,14 @@
     "subclade_id": "MR_CLD5_018.03"
   },
   "A0ACG3TNS7": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=proton_pump; motif=sensory_like; action=flag_only_E4_curated_rule",
     "clade_id": "MR_CLD5_010",
     "clade_name": "Xenorhodopsins, ASR and bacterial DTG/DTA rhodopsins",
+    "evidence_level": "E4",
+    "func_class": "proton_pump",
+    "function_basis": "curated_rule:DTG_DTS_proton_pump_branch:DTG",
+    "override_rule": "DTG_DTS_proton_pump_branch",
     "subclade_id": "MR_CLD5_010.01"
   },
   "A0ACG3U029": {
@@ -20504,8 +21447,11 @@
   "A0ACG4GZA6": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "e1_representative": "A0ABW8X568",
+    "evidence_level": "E1",
     "exact_duplicate_of": "A0A0C1N3L3",
-    "function_basis": "legacy_v14_motif_untestable:TSD",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "override_rule": null,
     "subclade_id": null
   },
@@ -20631,13 +21577,17 @@
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 0.9977428225,
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e1_representative": "A4GIH8",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A4GIJ7": {
     "clade_id": "MR_CLD5_017",
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e1_representative": "A4GIJ7",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A4UHT3": {
@@ -20676,29 +21626,41 @@
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 1.0,
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e2_identity": 0.996,
+    "e2_ref": "Q4FMZ3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q4FMZ3@1.00:same_clade",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A6YQL5": {
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 1.0,
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e2_identity": 1.0,
+    "e2_ref": "Q4FMZ3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q4FMZ3@1.00:same_clade",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A6YQL7": {
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 1.0,
     "clade_name": "Proteorhodopsins and relatives",
+    "e2_identity": 0.996,
+    "e2_ref": "Q4FMZ3",
+    "evidence_level": "E2",
     "exact_duplicate_of": "A6YQL4",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "function_basis": "experimental_ortholog:Q4FMZ3@1.00:same_clade",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A6YQM0": {
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 1.0,
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e2_identity": 0.992,
+    "e2_ref": "Q4FMZ3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q4FMZ3@0.99:same_clade",
     "subclade_id": "MR_CLD5_017.01"
   },
   "A7E8I6": {
@@ -21242,6 +22204,11 @@
   },
   "A7WQE1": {
     "clade_id": "MR_CLD5_018",
+    "e1_representative": "A7WQE1",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A7WQE3": {
@@ -21251,10 +22218,18 @@
   },
   "A7WQE8": {
     "clade_id": "MR_CLD5_018",
+    "e1_representative": null,
+    "e2_identity": 1.0,
+    "e2_ref": "A7WQE1",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A7WQE1@1.00:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A7WQF1": {
     "clade_id": "MR_CLD5_018",
+    "e2_identity": 0.988,
+    "e2_ref": "A7WQE1",
+    "function_basis": "experimental_ortholog:A7WQE1@0.99:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "A9XR66": {
@@ -21637,7 +22612,9 @@
   },
   "B4Y103": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "B4Y103",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "B4Y105": {
@@ -21658,6 +22635,7 @@
   "B6ETT0": {
     "clade_id": "MR_CLD5_007",
     "clade_name": "LR / NOP-1-like rhodopsins (fungi and chlorophytes)",
+    "protein_name": "Opsin-like protein OpsA",
     "subclade_id": "MR_CLD5_007.04"
   },
   "B6HNC0": {
@@ -21962,7 +22940,10 @@
   },
   "C0K2L1": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e2_identity": 0.996,
+    "e2_ref": "A0A1D9E0H1",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A1D9E0H1@1.00:same_clade",
     "subclade_id": "MR_CLD5_018.01"
   },
   "C0K2L2": {
@@ -21972,8 +22953,10 @@
   },
   "C0K2L3": {
     "clade_id": "MR_CLD5_018",
+    "e1_representative": "A0A060JDQ1",
+    "evidence_level": "E1",
     "exact_duplicate_of": "A0A060JDQ1",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "C0K2L4": {
@@ -22098,6 +23081,8 @@
   "C7ZG90": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "C8VHR6": {
@@ -22125,6 +23110,9 @@
   },
   "D2SCA9": {
     "clade_id": "MR_CLD5_018",
+    "e1_representative": "D2SCA9",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.02"
   },
   "D2Y5H2": {
@@ -22417,6 +23405,9 @@
   "D7CVU5": {
     "clade_id": "MR_CLD5_B01",
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient",
     "subclade_id": null
   },
   "D7CW88": {
@@ -22460,7 +23451,9 @@
   "E0WCL9": {
     "clade_id": "MR_CLD5_017",
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e1_representative": "E0WCL9",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_017.01"
   },
   "E1ZU51": {
@@ -22583,6 +23576,10 @@
   "F1D6U4": {
     "clade_id": "MR_CLD5_006",
     "clade_name": "Dinoflagellate DTD/DTE rhodopsins",
+    "e2_identity": 0.992,
+    "e2_ref": "A0A0B4P477",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A0B4P477@0.99:same_clade",
     "subclade_id": "MR_CLD5_006.01"
   },
   "F1D6U5": {
@@ -22722,7 +23719,9 @@
   },
   "F8UVI5": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "F8UVI5",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "F9XBB4": {
@@ -22799,6 +23798,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 1.0,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "G3AF18": {
@@ -22845,7 +23846,9 @@
   },
   "G8HK98": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "G8HK98",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "G8HK99": {
@@ -22860,7 +23863,9 @@
   },
   "G8HKA1": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "G8HKA1",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "G8YTK4": {
@@ -22921,6 +23926,8 @@
   "H1V318": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "H2AQK5": {
@@ -23161,6 +24168,8 @@
   "H6C3U7": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "H7FTF2": {
@@ -23205,6 +24214,8 @@
   "I2G100": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "I2G4K9": {
@@ -23217,7 +24228,12 @@
     "tentative_clade_name": "CarO-like fungal rhodopsins"
   },
   "I4DST7": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e1_representative": null,
+    "e2_identity": 0.921,
+    "e2_ref": "A0A4P9TF16",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:A0A4P9TF16@0.92:same_clade"
   },
   "I4Y6X6": {
     "clade_id": "MR_CLD5_007",
@@ -23324,6 +24340,8 @@
   "K3VR89": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "K4IBD6": {
@@ -23427,6 +24445,9 @@
     "clade_id": "MR_CLD5_B01",
     "clade_lwr": 0.9991671236,
     "clade_name": "Cyanobacterial-type Cl- pumps, TSD/TSA (backbone group)",
+    "func_class": "anion_pump",
+    "function_basis": "curated_rule:MR_CLD5_B01_TSD_TSA_anion_pump:TSD",
+    "override_rule": "MR_CLD5_B01_TSD_TSA_anion_pump",
     "subclade_id": null
   },
   "L0AG52": {
@@ -23520,6 +24541,15 @@
     "tentative_clade_id": null,
     "tentative_clade_name": null
   },
+  "L1IBI6": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=light_gated_channel; motif=proton_pump; action=flag_only_E2",
+    "e2_identity": 1.0,
+    "e2_ref": "A0A172M4I5",
+    "evidence_level": "E2",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental_ortholog:A0A172M4I5@1.00:identical_domain"
+  },
   "L1IFJ7": {
     "clade_lwr": 0.0
   },
@@ -23574,6 +24604,14 @@
   },
   "L1JDJ3": {
     "tentative_clade_id": "MR_CLD5_004"
+  },
+  "L1JET8": {
+    "call_conflict": 1,
+    "call_conflict_detail": "v14=light_gated_channel; motif=proton_pump; action=flag_only_E1",
+    "e1_representative": "L1JET8",
+    "evidence_level": "E1",
+    "func_class": "light_gated_channel",
+    "function_basis": "experimental:this_protein"
   },
   "L1JMR9": {
     "clade_id": "MR_CLD5_005",
@@ -23632,6 +24670,8 @@
   "L2FDF3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "L8G6X3": {
@@ -23657,7 +24697,11 @@
     "subclade_id": "MR_CLD5_013.01"
   },
   "L9W9L9": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_012"
   },
   "L9WGU1": {
     "clade_id": "MR_CLD5_012",
@@ -23748,7 +24792,10 @@
     "tentative_clade_id": "MR_CLD5_014"
   },
   "M0CK77": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 0.903,
+    "e2_ref": "A0A4P9TF16",
+    "function_basis": "experimental_ortholog:A0A4P9TF16@0.90:same_clade"
   },
   "M0CMC8": {
     "clade_id": "MR_CLD5_013",
@@ -23874,7 +24921,12 @@
   },
   "M0JG49": {
     "clade_id": "MR_CLD5_013",
+    "e1_representative": "P94853",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
     "exact_duplicate_of": "P94853",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_013.01"
   },
   "M0JSR0": {
@@ -23885,6 +24937,9 @@
   },
   "M0K8H9": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.971,
+    "e2_ref": "Q48314",
+    "function_basis": "experimental_ortholog:Q48314@0.97:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "M0KDP3": {
@@ -23914,6 +24969,9 @@
   },
   "M0LGL2": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.974,
+    "e2_ref": "Q48314",
+    "function_basis": "experimental_ortholog:Q48314@0.97:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "M0LHI0": {
@@ -24013,7 +25071,9 @@
   },
   "M1PFK4": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "M1PFK4",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "M1XK96": {
@@ -24064,6 +25124,8 @@
   "M2SDG4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "M2SED9": {
@@ -24096,6 +25158,8 @@
   "M2ZRP1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "M3A7B2": {
@@ -24191,12 +25255,16 @@
   },
   "M9RHM7": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "M9RHM7",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "M9RSC0": {
     "clade_id": "MR_CLD5_018",
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "M9RSC0",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "N0DKS8": {
@@ -24223,6 +25291,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9908151013,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "N1PYR2": {
@@ -24253,6 +25323,10 @@
   "N1RU27": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.983,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.98:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "N1SB47": {
@@ -24361,13 +25435,22 @@
   "P33970": {
     "clade_id": "MR_CLD5_013",
     "clade_lwr": 0.9937792088,
+    "e1_representative": "P33970",
+    "evidence_level": "E1",
+    "func_class": "anion_pump",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_013.01"
   },
   "P33971": {
     "clade_id": "MR_CLD5_012"
   },
   "P33972": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e2_identity": 1.0,
+    "e2_ref": "Q5UXY6",
+    "evidence_level": "E2",
+    "func_class": "proton_pump",
+    "function_basis": "experimental_ortholog:Q5UXY6@1.00:same_clade"
   },
   "P38079": {
     "tentative_clade_id": "MR_CLD5_009",
@@ -24393,11 +25476,18 @@
   },
   "P71411": {
     "clade_id": "MR_CLD5_014",
-    "function_basis": "motif+phylogeny:MR_CLD5_014",
+    "e1_representative": "P71411",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_014.04"
   },
   "P94853": {
     "clade_id": "MR_CLD5_013",
+    "e1_representative": "P94853",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_013.01"
   },
   "P94854": {
@@ -24418,12 +25508,22 @@
   },
   "Q104L4": {
     "clade_id": "MR_CLD5_003",
-    "function_basis": "motif+phylogeny:MR_CLD5_003",
+    "e1_representative": "Q104L4",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_003.01"
   },
   "Q12117": {
     "tentative_clade_id": "MR_CLD5_009",
     "tentative_clade_name": "CarO-like fungal rhodopsins"
+  },
+  "Q18DH5": {
+    "call_conflict": 0,
+    "call_conflict_detail": null,
+    "e1_representative": null,
+    "evidence_level": "E5",
+    "func_class": "unresolved",
+    "function_basis": "insufficient"
   },
   "Q18DH8": {
     "clade_id": "MR_CLD5_B02",
@@ -24433,6 +25533,11 @@
     "clade_id": "MR_CLD5_013",
     "function_basis": "motif+phylogeny:MR_CLD5_013",
     "subclade_id": "MR_CLD5_013.01"
+  },
+  "Q1AJZ3": {
+    "e1_representative": "Q1AJZ3",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein"
   },
   "Q1AUE6": {
     "clade_id": "MR_CLD5_011",
@@ -24470,6 +25575,9 @@
   },
   "Q2RZM2": {
     "clade_id": "MR_CLD5_014",
+    "e1_representative": null,
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_014",
     "subclade_id": "MR_CLD5_014.03"
   },
   "Q2S2F8": {
@@ -24535,6 +25643,11 @@
   },
   "Q48315": {
     "clade_id": "MR_CLD5_013",
+    "e1_representative": null,
+    "e2_identity": 0.981,
+    "e2_ref": "Q48314",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q48314@0.98:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "Q48334": {
@@ -24545,7 +25658,9 @@
     "clade_id": "MR_CLD5_017",
     "clade_lwr": 1.0,
     "clade_name": "Proteorhodopsins and relatives",
-    "function_basis": "motif+phylogeny:MR_CLD5_017",
+    "e1_representative": "Q4FMZ3",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_017.01"
   },
   "Q4WAI5": {
@@ -24566,7 +25681,12 @@
     "clade_id": "MR_CLD5_012"
   },
   "Q57101": {
-    "clade_id": "MR_CLD5_012"
+    "clade_id": "MR_CLD5_012",
+    "e1_representative": "Q57101",
+    "e2_identity": null,
+    "e2_ref": null,
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein"
   },
   "Q59TA5": {
     "exact_duplicate_of": "C5K445",
@@ -24715,6 +25835,10 @@
   "Q70LL3": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e1_representative": "Q70LL3",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
+    "override_rule": null,
     "subclade_id": "MR_CLD5_009.01"
   },
   "Q7NP59": {
@@ -24826,6 +25950,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.999976069,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "R7YZA4": {
@@ -24868,6 +25994,7 @@
     "clade_source": "reference_tip",
     "exact_duplicate_of": "B6ETT0",
     "placement_call": null,
+    "protein_name": "Opsin-like protein OpsA",
     "subclade_id": "MR_CLD5_007.04"
   },
   "S0ELR6": {
@@ -24875,7 +26002,11 @@
     "clade_lwr": null,
     "clade_name": "CarO-like fungal rhodopsins",
     "clade_source": "reference_tip",
+    "e1_representative": "Q70LL3",
+    "evidence_level": "E1",
     "exact_duplicate_of": "Q70LL3",
+    "function_basis": "experimental:this_protein",
+    "override_rule": null,
     "placement_call": null,
     "subclade_id": "MR_CLD5_009.01"
   },
@@ -24896,6 +26027,8 @@
   "S3CCA5": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "S3CWA7": {
@@ -24915,7 +26048,9 @@
   "S5P0D3": {
     "clade_id": "MR_CLD5_018",
     "clade_lwr": 0.9942303659999999,
-    "function_basis": "motif+phylogeny:MR_CLD5_018",
+    "e1_representative": "S5P0D3",
+    "evidence_level": "E1",
+    "function_basis": "experimental:this_protein",
     "subclade_id": "MR_CLD5_018.01"
   },
   "S6D1T7": {
@@ -25005,6 +26140,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9912434665000001,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "U2E6R7": {
@@ -25028,6 +26165,8 @@
   "U5HEP1": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.02"
   },
   "U5T7D4": {
@@ -25244,6 +26383,9 @@
   },
   "V5TN64": {
     "clade_id": "MR_CLD5_013",
+    "e2_identity": 0.974,
+    "e2_ref": "Q48314",
+    "function_basis": "experimental_ortholog:Q48314@0.97:same_clade",
     "subclade_id": "MR_CLD5_013.01"
   },
   "W0AB97": {
@@ -25495,6 +26637,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9968672628,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "W6YU18": {
@@ -25505,6 +26649,8 @@
   "W6ZDJ0": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "W6ZW30": {
@@ -25522,6 +26668,8 @@
     "clade_id": "MR_CLD5_009",
     "clade_lwr": 0.9980332616,
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "W7I078": {
@@ -25536,6 +26684,10 @@
   "W7MVX6": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.986,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.99:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "W7NDZ5": {
@@ -25582,6 +26734,8 @@
   "W9VTK4": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "W9WK22": {
@@ -25637,6 +26791,8 @@
   "W9ZM64": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "evidence_level": "E3",
+    "function_basis": "motif+phylogeny:MR_CLD5_009",
     "subclade_id": "MR_CLD5_009.01"
   },
   "X0BKD6": {
@@ -25646,6 +26802,10 @@
   "X0BZD9": {
     "clade_id": "MR_CLD5_009",
     "clade_name": "CarO-like fungal rhodopsins",
+    "e2_identity": 0.986,
+    "e2_ref": "Q70LL3",
+    "evidence_level": "E2",
+    "function_basis": "experimental_ortholog:Q70LL3@0.99:same_clade",
     "subclade_id": "MR_CLD5_009.01"
   },
   "X0C264": {

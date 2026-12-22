@@ -4,7 +4,7 @@
  * phylogeny/explorer.json, and the IQ-TREE run1 support source).
  *
  * Every file is fetched lazily, at most once per page load, from the release-versioned
- * directory named by data/current.json (e.g. data/v2.1.0/). URLs contain the release, so
+ * directory named by data/current.json (e.g. data/v2.2.0/). URLs contain the release, so
  * browser caching is release-keyed. Lightweight pages (Home, About) never call
  * loadRecordsIndex/loadAccessions/loadRecord/loadCorpusFasta.
  */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.1.0).
+"""Deterministic SQLite -> static JSON exporter for the MicroRhodoDB website (dataset v2.2.0).
 
 Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonschema for the habitat sidecar).
 
@@ -7,7 +7,7 @@ Implements docs/website/WEB_DATA_CONTRACT.md. Standard library only (plus jsonsc
     python tools/export_web_data.py --db PATH --repo . --out web/public/data
 
 Inputs (all opened read-only, all checksum-verified before anything is written):
-    releases/v2.1.0/db/microrhododb_v2.1.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
+    releases/v2.2.0/db/microrhododb_v2.2.0.sqlite      SHA-256 must equal EXPECTED_DB_SHA256
     refpkg/MR_RT_005/{tree,clades,tips.tsv}            SHA-256 must match refpkg/MR_RT_005/SHA256SUMS
     releases/*/structures/<acc>_esmfold.pdb            SHA-256 must equal PREDICTED_SHA256
 
@@ -35,12 +35,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SCHEMA_VERSION = "1.6.0"  # 1.6.0: MR_RT_005 / MR_CLD5, support per search, published clades (WEB_DATA_CONTRACT.md section 20)
-DATASET_RELEASE = "2.1.0"
-WEBSITE_VERSION = "2.1.0"
+DATASET_RELEASE = "2.2.0"
+WEBSITE_VERSION = "2.2.0"
 DB_REL = f"releases/v{DATASET_RELEASE}/db/microrhododb_v{DATASET_RELEASE}.sqlite"
-EXPECTED_DB_SHA256 = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
+EXPECTED_DB_SHA256 = "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24"
 AUDIT_REL = DB_REL.replace(".sqlite", "_audit.sqlite")
-EXPECTED_AUDIT_SHA256 = "3856cb1512d232a3d151728ad51722c5c1649f8eaf8d1e88fb1e3ce09264846e"
+EXPECTED_AUDIT_SHA256 = "8796cc0adb48cb52ceb206d371afaeef7e0f9d38efd76efc047c7376b54e3f01"
 TREE_ID, SCHEME = "MR_RT_005", "MR_CLD5"            # the canonical tree of the release (docs/adr/0007)
 OLD_TREE_ID, OLD_SCHEME = "MR_RT_003", "MR_CLD3"   # the canonical tree of v1.5.0 to v2.0.1
 REFPKG = f"refpkg/{TREE_ID}"
@@ -1174,7 +1174,8 @@ def export(repo, db, out, expected_sha=EXPECTED_DB_SHA256, habitat=True, audit_d
             "source_path": str(src.relative_to(repo)), "db_pdb_file": p["pdb_file"], "sha256": h,
             "bytes": len(data), "bfactor_scale": "fraction_0_1", "subfamily": p["subfamily"], "note": p["note"]})
     # publications
-    pubs = {r["publication_id"]: r for r in rows(con, "SELECT p.*, doi_corrected, verdict_summary FROM publication p JOIN audit.publication_check USING (publication_id) ORDER BY publication_id")}
+    # A publication added after v2.1.0 has no DOI check in the audit file: its two check fields are null.
+    pubs = {r["publication_id"]: r for r in rows(con, "SELECT p.*, doi_corrected, verdict_summary FROM publication p LEFT JOIN audit.publication_check USING (publication_id) ORDER BY publication_id")}
     alinks = rows(con, """SELECT a.*, m.source_acc, m.measurement_id AS assertion_id,
                                  coalesce(a.assertion_override, m.value_text) AS assertion
                           FROM measurement_publication a JOIN measurement m USING (measurement_id)

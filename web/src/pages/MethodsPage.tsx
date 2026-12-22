@@ -62,7 +62,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
   const [m, s, v, c, ev, st, wl, dl] = d;
   const repo = dl.citation["repository-code"] ?? "https://github.com/CongjianL/MicroRhodoDB";
   const doc = (p: string) => `${repo}/blob/${dl.release.tag}/${p}`;
-  // v2.1.0 has no releases/v2.1.0/ directory in git: its notes are on the GitHub Release page.
+  // v2.2.0 has no releases/v2.2.0/ directory in git: its notes are on the GitHub Release page.
   const notes = dl.release_history.find((h) => h.release === dl.release.tag)?.release_notes ?? null;
   const den = s.denominators;
   const val = ev.validation;
@@ -96,6 +96,11 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
         <Q>{v.evidence_level_source.text}</Q>
         <p className="font-medium">{v.evidence_note}</p>
         <ul className="list-disc pl-5">{v.evidence_level.map((e) => <li key={e.level}><strong>{e.level}</strong>: {e.definition}</li>)}</ul>
+        <p data-testid="methods-signed-exceptions">Signed exceptions (v2.2.0): the rules give E2–E4 only to Type-I members, but 12 counted records that
+          are not members carry a signed E1 or E2 call. Two calls are E2 by signed decision rather than by the transfer rule:{" "}
+          <a href={href.record("MRDB000043")}>MRDB000043</a>, whose whole sequence matches part of its E1 relative (below the coverage
+          cut-off), and <a href={href.record("MRDB004541")}>MRDB004541</a>, whose first 300 residues equal its E1 relative; neither it nor
+          that relative has a clade.</p>
         <p>Engineered constructs: {POLICY_SUMMARY.engineered}</p>
         <p className="text-sm text-ink-2" data-testid="methods-policy-source">{POLICY_SOURCE}</p>
         <Q><span data-testid="methods-engineered-policy">{ev.engineered_policy}</span></Q>
@@ -181,7 +186,7 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
       <Sec id="docs" title="Documentation">
         <ul className="list-disc space-y-1.5 pl-5">
           <li><Ext href={doc("docs/SCIENTIFIC_SCOPE.md")}>Scientific scope</Ext> (design history and current-state notes)</li>
-          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.1.0/data_dictionary_v210.tsv"}>data dictionary</Ext></li>
+          <li><Ext href={doc("docs/DATA_MODEL.md")}>Data model</Ext> and the <Ext href={"https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.2.0/data_dictionary_v220.tsv"}>data dictionary</Ext></li>
           <li><Ext href={doc("docs/BUILD_PIPELINE.md")}>Build pipeline</Ext> and <Ext href={doc("docs/LEGACY_AND_MISSING_COMPONENTS.md")}>legacy and missing components</Ext></li>
           <li>{notes
             ? <Ext href={doc(`releases/${dl.release.tag}/${notes}`)}>Release notes {dl.release.tag}</Ext>

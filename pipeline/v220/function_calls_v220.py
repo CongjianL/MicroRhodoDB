@@ -19,6 +19,7 @@ E2 needs the MMseqs2 hits of every record against the E1 records, frozen in cura
 
   function_calls_v220.py hits <core db with the decisions> e2_hits_v220.tsv [threads]
 """
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -62,6 +63,21 @@ def donors(rows, hits, clade):
     return out
 
 
+MISMATCH_RULE = "e2_motif_mismatch_v162"
+MISMATCH_BASIS = re.compile(r"e2_motif_mismatch:([^:]+):([^:]+)vs([^:]+)")
+
+
+def declines(row, before, after, entries):
+    """A signed E2 motif-mismatch ruling (e2_motif_mismatch_v162, as V220-C4 gives MRDB001089) keeps an unresolved E5 call
+    and names the E1 record whose transfer it declines in its basis (e2_motif_mismatch:<source_acc>:<motif>vs<motif>). It
+    stands while that record is the only one that can transfer to the call, with the class it had when the ruling was
+    signed: a new or another E1 record, or a class change of the named one, needs a new decision. before/after: the E1
+    records that could transfer before and after the decisions (a ruling signed with them has none before)."""
+    m = MISMATCH_BASIS.fullmatch(row["basis"] or "")
+    return (bool(m) and row["override_rule"] == MISMATCH_RULE and (row["func_class"], row["evidence_level"]) == ("unresolved", "E5")
+            and bool(after) and {t for t, _ in after} == {entries.get(m.group(1))} and (not before or before == after))
+
+
 def agrees(row, donors):
     """A signed E2 call that every E1 record able to transfer to it agrees with (V220-C3 signs E2 calls the ladder cannot
     give, for records outside the core membership)."""
@@ -75,6 +91,8 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     new, consensus = v210.calls(after, entries, new_hits, *clades)
     fixed = {a for a, r in before.items() if v210.is_signed(r)} | V210_SIGNED_RECORDS
     off = [a for a, r in before.items() if a not in fixed and any(old[a][f] != r[f] for f in v210.CALL)]
+    # a decision that gives a call a signed ruling (such as e2_motif_mismatch_v162) fixes it as well
+    fixed |= {a for a, r in after.items() if v210.is_signed(r)}
     if off:
         raise ValueError(f"the rules do not give the published calls: {off[:10]}")
     donors_before, donors_after = donors(before, old_hits, clades[0]), donors(after, new_hits, clades[0])
@@ -83,7 +101,8 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
         call = dict(new[acc])
         if acc in signed or acc in fixed:
             confirmed = (r["evidence_level"] == "E1" or transfer(r) and transfer(r) == transfer(call)
-                         or agrees(r, donors_after.get(acc)))
+                         or agrees(r, donors_after.get(acc))
+                         or declines(r, donors_before.get(acc), donors_after.get(acc), entries))
             if donors_after.get(acc) != donors_before.get(acc) and not confirmed:
                 raise ValueError(f"{acc}: the E1 records that can transfer to this signed call changed")
             call = {"clade_function": call["clade_function"]}

@@ -106,7 +106,8 @@ function Body({ data }: { data: Downloads }) {
         <ul><AssetRow file={bundle} /></ul>
       </Section>
       <Section id="dl-structures" title="Structures">
-        <p>The index links to models hosted by AlphaFold DB under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p>The structure index and archive are historical snapshots of v1.7.0; the current PDB links of each record are in the core
+          database and on its record page. The index links to models hosted by AlphaFold DB under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
         <ul>{structureAssets.map((file) => <AssetRow key={file.name} file={file} />)}</ul>
       </Section>
       <Section id="dl-tree" title="Phylogenetic tree">

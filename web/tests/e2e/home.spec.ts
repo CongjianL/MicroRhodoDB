@@ -17,18 +17,18 @@ test.describe("Home", () => {
     for (const id of ["records_counted", "source_entries", "typeI_candidates", "records_with_pdb", "records_with_afdb", "call_conflict"]) {
       await expect(page.getByTestId(`ctx-${id}`)).toHaveText(fmt(metric(S, id)));
     }
-    // frozen v2.1.0 headline values: records (unique sequences) with their source entries beside them
+    // frozen v2.2.0 headline values: records (unique sequences) with their source entries beside them
     await expect(page.getByTestId("stat-records-value")).toHaveText("5,299");
-    await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,293");
+    await expect(page.getByTestId("ctx-records_counted")).toHaveText("5,292");
     await expect(page.getByTestId("ctx-source_entries")).toHaveText("5,466");
-    await expect(page.getByTestId("context-metrics")).toContainText("5,460 source entries");
+    await expect(page.getByTestId("context-metrics")).toContainText("5,459 source entries");
     await expect(page.getByTestId("release-line")).toContainText("5,299 records");
     await expect(page.getByTestId("release-line")).toContainText("5,466 UniProtKB source entries");
     await expect(page.getByTestId("stat-tips")).toContainText("18 level-1 clades + 2 backbone groups");
-    await expect(page.getByTestId("stat-e1")).toContainText("of 5,293 counted records");
+    await expect(page.getByTestId("stat-e1")).toContainText("of 5,292 counted records");
     await expect(page.getByTestId("stat-members")).toContainText("of 5,299 records");
-    await expect(page.getByTestId("release-line")).toContainText("v2.1.0");
-    await expect(page.getByTestId("footer-release")).toContainText("2.1.0");
+    await expect(page.getByTestId("release-line")).toContainText("v2.2.0");
+    await expect(page.getByTestId("footer-release")).toContainText("2.2.0");
     expect(watch.errors).toEqual([]);
   });
 
@@ -40,7 +40,7 @@ test.describe("Home", () => {
     await expect(mem.locator("svg").first()).toBeVisible();
     await expect(ev.locator("svg").first()).toBeVisible();
     await expect(mem).toContainText("5,299");
-    await expect(ev).toContainText("5,293");
+    await expect(ev).toContainText("5,292");
     // data tables (accessible alternative to the charts)
     await mem.locator("summary").first().click();
     await ev.locator("summary").first().click();
@@ -112,7 +112,7 @@ test.describe("Home", () => {
 test("About does not download the full database and states provenance", async ({ page, watch }) => {
   await page.goto("#/about");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("About");
-  await expect(page.locator("main")).toContainText("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
+  await expect(page.locator("main")).toContainText("c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24");
   await expect(page.getByText("Phylogenetic uncertainty", { exact: true })).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   for (const f of watch.dataFiles()) for (const re of HEAVY) expect(f, `About requested ${f}`).not.toMatch(re);

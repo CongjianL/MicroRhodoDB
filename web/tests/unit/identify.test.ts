@@ -10,7 +10,7 @@ import { IDENTIFY_DATABASE } from "../../src/data/release";
 import { parseVerdictFile } from "../../src/lib/identify";
 
 const WEB = resolve(__dirname, "../..");
-const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v2.1.0.json"), "utf8");
+const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v2.2.0.json"), "utf8");
 /** The same queries against v1.7.0, the release identification used before. */
 const FIXTURE_170 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
 /** Written by package 1.7.1 (schema 1.0.0, before identification bundles); the job reader also accepts this earlier schema. */
@@ -33,7 +33,7 @@ describe("parseVerdictFile", () => {
     expect(r.file.verdicts[2].clade_id).toBe("MR_CLD5_010");
     expect(r.file.verdicts[2]).toMatchObject({ domain_model: "PF01036", clade_lwr: 1, retinal_lysine: true });
     expect(r.file.verdicts[4]).toMatchObject({ domain_model: null, tm_status: "not_applicable", tm_helices: null });
-    expect(r.file.schema_version).toBe("1.2.0");
+    expect(r.file.schema_version).toBe("1.3.0");
     expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it("accepts a schema 1.0.0 file written before identification bundles, with the same verdicts", () => {
@@ -70,14 +70,14 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     expect(parseVerdictFile("[1, 2]", SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
   });
   it("another schema version", () => {
-    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.1.0"; }), SERVED);
+    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.2.0"; }), SERVED);
     expect(r).toMatchObject({ ok: false, kind: "schema_version" });
-    if (!r.ok) expect(r.reason).toContain("2.1.0");
+    if (!r.ok) expect(r.reason).toContain("2.2.0");
   });
   it("a file made against another release, naming both releases", () => {
     const r = parseVerdictFile(FIXTURE_170, SERVED);
     expect(r).toMatchObject({ ok: false, kind: "other_release" });
-    if (!r.ok) expect([r.reason.includes("v1.7.0"), r.reason.includes("v2.1.0")]).toEqual([true, true]);
+    if (!r.ok) expect([r.reason.includes("v1.7.0"), r.reason.includes("v2.2.0")]).toEqual([true, true]);
   });
   it("a bundle field that is not the bundle provenance", () => {
     const r = parseVerdictFile(edit((d) => { d.bundle = { format_version: "1.0.0", manifest_sha256: "x" }; }), SERVED);
@@ -116,12 +116,18 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
     expect(parseVerdictFile(verdict0((v) => { delete v.function_hint; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0((v) => { v.evidence_level = "E2"; }), SERVED)).toMatchObject({ kind: "invalid" });
   });
-  it("requires search provenance and identification report fields for schema 1.2.0", () => {
+  it("requires search provenance and identification report fields from schema 1.2.0 on", () => {
     expect(parseVerdictFile(edit(d => { delete d.nearest_search; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0(v => { delete v.nearest_records; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0(v => { delete v.tm_status; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(edit(d => { (d.nearest_search as Record<string, unknown>).max_nearest = 2.5; }), SERVED))
       .toMatchObject({ kind: "invalid" });
+  });
+  it("reads schema 1.3.0 with the not_a_member hint note, and still reads schema 1.2.0", () => {
+    expect(parseVerdictFile(verdict0(v => { Object.assign(v, { function_hint: null, hint_reference: null, hint_identity: null,
+      hint_note: "not_a_member" }); }), SERVED).ok).toBe(true);
+    expect(parseVerdictFile(edit(d => { d.schema_version = "1.2.0"; }), SERVED).ok).toBe(true);
+    expect(parseVerdictFile(verdict0(v => { v.hint_note = "not_a_candidate"; }), SERVED)).toMatchObject({ kind: "invalid" });
   });
   it("rejects invalid report values", () => {
     for (const field of [{ domain_coverage: 1.2 }, { retinal_lysine_position: 0 }, { tm_helices: 7.5 },

@@ -12,7 +12,7 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 
 test.use({ baseURL: IDENTIFY_E2E_URL });
 
-function fixture(name = "v2.1.0"): VerdictFile {
+function fixture(name = "v2.2.0"): VerdictFile {
   return JSON.parse(readFileSync(new URL(`../fixtures/identify/verdicts_${name}.json`, import.meta.url), "utf8"));
 }
 
@@ -46,7 +46,7 @@ async function mockJob(page: Page, file: VerdictFile, { tm = true, nearest = tru
     statusRequests++;
     return route.fulfill({ headers: CORS, json: {
       status: "done", submitted: new Date().toISOString(), expires: new Date(Date.now() + 86_400_000).toISOString(),
-      queries: file.verdicts.length, release: "v2.1.0", options: { tm, nearest },
+      queries: file.verdicts.length, release: "v2.2.0", options: { tm, nearest },
       urls: { ...(hasTsv ? { nearest_tsv: `/api/jobs/${ID}/nearest.tsv` } : {}),
         ...(alignment ? { alignment_faa: `/api/jobs/${ID}/alignment.faa` } : {}) },
     } });
@@ -313,7 +313,7 @@ test("Parameters show release provenance, counts, command and API URLs", async (
   await expect(page.getByRole("row").filter({ hasText: "Rhodopsin domain and membership score" })).toContainText("HMMER 3.4");
   await expect(page.getByRole("row").filter({ hasText: "Nearest records" })).toContainText("0 of 5 queries");
   await expect(page.getByRole("link", { name: "Nearest records TSV" })).toHaveCount(0);
-  const command = "mrdb-identify queries.faa --release v2.1.0 --tm none --tm-max 50 --tm-max-length 1500 --no-nearest -o verdicts.tsv --json verdicts.json";
+  const command = "mrdb-identify queries.faa --release v2.2.0 --tm none --tm-max 50 --tm-max-length 1500 --no-nearest -o verdicts.tsv --json verdicts.json";
   await expect(page.locator("pre")).toHaveText(command);
   await page.getByRole("button", { name: "Copy command" }).click();
   await expect(page.getByText("Command copied.")).toBeVisible();
@@ -336,7 +336,7 @@ test("copies a filtered result link and resubmits its original FASTA and setting
   }, { tm: false, hasTsv: false });
   await page.route(`${JOB}/queries.faa`, (route) => route.fulfill({ headers: CORS, contentType: "text/plain", body: fasta }));
   await page.route(`${MOCK_IDENTIFY_ORIGIN}/api/health`, (route) => route.fulfill({ headers: CORS, json: {
-    accepting_jobs: true, dataset_release: "2.1.0", release_tag: "v2.1.0",
+    accepting_jobs: true, dataset_release: "2.2.0", release_tag: "v2.2.0",
   } }));
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(BASE + "?hint=with");

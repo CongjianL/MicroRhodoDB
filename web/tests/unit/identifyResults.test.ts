@@ -75,9 +75,9 @@ describe("identification step states", () => {
   });
 
   it("draws a placement made on the tree this website shows", () => {
-    const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "2.1.0" }));
+    const markup = renderToStaticMarkup(createElement(QueryPlacement, { verdict: identical, release: "2.2.0" }));
     expect(markup).not.toContain("cannot be drawn here");
-    expect([treeOfRelease("2.1.0"), treeOfRelease("2.10.3"), treeOfRelease("3.0.0"), treeOfRelease("2.0.1")])
+    expect([treeOfRelease("2.2.0"), treeOfRelease("2.10.3"), treeOfRelease("3.0.0"), treeOfRelease("2.0.1")])
       .toEqual(["MR_RT_005", "MR_RT_005", "MR_RT_005", "MR_RT_003"]);
   });
 

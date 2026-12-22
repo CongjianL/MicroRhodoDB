@@ -38,7 +38,19 @@ export MRDB_AUDIT=work/v210_rebuild/db/microrhododb_v2.1.0_audit.sqlite
 
 The release date is the build date stored in the database; with 2026-12-20 the files have the checksums in `BINARIES.md`.
 
-v2.2.0 is in preparation and not released. It is built from the two v2.1.0 files (`pipeline/v220/README.md`).
+v2.2.0 is built from the two v2.1.0 files and the signed files in `curation/v220/` (`pipeline/v220/README.md`). With the
+v2.1.0 files from the step above, or from the v2.1.0 GitHub Release:
+
+```bash
+snakemake -s workflow/Snakefile --cores 4 all_v220 --config \
+  v210_core=work/v210_rebuild/db/microrhododb_v2.1.0.sqlite \
+  v210_audit=work/v210_rebuild/db/microrhododb_v2.1.0_audit.sqlite v170_db="$MRDB_DB170" v220_release_date=2026-12-22
+export MRDB_DB=work/v220_rebuild/db/microrhododb_v2.2.0.sqlite
+export MRDB_AUDIT=work/v220_rebuild/db/microrhododb_v2.2.0_audit.sqlite
+```
+
+With 2026-12-22 the files have the checksums in `BINARIES.md`. The target also exports Parquet (pyarrow 19.0.1,
+`workflow/envs/export.yml`).
 
 `MRDB_DB` selects the core file. Only audit queries require `MRDB_AUDIT`.
 The query package ships without either database. See [the data model](DATA_MODEL.md)

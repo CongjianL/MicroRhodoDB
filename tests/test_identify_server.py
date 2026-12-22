@@ -754,7 +754,7 @@ def test_limits_come_from_the_environment(tmp_path):
     d = Settings.from_env({})
     assert (d.max_sequences, d.min_length, d.max_length, d.max_fasta_bytes, d.rate_limit, d.queue_limit,
             d.retention_days, d.job_timeout, d.tm_max, d.tm_max_length, d.release, d.trusted_proxies, d.cors_origins) == \
-        (500, 30, 5000, 1_000_000, 10, 20, 7, 1800, 50, 1500, "v2.1.0", (), ("https://congjianl.github.io",))
+        (500, 30, 5000, 1_000_000, 10, 20, 7, 1800, 50, 1500, "v2.2.0", (), ("https://congjianl.github.io",))
     proteome = Settings.from_env({"MRDB_PROTEOME_MAX_DOMAIN": "9", "MRDB_PROTEOME_FAILED_PER_HOUR": "12",
                                   "MRDB_PROTEOME_UPLOAD_TIMEOUT": "75"})
     assert (proteome.proteome_limits.max_domain, proteome.proteome_failed_per_hour,

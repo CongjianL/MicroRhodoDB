@@ -193,12 +193,12 @@ describe("file names and selection manifest", () => {
       websiteVersion: m.website_version, dbSha: m.source_db.sha256, filterQ: filterQuery(st), sortKey: "", sortDir: "asc",
       rows: sel, now: new Date("2026-10-10T00:00:00Z"),
     });
-    // v2.1.0: 76 counted E1 records (unique sequences); their 97 source entries all carry the record's E1 call
-    expect(sm.n_source_records).toBe(97);
-    expect(sm.n_mrdb_accessions).toBe(76);
+    // v2.2.0: 117 counted E1 records (unique sequences); their 144 source entries all carry the record's E1 call
+    expect(sm.n_source_records).toBe(144);
+    expect(sm.n_mrdb_accessions).toBe(117);
     expect(sm.n_engineered_in_selection).toBe(0);
     expect(sm.filters).toEqual({ group: "all", evidence: "E1" });
-    expect(sm.source_db_sha256).toBe("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
+    expect(sm.source_db_sha256).toBe("c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24");
     expect(sm.tsv_columns).toEqual(TSV_COLUMNS);
     expect(DEFAULT_STATE.group).toBe("member");
   });

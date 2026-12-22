@@ -86,25 +86,25 @@ test.describe("Browse record mode and unit labels", () => {
     await page.goto("#/browse?group=all");
     const all = page.getByTestId("group-tabs").locator('[data-group="all"]');
     await expect(all).toContainText("All source entries");
-    await expect(all).toContainText("5,460");
+    await expect(all).toContainText("5,459");
     await expect(page.getByTestId("results-table").locator("caption")).toContainText("matching source entries");
     await page.goto("#/browse?group=all&unique=1");
     await expect(all).toContainText("All records");
-    await expect(all).toContainText("5,293");
-    await expect(page.getByTestId("results-table").locator("caption")).toContainText("5293 matching records");
+    await expect(all).toContainText("5,292");
+    await expect(page.getByTestId("results-table").locator("caption")).toContainText("5292 matching records");
   });
 });
 
 test.describe("clade pages, Structures and Methods", () => {
   test("clade labels: tips in the corpus vs records assigned via a tip; subclades show counted E1 records", async ({ page }) => {
     await page.goto("#/clade/MR_CLD5_018");
-    await expect(page.getByTestId("clade-ntips")).toContainText("83 in the v2.1.0 corpus");
+    await expect(page.getByTestId("clade-ntips")).toContainText("83 in the v2.2.0 corpus");
     await expect(page.getByTestId("clade-formal-summary")).toContainText("82 records assigned via a reference tip");
     await expect(page.getByTestId("clade-formal")).toContainText("Records assigned via a reference tip");
-    await expect(page.getByTestId("clade-ne1")).toContainText("14");
+    await expect(page.getByTestId("clade-ne1")).toContainText("25");
     await page.goto("#/clade/MR_CLD5_018.02");
-    await expect(page.getByTestId("clade-ne1")).toContainText("2");
-    await expect(page.getByTestId("clade-consensus-ne1")).toContainText("2");
+    await expect(page.getByTestId("clade-ne1")).toContainText("4");
+    await expect(page.getByTestId("clade-consensus-ne1")).toContainText("4");
     await expect(page.getByTestId("clade-e1-excluded")).toHaveCount(0);
   });
 
@@ -124,15 +124,15 @@ test.describe("clade pages, Structures and Methods", () => {
 });
 
 test.describe("release date: the publication day, with the database build date shown apart", () => {
-  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-20", async ({ page, watch }) => {
+  test("Home, footer, About and Citation show CITATION.cff date-released; footer and About show Database built 2026-12-22", async ({ page, watch }) => {
     const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m.exec(readFileSync("../CITATION.cff", "utf8"))![1];
     await page.goto("#/");
-    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.1.0 (${released})`);
-    await expect(page.getByTestId("footer-release")).toContainText(`v2.1.0 (${released})`);
-    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-20");
+    await expect(page.getByTestId("release-line")).toContainText(`Data release v2.2.0 (${released})`);
+    await expect(page.getByTestId("footer-release")).toContainText(`v2.2.0 (${released})`);
+    await expect(page.getByTestId("footer-database-built")).toHaveText("Database built 2026-12-22");
     await page.goto("#/about");
-    await expect(page.getByText(`Release v2.1.0 (${released})`)).toBeVisible();
-    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-20");
+    await expect(page.getByText(`Release v2.2.0 (${released})`)).toBeVisible();
+    await expect(page.getByTestId("about-database-built")).toHaveText("Database built 2026-12-22");
     await page.goto("#/citation");
     await expect(page.getByTestId("cite-fields")).toContainText(`Date released${released}`);
     expect(watch.errors).toEqual([]);

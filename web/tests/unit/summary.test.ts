@@ -10,18 +10,18 @@ import { clades, rows, summary } from "./helpers";
 
 const count = (q: string) => applyFilters(rows(), parseBrowse(new URLSearchParams(q)).state).length;
 
-describe("frozen v2.1.0 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
+describe("frozen v2.2.0 headline numbers (records = unique sequences; v1.7.0 counted source entries)", () => {
   const S = summary();
   it("records, counted records, source entries, MRDB accessions, tree tips, clades", () => {
     expect(mv(S, "records_total")).toBe(5299);
-    expect(mv(S, "records_counted")).toBe(5293);
+    expect(mv(S, "records_counted")).toBe(5292);
     expect(mv(S, "source_entries")).toBe(5466);
-    expect(mv(S, "source_entries_counted")).toBe(5460);
+    expect(mv(S, "source_entries_counted")).toBe(5459);
     expect(mv(S, "mrdb_accessions")).toBe(5299);
     expect(mv(S, "tree_tips")).toBe(471);
     expect(mv(S, "level1_clades")).toBe(18);
     expect(mv(S, "backbone_groups")).toBe(2);
-    expect(mv(S, "e1_counted")).toBe(76);
+    expect(mv(S, "e1_counted")).toBe(117);
   });
   it("every metric with a denominator states it", () => {
     for (const m of S.metrics) if (m.denominator) expect(m.denominator.value).toBeGreaterThan(0);
@@ -36,8 +36,8 @@ describe("Home links open selections of the displayed size", () => {
     expect(drill(metric(S, "records_total").denominator!.id, {})).toBe(mv(S, "records_total"));
     expect(drill(metric(S, "typeI_members").denominator!.id, { group: "member" })).toBe(mv(S, "typeI_members"));
     expect(drill(metric(S, "e1_counted").denominator!.id, { evidence: "E1" })).toBe(mv(S, "e1_counted"));
-    expect(count("group=all&evidence=E1&unique=1")).toBe(76);
-    expect(count("group=all&evidence=E1")).toBe(97); // the source entries of those records
+    expect(count("group=all&evidence=E1&unique=1")).toBe(117);
+    expect(count("group=all&evidence=E1")).toBe(144); // the source entries of those records
   });
   it("function links (counted records: engineered hidden)", () => {
     for (const it of distribution(S, "func_class_counted").items) expect(count(`group=all&func=${it.key}&unique=1`)).toBe(it.value);

@@ -1,19 +1,19 @@
 {
   "_comment": "PR-7 release contract: frozen inputs and deployment invariants checked by build_site_artifact.py, verify_site_artifact.py and tests/test_web_pr7.py. Values copied from BINARIES.md and refpkg/MR_RT_005/SHA256SUMS; do not edit without a new dataset release.",
-  "dataset_release": "2.1.0",
+  "dataset_release": "2.2.0",
   "schema_version": "1.6.0",
   "base_path": "/MicroRhodoDB/site/",
   "pages_url": "https://congjianl.github.io/MicroRhodoDB/site/",
   "repository_url": "https://github.com/CongjianL/MicroRhodoDB",
   "source_db": {
-    "path": "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite",
-    "sha256": "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46",
-    "bytes": 103686144
+    "path": "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite",
+    "sha256": "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24",
+    "bytes": 103870464
   },
   "reference_tree": {
     "path": "refpkg/MR_RT_005/tree/MR_RT_005.rooted.treefile",
     "sha256": "7b7e52a9d58f89bc93df7619fcbf3bc8773c23ec1bf3db52401817f5b39687c0",
-    "artifact_path": "site/data/v2.1.0/phylogeny/MR_RT_005.rooted.treefile"
+    "artifact_path": "site/data/v2.2.0/phylogeny/MR_RT_005.rooted.treefile"
   },
   "rollback": {
     "legacy_commit": "fab9182044c45670c869c8778fd8d48932bd35b8"
@@ -23,8 +23,8 @@
     "max_total_bytes": 1000000000
   },
   "audit_db": {
-    "path": "releases/v2.1.0/db/microrhododb_v2.1.0_audit.sqlite",
-    "bytes": 20234240,
-    "sha256": "3856cb1512d232a3d151728ad51722c5c1649f8eaf8d1e88fb1e3ce09264846e"
+    "path": "releases/v2.2.0/db/microrhododb_v2.2.0_audit.sqlite",
+    "bytes": 20975616,
+    "sha256": "8796cc0adb48cb52ceb206d371afaeef7e0f9d38efd76efc047c7376b54e3f01"
   }
 }

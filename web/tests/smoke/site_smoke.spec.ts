@@ -144,7 +144,7 @@ raw.describe("failure behaviour (expected failed requests; uncaught errors are n
   raw("missing data file: error with Retry, Retry recovers", async ({ page }) => {
     const errs = pageErrors(page);
     let fail = true;
-    await page.route("**/data/v2.1.0/summary.json", (r) => (fail ? r.fulfill({ status: 404, body: "missing" }) : r.fallback()));
+    await page.route("**/data/v2.2.0/summary.json", (r) => (fail ? r.fulfill({ status: 404, body: "missing" }) : r.fallback()));
     await page.goto("#/");
     const alert = page.getByRole("alert").filter({ hasText: /Could not load/ }).first();
     await rawExpect(alert).toBeVisible();

@@ -116,3 +116,48 @@ def test_an_engineered_e1_record_does_not_vote():
 def test_the_published_calls_must_follow_the_rules():
     with pytest.raises(ValueError, match="published calls: \\['O1'\\]"):
         fc.follow_up(BEFORE | {"O1": BEFORE["O1"] | {"func_class": "sensory"}}, AFTER, {}, hits(), hits(), CLADES, SIGNED)
+
+
+def test_a_signed_motif_mismatch_ruling_declines_the_named_e1_record():
+    """V220-C4: a decision gives W1 the motif-mismatch ruling against N1 (source entry A3), the new E1 record the rules would
+    transfer from; the call stays, and the ruling holds only against the record it names."""
+    ruled = AFTER | {"W1": BEFORE["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="e2_motif_mismatch:A3:--DvsTSD",
+                                               override_rule="e2_motif_mismatch_v162")}
+    transfer = hits(("W1", "N1", 0.95, 1.0, 1.0, 400.0))
+    assert run(after=ruled, new_hits=transfer, signed={"N1", "R1"})[0] == {}
+    other = ruled | {"W1": ruled["W1"] | {"basis": "e2_motif_mismatch:A1:--DvsTSD"}}
+    with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
+        run(after=other, new_hits=transfer, signed={"N1", "R1"})
+
+
+@pytest.mark.parametrize("change, new_hits", [
+    ({"override_rule": "audit_rule_X"}, None),                      # another signed rule with a mismatch basis
+    ({"basis": "e2_motif_mismatch:A3:"}, None),                     # malformed basis
+    ({"func_class": "anion_pump", "evidence_level": "E4"}, None),   # a ruling keeps an unresolved E5 call
+    ({}, (("W1", "N1", 0.95, 1.0, 1.0, 400.0), ("W1", "P1", 0.93, 1.0, 1.0, 390.0))),   # a second E1 record
+])
+def test_a_motif_mismatch_ruling_holds_only_in_its_exact_form(change, new_hits):
+    ruled = AFTER | {"W1": BEFORE["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="e2_motif_mismatch:A3:--DvsTSD",
+                                               override_rule="e2_motif_mismatch_v162") | change}
+    with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
+        run(after=ruled, new_hits=hits(*(new_hits or (("W1", "N1", 0.95, 1.0, 1.0, 400.0),))), signed={"N1", "R1"})
+
+
+def test_an_inherited_motif_mismatch_ruling_needs_a_new_decision_when_its_e1_record_changes():
+    """MRDB003411 (v1.6.2): the ruling names P1, which could transfer before the decisions. It holds while P1 is unchanged,
+    and stops the build when P1 is gone or changes class."""
+    ruling = dict(func_class="unresolved", evidence_level="E5", basis="e2_motif_mismatch:A1:DTEvsTSD",
+                  override_rule="e2_motif_mismatch_v162")
+    before = BEFORE | {"W1": BEFORE["W1"] | ruling}
+    after = AFTER | {"W1": before["W1"]}
+    hit = hits(("W1", "P1", 0.95, 1.0, 1.0, 400.0))
+
+    def follow(after, new_hits):
+        return fc.follow_up(before, after, ENTRIES, hit, new_hits, CLADES, {"N1", "R1"})[0]
+
+    assert follow(after, hit) == []
+    for changed_after, new_hits in [(after, hits()),   # P1 is gone
+                                    (after | {"P1": after["P1"] | dict(exp_class="proton_pump_outward", func_class="proton_pump")},
+                                     hit)]:            # P1 changes class
+        with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
+            follow(changed_after, new_hits)

@@ -1,7 +1,7 @@
 # MicroRhodoDB Data Model, v2 (schema `v200.1`; `v210.1` from v2.1.0)
 
 > **Status: implemented for v2.0.0; v2.0.1 is a correction release with the same schema. v2.1.0 has schema
-> `v210.1` (section 2).** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
+> `v210.1` (section 2), and v2.2.0 keeps it.** v1.x releases keep the schema in `docs/DATA_MODEL_v1.md`. The decision
 > and its alternatives are in `docs/adr/0005-a-record-is-one-unique-sequence.md`; terms are in `GLOSSARY.md`.
 
 ## 1. Principles
@@ -10,9 +10,9 @@
   and every call is made once per record. A **source entry** is one UniProtKB protein whose sequence is a record's
   sequence; it carries what differs between proteins: organism, cross-references, PDB and AlphaFold DB links, tree
   tips.
-- **Two files per release.** `microrhododb_v2.1.0.sqlite` (core) holds current facts. `microrhododb_v2.1.0_audit.sqlite`
+- **Two files per release.** `microrhododb_v2.2.0.sqlite` (core) holds current facts. `microrhododb_v2.2.0_audit.sqlite`
   (audit) holds superseded values, legacy tables, curation decisions and validation results, with the same keys, so
-  `ATTACH 'microrhododb_v2.1.0_audit.sqlite' AS audit` joins them.
+  `ATTACH 'microrhododb_v2.2.0_audit.sqlite' AS audit` joins them.
 - **Declared structure.** Every table is `STRICT`, has a primary key, and declares its foreign keys. Flags are
   `INTEGER` 0/1 with a `CHECK`. Names are `snake_case`; no column carries a release suffix.
 - **Controlled values are listed.** Membership status, function class and evidence level have definition tables that
@@ -49,6 +49,18 @@ views and the v1.7.0 reconstruction do not change. The schema, row counts and ev
 **v2.1.0 (schema `v210.1`).** `pipeline/v210/build_v210.py` copies the v2.0.1 files and applies the signed
 decisions in `curation/v210/`. It adds the table `record_domain` (3.2), the tree MR_RT_005 with the MR_CLD5 clades (3.5) and four
 columns of `clade`. The v1.7.0 views and the v1.7.0 reconstruction do not change.
+
+**v2.2.0 (schema `v210.1`).** `pipeline/v220/build_v220.py` copies the v2.1.0 files, applies the signed decisions in
+`curation/v220/` and adds their evidence rows. Signed evidence edits (`evidence_edits_v220_signed.tsv`) change existing
+measurement, citation, source-entry and PDB rows; each is recorded in `curation_decision` with release `2.2.0`, and a v1.7.0
+row an edit removes is kept in `v170_row_change`, so the v1.7.0 reconstruction does not change. Calls that no decision sets
+are those of the v2.1.0 rules on the new E1 records. The schema does not change.
+
+Signed exceptions to the stored definitions (`evidence_level_definition` keeps the v2.1.0 text, which the rules follow):
+12 counted records that are not Type-I members carry a signed E1 or E2 call; the E5 text "assigned to candidate records by
+policy" describes the rules, which give E2-E4 to members only. Two of them are E2 by signed exception, not by the transfer
+rule: MRDB000043 (its whole sequence matches residues 11-219 of MRDB000057, below the coverage cut-off; decision
+V220-C3-222) and MRDB004541 (its first 300 residues equal MRDB001984; neither has a clade; V220-C3-214).
 
 ## 3. Core file
 
@@ -191,8 +203,9 @@ The LOCO and blind-audit results that explain the evidence levels are in the aud
 2. **Compatibility:** each compatibility view equals its v1.7.0 view row for row.
 3. **Structure:** `PRAGMA foreign_key_check` and `integrity_check` are clean in both files, every table is `STRICT`,
    and every controlled value is in its definition table or `vocabulary`.
-4. **Counts:** 5,299 records (5,293 counted, 6 engineered) and 5,466 source entries (5,460 counted); every count
-   in the release notes is a query on `v_record_counts`.
+4. **Counts:** in v2.0.0, 5,299 records (5,293 counted, 6 engineered) and 5,466 source entries (5,460 counted); every count
+   in the release notes is a query on `v_record_counts`. In v2.2.0 a signed decision marks a seventh record engineered:
+   5,292 counted records and 5,459 counted source entries.
 5. **Dictionary:** `data_dictionary` describes 100% of tables, views and columns in both files.
 6. **Deterministic:** two builds give byte-identical files and SHA-256.
 

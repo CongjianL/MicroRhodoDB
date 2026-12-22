@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PR-6 independent scientific-integrity audit of the website export against frozen v2.1.0.
+"""PR-6 independent scientific-integrity audit of the website export against frozen v2.2.0.
 
 Independent of tools/export_web_data.py: it reads the official SQLite database read-only, parses the
 frozen Newick files with its own parser, and compares complete keyed sets / per-key values with the
-JSON files that the website actually loads (web/public/data/v2.1.0). Every check records its expected
+JSON files that the website actually loads (web/public/data/v2.2.0). Every check records its expected
 and observed values; any mismatch makes the script exit non-zero.
 
 Sections
@@ -30,9 +30,9 @@ from pathlib import Path
 from audit_queries import SOURCE_FIELDS, PLACEMENTS
 
 REPO = Path(__file__).resolve().parents[2]
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.1.0" / "db" / "microrhododb_v2.1.0.sqlite")
-DB_SHA = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
-EXP = REPO / "web" / "public" / "data" / "v2.1.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases" / "v2.2.0" / "db" / "microrhododb_v2.2.0.sqlite")
+DB_SHA = "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24"
+EXP = REPO / "web" / "public" / "data" / "v2.2.0"
 TREE = "MR_RT_005"
 
 checks: list[dict] = []
@@ -120,7 +120,7 @@ def tip_order(node: Node) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.1.0)")
+    ap.add_argument("--export", default=None, help="export directory to audit (default: web/public/data/v2.2.0)")
     a = ap.parse_args()
     global EXP
     if a.export:
@@ -128,9 +128,9 @@ def main() -> None:
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    check("D0", "official v2.1.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
+    check("D0", "official v2.2.0 SQLite sha256 unchanged", DB_SHA, sha(DB))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
-    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.1.0_audit.sqlite"))
+    audit = Path(os.getenv("MRDB_AUDIT200") or os.getenv("MRDB_AUDIT") or DB.with_name("microrhododb_v2.2.0_audit.sqlite"))
     con.execute("ATTACH DATABASE ? AS audit", (audit.resolve().as_uri() + "?mode=ro",))
     con.row_factory = sqlite3.Row
     q = lambda sql, *p: con.execute(sql, p).fetchall()  # noqa: E731
@@ -144,10 +144,10 @@ def main() -> None:
     check("R2", "source records: export set == core joins set (5,466)", [5466, True], [len(rows), set(rows) == set(vm)])
     counted_db = {r[0] for r in q("SELECT source_acc FROM source_entry JOIN record USING(mrdb_acc) WHERE NOT is_engineered")}
     counted_ex = {k for k, r in rows.items() if r["counts_eligible"]}
-    check("R3", "counted records: export set == non-engineered source entries (5,460)", [5460, True], [len(counted_ex), counted_ex == counted_db])
+    check("R3", "counted records: export set == non-engineered source entries (5,459)", [5459, True], [len(counted_ex), counted_ex == counted_db])
     eng_db = {r[0] for r in q("SELECT source_acc FROM source_entry JOIN record USING(mrdb_acc) WHERE is_engineered")}
     eng_ex = {k for k, r in rows.items() if r["is_engineered"]}
-    check("R4", "engineered records: export set == engineered source entries (6)", [6, True], [len(eng_ex), eng_ex == eng_db])
+    check("R4", "engineered records: export set == engineered source entries (7)", [7, True], [len(eng_ex), eng_ex == eng_db])
     mrdb_db = {r[0] for r in q("SELECT mrdb_acc FROM record")}
     mrdb_ex = {r["mrdb_acc"] for r in rows.values()}
     check("R5", "MRDB accessions: export set == mrdb_accession (5,299)", [5299, True], [len(mrdb_ex), mrdb_ex == mrdb_db])
@@ -213,7 +213,7 @@ def main() -> None:
           {}, {c: {"n": n, "example": fex.get(c)} for c, n in fmism.items()})
     unique = [r for r in rows.values() if r["is_mrdb_representative"]]
     ev = Counter(r["evidence_level"] for r in unique if r["counts_eligible"])
-    check("R12", "E1 counted / total", [76, 79], [ev["E1"], sum(1 for r in unique if r["evidence_level"] == "E1")])
+    check("R12", "E1 counted / total", [117, 120], [ev["E1"], sum(1 for r in unique if r["evidence_level"] == "E1")])
     sd = {r["status"]: (r["is_member"], r["is_candidate"]) for r in q("SELECT * FROM status_definition")}
     mc = {k for k, r in rows.items() if r["is_mrdb_representative"] and any(sd[r["membership_status"]])}
     check("R13", "members + candidates (records, status_definition) / confident clade state", [4339, 3727],
@@ -227,7 +227,7 @@ def main() -> None:
     si = json.loads((EXP / "structures-index.json").read_text())
     pdb_entries = list(si["pdb"].values())
     links_ex = {(acc_, e["pdb_id"]) for e in pdb_entries for acc_ in e["source_accs"]}
-    check("S1", "source_entry_pdb links / distinct PDB entries / records with PDB", [472, 438, 66],
+    check("S1", "source_entry_pdb links / distinct PDB entries / records with PDB", [473, 439, 65],
           [len(pp), len({r[1] for r in pp}), len({r[0] for r in pp})])
     check("S2", "structures-index PDB entries == source_entry_pdb distinct entries", True, {e["pdb_id"] for e in pdb_entries} == {r[1] for r in pp})
     check("S3", "structures-index (record, PDB) links == source_entry_pdb", True, links_ex == {(r[0], r[1]) for r in pp})
