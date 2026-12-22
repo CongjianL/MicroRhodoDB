@@ -76,7 +76,9 @@ CALLS_C3 = {"MRDB000007": ("unresolved", "E5"), "MRDB000043": ("proton_pump", "E
     "MRDB004664": ("light_gated_channel", "E1"), "MRDB004666": ("proton_pump", "E1"),
     "MRDB004671": ("sensory", "E3"), "MRDB004722": ("proton_pump", "E1"),
     "MRDB004910": ("photoreceptor_unassigned", "E1"), "MRDB005087": ("photoreceptor_unassigned", "E1")}
-CALLS = CALLS_C1 | CALLS_C2 | CALLS_C3
+# The fourth (2026-12-22): MRDB001089 keeps its v2.1.0 call by the signed motif-mismatch ruling (E2 from CarO declined).
+CALLS_C4 = {"MRDB001089": ("unresolved", "E5")}
+CALLS = CALLS_C1 | CALLS_C2 | CALLS_C3 | CALLS_C4
 
 
 def release_path(variable):
@@ -206,7 +208,7 @@ def test_the_edits_change_exactly_their_cells(core, edits):
 
 
 def test_the_calls_are_those_of_the_approved_sheets(core, decisions):
-    assert (len(CALLS_C1), len(CALLS_C2), len(CALLS_C3), len(CALLS)) == (17, 61, 55, 132)
+    assert (len(CALLS_C1), len(CALLS_C2), len(CALLS_C3), len(CALLS_C4), len(CALLS)) == (17, 61, 55, 1, 133)
     calls = {a: (c, e) for a, c, e in core.execute("SELECT mrdb_acc, func_class, evidence_level FROM main.function_call")}
     assert {a: calls[a] for a in CALLS} == CALLS
     assert {d["mrdb_acc"] for d in decisions if (d["table_name"], d["field"]) != v210.FLAG} == CALLS.keys() - {"MRDB003515"}

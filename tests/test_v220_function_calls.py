@@ -116,3 +116,15 @@ def test_an_engineered_e1_record_does_not_vote():
 def test_the_published_calls_must_follow_the_rules():
     with pytest.raises(ValueError, match="published calls: \\['O1'\\]"):
         fc.follow_up(BEFORE | {"O1": BEFORE["O1"] | {"func_class": "sensory"}}, AFTER, {}, hits(), hits(), CLADES, SIGNED)
+
+
+def test_a_signed_motif_mismatch_ruling_declines_the_named_e1_record():
+    """V220-C4: a decision gives W1 the motif-mismatch ruling against N1 (source entry A3), the new E1 record the rules would
+    transfer from; the call stays, and the ruling holds only against the record it names."""
+    ruled = AFTER | {"W1": BEFORE["W1"] | dict(func_class="unresolved", evidence_level="E5", basis="e2_motif_mismatch:A3:--DvsTSD",
+                                               override_rule="e2_motif_mismatch_v162")}
+    transfer = hits(("W1", "N1", 0.95, 1.0, 1.0, 400.0))
+    assert run(after=ruled, new_hits=transfer, signed={"N1", "R1"})[0] == {}
+    other = ruled | {"W1": ruled["W1"] | {"basis": "e2_motif_mismatch:A1:--DvsTSD"}}
+    with pytest.raises(ValueError, match="W1: the E1 records that can transfer"):
+        run(after=other, new_hits=transfer, signed={"N1", "R1"})

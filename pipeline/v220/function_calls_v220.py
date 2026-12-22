@@ -19,6 +19,7 @@ E2 needs the MMseqs2 hits of every record against the E1 records, frozen in cura
 
   function_calls_v220.py hits <core db with the decisions> e2_hits_v220.tsv [threads]
 """
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -62,6 +63,14 @@ def donors(rows, hits, clade):
     return out
 
 
+def declines(row, donors, entries):
+    """A signed E2 motif-mismatch ruling (e2_motif_mismatch_v162, as V220-C4 gives MRDB001089) names the E1 record whose
+    transfer it declines in its basis (e2_motif_mismatch:<source_acc>:<motifs>); the ruling stands while that record is
+    the only one that can transfer to the call."""
+    m = re.match(r"e2_motif_mismatch:([^:]+):", row["basis"] or "")
+    return bool(m) and bool(donors) and {t for t, _ in donors} == {entries.get(m.group(1))}
+
+
 def agrees(row, donors):
     """A signed E2 call that every E1 record able to transfer to it agrees with (V220-C3 signs E2 calls the ladder cannot
     give, for records outside the core membership)."""
@@ -75,6 +84,8 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     new, consensus = v210.calls(after, entries, new_hits, *clades)
     fixed = {a for a, r in before.items() if v210.is_signed(r)} | V210_SIGNED_RECORDS
     off = [a for a, r in before.items() if a not in fixed and any(old[a][f] != r[f] for f in v210.CALL)]
+    # a decision that gives a call a signed ruling (such as e2_motif_mismatch_v162) fixes it as well
+    fixed |= {a for a, r in after.items() if v210.is_signed(r)}
     if off:
         raise ValueError(f"the rules do not give the published calls: {off[:10]}")
     donors_before, donors_after = donors(before, old_hits, clades[0]), donors(after, new_hits, clades[0])
@@ -83,7 +94,7 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
         call = dict(new[acc])
         if acc in signed or acc in fixed:
             confirmed = (r["evidence_level"] == "E1" or transfer(r) and transfer(r) == transfer(call)
-                         or agrees(r, donors_after.get(acc)))
+                         or agrees(r, donors_after.get(acc)) or declines(r, donors_after.get(acc), entries))
             if donors_after.get(acc) != donors_before.get(acc) and not confirmed:
                 raise ValueError(f"{acc}: the E1 records that can transfer to this signed call changed")
             call = {"clade_function": call["clade_function"]}
