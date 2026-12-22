@@ -43,7 +43,7 @@ $ curl https://microrhododb.org/api/health
   "tools": {"hmmer": "3.4", "mafft": "7.526", "epa_ng": "0.3.8", "diamond": "2.1.10", "tm_predictor": "TMbed 1.0.2"},
   "thresholds": {"detection": 0.70, "member": 0.86},
   "models": ["PF01036.25", "PF18761.8", "MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin"],
-  "reference_sets": {"E1": 76, "E2": 176, "E3": 1323, "E4": 2308, "E5": 5173},
+  "reference_sets": {"E1": 117, "E2": 256, "E3": 1574, "E4": 2285, "E5": 5172},
   "nearest_defaults": {"reference_set": "E5", "max_nearest": 10, "evalue": 0.00001, "min_identity": null},
   "nearest_ranges": {"reference_set": ["E1","E2","E3","E4","E5"], "max_nearest": {"min":1,"max":50},
                      "evalue": {"exclusive_min":0,"max":10}, "min_identity": {"min":0,"max":100}},
@@ -136,7 +136,7 @@ unknown or expired job. Configured CORS origins can use this endpoint.
 
 ### `GET /api/jobs/{id}/verdicts.json` and TSV downloads
 
-The verdict file (schema `identify-verdict` 1.2.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
+The verdict file (schema `identify-verdict` 1.3.0) and the TSV, exactly as `mrdb-identify --json` and `-o` write
 them. The job page displays the verdicts. Users can also
 [run `mrdb-identify` locally](https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences) to produce TSV
 for reading and JSON for programs.

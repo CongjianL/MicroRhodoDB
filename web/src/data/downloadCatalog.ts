@@ -28,11 +28,11 @@ export const databaseFiles: CatalogFile[] = [
     description: "23,834 rhodopsin-family sequences from GTDB R232 and ten MGnify genome catalogues. A separate database, not counted in MicroRhodoDB." },
 ];
 export const structureAssets: ReleaseAsset[] = [
-  { name: `mrdb-structure-index_${DISCOVERY_TAG}.tsv`, label: "Structure index",
-    description: "Links and quality metrics for experimental and predicted structures by record.",
+  { name: `mrdb-structure-index_${DISCOVERY_TAG}.tsv`, label: "Structure index (v1.7.0 snapshot)",
+    description: "Links and quality metrics for experimental and predicted structures by record, as of v1.7.0. The current PDB links are in the core database.",
     bytes: 627488, sha256: "de07c8d7032fe5838bf3a17b91e0f7e6193fa73f3f217c365b3447c9fc9c2fee", tag: DISCOVERY_TAG },
-  { name: `mrdb-experimental-structures_${DISCOVERY_TAG}.tar.gz`, label: "Experimental structures archive",
-    description: "438 compressed mmCIF files from the Protein Data Bank, with the structure index.",
+  { name: `mrdb-experimental-structures_${DISCOVERY_TAG}.tar.gz`, label: "Experimental structures archive (v1.7.0 snapshot)",
+    description: "438 compressed mmCIF files from the Protein Data Bank, with the structure index, as of v1.7.0. The v2.2.0 links cover 439 PDB entries (3A7K and 8GI8 added, 7DOH removed); the core database lists them.",
     bytes: 58180508, sha256: "e25c69c67405d334e576532386f4c1e1c1247cb89769b8d8e5722a04f442ad10", tag: DISCOVERY_TAG },
   { name: `mrdb-fetch-alphafold_${DISCOVERY_TAG}.sh`, label: "AlphaFold fetch script",
     description: "Download models listed in the structure index with sh and curl.",
@@ -81,7 +81,7 @@ export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1
 
 export const IDENTIFY_VERSION = "2.2.0";
 export const installCommands = [
-  { label: "Conda (includes the tools)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
+  { label: "Conda (includes the tools; Bioconda may still offer 2.1.0, which cannot fetch the v2.2.0 bundle: check mrdb-identify --version, or use one of the other installations)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
   { label: "Linux environment and Python package", command: `curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify

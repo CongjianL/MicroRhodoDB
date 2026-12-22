@@ -96,6 +96,11 @@ function Body({ d }: { d: [Manifest, Summary, Vocabulary, Clades, EvidenceIndex,
         <Q>{v.evidence_level_source.text}</Q>
         <p className="font-medium">{v.evidence_note}</p>
         <ul className="list-disc pl-5">{v.evidence_level.map((e) => <li key={e.level}><strong>{e.level}</strong>: {e.definition}</li>)}</ul>
+        <p data-testid="methods-signed-exceptions">Signed exceptions (v2.2.0): the rules give E2–E4 only to Type-I members, but 12 counted records that
+          are not members carry a signed E1 or E2 call. Two calls are E2 by signed decision rather than by the transfer rule:{" "}
+          <a href={href.record("MRDB000043")}>MRDB000043</a>, whose whole sequence matches part of its E1 relative (below the coverage
+          cut-off), and <a href={href.record("MRDB004541")}>MRDB004541</a>, whose first 300 residues equal its E1 relative; neither it nor
+          that relative has a clade.</p>
         <p>Engineered constructs: {POLICY_SUMMARY.engineered}</p>
         <p className="text-sm text-ink-2" data-testid="methods-policy-source">{POLICY_SOURCE}</p>
         <Q><span data-testid="methods-engineered-policy">{ev.engineered_policy}</span></Q>

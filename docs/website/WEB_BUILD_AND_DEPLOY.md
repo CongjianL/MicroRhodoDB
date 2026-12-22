@@ -26,7 +26,7 @@ are published: switching Pages from "branch main / root" to "GitHub Actions" sto
 paths (legacy `site/`, `releases/`, `docs/` ...) from Pages. They remain in git and on GitHub.
 
 Invariants are fixed in `web/release/release_contract.json` (dataset 2.2.0, schema 1.6.0, base path, core DB SHA-256
-`f915f77e...1d46` / 103,686,144 B, audit DB SHA-256 `3856cb15...846e` / 20,234,240 B, tree SHA-256 `7b7e52a9...87c0`, legacy rollback commit, Pages size limits).
+`c1f31709...4f24` / 103,870,464 B, audit DB SHA-256 `8796cc0a...3f01` / 20,975,616 B, tree SHA-256 `7b7e52a9...87c0`, legacy rollback commit, Pages size limits).
 
 ## 2. Build data dependency
 

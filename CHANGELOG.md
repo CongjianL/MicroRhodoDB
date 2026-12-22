@@ -18,7 +18,7 @@ except that MRDB002830 is now marked as engineered.
     - MRDB002277 (RmHR) and MRDB000326 (R28HR2) are E1 anion pumps, and MRDB002882 (MrHR T74D, engineered) is an E1 proton pump.
       Their papers and measurements are added.
     - Six TSD/TSA records are anion pumps at E4 by a curated rule. The rule takes its class from the clade, so the calls do not rise
-      to E3.
+      to E3. One of them, TcaR (MRDB001825), rises to E1 in V220-C3, so five remain at E4.
     - Five records with untested motifs (TSL, TSI, SSI, ASL) are now unresolved. MRDB002737 loses a rule meant for Bacteroidota.
     - MRDB002830 (MrHR N63A/P118A) is marked as engineered.
   - V220-C2 corrects 61 records of other clades, most of them in MR_CLD5_010.01:
@@ -31,8 +31,8 @@ except that MRDB002830 is now marked as engineered.
     - CfRhPDE2 (MRDB000549) is recorded as tested without activity.
   - V220-C3 is the function literature review of 2026-12-22. 417 papers on the characterized records were read, and 116
     rows of its decision sheet were accepted (10 are on hold). It sets the call of 55 records: 44 become E1 on their own
-    papers and measurements, 6 drop to E2 and 5 are re-evaluated. MRDB003608 (KCR1 C110A, engineered) drops from E1
-    to E5, because the wild-type measurements it rested on now belong to MRDB003606. TcaR (MRDB001825) rises from the
+    papers and measurements; 7 become E2 (four from E1, one from E3, two from E5); one E1 call drops to E3 and three
+    to E5. MRDB003608 (KCR1 C110A, engineered) drops from E1 to E5, because the wild-type measurements it rested on now belong to MRDB003606. TcaR (MRDB001825) rises from the
     group-rule E4 to E1. MRDB004541 and MRDB000043 are E2 by signed decision.
   - V220-C4 keeps MRDB001089 at its v2.1.0 call (unresolved, E5). The rules would give it E2 from CarO (Q70LL3, now E1) at
     0.905 identity, but its helix-C motif (--D) differs from CarO's (DTD); as for MRDB003411 in v1.6.2, the signed
@@ -48,8 +48,12 @@ except that MRDB002830 is now marked as engineered.
   `light_gated_channel`.
 - The unchanged rules follow the new E1 records: 236 calls that no decision names change level. 194 proton pumps of
   MR_CLD5_009 go from E4 to E3, because tested Geodermatophilaceae pumps give the clade a proton-pump consensus.
+  39 records rise to E2 (29 from E4, 8 from E3, 2 from E5) and three E2 calls whose donor is gone fall back to E3.
+  16 E2 calls keep their level and take a new donor, the best qualifying hit by bit score among the E1 records (six at
+  higher identity, ten at lower).
   MR_CLD5_010.01 loses its proton-pump consensus, because SlGHR is an anion pump; no call changes level by it.
-- In all, 366 records change their call (338 their level, 95 their class). Of the 5,292 counted records, 117 are E1, 139
+- In all, 366 records change their call (338 their level, 95 their class): 130 by signed decisions and 236 by the rules
+  (the 131st signed call, MRDB001089, keeps its call). Of the 5,292 counted records, 117 are E1, 139
   E2, 1,318 E3, 711 E4 and 3,007 E5 (v2.1.0: 76, 100, 1,147, 985 and 2,985). 490 records carry a function-call
   conflict (466).
 - MRDB002830 is engineered and no longer counted: 5,292 counted records represent 5,459 source entries.
@@ -61,6 +65,11 @@ except that MRDB002830 is now marked as engineered.
 - `mrdb-identify` 2.2.0 identifies against v2.2.0 by default and pins its bundle; `--release v2.1.0` still gives the
   v2.1.0 verdicts. The reference sets are exported for v2.2.0: E1 has 117 records (76), E2 256 (176), E3 1,574
   (1,323), E4 2,285 (2,308) and E5 5,172 (5,173; MRDB002830 is engineered).
+- A function hint is given only to a Type-I member, as the release's E2 rule requires: a query identical to a member
+  record, or one the frozen scorer puts in a member category (score at least 0.86, retinal lysine, complete core). Up to
+  2.1.0 every detected Type-I query (score 0.70 or more) placed in a clade could get one, candidates included. Other
+  queries are still detected and placed; their hint note is `not_a_member`. Verdict files use schema 1.3.0, which
+  websites before 2.2.0 refuse.
 
 ### Python API
 

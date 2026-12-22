@@ -55,8 +55,8 @@ release database is final:
    Its bundle holds the current calls (not those of the v1.7.0 compatibility views) and has format 1.1.0, which
    `mrdb-identify` 1.7.3 and earlier refuse. 2.1.0 is the first version that reads it and pins it.
 2. Run `pytest tests/test_identify_bundle.py tests/test_identify_wheel.py`, and for a v2 release
-   `MRDB_IDENTIFY_GATE=1 MRDB_DB210=<core file> pytest tests/test_identify_bundle_v2.py`, which also identifies every
-   record against the bundle.
+   `MRDB_IDENTIFY_GATE=1 MRDB_DB220=<core file> pytest tests/test_identify_bundle_v2.py`, which also identifies every
+   record against the bundle and fails if the core file or a pinned tool is missing.
 3. Attach the archive to the release's GitHub Release and list it in `BINARIES.md`.
 
 For each release, run `mrdb-identify reference-sets --release v<version> --export work/reference_sets`.
@@ -200,6 +200,8 @@ python web/scripts/verify_site_artifact.py "$artifact" --repo . --expect-commit 
 A 1.7.3 server writes verdict schema 1.2.0, which websites built before 1.7.3 refuse. Deploy the website (on the
 VPS and the GitHub Pages mirror) together with or before the 1.7.3 server, never after it. The 1.7.3 website works
 with an older server and shows the reference-set options once the server's health lists the reference sets.
+Likewise a 2.2.0 server and mrdb-identify 2.2.0 write verdict schema 1.3.0 (hint note `not_a_member`), which websites
+built before 2.2.0 refuse.
 The website and server of a dataset release must change together: each refuses the other's release (v2.1.0 before, v2.2.0
 after; v1.7.0 before v2.1.0). Results
 of v1.7.0 jobs still stored on the server can then no longer be opened on the website; they expire after 7 days.

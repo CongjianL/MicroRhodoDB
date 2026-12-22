@@ -702,6 +702,24 @@ def test_record_changes_file_is_recomputed_and_explained():
         broken = {**b, s: {**b[s], field: wrong}}
         with pytest.raises(AssertionError, match="unexplained change"):
             rc.explain(a, broken, rc.changes(a, broken))
+    # Calls the rules cannot give (outside review of PR #55): the rule check uses the release's E2 rule and frozen hits,
+    # not a looser one. Each mutation edits every source entry of one record.
+    def unexplained(acc, **fields):
+        broken = {**b, **{s: {**r, **fields} for s, r in b.items() if r["mrdb_acc"] == acc}}
+        with pytest.raises(AssertionError, match="unexplained change"):
+            rc.explain(a, broken, rc.changes(a, broken))
+    e2_row = next(r for r in b.values() if r["mrdb_acc"] == "MRDB000077")
+    assert (e2_row["evidence_level"], e2_row["e2_ref"], e2_row["e2_identity"]) == ("E2", "A0A074XU63", 0.956)
+    unexplained("MRDB000077", e2_identity=0.62, function_basis="experimental_ortholog:A0A074XU63@0.62:same_clade")
+    unexplained("MRDB000077", call_conflict=1)                       # the v1.6.0 conflict rule gives 0 (DTD pump)
+    unexplained("MRDB000077", helixC_motif="DTE")                    # E2M1: the donor's motif is DTD
+    unexplained("MRDB000077", membership_status="typeI_candidate")   # the rules give E2 to members only
+    unexplained("MRDB000043", signed_corrections={})                 # a candidate's E2 call needs its signed exception
+    e3_row = next(r for r in b.values() if r["mrdb_acc"] == "MRDB002050")
+    assert (e3_row["evidence_level"], e3_row["e2_donors"]) == ("E3", [])
+    unexplained("MRDB002050", e2_identity=0.912)                     # an E3 fallback clears the E2 fields
+    unexplained("MRDB002050", e2_donors=[{"mrdb_acc": "MRDB002576", "func_class": "proton_pump", "helixC_motif": "DTD",
+                                          "identity": 0.95, "bits": 500.0}])   # falls back only without a donor
 
 
 def test_legacy_oracle_cells(legacy, records, con):

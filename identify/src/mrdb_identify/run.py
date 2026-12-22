@@ -527,7 +527,8 @@ def _run_identification(sequences, names, bundle, *, workdir=None, threads=4, ne
                         motif_class=None if m is None else none_if_blank(m.motif_class),
                         e1_neighbours=tuple(e1.get(q, ())),
                         novel_family_hit=none_if_blank(F.loc[q].novel_family_hit) if q in F.index else None,
-                        heliorhodopsin_lysine=helio_lysine.get(q))
+                        heliorhodopsin_lysine=helio_lysine.get(q),
+                        meets_member_criteria=r.membership_category in ("high_confidence_type_I", "confirmed_type_I"))
 
         first = {q: decide(Evidence(**base(q))) for q in ids}
         to_place = {q: seqs[q] for q, v in first.items()

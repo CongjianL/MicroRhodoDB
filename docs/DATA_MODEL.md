@@ -56,6 +56,12 @@ measurement, citation, source-entry and PDB rows; each is recorded in `curation_
 row an edit removes is kept in `v170_row_change`, so the v1.7.0 reconstruction does not change. Calls that no decision sets
 are those of the v2.1.0 rules on the new E1 records. The schema does not change.
 
+Signed exceptions to the stored definitions (`evidence_level_definition` keeps the v2.1.0 text, which the rules follow):
+12 counted records that are not Type-I members carry a signed E1 or E2 call; the E5 text "assigned to candidate records by
+policy" describes the rules, which give E2-E4 to members only. Two of them are E2 by signed exception, not by the transfer
+rule: MRDB000043 (its whole sequence matches residues 11-219 of MRDB000057, below the coverage cut-off; decision
+V220-C3-222) and MRDB004541 (its first 300 residues equal MRDB001984; neither has a clade; V220-C3-214).
+
 ## 3. Core file
 
 ### 3.1 Records and source entries
@@ -197,8 +203,9 @@ The LOCO and blind-audit results that explain the evidence levels are in the aud
 2. **Compatibility:** each compatibility view equals its v1.7.0 view row for row.
 3. **Structure:** `PRAGMA foreign_key_check` and `integrity_check` are clean in both files, every table is `STRICT`,
    and every controlled value is in its definition table or `vocabulary`.
-4. **Counts:** 5,299 records (5,293 counted, 6 engineered) and 5,466 source entries (5,460 counted); every count
-   in the release notes is a query on `v_record_counts`.
+4. **Counts:** in v2.0.0, 5,299 records (5,293 counted, 6 engineered) and 5,466 source entries (5,460 counted); every count
+   in the release notes is a query on `v_record_counts`. In v2.2.0 a signed decision marks a seventh record engineered:
+   5,292 counted records and 5,459 counted source entries.
 5. **Dictionary:** `data_dictionary` describes 100% of tables, views and columns in both files.
 6. **Deterministic:** two builds give byte-identical files and SHA-256.
 

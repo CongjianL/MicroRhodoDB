@@ -148,7 +148,7 @@ test.describe("PR-5 section pages", () => {
     }
     await expect(database).toContainText("pip install microrhododb==2.2.0");
     await expect(structures.locator("li > div:first-child a")).toHaveText([
-      "Structure index", "Experimental structures archive", "AlphaFold fetch script",
+      "Structure index (v1.7.0 snapshot)", "Experimental structures archive (v1.7.0 snapshot)", "AlphaFold fetch script",
     ]);
     for (const file of structureAssets) {
       const asset = `v1.7.0/${file.name}`;

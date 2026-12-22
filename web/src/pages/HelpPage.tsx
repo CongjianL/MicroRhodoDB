@@ -16,8 +16,8 @@ const FAQ: { id: string; q: string; a: React.ReactNode }[] = [
   },
   {
     id: "counted",
-    q: "Why are there 5,299 records but statistics use 5,293?",
-    a: <>The 5,299 records represent 5,466 UniProtKB source entries. Excluding six engineered constructs leaves 5,293 counted records and 5,460 source entries. Every chart on <a href={href.section("statistics")}>Statistics</a> states which denominator it uses; some charts let you switch between counted and all records.</>,
+    q: "Why are there 5,299 records but statistics use 5,292?",
+    a: <>The 5,299 records represent 5,466 UniProtKB source entries. Excluding seven engineered constructs leaves 5,292 counted records and 5,459 source entries. Every chart on <a href={href.section("statistics")}>Statistics</a> states which denominator it uses; some charts let you switch between counted and all records.</>,
   },
   {
     id: "mrdb-vs-source",

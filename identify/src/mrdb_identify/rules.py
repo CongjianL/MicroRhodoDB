@@ -11,7 +11,7 @@ from .reference_sets import NearestRecord
 Detection = Literal["type_I_rhodopsin", "heliorhodopsin", "rhodopsin_like_not_type_I", "not_a_rhodopsin"]
 Classification = Literal["assigned", "unassigned", "not_classified"]
 PlacementFlag = Literal["heliorhodopsin_outgroup", "long_pendant", "not_placed"]
-HintNote = Literal["not_classified", "unassigned", "no_E1_in_clade", "motif_differs"]
+HintNote = Literal["not_classified", "unassigned", "not_a_member", "no_E1_in_clade", "motif_differs"]
 
 DETECTION_THRESHOLD = 0.70   # recommended discovery threshold since v1.6.0 (tools/mrdb_search.py, typeI_detected_070)
 MEMBER_SCORE = 0.86          # frozen high-confidence threshold that release membership needs (docs/SCIENTIFIC_SCOPE.md)
@@ -87,6 +87,9 @@ class Evidence:
     # where a heliorhodopsin needs no lysine; from v2.1.0 on a heliorhodopsin needs one (pipeline/v210/
     # heliorhodopsin_rule.py), as a Type-I member does.
     heliorhodopsin_lysine: Optional[bool] = None
+    # Whether the frozen scorer puts the query in a member category (high_confidence_type_I or confirmed_type_I:
+    # score >= 0.86, retinal lysine, complete core, Type-I margin), the quantitative test of release membership.
+    meets_member_criteria: bool = False
 
 
 @dataclass(frozen=True)
@@ -106,7 +109,8 @@ class Verdict:
     function_hint: Optional[str]      # a hypothesis, never an evidence level
     hint_reference: Optional[str]     # MRDB accession of the nearest E1 record in the query's clade
     hint_identity: Optional[float]
-    hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, no_E1_in_clade, motif_differs
+    hint_note: Optional[HintNote]     # why there is no hint: not_classified, unassigned, not_a_member, no_E1_in_clade,
+    #                                   motif_differs
 
     nearest_records: Tuple[NearestRecord, ...] | None = ()
     domain_model: Literal["PF01036", "PF18761"] | None = None
@@ -163,11 +167,23 @@ def classification(e, detected):
     return ("assigned" if clade else "unassigned"), clade, sub, None
 
 
+def member(e):
+    """Whether the query counts as a Type-I member, as the release's E2 rule requires of a recipient: a query identical
+    to release records takes their curated status (curated members included, candidates excluded whatever their
+    score); any other query must meet the member criteria of the frozen scorer."""
+    if e.identical_records:
+        return any(r.membership_status.startswith("typeI_member") for r in e.identical_records)
+    return e.meets_member_criteria
+
+
 def function_hint(e, classified, clade):
     """(function_hint, hint_reference, hint_identity, hint_note): the release's E2 rule without its identity cut-off
-    (same clade, helix-C motif equal to the E1 reference's; pipeline/v150/wp5_evidence.py, v1.6.2 rule E2M1)."""
+    (a Type-I member recipient, same clade, helix-C motif equal to the E1 reference's; pipeline/v150/wp5_evidence.py,
+    v1.6.2 rule E2M1, pipeline/v160/mrdb_v160_lib.py)."""
     if clade is None:
         return None, None, None, classified
+    if not member(e):
+        return None, None, None, "not_a_member"
     same = [n for n in e.e1_neighbours if n.clade_id == clade]
     if not same:
         return None, None, None, "no_E1_in_clade"

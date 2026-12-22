@@ -103,7 +103,7 @@ with that sequence is a source entry. The 5,299 records have 5,466 source entrie
 from microrhododb import MicroRhodoDB
 
 with MicroRhodoDB() as db:
-    db.records(counted=True)  # 5,293 records, excluding six engineered constructs
+    db.records(counted=True)  # 5,292 records, excluding seven engineered constructs
     db.records(membership_status="typeI_member_core", evidence_level="E1")
     record = db.get("P02945")  # same dict as db.get("MRDB000001")
     print([entry["source_acc"] for entry in record["source_entries"]])
@@ -136,8 +136,10 @@ calls are marked in every export (`clade_confidence`, and `clade_display` = `TEN
 Each protein query gets a verdict against the frozen release. The verdict reports *detection* (Type-I rhodopsin at
 the gated 0.70 threshold, heliorhodopsin, rhodopsin-like outside Type-I, or no rhodopsin), MR_CLD5 clade and
 subclade placement on the release's reference tree (MR_RT_005) for Type-I queries, and any release records with the identical sequence. A
-*function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal.
-Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
+*function hint* reports the function of the nearest E1 record in that clade when the helix-C motifs are equal. As
+the release's E2 rule, it is given only to a Type-I member: a query identical to a member record, or one that meets
+the member criteria (score at least 0.86, retinal lysine, complete core). Detected candidates are placed without a
+hint. Treat the hint as a hypothesis. `tools/mrdb_search.py` includes the same verdict columns. See `GLOSSARY.md` for terms.
 
 **Online.** **Identify → Submit sequences** accepts pasted protein FASTA or a single file you choose or drag onto the form. The default limits are
 500 sequences and 1 MB per submission. The server processes sequences in the United States and deletes them
@@ -150,7 +152,9 @@ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work --user "$(id -u)
   ghcr.io/congjianl/mrdb-identify:2.2.0 my_proteins.faa -o verdicts.tsv --json verdicts.json
 ```
 
-Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
+Install `mrdb-identify` from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng. Bioconda may still offer 2.1.0
+for a while, which cannot fetch the v2.2.0 bundle; check `mrdb-identify --version`, and until it reports 2.2.0 use the
+container image or the PyPI installation below.
 
 ```bash
 conda install -c conda-forge -c bioconda mrdb-identify

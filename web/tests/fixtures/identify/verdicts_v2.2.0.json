@@ -1,6 +1,6 @@
 {
  "format": "microrhododb-identify-verdicts",
- "schema_version": "1.2.0",
+ "schema_version": "1.3.0",
  "dataset_release": "2.2.0",
  "database_sha256": "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24",
  "bundle": {

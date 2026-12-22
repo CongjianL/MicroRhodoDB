@@ -36,7 +36,8 @@ abstract: >-
   which 15 are named after characterised members and 5 carry provisional
   names), and a five-level function evidence ladder (E1 experimental to E5
   none) with the basis of every call, function-call conflict flags and linked
-  publications. Engineered constructs are excluded from all counts, a
+  publications. Engineered constructs are excluded from the counted
+  statistics (record totals and membership figures include them), a
   family-HMM flag and a Foldseek watchlist point to novel families, every table
   and column is described in a data dictionary, and a read-only Python API, a
   command-line scorer and a static browser are provided. Releases are

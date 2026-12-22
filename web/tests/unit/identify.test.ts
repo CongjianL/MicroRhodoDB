@@ -33,7 +33,7 @@ describe("parseVerdictFile", () => {
     expect(r.file.verdicts[2].clade_id).toBe("MR_CLD5_010");
     expect(r.file.verdicts[2]).toMatchObject({ domain_model: "PF01036", clade_lwr: 1, retinal_lysine: true });
     expect(r.file.verdicts[4]).toMatchObject({ domain_model: null, tm_status: "not_applicable", tm_helices: null });
-    expect(r.file.schema_version).toBe("1.2.0");
+    expect(r.file.schema_version).toBe("1.3.0");
     expect(r.file.bundle?.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it("accepts a schema 1.0.0 file written before identification bundles, with the same verdicts", () => {
@@ -116,12 +116,18 @@ describe("parseVerdictFile checks every verdict against the schema", () => {
     expect(parseVerdictFile(verdict0((v) => { delete v.function_hint; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0((v) => { v.evidence_level = "E2"; }), SERVED)).toMatchObject({ kind: "invalid" });
   });
-  it("requires search provenance and identification report fields for schema 1.2.0", () => {
+  it("requires search provenance and identification report fields from schema 1.2.0 on", () => {
     expect(parseVerdictFile(edit(d => { delete d.nearest_search; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0(v => { delete v.nearest_records; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(verdict0(v => { delete v.tm_status; }), SERVED)).toMatchObject({ kind: "invalid" });
     expect(parseVerdictFile(edit(d => { (d.nearest_search as Record<string, unknown>).max_nearest = 2.5; }), SERVED))
       .toMatchObject({ kind: "invalid" });
+  });
+  it("reads schema 1.3.0 with the not_a_member hint note, and still reads schema 1.2.0", () => {
+    expect(parseVerdictFile(verdict0(v => { Object.assign(v, { function_hint: null, hint_reference: null, hint_identity: null,
+      hint_note: "not_a_member" }); }), SERVED).ok).toBe(true);
+    expect(parseVerdictFile(edit(d => { d.schema_version = "1.2.0"; }), SERVED).ok).toBe(true);
+    expect(parseVerdictFile(verdict0(v => { v.hint_note = "not_a_candidate"; }), SERVED)).toMatchObject({ kind: "invalid" });
   });
   it("rejects invalid report values", () => {
     for (const field of [{ domain_coverage: 1.2 }, { retinal_lysine_position: 0 }, { tm_helices: 7.5 },

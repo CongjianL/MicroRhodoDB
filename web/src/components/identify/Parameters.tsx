@@ -70,7 +70,7 @@ export function Parameters({ file, api, id, options, nearestTsv, searched, prote
               ? " · heliorhodopsin retinal site (PF18761 match state 230)" : ""}
           </Analysis>
           <Analysis name="Function hint" tool="MicroRhodoDB rules" ran={outOf(verdicts.filter((v) => Boolean(v.clade_id)).length)}>
-            Nearest E1 record in the clade with a matching helix-C motif
+            Nearest E1 record in the clade with a matching helix-C motif{file.schema_version === "1.3.0" ? ", for Type-I members" : ""}
           </Analysis>
           <Analysis name="TM helices" tool={tmPredictor ?? UNAVAILABLE} ran={tmCount}>{tmSettings}</Analysis>
           <Analysis name="Nearest records" tool={toolName("DIAMOND", search?.diamond_version ?? tools?.diamond)}

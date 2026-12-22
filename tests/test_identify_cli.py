@@ -104,7 +104,7 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     con.close()
     with open(DB, "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
-    assert (doc["format"], doc["schema_version"]) == ("microrhododb-identify-verdicts", "1.2.0")
+    assert (doc["format"], doc["schema_version"]) == ("microrhododb-identify-verdicts", "1.3.0")
     assert (doc["dataset_release"], doc["database_sha256"]) == (release, sha)
     assert doc["bundle"] is None     # a checkout's release directory, not an identification bundle
     assert doc["tool"]["package"] == "mrdb-identify"

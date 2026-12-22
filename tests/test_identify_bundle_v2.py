@@ -5,7 +5,8 @@ A v2 core file keys every call on the record, and its v_master is a compatibilit
 
 Environment:
     MRDB_DB220              v2.2.0 core file (snakemake all_v220); the tests on real data are skipped without it
-    MRDB_IDENTIFY_GATE=1    also identify every record against the v2.2.0 bundle (several minutes; pinned tools)
+    MRDB_IDENTIFY_GATE=1    also identify every record against the v2.2.0 bundle (several minutes; pinned tools); with it
+                            set, a missing core file or tool fails the run instead of skipping the release checks
 """
 import json
 import os
@@ -27,6 +28,14 @@ CORE = os.environ.get("MRDB_DB220")
 SCORER, REFPKG = REPO / "releases" / "v1.7.0", REPO / "refpkg" / "MR_RT_005"
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 needs_core = pytest.mark.skipif(not CORE, reason="set MRDB_DB220 to a v2.2.0 core file")
+GATE = os.environ.get("MRDB_IDENTIFY_GATE") == "1"
+
+
+@pytest.mark.skipif(not GATE, reason="opt-in: set MRDB_IDENTIFY_GATE=1")
+def test_the_release_gate_has_its_inputs():
+    """The release gate is opted into, so its inputs must be there: the checks below skip without them."""
+    assert CORE and Path(CORE).is_file(), "set MRDB_DB220 to the v2.2.0 core file"
+    assert [t for t in TOOLS if shutil.which(t) is None] == [], "pinned tools not on PATH"
 
 SMALL_CORE = """
     CREATE TABLE release_metadata (key TEXT PRIMARY KEY, value TEXT);
@@ -181,13 +190,13 @@ def test_without_a_release_a_database_is_read_as_its_own(small_core, monkeypatch
 # ------------------------------------------------------------------------------------------------------- v2.2.0 data
 
 @pytest.fixture(scope="module")
-def v210(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("v210")
+def v220(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("v220")
     return unpack(B.build(tmp, CORE, REFPKG, tmp, scorer_dir=SCORER), tmp)
 
 
 @needs_core
-def test_the_v210_bundle_is_the_pinned_one(tmp_path):
+def test_the_v220_bundle_is_the_pinned_one(tmp_path):
     import hashlib
     if sqlite3.sqlite_version != "3.54.1":
         pytest.skip("another SQLite writes a slim database with other bytes")
@@ -198,26 +207,26 @@ def test_the_v210_bundle_is_the_pinned_one(tmp_path):
 
 
 @needs_core
-def test_the_v210_bundle_holds_the_current_calls(v210):
+def test_the_v220_bundle_holds_the_current_calls(v220):
     for table in ("protein", "v_master", "record_clade"):
-        assert rows(v210 / B.DB_FILE, table) == rows(CORE, table), table
+        assert rows(v220 / B.DB_FILE, table) == rows(CORE, table), table
     with closing(sqlite3.connect(f"file:{CORE}?mode=ro", uri=True)) as con:
         status = dict(con.execute("SELECT mrdb_acc, membership_status FROM membership"))
         stale = dict(con.execute("SELECT mrdb_acc, membership_status FROM v_master"))
-    found = {r[1]: r[2] for r in rows(v210 / B.DB_FILE, "v_master")}
+    found = {r[1]: r[2] for r in rows(v220 / B.DB_FILE, "v_master")}
     assert found == status
     assert sum(found[a] != stale[a] for a in found) == 39          # the status changes the signed decisions make
-    assert run.curated_sites(v210 / B.DB_FILE) == {"MRDB005113": ("PF18761", "K", 329)}
+    assert run.curated_sites(v220 / B.DB_FILE) == {"MRDB005113": ("PF18761", "K", 329)}
 
 
 @needs_core
 @pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
-def test_the_website_sample_is_what_this_version_writes(v210, tmp_path):
+def test_the_website_sample_is_what_this_version_writes(v220, tmp_path):
     """web/tests/fixtures/identify/verdicts_v2.2.0.json is the verdict file of the five sample queries, as in
     tests/test_identify_cli.py for v1.7.0."""
     from mrdb_identify.table import verdict_document
     want = json.loads((REPO / "web/tests/fixtures/identify/verdicts_v2.2.0.json").read_text())
-    r = run.run_identification(REPO / "tests/data/identify/queries.faa", release_dir=str(v210), workdir=str(tmp_path),
+    r = run.run_identification(REPO / "tests/data/identify/queries.faa", release_dir=str(v220), workdir=str(tmp_path),
                                nearest=reference_sets.NearestSearch(), tm_mode="none")
     got = json.loads(json.dumps(verdict_document(r.verdicts, r.db, r.bundle, r.nearest_search)))
     for key in ("format", "schema_version", "dataset_release", "database_sha256", "nearest_search", "verdicts"):
@@ -229,16 +238,17 @@ def test_the_website_sample_is_what_this_version_writes(v210, tmp_path):
 @needs_core
 @pytest.mark.skipif(os.environ.get("MRDB_IDENTIFY_GATE") != "1", reason="opt-in: set MRDB_IDENTIFY_GATE=1")
 @pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
-def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
+def test_every_record_is_identified_as_the_release_calls_it(v220, tmp_path):
     """A query identical to a record gets its score, helix-C motif, retinal lysine, family, E2 function (as the hint;
-    engineered constructs differ from their reference's motif by design, and a non-member's signed E2 call gets no hint,
-    since only Type-I members get one),
+    engineered constructs differ from their reference's motif by design), no function hint at all for a record that is
+    not a Type-I member (the release E2 rule calls members only; signed E1/E2 calls on non-members included),
     and its clade and subclade except at the placement cut-offs (the tolerance of tests/test_identify_release_gate.py)."""
     with closing(sqlite3.connect(f"file:{CORE}?mode=ro", uri=True)) as con:
         records = {r[0]: r[1:] for r in con.execute("""
             SELECT m.mrdb_acc, r.sequence, m.membership_status, m.membership_score, q.has_retinal_lysine,
                    f.helixc_motif, a.clade_id, a.subclade_id, a.clade_lwr, a.subclade_lwr, a.lwr_weighted_pendant,
-                   CASE WHEN f.evidence_level = 'E2' AND r.is_engineered = 0 AND d.status_group = 'member' THEN f.func_class END
+                   CASE WHEN f.evidence_level = 'E2' AND r.is_engineered = 0 THEN f.func_class END,
+                   d.status_group = 'member'
             FROM membership m JOIN record r USING (mrdb_acc) JOIN record_qc q USING (mrdb_acc)
             JOIN status_definition d ON d.status = m.membership_status
             LEFT JOIN function_call f USING (mrdb_acc)
@@ -246,12 +256,12 @@ def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
                 ON a.mrdb_acc = m.mrdb_acc AND a.tree_id = 'MR_RT_005' AND a.is_current = 1""")}
     queries = tmp_path / "records.faa"
     run.write_fasta(queries, {acc: r[0] for acc, r in records.items()})
-    result = run.run_identification(queries, release_dir=str(v210), nearest=None, tm_mode="none",
+    result = run.run_identification(queries, release_dir=str(v220), nearest=None, tm_mode="none",
                                     threads=int(os.environ.get("MRDB_THREADS", "8")))
     verdicts = {v.query: v for v in result.verdicts}
     assert verdicts.keys() == records.keys()
     wrong, at_cutoff = [], []
-    for acc, (_, status, score, lysine, motif, clade, subclade, lwr, sublwr, pendant, e2) in records.items():
+    for acc, (_, status, score, lysine, motif, clade, subclade, lwr, sublwr, pendant, e2, is_member) in records.items():
         v = verdicts[acc]
         checks = {
             "status": any(r.mrdb_acc == acc and r.membership_status == status for r in v.identical_records),
@@ -262,7 +272,7 @@ def test_every_record_is_identified_as_the_release_calls_it(v210, tmp_path):
             v.detection != "type_I_rhodopsin" or status.startswith("typeI_candidate"),
             "lysine": bool(v.retinal_lysine) == bool(lysine),
             "motif": v.helixC_motif is None or v.helixC_motif == motif,
-            "E2 function": e2 is None or v.function_hint == e2,
+            "E2 function": (e2 is None or v.function_hint == e2) if is_member else v.function_hint is None,
         }
         wrong += [(acc, name) for name, ok in checks.items() if not ok]
         if v.detection == "type_I_rhodopsin" and (v.clade_id, v.subclade_id) != (clade, subclade):

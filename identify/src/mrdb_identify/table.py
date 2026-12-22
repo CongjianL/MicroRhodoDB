@@ -1,4 +1,4 @@
-"""Verdicts as flat TSV rows and JSON verdict documents (schema identify-verdict 1.2.0)."""
+"""Verdicts as flat TSV rows and JSON verdict documents (schema identify-verdict 1.3.0)."""
 import csv
 import os
 from dataclasses import asdict, fields
@@ -57,7 +57,7 @@ def write_nearest_tsv(verdicts, path):
                 writer.writerow(dict(query=v.query, rank=rank, **row))
 
 
-SCHEMA_VERSION = "1.2.0"   # web/src/data/schemas/identify-verdict.schema.json
+SCHEMA_VERSION = "1.3.0"   # web/src/data/schemas/identify-verdict.schema.json
 
 
 def _git(repo):
@@ -78,7 +78,7 @@ def _git(repo):
 
 def verdict_document(verdicts, db, bundle=None, nearest_search=None, *, tools=None, tm_prediction=None,
                      alignment_faa=None, alignment_note=None):
-    """The verdict file (schema identify-verdict 1.2.0) for verdicts made against the release database `db`, or
+    """The verdict file (schema identify-verdict 1.3.0) for verdicts made against the release database `db`, or
     against the identification bundle `bundle` (whose slim database is `db`). `database_sha256` always names the
     full release database, so a file made from a bundle and one made from a checkout of the same release agree."""
     from .bundle import dataset_release, sha256_file

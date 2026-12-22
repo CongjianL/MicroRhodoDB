@@ -102,7 +102,9 @@ export function FilterField({ label, children }: { label: string; children: Reac
 export function HintCaveat({ file }: { file: VerdictFile }) {
   return <Callout tone="info" title="A function hint is a hypothesis" testId="identify-hint-caveat">
     The hint is the function of the nearest experimentally characterised (E1) record in the query’s clade, given only when
-    their helix-C motifs match. E1–E5 describe release records.
+    their helix-C motifs match{file.schema_version === "1.3.0"
+      ? ", and only to a Type-I member: a query identical to a member record, or one that meets the member criteria (score, retinal lysine, complete core)"
+      : ""}. E1–E5 describe release records.
     {file.detection_threshold != null && file.member_threshold != null
       ? ` Detection uses the gated ${file.detection_threshold.toFixed(2)} score threshold. The release-member level is ${file.member_threshold.toFixed(2)}.`
       : null} See <a href={href.section("help")}>Help</a>.

@@ -3,7 +3,8 @@
 decide(Evidence) -> Verdict applies the agreed rules (GLOSSARY.md, docs/adr/0001):
   detection      gated 0.70 threshold (PF01036 domain, not heliorhodopsin-primary, positive Type-I margin)
   classification only Type-I queries; MR_RT_003 record rule (primary model, clade LWR >= 0.9, pendant <= 1.0)
-  function hint  nearest E1 record in the query's clade, given only if the helix-C motifs are equal
+  function hint  nearest E1 record in the query's clade, given only to a Type-I member and only if the helix-C motifs
+                 are equal
 Expected values are written from those rules, not computed by the code under test.
 """
 import os
@@ -16,7 +17,7 @@ from mrdb_identify import OUTGROUP, E1Neighbour, Evidence, IdenticalRecord, Plac
 
 def evidence(**kw):
     base = dict(query="q1", membership_score=0.95, has_domain=True, heliorhodopsin_primary=False,
-                positive_typeI_margin=True)
+                positive_typeI_margin=True, meets_member_criteria=True)
     base.update(kw)
     return Evidence(**base)
 
@@ -181,6 +182,43 @@ def test_no_function_hint_without_a_clade():
     v = hinted([e1("MRDB000011", "MR_CLD3_017", "DTD", "proton_pump", 0.55, 410.0)],
                membership_score=0.5)
     assert (v.function_hint, v.hint_note) == (None, "not_classified")
+
+
+def same_as(status, score):
+    return IdenticalRecord(mrdb_acc="MRDB000099", source_acc="A0A000", membership_status=status,
+                           func_class="unresolved", evidence_level="E5", clade_id="MR_CLD3_017", subclade_id=None,
+                           is_reference_tip=False)
+
+
+CLADE_E1 = [e1("MRDB000011", "MR_CLD3_017", "DTD", "proton_pump", 0.55, 410.0)]
+
+
+def test_no_function_hint_for_a_novel_query_outside_the_member_criteria_above_or_below_086():
+    """The release's E2 rule gives a call only to Type-I members; a detected candidate gets placement, no hint."""
+    for score in (0.75, 0.8599, 0.88):
+        v = hinted(CLADE_E1, membership_score=score, meets_member_criteria=False)
+        assert (v.detection, v.classification, v.clade_id) == ("type_I_rhodopsin", "assigned", "MR_CLD3_017")
+        assert (v.function_hint, v.hint_reference, v.hint_identity, v.hint_note) == (None, None, None, "not_a_member")
+
+
+def test_function_hint_for_a_novel_query_that_meets_the_member_criteria():
+    v = hinted(CLADE_E1, membership_score=0.86, meets_member_criteria=True)
+    assert (v.function_hint, v.hint_reference, v.hint_note) == ("proton_pump", "MRDB000011", None)
+
+
+def test_a_query_identical_to_a_candidate_record_gets_no_hint_whatever_its_score():
+    """Identical records carry the curated status, which outranks the scorer: a candidate stays a candidate even at
+    0.88 (truncated core) or with a signed E1/E2 call of its own."""
+    for score in (0.83, 0.88):
+        v = hinted(CLADE_E1, membership_score=score, meets_member_criteria=True,
+                   identical_records=(same_as("typeI_candidate", score),))
+        assert (v.function_hint, v.hint_note) == (None, "not_a_member")
+
+
+def test_a_query_identical_to_a_curated_member_gets_a_hint_below_086():
+    v = hinted(CLADE_E1, membership_score=0.79, meets_member_criteria=False,
+               identical_records=(same_as("typeI_member_curated", 0.79),))
+    assert (v.function_hint, v.hint_reference, v.hint_note) == ("proton_pump", "MRDB000011", None)
 
 
 def test_rhodopsin_like_verdict_carries_the_novel_family_flag():

@@ -52,8 +52,8 @@ python web/scripts/pr1_support_label_audit.py
 
 | Input | Check | On failure |
 |---|---|---|
-| `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite` (or `--db`) | SHA-256 `c1f31709...b975` | exit 2 `BLOCKED_DATA_SOURCE` |
-| `releases/v2.2.0/db/microrhododb_v2.2.0_audit.sqlite` (or `--audit`) | SHA-256 `8796cc0a...5c03` | exit 2 `BLOCKED_DATA_SOURCE` |
+| `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite` (or `--db`) | SHA-256 `c1f31709...4f24` | exit 2 `BLOCKED_DATA_SOURCE` |
+| `releases/v2.2.0/db/microrhododb_v2.2.0_audit.sqlite` (or `--audit`) | SHA-256 `8796cc0a...3f01` | exit 2 `BLOCKED_DATA_SOURCE` |
 | `refpkg/MR_RT_005/{tree/MR_RT_005.rooted.treefile, tree/run1.treefile, tips.tsv, clades/*.tsv}` | `refpkg/MR_RT_005/SHA256SUMS`; rooted tree pinned | exit 2 `BLOCKED_DATA_SOURCE` |
 | `predicted_structure.pdb_file` (stored release-relative, e.g. `structures/B0R633_esmfold.pdb`) | resolved by `releases/*/<pdb_file>`; exactly one match; SHA-256 equals the frozen value | exit 3 `STRUCTURE_SOURCE_ANOMALY` |
 | Any contract invariant (empty strings outside `EMPTY_STRING_RULES`, tip/clade mismatches, distribution totals vs denominators, ...) | in-exporter `require(...)` | exit 4 `CONTRACT_VIOLATION` |

@@ -14,7 +14,7 @@ export interface ServedRelease {
 
 export const FORMAT = "microrhododb-identify-verdicts";
 /** Schema versions this reader accepts; 1.1.0 adds the optional `bundle` field, so a 1.0.0 file is also valid 1.1.0. */
-export const SCHEMA_VERSIONS: readonly string[] = ["1.0.0", "1.1.0", "1.2.0"];
+export const SCHEMA_VERSIONS: readonly string[] = ["1.0.0", "1.1.0", "1.2.0", "1.3.0"];
 export const SCHEMA_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1];
 
 export type RefusalKind = "not_json" | "not_a_verdict_file" | "schema_version" | "other_release" | "other_database"

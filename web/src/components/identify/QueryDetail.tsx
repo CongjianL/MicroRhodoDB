@@ -22,6 +22,7 @@ const PLACEMENT = {
 const HINT = {
   not_classified: "The query was not classified.",
   unassigned: "No clade was assigned.",
+  not_a_member: "Function hints are given only to Type-I members, as the release's E2 rule requires: the query is not identical to a member record and does not meet the member criteria (score ≥ 0.86, retinal lysine, complete core).",
   no_E1_in_clade: "No E1 record in the clade.",
   motif_differs: "The helix-C motif differs from the nearest E1 record.",
 };

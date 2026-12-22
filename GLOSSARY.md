@@ -116,7 +116,7 @@ or a local identification writes them.
 _Avoid_: results file, output, report
 
 **Function hint**:
-A likely molecular function proposed for a query. It is a hypothesis, never an evidence level.
+A likely molecular function proposed for a query: the function of the nearest E1 record in its clade when the helix-C motifs are equal, given only to a Type-I member (a query identical to a member record, or one that meets the member criteria). It is a hypothesis, never an evidence level.
 _Avoid_: function call, function transfer, predicted function
 
 **Identification report**:
