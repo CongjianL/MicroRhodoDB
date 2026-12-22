@@ -12,7 +12,7 @@ const JOB_HASH = `#/identify/job/${ID}`;
 const JOBS_HASH = "#/identify/jobs";
 const SUBMITTED = new Date().toISOString();
 const EXPIRES = new Date(Date.now() + 7 * 86_400_000).toISOString();
-const VERDICTS = readFileSync(new URL("../fixtures/identify/verdicts_v2.1.0.json", import.meta.url), "utf8");
+const VERDICTS = readFileSync(new URL("../fixtures/identify/verdicts_v2.2.0.json", import.meta.url), "utf8");
 const CORS = {
   "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Retry-After",
   "Access-Control-Allow-Methods": "GET, POST, DELETE", "Access-Control-Allow-Headers": "Content-Type",
@@ -25,7 +25,7 @@ function json(route: Route, body: unknown, status = 200, headers: Record<string,
   return route.fulfill({ status, json: body, headers: { ...CORS, ...headers } });
 }
 
-function health(page: Page, accepting = true, status = 200, datasetRelease = "2.1.0", limits = LIMITS, metadata = {}) {
+function health(page: Page, accepting = true, status = 200, datasetRelease = "2.2.0", limits = LIMITS, metadata = {}) {
   return page.route(`${API}/health`, (route) => json(route, {
     status: status === 200 ? "ok" : "unavailable", accepting_jobs: accepting,
     dataset_release: status === 200 ? datasetRelease : null,
@@ -64,7 +64,7 @@ test("hands a Search query to Identify once without putting it in the URL or sub
 
 test("submits the example and shows queued, running and downloadable verdicts", async ({ page }) => {
   await page.clock.install();
-  await health(page, true, 200, "2.1.0", LIMITS, {
+  await health(page, true, 200, "2.2.0", LIMITS, {
     tools: { hmmer: "3.4", mafft: "7.526", epa_ng: "0.3.8", diamond: "2.1.10", tm_predictor: "TMbed 1.0.2" },
     models: ["PF01036.25", "PF18761.8", "MerMAID", "bestrhodopsin", "schizorhodopsin", "viral_rhodopsin", "xenorhodopsin"], thresholds: { detection: 0.70, member: 0.86 },
     tm_max_queries: 50, tm_max_length: 1500,
@@ -209,7 +209,7 @@ test("refuses an online verdict file made against another release", async ({ pag
   await page.route(`${JOB}/verdicts.json`, (route) => json(route, old));
   await page.goto(JOB_HASH);
   await expect(page.getByTestId("identify-refusal")).toContainText("was made against MicroRhodoDB v1.7.0");
-  await expect(page.getByTestId("identify-refusal")).toContainText("identification on this site uses v2.1.0");
+  await expect(page.getByTestId("identify-refusal")).toContainText("identification on this site uses v2.2.0");
   await expect(page.getByRole("table", { name: "Identification overview" })).toHaveCount(0);
 });
 
@@ -233,7 +233,7 @@ for (const [name, mock, message] of [
     await page.goto("#/identify");
     await expect(page.getByRole("status")).toHaveText(message);
     await expect(page.getByRole("button", { name: "Run identification", exact: true })).toHaveCount(0);
-    await expect(page.getByText("mrdb-identify my_proteins.faa --release v2.1.0 -o verdicts.tsv --json verdicts.json", { exact: true })).toBeVisible();
+    await expect(page.getByText("mrdb-identify my_proteins.faa --release v2.2.0 -o verdicts.tsv --json verdicts.json", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "mrdb-identify locally" })).toHaveAttribute(
       "href", "https://github.com/CongjianL/MicroRhodoDB#identify-your-own-sequences",
     );
@@ -248,7 +248,7 @@ test("offers local identification when the server serves a different release", a
   await health(page, true, 200, "1.7.0");
   await page.goto("#/identify");
   await expect(page.getByRole("status")).toHaveText(
-    "The identification server uses MicroRhodoDB v1.7.0. Identification requires v2.1.0.",
+    "The identification server uses MicroRhodoDB v1.7.0. Identification requires v2.2.0.",
   );
   await expect(page.getByLabel("Protein FASTA")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Run identification", exact: true })).toHaveCount(0);
@@ -314,7 +314,7 @@ for (const tab of ["local", "submit", "unknown"]) {
 
 for (const scenario of ["one", "two", "oversized", "invalid UTF-8"] as const) {
   test(`handles a FASTA drop: ${scenario}`, async ({ page }) => {
-    await health(page, true, 200, "2.1.0", { ...LIMITS, max_bytes: 64 });
+    await health(page, true, 200, "2.2.0", { ...LIMITS, max_bytes: 64 });
     await page.goto("#/identify");
     const field = page.getByLabel("Protein FASTA");
     const zone = page.getByTestId("identify-dropzone");
@@ -460,7 +460,7 @@ test("stops polling after repeated outages and lets the user resume when the ser
 });
 
 test("accepts an uploaded FASTA at the server's configured minimum", async ({ page }) => {
-  await health(page, true, 200, "2.1.0", { ...LIMITS, min_length: 29 });
+  await health(page, true, 200, "2.2.0", { ...LIMITS, min_length: 29 });
   const fasta = `>short\n${"M".repeat(29)}\n`;
   await page.route(`${API}/jobs`, (route) => {
     expect(route.request().postDataJSON().fasta).toBe(fasta);
@@ -697,7 +697,7 @@ const PROTEOME_SUMMARY = {
 
 test("scans a dropped gzip proteome and reuses the result views at 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await health(page, true, 200, "2.1.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
+  await health(page, true, 200, "2.2.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
   const archive = gzipSync(">protein\nMKWPLV\n");
   const verdicts = JSON.parse(VERDICTS);
   verdicts.verdicts = verdicts.verdicts.filter((entry: { query: string }) => entry.query !== "q_ubiquitin");
@@ -792,7 +792,7 @@ test("a file-only scan offers downloads without loading query views", async ({ p
 });
 
 test("dropping a folder leaves the selected proteome in place", async ({ page }) => {
-  await health(page, true, 200, "2.1.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
+  await health(page, true, 200, "2.2.0", LIMITS, { proteome_limits: PROTEOME_LIMITS });
   await page.goto("#/identify");
   await page.getByRole("button", { name: "Proteome scan", exact: true }).click();
   await page.getByLabel("Choose proteome FASTA").setInputFiles({

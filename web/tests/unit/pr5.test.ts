@@ -13,25 +13,25 @@ import { distribution, mv } from "../../src/lib/summary";
 import { WATCHLIST_COLUMNS, watchlistTsv, type WatchlistCandidate } from "../../src/lib/watchlist";
 import { json, rows, summary } from "./helpers";
 
-// v2.1.0 counts records (unique sequences); v1.7.0 counted source entries (5,466 / 5,460), which stay
+// v2.2.0 counts records (unique sequences); v1.7.0 counted source entries (5,466 / 5,460), which stay
 // available beside them. Record-level values are read from the representative row of each record.
 const reps = () => rows().filter((r) => r.is_mrdb_representative);
 
-describe("G5 corpus reconciliation (frozen v2.1.0 targets)", () => {
-  it("headline denominators are 5,299 records / 5,293 counted (5,466 / 5,460 source entries)", () => {
+describe("G5 corpus reconciliation (frozen v2.2.0 targets)", () => {
+  it("headline denominators are 5,299 records / 5,292 counted (5,466 / 5,459 source entries)", () => {
     const s = summary();
     expect(mv(s, "records_total")).toBe(5299);
-    expect(mv(s, "records_counted")).toBe(5293);
+    expect(mv(s, "records_counted")).toBe(5292);
     expect(mv(s, "mrdb_accessions")).toBe(5299);
     expect(mv(s, "source_entries")).toBe(5466);
-    expect(mv(s, "source_entries_counted")).toBe(5460);
+    expect(mv(s, "source_entries_counted")).toBe(5459);
     expect(rows().length).toBe(5466);
-    expect(rows().filter((r) => r.counts_eligible).length).toBe(5460);
+    expect(rows().filter((r) => r.counts_eligible).length).toBe(5459);
     expect(reps().length).toBe(5299);
-    expect(reps().filter((r) => r.counts_eligible).length).toBe(5293);
+    expect(reps().filter((r) => r.counts_eligible).length).toBe(5292);
     expect(new Set(rows().map((r) => r.mrdb_acc)).size).toBe(5299);
     expect(s.denominators.all_records.value).toBe(5299);
-    expect(s.denominators.counted_records.value).toBe(5293);
+    expect(s.denominators.counted_records.value).toBe(5292);
     expect(s.denominators.mrdb_accessions.value).toBe(5299);
   });
   it("every recountable chart reconciles category by category with records-index.json", () => {
@@ -48,20 +48,20 @@ describe("G5 corpus reconciliation (frozen v2.1.0 targets)", () => {
       expect(sum, d.id).toBe(d.denominator.value);
     }
   });
-  it("E1 is 76 of counted records and 79 of all records; never mixed", () => {
+  it("E1 is 117 of counted records and 120 of all records; never mixed", () => {
     const s = summary();
-    expect(mv(s, "e1_counted")).toBe(76);
-    expect(mv(s, "e1_total")).toBe(79);
+    expect(mv(s, "e1_counted")).toBe(117);
+    expect(mv(s, "e1_total")).toBe(120);
     const c = distribution(s, "evidence_level_counted");
     const a = distribution(s, "evidence_level_all");
-    expect(c.items.find((i) => i.key === "E1")?.value).toBe(76);
-    expect(a.items.find((i) => i.key === "E1")?.value).toBe(79);
+    expect(c.items.find((i) => i.key === "E1")?.value).toBe(117);
+    expect(a.items.find((i) => i.key === "E1")?.value).toBe(120);
     expect(c.denominator.id).toBe("counted_records");
     expect(a.denominator.id).toBe("all_records");
-    expect(reps().filter((r) => r.evidence_level === "E1" && r.counts_eligible).length).toBe(76);
-    expect(reps().filter((r) => r.evidence_level === "E1").length).toBe(79);
+    expect(reps().filter((r) => r.evidence_level === "E1" && r.counts_eligible).length).toBe(117);
+    expect(reps().filter((r) => r.evidence_level === "E1").length).toBe(120);
     // all source entries of an E1 record carry the record call (v1.7.0: 88 counted / 91 E1 source entries)
-    expect(rows().filter((r) => r.evidence_level === "E1" && r.counts_eligible).length).toBe(97);
+    expect(rows().filter((r) => r.evidence_level === "E1" && r.counts_eligible).length).toBe(144);
   });
   it("clade coverage is 3,727 of 4,339 member and candidate records", () => {
     const s = summary();
@@ -125,8 +125,9 @@ describe("function basis and conflicts", () => {
       counts.set(p!.action!, (counts.get(p!.action!) ?? 0) + 1);
     }
     // per record, from function_call.call_conflict_detail (v1.7.0 per source entry: 450 / 16 / 8 / 6;
-    // v2.0.1: 439 / 15 / 6 / 6; two curated E4 calls became E2 on the MR_CLD5 clades)
-    expect(Object.fromEntries(counts)).toEqual({ downgraded_to_E5: 439, flag_only_E1: 15, flag_only_E2: 8, flag_only_E4_curated_rule: 4 });
+    // v2.0.1: 439 / 15 / 6 / 6; v2.1.0: two curated E4 calls became E2 on the MR_CLD5 clades; v2.2.0: the signed
+    // DTG/DTS rule and the function review)
+    expect(Object.fromEntries(counts)).toEqual({ downgraded_to_E5: 438, flag_only_E1: 16, flag_only_E2: 8, flag_only_E4_curated_rule: 28 });
     // Downgraded calls are E5 in the release; flagged-only calls keep their level.
     for (const r of c) {
       const p = parseConflictDetail(r.call_conflict_detail)!;
@@ -134,7 +135,7 @@ describe("function basis and conflicts", () => {
       // Known v1.6.1 issue: A0A0C3UE61 (E2, identical to E1 record L1K1K8) copied its twin's detail verbatim,
       // including "action=flag_only_E1"; not corrected in v1.6.2 (outside its three approved decisions).
       if (p.action === "flag_only_E1" && r.source_acc !== "A0A0C3UE61") expect(r.evidence_level).toBe("E1");
-      // v2.1.0 (decision V201-001): MRDB001838 is E1 and its detail now reads "action=flag_only_E1".
+      // v2.2.0 (decision V201-001): MRDB001838 is E1 and its detail now reads "action=flag_only_E1".
       if (p.action === "flag_only_E2") expect(r.evidence_level).toBe("E2");
     }
   });
@@ -145,7 +146,7 @@ describe("function basis and conflicts", () => {
     expect(cur).toEqual(["A0A1I3DJQ0", "A0A3G1I4H9", "A0ABF7PQ82", "L1K1K8"]);
     expect(cur).toEqual(reps().filter((r) => r.membership_status === "typeI_member_curated").map((r) => r.source_acc).sort());
     const eng = rows().filter((r) => r.is_engineered);
-    expect(eng.length).toBe(6);
+    expect(eng.length).toBe(7);
     expect(eng.every((r) => !r.counts_eligible && r.wild_type_acc)).toBe(true);
   });
 });
@@ -231,14 +232,14 @@ describe("citation", () => {
     const c = d().citation;
     const a = apa(c);
     expect(a).toContain("Li, C. (2026).");
-    expect(a).toContain("(Version 2.1.0) [Data set].");
+    expect(a).toContain("(Version 2.2.0) [Data set].");
     expect(a).toContain("https://github.com/CongjianL/MicroRhodoDB");
-    // From v2.0.0 the data release and the website software share one number (now 2.1.0), so the version is checked
+    // From v2.0.0 the data release and the website software share one number (now 2.2.0), so the version is checked
     // against the dataset release (CITATION.cff) instead of the absence of the website version.
     expect(c.version).toBe(d().dataset_release);
     const b = bibtex(c);
-    expect(b).toMatch(/^@misc\{li_microrhododb_210_2026,/);
-    expect(b).toContain("version = {2.1.0}");
+    expect(b).toMatch(/^@misc\{li_microrhododb_220_2026,/);
+    expect(b).toContain("version = {2.2.0}");
     expect(b).not.toContain("doi =");
     expect(c.doi).toBeNull();
   });
@@ -248,17 +249,17 @@ describe("citation", () => {
     expect(fmtBytes(12379)).toBe("12 kB");
     expect(fmtBytes(1500)).toBe("1.5 kB");
   });
-  it("downloads list the seven v2.1.0 release assets pinned in BINARIES.md, none of them in git", () => {
+  it("downloads list the seven v2.2.0 release assets pinned in BINARIES.md, none of them in git", () => {
     const x = d();
     expect(x.release_files.map((f) => f.path)).toEqual([
-      "microrhododb_v2.1.0_sequences.fasta", "db/microrhododb_v2.1.0.sqlite", "db/microrhododb_v2.1.0_audit.sqlite", "microrhododb_v2.1.0_parquet.tar.gz",
-      "data_dictionary_v210.tsv", "data_dictionary_audit_v210.tsv", "db/microrhododb_env_v0.3.0.sqlite",
+      "microrhododb_v2.2.0_sequences.fasta", "db/microrhododb_v2.2.0.sqlite", "db/microrhododb_v2.2.0_audit.sqlite", "microrhododb_v2.2.0_parquet.tar.gz",
+      "data_dictionary_v220.tsv", "data_dictionary_audit_v220.tsv", "db/microrhododb_env_v0.3.0.sqlite",
     ]);
     expect(x.release_files.every((f) => !f.in_git_at_tag && f.distribution === "GitHub Release asset")).toBe(true);
-    for (const f of x.release_files) expect(f.url).toBe(`https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.1.0/${f.path.split("/").pop()}`);
-    expect(x.release_files[0].sha256).toBe("9a00293e4b5bd1b5b03bb45c772aa056ad931fccc115201fc66f6b95e7caa09f");
-    expect(x.release_files[1].sha256).toBe("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
-    expect(x.release_files[2].sha256).toBe("3856cb1512d232a3d151728ad51722c5c1649f8eaf8d1e88fb1e3ce09264846e");
+    for (const f of x.release_files) expect(f.url).toBe(`https://github.com/CongjianL/MicroRhodoDB/releases/download/v2.2.0/${f.path.split("/").pop()}`);
+    expect(x.release_files[0].sha256).toBe("9e1f7b3b9e5320fdf9fee63c4b24bbe5b62fb869109f8b8a9e56443d0cc70a62");
+    expect(x.release_files[1].sha256).toBe("c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24");
+    expect(x.release_files[2].sha256).toBe("8796cc0adb48cb52ceb206d371afaeef7e0f9d38efd76efc047c7376b54e3f01");
     expect(x.release_files[6].sha256).toBe("e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3");
     expect(x.maintenance_placeholders.every((m) => /not supplied/.test(m.status))).toBe(true);
   });

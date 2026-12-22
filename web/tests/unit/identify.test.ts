@@ -10,7 +10,7 @@ import { IDENTIFY_DATABASE } from "../../src/data/release";
 import { parseVerdictFile } from "../../src/lib/identify";
 
 const WEB = resolve(__dirname, "../..");
-const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v2.1.0.json"), "utf8");
+const FIXTURE = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v2.2.0.json"), "utf8");
 /** The same queries against v1.7.0, the release identification used before. */
 const FIXTURE_170 = readFileSync(resolve(WEB, "tests/fixtures/identify/verdicts_v1.7.0.json"), "utf8");
 /** Written by package 1.7.1 (schema 1.0.0, before identification bundles); the job reader also accepts this earlier schema. */
@@ -70,14 +70,14 @@ describe("parseVerdictFile refuses files it cannot show", () => {
     expect(parseVerdictFile("[1, 2]", SERVED)).toMatchObject({ ok: false, kind: "not_a_verdict_file" });
   });
   it("another schema version", () => {
-    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.1.0"; }), SERVED);
+    const r = parseVerdictFile(edit((d) => { d.schema_version = "2.2.0"; }), SERVED);
     expect(r).toMatchObject({ ok: false, kind: "schema_version" });
-    if (!r.ok) expect(r.reason).toContain("2.1.0");
+    if (!r.ok) expect(r.reason).toContain("2.2.0");
   });
   it("a file made against another release, naming both releases", () => {
     const r = parseVerdictFile(FIXTURE_170, SERVED);
     expect(r).toMatchObject({ ok: false, kind: "other_release" });
-    if (!r.ok) expect([r.reason.includes("v1.7.0"), r.reason.includes("v2.1.0")]).toEqual([true, true]);
+    if (!r.ok) expect([r.reason.includes("v1.7.0"), r.reason.includes("v2.2.0")]).toEqual([true, true]);
   });
   it("a bundle field that is not the bundle provenance", () => {
     const r = parseVerdictFile(edit((d) => { d.bundle = { format_version: "1.0.0", manifest_sha256: "x" }; }), SERVED);

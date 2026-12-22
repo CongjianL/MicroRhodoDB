@@ -6,8 +6,8 @@ audit file for the retired func_class_v14) through web/scripts/audit_queries.py;
 Every difference must follow from ADR 0005: a non-representative source entry takes its record's value, the record's
 E1 call is made once (MRDB001659 and MRDB001838 become E1 at record level), and the two pointers that v2 no longer
 stores per entry (exact_duplicate_of, e1_representative) are derived from the record. Three more reasons come from later
-releases: a signed correction (audit.curation_decision), the canonical tree MR_RT_005 of v2.1.0 (the clade fields), and
-the function rules run again on its clades. `explain()` checks each of them and returns the reason for each changed cell: the
+releases: a signed correction (audit.curation_decision, of a record or of a source entry), the canonical tree MR_RT_005 of
+v2.1.0 (the clade fields), and the function rules run again on its clades and, in v2.2.0, on the new E1 records. `explain()` checks each of them and returns the reason for each changed cell: the
 clade fields against the files of refpkg/MR_RT_005, the others against the v2 tables.
 
     python web/scripts/record_changes_v200.py --v170 OLD.sqlite --db CORE.sqlite --audit AUDIT.sqlite \
@@ -47,11 +47,16 @@ JOIN membership m USING (mrdb_acc) JOIN novel_family_flag n USING (mrdb_acc)
 DERIVED = {"exact_duplicate_of", "e1_representative"}
 E1_FIELDS = {"evidence_level", "function_basis", "e2_ref", "e2_identity"}
 E1_RECORDS = {"MRDB001659", "MRDB001838"}
-# Signed corrections to record values after v2.0.0: {mrdb_acc: {field: (decision_id, new_value)}}.
+# Signed corrections after v2.0.0: {mrdb_acc: {field: (decision_id, new_value)}} for record values and
+# {source_acc: {...}} for the values of a source entry (v2.2.0: protein names). A chain of decisions ends at its last value.
 SIGNED_SQL = """
-SELECT mrdb_acc, CASE field WHEN 'helixc_motif' THEN 'helixC_motif' ELSE field END, release || ':' || decision_id, new_value
+SELECT CASE table_name WHEN 'source_entry' THEN source_acc ELSE mrdb_acc END, table_name = 'source_entry',
+       CASE field WHEN 'helixc_motif' THEN 'helixC_motif' WHEN 'basis' THEN 'function_basis' ELSE field END,
+       release || ':' || decision_id, new_value
 FROM audit.curation_decision
-WHERE table_name IN ('function_call', 'membership') AND release NOT LIKE '1.%' AND release <> '2.0.0'
+WHERE table_name IN ('function_call', 'membership', 'record', 'source_entry') AND field <> '(row)'
+  AND release NOT LIKE '1.%' AND release <> '2.0.0'
+ORDER BY release, decision_id
 """
 CANONICAL_TREE = "MR_RT_005"
 PRIMARY_MODEL = "Q_pfam_F_I_R8"
@@ -83,16 +88,19 @@ def load(v170, core, audit):
     b = {r["source_acc"]: dict(r) for r in new.execute(SOURCE_FIELDS)}
     for r in new.execute(V200_EXTRA_SQL):
         b[r["source_acc"]].update(dict(r))
-    signed = {}
-    for mrdb, field, decision, value in new.execute(SIGNED_SQL):
-        signed.setdefault(mrdb, {})[field] = (decision, value)
+    signed, signed_entry = {}, {}
+    for key, entry, field, decision, value in new.execute(SIGNED_SQL):
+        (signed_entry if entry else signed).setdefault(key, {})[field] = (decision, value)
     trees = {t for (t,) in new.execute("SELECT DISTINCT tree_id FROM clade_assignment WHERE is_current = 1")}
     assert trees == {CANONICAL_TREE}, trees
     consensus = dict(tuple(r) for r in new.execute(
         "SELECT group_id, clade_function FROM clade_function_consensus WHERE consensus_status = 'consensus'"))
     expected = reference_package_clades(b)
     for row in b.values():
-        row["signed_corrections"] = signed.get(row["mrdb_acc"], {})
+        row["signed_corrections"] = {**signed.get(row["mrdb_acc"], {}), **signed_entry.get(row["source_acc"], {})}
+        if "is_engineered" in row["signed_corrections"]:   # counts_eligible is NOT is_engineered
+            decision, value = row["signed_corrections"]["is_engineered"]
+            row["signed_corrections"]["counts_eligible"] = (decision, str(1 - int(value)))
         row["reference_package"] = expected[row["mrdb_acc"]]
         # the function of the subclade, or of the clade when the subclade has none
         row["clade_function"] = consensus.get(row["subclade_id"]) or consensus.get(row["clade_id"])
@@ -173,26 +181,31 @@ def changes(a, b):
 
 
 def follows_the_clade(old, new, b):
-    """Whether a changed call is what the function rules give on the record's current clade: E3 names that clade, and the
-    E1 consensus of its subclade or clade is the record's function (sensory_like is the motif's name for sensory); E2 takes
-    the call of an E1 record in the same clade at 60% identity or more. Only E4 records rise, no function class
-    changes, and a curated rule is dropped only when its E4 call rises."""
-    if old["func_class"] != new["func_class"] or new["evidence_level"] not in ("E2", "E3"):
+    """Whether a changed call is what the function rules give on the record's current clade and the release's E1 records:
+    E3 names that clade, and the E1 consensus of its subclade or clade is the record's function (sensory_like is the
+    motif's name for sensory); E2 takes the call of an E1 record in the same clade at 60% identity or more, and its basis
+    names that record and identity. A record without a signed call is never E1 by the rules. Up to v2.1.0 only E4 calls
+    rose and no class changed; from v2.2.0 an E2 call follows the new E1 records: it may change its donor, a call may rise
+    to E2 from any level and take the donor's class, and an E2 call whose donor is gone falls back to E3. A curated rule
+    is dropped only when its call rises; a conflict detail is cleared by an E2 call or renamed for the new level."""
+    level = new["evidence_level"]
+    if level not in ("E2", "E3") or (level == "E3" and old["func_class"] != new["func_class"]):
         return False
-    rises = old["evidence_level"] == "E4"
+    rises = old["evidence_level"] > level
     if not _same(old["override_rule"], new["override_rule"]) and not (rises and not new["override_rule"]):
         return False
     if not _same(old["call_conflict_detail"], new["call_conflict_detail"]) and not (
-            rises and new["call_conflict_detail"] == re.sub(r"action=\w+$", f"action=flag_only_{new['evidence_level']}",
-                                                            old["call_conflict_detail"] or "")):
+            new["call_conflict_detail"] == re.sub(r"action=\w+$", f"action=flag_only_{level}", old["call_conflict_detail"] or "")
+            or (level == "E2" and new["call_conflict_detail"] is None)):
         return False
-    if new["evidence_level"] == "E3":
-        return (old["evidence_level"] in ("E3", "E4") and bool(new["clade_id"]) and not new["e2_ref"]
+    if level == "E3":
+        return (old["evidence_level"] in ("E2", "E3", "E4") and bool(new["clade_id"]) and not new["e2_ref"]
                 and new["function_basis"] == f"motif+phylogeny:{new['clade_id']}"
                 and new["clade_function"] == {"sensory_like": "sensory"}.get(new["func_class"], new["func_class"]))
-    ref = b[new["e2_ref"]]
-    return (rises and ref["evidence_level"] == "E1" and ref["func_class"] == new["func_class"]
-            and ref["clade_id"] == new["clade_id"] is not None and new["e2_identity"] >= E2_MIN_IDENTITY)
+    ref = b.get(new["e2_ref"])
+    return (ref is not None and ref["evidence_level"] == "E1" and ref["func_class"] == new["func_class"]
+            and ref["clade_id"] == new["clade_id"] is not None and new["e2_identity"] >= E2_MIN_IDENTITY
+            and new["function_basis"] == f"experimental_ortholog:{new['e2_ref']}@{new['e2_identity']:.2f}:same_clade")
 
 
 def explain(a, b, ch):
@@ -208,7 +221,7 @@ def explain(a, b, ch):
                 why = "pointer derived from the record (v1.7.0 stored it per entry)"
             elif correction and _same(type(v)(correction[1]) if isinstance(v, (int, float)) else correction[1], v):
                 why = f"signed correction {correction[0]}"
-            elif f in CALL_FIELDS and follows_the_clade(a[rep], b[s], b):
+            elif f in CALL_FIELDS | {"func_class", "call_conflict"} and follows_the_clade(a[rep], b[s], b):
                 why = "function rules on the MR_CLD5 clades"
             elif f in E1_FIELDS and b[s]["mrdb_acc"] in E1_RECORDS and b[s]["evidence_level"] == "E1":
                 why = "record-level E1 call (ADR 0005)"

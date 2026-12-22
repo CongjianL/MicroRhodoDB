@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_pr4a.py
 
-Every expected value is recomputed from the read-only v2.1.0 SQLite (tables placement, record_clade, clade,
+Every expected value is recomputed from the read-only v2.2.0 SQLite (tables placement, record_clade, clade,
 v_master) with the rule of pipeline/v210/reference_tree_v210.py restated here, independently of the exporter:
     formal assignment = reference tip of the group, or a current MR_RT_005 placement whose call
     (clade_call for level-1 clades and backbone groups, subclade_call for subclades) is 'assigned'
@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
-REL = "v2.1.0"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite"))
+REL = "v2.2.0"
 PENDANT_MAX = 1.0
 
 
@@ -62,7 +62,7 @@ def plc(con):
 
 @pytest.fixture(scope="module")
 def groups(con):
-    # v2.1.0 stores no record counts on clade; v_clade_counts is the derived (non-compatibility) count view.
+    # v2.2.0 stores no record counts on clade; v_clade_counts is the derived (non-compatibility) count view.
     return {r["clade_id"]: dict(r) for r in con.execute(
         "SELECT * FROM clade JOIN v_clade_counts USING (clade_id) WHERE tree_id = 'MR_RT_005'")}
 
@@ -159,17 +159,21 @@ def test_mr_cld5_010_e1_excluded_engineered(con, clades):
     c = clades["MR_CLD5_010"]
     rows = con.execute("SELECT representative_source_acc AS source_acc, mrdb_acc, is_engineered, NOT is_engineered AS counts_eligible FROM record JOIN function_call USING (mrdb_acc) JOIN clade_assignment USING (mrdb_acc) "
                        "WHERE is_current AND clade_id = 'MR_CLD5_010' AND evidence_level = 'E1'").fetchall()
-    assert len(rows) == len(c["e1_anchors"]) == 8
+    assert len(rows) == len(c["e1_anchors"]) == 10
     eligible = [r for r in rows if r["counts_eligible"] == 1]
-    assert len(eligible) == 7
-    assert c["n_E1"] == 7 and clades["MR_CLD5_010.01"]["n_E1"] == 5  # counted E1 records only
-    assert c["function_consensus"]["n_E1"] == 7  # the consensus counts the same records
+    assert len(eligible) == 9
+    assert c["n_E1"] == 9 and clades["MR_CLD5_010.01"]["n_E1"] == 6  # counted E1 records only
+    assert c["function_consensus"]["n_E1"] == 9  # the consensus counts the same records
     excl = [r for r in rows if r["counts_eligible"] != 1]
     assert [(r["source_acc"], r["mrdb_acc"], r["is_engineered"]) for r in excl] == [("A0A8X6EH36", "MRDB003178", 1)]
     a = {e["source_acc"]: e for e in c["e1_anchors"]}["A0A8X6EH36"]
     assert a["counts_eligible"] is False and a["is_engineered"] is True
+    # MR_CLD5_B01 (v2.2.0): the engineered MrHR T74D is E1 and not counted
+    b01 = clades["MR_CLD5_B01"]
+    assert [(e["source_acc"], e["mrdb_acc"]) for e in b01["e1_anchors"] if not e["counts_eligible"]] == [("A0A7M4DUE4", "MRDB002882")]
+    assert len(b01["e1_anchors"]) == 6 and b01["n_E1"] == 5
     # every other level-1 group: anchors == counted E1
     for cid, x in clades.items():
-        if x["level"] == 1 and cid != "MR_CLD5_010":
+        if x["level"] == 1 and cid not in ("MR_CLD5_010", "MR_CLD5_B01"):
             assert len(x["e1_anchors"]) == x["n_E1"] == sum(e["counts_eligible"] for e in x["e1_anchors"]), cid
             assert all(e["is_engineered"] is False for e in x["e1_anchors"]), cid

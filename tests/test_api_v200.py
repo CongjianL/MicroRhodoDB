@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 import microrhododb as mrdb  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.1.0 core file")
+pytestmark = pytest.mark.skipif(not os.getenv("MRDB_DB200"), reason="Set MRDB_DB200 to the v2.2.0 core file")
 
 
 @pytest.fixture
@@ -30,17 +30,17 @@ def db(core):
 @pytest.fixture
 def audit():
     if not os.getenv("MRDB_AUDIT200"):
-        pytest.skip("Set MRDB_AUDIT200 to the v2.1.0 audit file")
+        pytest.skip("Set MRDB_AUDIT200 to the v2.2.0 audit file")
     return Path(os.environ["MRDB_AUDIT200"]).resolve()
 
 
 def test_release_and_read_only_connection(core):
-    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"
+    assert mrdb.DEFAULT_DB_PATH == REPO / "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite"
     with mrdb.MicroRhodoDB(core) as db:
         md = dict(db.release_metadata().itertuples(index=False, name=None))
         assert md["schema_revision"] == mrdb.SCHEMA_REVISION == "v210.1"
-        assert md["version"] == mrdb.__version__ == "2.1.0"
-        assert db.version() == {"api": "2.1.0", "database_release": "2.1.0", "schema_revision": "v210.1"}
+        assert md["version"] == mrdb.__version__ == "2.2.0"
+        assert db.version() == {"api": "2.2.0", "database_release": "2.2.0", "schema_revision": "v210.1"}
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             db.con.execute("CREATE TABLE probe(x)")
     with pytest.raises(sqlite3.ProgrammingError, match="closed"):
@@ -76,7 +76,7 @@ def test_v201_files_are_read(monkeypatch):
     if not path:
         pytest.skip("Set MRDB_BASE_DB201 to the v2.0.1 core file")
     with mrdb.MicroRhodoDB(path) as db:
-        assert db.version() == {"api": "2.1.0", "database_release": "2.0.1", "schema_revision": "v200.1"}
+        assert db.version() == {"api": "2.2.0", "database_release": "2.0.1", "schema_revision": "v200.1"}
         assert len(db.records()) == 5299 and len(db.members()) == 2995
 
 
@@ -111,10 +111,10 @@ def test_records_and_source_entries(db):
     assert len(records) == records.mrdb_acc.nunique() == records.sequence.nunique() == 5299
     assert records.columns.is_unique
     counted = db.counted()
-    assert len(counted) == 5293
+    assert len(counted) == 5292
     assert counted.equals(db.records(counted=True))
     assert counted.equals(db.records(engineered=False))
-    assert len(db.engineered()) == 6
+    assert len(db.engineered()) == 7
     assert db.engineered().equals(db.records(counted=False))
     assert db.records(counted=True, engineered=True).empty
     entries = db.source_entries()
@@ -161,8 +161,8 @@ def test_fasta(db):
 
 
 def test_function_calls(db):
-    assert len(db.function_evidence()) == 5293
-    assert len(db.function_evidence(level="E1")) == 76
+    assert len(db.function_evidence()) == 5292
+    assert len(db.function_evidence(level="E1")) == 117
     calls = db.function_evidence(include_engineered=True)
     assert len(calls) == 5299
     pumps = calls.query("evidence_level == 'E1' and func_class == 'proton_pump' and is_engineered == 0")
@@ -172,12 +172,12 @@ def test_function_calls(db):
 
 def test_measurements_and_publications(db):
     measurements = db.measurements()
-    assert len(measurements) == measurements.measurement_id.nunique() == 626
-    assert len(db.measurements("MRDB000001")) == 14
-    assert len(db.measurements("P02945")) == 10
+    assert len(measurements) == measurements.measurement_id.nunique() == 724
+    assert len(db.measurements("MRDB000001")) == 15
+    assert len(db.measurements("P02945")) == 11
     links = db.publications()
     expected = db.con.execute("SELECT measurement_id, publication_id FROM measurement_publication WHERE is_active = 1")
-    assert len(links) == 255
+    assert len(links) == 349
     assert set(zip(links.measurement_id, links.publication_id)) == set(expected)
     assert set(db.publications("MRDB000001").source_acc) == {"P02945", "B0R5N9"}
     assert set(db.publications("P02945").source_acc) == {"P02945"}

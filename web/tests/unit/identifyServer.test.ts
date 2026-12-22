@@ -4,7 +4,7 @@ import { createIdentifyApi } from "../../src/lib/identifyServer";
 
 const origin = "https://identify.example.org";
 const id = "aB_01-XYZ".padEnd(32, "x");
-const healthy = { accepting_jobs: true, dataset_release: "2.1.0", release_tag: "v2.1.0",
+const healthy = { accepting_jobs: true, dataset_release: "2.2.0", release_tag: "v2.2.0",
   fasta_limits: { max_sequences: 501, max_bytes: 1_000_001, min_length: 29, max_length: 5001 } };
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });

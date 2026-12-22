@@ -108,7 +108,7 @@ def test_mrdb_identify_json_validates_against_the_verdict_schema_and_names_its_p
     assert (doc["dataset_release"], doc["database_sha256"]) == (release, sha)
     assert doc["bundle"] is None     # a checkout's release directory, not an identification bundle
     assert doc["tool"]["package"] == "mrdb-identify"
-    assert doc["tool"]["package_version"] == "2.1.0"
+    assert doc["tool"]["package_version"] == "2.2.0"
     assert doc["tool"]["git_commit"] is None or len(doc["tool"]["git_commit"]) == 40
     assert [v["query"] for v in doc["verdicts"]] == ["q_A0A0G4E9A8", "q_A0A143YUX7", "q_A0ABR6K4I3", "q_P02945",
                                                       "q_ubiquitin"]

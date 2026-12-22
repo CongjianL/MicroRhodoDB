@@ -2,7 +2,7 @@
 """Build the identification bundle of a release (identify/src/mrdb_identify/bundle.py, docs/adr/0002).
 
     python tools/build_identify_bundle.py releases/v1.7.0 [--db PATH] [-o work/identify_bundles] [--pin]
-    python tools/build_identify_bundle.py releases/v2.1.0
+    python tools/build_identify_bundle.py releases/v2.2.0
 
 Writes mrdb-identify-bundle_<tag>.tar.gz and prints its size and SHA-256. --pin records them in
 identify/src/mrdb_identify/bundles.json, the checksums `mrdb-identify fetch` accepts. The release database is read,

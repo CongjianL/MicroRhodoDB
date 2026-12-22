@@ -4,7 +4,7 @@ Run from the repository root:
     pytest -q tests/test_web_phylogeny.py
 
 The exporter is run once into a temporary directory. Every expected value is recomputed here from
-refpkg/MR_RT_005 and the read-only v2.1.0 database with a Newick parser and bipartition code written
+refpkg/MR_RT_005 and the read-only v2.2.0 database with a Newick parser and bipartition code written
 independently of tools/export_web_data.py. The rooted MR_RT_003 file of earlier releases, in which 17 support labels
 stand one branch off, shows that the label check here finds such errors.
 """
@@ -21,12 +21,12 @@ from pathlib import Path
 import pytest
 
 REPO = Path(os.environ.get("MRDB_REPO", ".")).resolve()
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite"))
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB", REPO / "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite"))
 REFPKG = REPO / "refpkg/MR_RT_005"
 TREE = REFPKG / "tree/MR_RT_005.rooted.treefile"
 OLD_REFPKG = REPO / "refpkg/MR_RT_003"
 RUN1 = REFPKG / "tree/run1.treefile"
-REL = "v2.1.0"
+REL = "v2.2.0"
 LABEL_RE = re.compile(r"^(\d+(?:\.\d+)?)/(\d+(?:\.\d+)?)$")
 
 # MR_RT_003: (internal preorder index, n_tips, frozen rooted-file label, IQ-TREE run1 label of the same bipartition).
@@ -171,7 +171,7 @@ def test_absent_and_outgroup_tips(ex, con):
         v = ex["tips"][t]
         assert t not in corpus and v["mrdb_acc"] is None and v["tip_role"] == "boundary_schizorhodopsin"
         assert v["func_class"] is None and v["evidence_level"] is None and v["clade_state"] is None
-        assert "not in the v2.1.0 corpus" in v["annotation_source"]
+        assert "not in the v2.2.0 corpus" in v["annotation_source"]
     for t, v in ex["tips"].items():
         if v["in_corpus"]:
             assert v["mrdb_acc"] == corpus[t]
@@ -293,7 +293,7 @@ def test_root_split_shown_once(ex, rooted):
 
 def test_the_sample_placement_lies_on_its_branch_of_this_tree(ex):
     """The edge names of mrdb-identify are those of the explorer: the sample query is placed on the branch of A0A411LJN5."""
-    sample = json.loads((REPO / "web/tests/fixtures/identify/verdicts_v2.1.0.json").read_text())
+    sample = json.loads((REPO / "web/tests/fixtures/identify/verdicts_v2.2.0.json").read_text())
     branch, = next(v for v in sample["verdicts"] if v["query"] == "q_A0ABR6K4I3")["placement_branches"]
     tip = ex["tips"]["A0A411LJN5"]
     assert ex["edge_map"][branch["edge"]] == [tip["pre"]] and tip["mrdb_acc"] == "MRDB001838"
@@ -408,7 +408,7 @@ def test_n_e1_counts_counted_e1_records_by_independent_sql(clades, con):
     got = {x["clade_id"]: x["n_E1"] for x in clades["level1"] + clades["subclades"]}
     for x in clades["level1"] + clades["subclades"]:
         assert x["n_E1"] == counted_e1(x["clade_id"], x["level"]), x["clade_id"]
-    assert got["MR_CLD5_010"] == 7 and got["MR_CLD5_010.01"] == 5
+    assert got["MR_CLD5_010"] == 9 and got["MR_CLD5_010.01"] == 6
 
 
 def test_e1_anchors_and_representatives(clades, con):

@@ -1,26 +1,44 @@
 # Binary files not committed to git
 
-## v2.1.0
+## v2.2.0
 
-The website reads both SQLite files. The Python API needs the core file and optionally the audit file. v2.1.0 brings
-the reference tree MR_RT_005, the domains of every record and 193 signed curation decisions (CHANGELOG.md). The assets
-below are staged locally for the maintainer to publish on GitHub Release `v2.1.0` and at
-`https://microrhododb.org/downloads/v2.1.0/` by basename. Env v0.3.0 is a separate database, unchanged from v2.0.0.
+The website reads both SQLite files. The Python API needs the core file and optionally the audit file. v2.2.0 corrects
+function calls with 536 signed curation decisions and 294 signed evidence edits (CHANGELOG.md). The assets below are
+staged locally for the maintainer to publish on GitHub Release `v2.2.0` and at
+`https://microrhododb.org/downloads/v2.2.0/` by basename. Env v0.3.0 is a separate database, unchanged from v2.0.0.
+The MR_RT_005 reference package is unchanged and stays on GitHub Release `v2.1.0`.
 
 ```bash
 python web/scripts/fetch_release_db.py            # core file, verified against the table below
 python web/scripts/fetch_release_db.py --audit    # audit file
 ```
 
-The core and audit files are rebuilt from the v2.0.1 files with
-`snakemake -c 4 all_v210 --config v210_release_date=2026-12-20` (`pipeline/v210/build_v210.py`; the date is the day the
-database was built). The sequences FASTA and the Parquet archive are reproducible from the core file:
+The core and audit files are rebuilt from the v2.1.0 files with
+`snakemake -c 4 all_v220 --config v210_core=... v210_audit=... v170_db=... v220_release_date=2026-12-22`
+(`pipeline/v220/build_v220.py`; the date is the day the database was built). Two builds gave the same bytes. The
+sequences FASTA and the Parquet archive are reproducible from the core file:
 
 ```bash
-python tools/export_sequences_fasta.py --core releases/v2.1.0/db/microrhododb_v2.1.0.sqlite --out releases/v2.1.0/microrhododb_v2.1.0_sequences.fasta
-python pipeline/v200/export_parquet_v200.py --core releases/v2.1.0/db/microrhododb_v2.1.0.sqlite --out-dir work/v210_rebuild/parquet
-python tools/pack_parquet_archive.py work/v210_rebuild/parquet releases/v2.1.0/microrhododb_v2.1.0_parquet.tar.gz
+python tools/export_sequences_fasta.py --core releases/v2.2.0/db/microrhododb_v2.2.0.sqlite --out releases/v2.2.0/microrhododb_v2.2.0_sequences.fasta
+python pipeline/v200/export_parquet_v200.py --core releases/v2.2.0/db/microrhododb_v2.2.0.sqlite --out-dir work/v220_rebuild/parquet
+python tools/pack_parquet_archive.py work/v220_rebuild/parquet releases/v2.2.0/microrhododb_v2.2.0_parquet.tar.gz
 ```
+
+| Path | Bytes | SHA-256 |
+|---|---|---|
+| `releases/v2.2.0/microrhododb_v2.2.0_sequences.fasta` | 2427191 | `9e1f7b3b9e5320fdf9fee63c4b24bbe5b62fb869109f8b8a9e56443d0cc70a62` |
+| `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite` | 103870464 | `c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24` |
+| `releases/v2.2.0/db/microrhododb_v2.2.0_audit.sqlite` | 20975616 | `8796cc0adb48cb52ceb206d371afaeef7e0f9d38efd76efc047c7376b54e3f01` |
+| `releases/v2.2.0/microrhododb_v2.2.0_parquet.tar.gz` | 12018315 | `b49cc65f13b085a7bcd3c9b3434f24552aa26777e065d13d4062c762ace39d6e` |
+| `releases/v2.2.0/data_dictionary_v220.tsv` | 216440 | `64df58f7405bed4b72867f92843fbe1d01241e12c6b31ded9dc1cb38d88416a2` |
+| `releases/v2.2.0/data_dictionary_audit_v220.tsv` | 142642 | `6fc031e9107046fb6a72dc8007d6d90d56fa961b62a9204848859b14ba1d2eec` |
+| `releases/v2.2.0/db/microrhododb_env_v0.3.0.sqlite` | 107700224 | `e7f9c1fc67e8bcfd152c72272a70cfbe44f577c98cc39b3e2c21106f82dc46a3` |
+
+## v2.1.0
+
+Superseded by v2.2.0. The files stay on GitHub Release `v2.1.0` and at `https://microrhododb.org/downloads/v2.1.0/`,
+with the MR_RT_005 reference package; v2.2.0 is rebuilt from the two SQLite files below. They are rebuilt from the
+v2.0.1 files with `snakemake -c 4 all_v210 --config v210_release_date=2026-12-20`.
 
 | Path | Bytes | SHA-256 |
 |---|---|---|
@@ -113,9 +131,12 @@ checks the size and SHA-256 of every file against the bundled manifest. The GitH
 | `v1.6.2` | `mrdb-identify-bundle_v1.6.2.tar.gz` | 1423085 | `951d7ad79c3c085f1f62889e899756d990a067b97a57b69ae6ca41b99ead6c4d` | `bcd1eb13ddb41923162d9558cab2db8cd866dbb4588ce7ee91dd6c9935ff38c1` |
 | `v1.7.0` | `mrdb-identify-bundle_v1.7.0.tar.gz` | 1423786 | `aa9af91330a66424a31b0eb373e230c469ba2488116c73d3c88096ac40a5a2a5` | `fe3a2ee6adb78397ecc13c753120b03baacdf42f8913ca6cccbba8d88944e3b2` |
 | `v2.1.0` | `mrdb-identify-bundle_v2.1.0.tar.gz` | 1421348 | `daf92d0f88ad1b93925d5536757b1287fe336679f2f1bc636ad2c114ea7ea79b` | `fdae028684738c342609b7f3770cd6c1f76538821348465b940cde4671f13c23` |
+| `v2.2.0` | `mrdb-identify-bundle_v2.2.0.tar.gz` | 1421415 | `e8e25727bbd66608a05a0a5152cc056be87ae112761978db994672d51ad2dc37` | `705f3ea78e8cc7ba5a089806cdb42af1981d3c276d14908c61a8bfb1af7d74b2` |
 
 The v2.1.0 bundle holds the current calls of the v2.1.0 core file and MR_RT_005, with the v1.7.0 scorer. It has format
 1.1.0, which `mrdb-identify` 1.7.3 and earlier refuse. Three builds gave the same bytes.
+The v2.2.0 bundle is built the same way from the v2.2.0 core file; the same command rebuilt the v2.1.0 bundle
+with its pinned bytes.
 
 The v1 archives were both rebuilt from the frozen databases with SQLite 3.54.1, matched their existing pins, and
 installed from a local directory with `mrdb-identify fetch`. Both reproduced all five verdicts in
@@ -130,6 +151,9 @@ gh release upload v1.7.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/bundles/mr
 # v2.1.0: the bundle and the five reference sets with their checksum files
 gh release upload v2.1.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.1.0/identify/mrdb-*_v2.1.0* --clobber=false -R CongjianL/MicroRhodoDB
 rsync -a /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.1.0/identify/mrdb-*_v2.1.0* vps:mrdb/downloads/v2.1.0/
+# v2.2.0: the same, from work/release-v2.2.0/identify
+gh release upload v2.2.0 /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.2.0/identify/mrdb-*_v2.2.0* --clobber=false -R CongjianL/MicroRhodoDB
+rsync -a /Volumes/LexarSSD/projects/MicroRhodoDB/work/release-v2.2.0/identify/mrdb-*_v2.2.0* vps:mrdb/downloads/v2.2.0/
 ```
 
 ## Download archives
@@ -210,6 +234,11 @@ The command also writes a SHA-256 sidecar for each FASTA. Each FASTA record is o
 | `mrdb-reference-set_v2.1.0_E3.faa` | 1323 | 378492 | `62763f77a311800092a318f4a76737e71b31fda5540a3a647bacd9c0b4f97661` |
 | `mrdb-reference-set_v2.1.0_E4.faa` | 2308 | 694262 | `60f3073d9ca97726204df7f5a6405dce87822e84abf9f50b97184e0ba7d4a4db` |
 | `mrdb-reference-set_v2.1.0_E5.faa` | 5173 | 1741730 | `b2b4f233a7099e91e8319276ecad1de9260fd99baf90395de1dbd43760b188c2` |
+| `mrdb-reference-set_v2.2.0_E1.faa` | 117 | 42701 | `1004251316c36fe738d0b1d937dfc760a8510f0e1050bc77aecbb852aa541aad` |
+| `mrdb-reference-set_v2.2.0_E2.faa` | 256 | 83113 | `93bd4d1c12deb20d3f6ae764af3ae52fb729d84bcc5ede7d8820ac7056ecd185` |
+| `mrdb-reference-set_v2.2.0_E3.faa` | 1574 | 464255 | `376a7422ecad8a7748ed440e4cfe92bdaf933c7fe9527f199504267dd4e3ccd0` |
+| `mrdb-reference-set_v2.2.0_E4.faa` | 2285 | 689610 | `4455f54481bf15be35b99133d45a7d90fe08a0d7aaa611da8e9b2e2475f0cab0` |
+| `mrdb-reference-set_v2.2.0_E5.faa` | 5172 | 1741482 | `9e72ebac6a8bfd47dd1fb2e0eb4c6cb8d841c9f59077e4cbc1c1a503a86b17d0` |
 
 Attach the five FASTAs and their sidecars to the v1.7.0 GitHub Release and copy them to the download mirror before
 deploying a website that links to them:

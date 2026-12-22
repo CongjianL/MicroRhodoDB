@@ -1,5 +1,5 @@
 /**
- * PR-4a: keep formal v2.1.0 record assignments apart from EPA-ng placement counts on clade pages.
+ * PR-4a: keep formal v2.2.0 record assignments apart from EPA-ng placement counts on clade pages.
  *
  * Formal assignment (pipeline/v210/reference_tree_v210.py, exported as clades.json -> assignment_counts):
  *   reference tips in the corpus + placements whose call (clade_call for level-1 clades and backbone groups,

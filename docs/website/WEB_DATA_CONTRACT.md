@@ -719,3 +719,20 @@ The website moves to dataset release v2.1.0 (`data/v2.1.0/`); the website versio
 - **Record changes.** `tests/data/web_record_changes_v200.json` lists every cell that differs from v1.7.0, each explained by a
   signed decision, the new tree (checked against the files of `refpkg/MR_RT_005`) or the function rules.
 - **Downloads.** `release_files` lists the seven v2.1.0 release assets pinned in BINARIES.md.
+
+## 21. Dataset v2.2.0 (corrected function calls; schema 1.6.0)
+
+The website moves to dataset release v2.2.0 (`data/v2.2.0/`); the website version is also 2.2.0. The schema and the tree,
+clades and membership of v2.1.0 do not change.
+
+- **Inputs.** `releases/v2.2.0/db/microrhododb_v2.2.0.sqlite` (SHA-256 `c1f31709...975`) and
+  `microrhododb_v2.2.0_audit.sqlite` (`8796cc0a...c03`), read-only and checksum-verified, and `refpkg/MR_RT_005/`.
+- **Publications.** A publication added after v2.1.0 has no row in `audit.publication_check`; its `doi_corrected` and
+  `verdict_summary` are null, as for the 49 earlier publications without a verdict.
+- **Identification** uses the v2.2.0 bundle; the server must serve v2.2.0 (`IDENTIFY_RELEASE`).
+- **Record changes.** `tests/data/web_record_changes_v200.json` also explains the v2.2.0 changes: signed decisions of
+  records and of source entries (protein names), `counts_eligible` from a signed `is_engineered`, and calls the function rules
+  give on the new E1 records (an E2 call names an E1 record of the same clade and class at 60% identity or more; an E3 call
+  takes its clade's consensus).
+- **Downloads.** `release_files` lists the seven v2.2.0 release assets pinned in BINARIES.md. The MR_RT_005 reference
+  package links to the v2.1.0 Release, which holds it.

@@ -8,7 +8,7 @@
  *  D3  Reconciliation: keyed comparison incl. null categories and duplicate keys.
  *  D4  Clade-state drilldowns keep the 4,339 member + candidate records population.
  *
- * v2.1.0: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
+ * v2.2.0: statistics count records (unique sequences). A drilldown opens Browse with unique=1, which keeps the
  * representative source entry of each record; Search -> Browse still works on source entries.
  *
  * Accession sets are compared, not only counts: every drilldown is checked against (a) its per-record
@@ -71,14 +71,14 @@ const dist = (id: string) => summary().distributions.find((d) => d.id === id)!;
 
 describe("D1/D4 Statistics and Home drilldowns return exactly the counted records", () => {
   it("the DB-derived golden is for the frozen database", () => {
-    expect(golden.db_sha256).toBe("f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46");
+    expect(golden.db_sha256).toBe("c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24");
     expect(golden.items.length).toBeGreaterThan(400);
   });
 
-  it("population definitions match the frozen denominators (5,299 / 5,293 / 4,339 records)", () => {
+  it("population definitions match the frozen denominators (5,299 / 5,292 / 4,339 records)", () => {
     const n = (p: PopulationId) => R().filter((r) => inPopulation(p, r)).length;
     expect(n("all_records")).toBe(5299);
-    expect(n("counted_records")).toBe(5293);
+    expect(n("counted_records")).toBe(5292);
     expect(n("members_candidates")).toBe(4339);
     for (const p of Object.keys(POPULATIONS) as PopulationId[]) {
       expect(sameSet(browse(drilldownQuery(p, {})!), R().filter((r) => inPopulation(p, r))), p).toBe(true);

@@ -112,9 +112,9 @@ def test_wheel_metadata_and_compatibility_import(tmp_path):
 
     core, = dist.glob("microrhododb-*.whl")
     identify, = dist.glob("mrdb_identify-*.whl")
-    assert metadata(core)["Version"] == "2.1.0"
-    assert metadata(identify)["Version"] == "2.1.0"
-    assert 'mrdb-identify==2.1.0; extra == "identify"' in metadata(core).get_all("Requires-Dist")
+    assert metadata(core)["Version"] == "2.2.0"
+    assert metadata(identify)["Version"] == "2.2.0"
+    assert 'mrdb-identify==2.2.0; extra == "identify"' in metadata(core).get_all("Requires-Dist")
     assert "six>=1.16" in metadata(identify).get_all("Requires-Dist")
     assert all("microrhododb" not in dep for dep in metadata(identify).get_all("Requires-Dist"))
 

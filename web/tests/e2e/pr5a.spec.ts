@@ -65,13 +65,13 @@ test.describe("PR-5a drilldowns", () => {
     await page.goto("#/statistics");
     const cells = await page.getByTestId("crosstab-evidence-membership").locator("tbody td a").evaluateAll((as) =>
       as.map((a) => ({ href: a.getAttribute("href")!, value: Number((a.textContent ?? "").replace(/,/g, "")), label: a.textContent ?? "" })));
-    expect(cells.reduce((a, b) => a + b.value, 0)).toBe(5293);
+    expect(cells.reduce((a, b) => a + b.value, 0)).toBe(5292);
     for (const l of cells) await expectBrowseCount(page, l);
   });
 
   test("Home: stat cards, membership groups and functional classes open their counted records", async ({ page }) => {
     await page.goto("#/");
-    const cards = [["stat-records", 5299], ["stat-members", 2996], ["stat-e1", 76]] as const;
+    const cards = [["stat-records", 5299], ["stat-members", 2996], ["stat-e1", 117]] as const;
     const hrefs: Link[] = [];
     for (const [id, n] of cards) {
       const h = await page.getByTestId(id).locator("a").first().getAttribute("href");

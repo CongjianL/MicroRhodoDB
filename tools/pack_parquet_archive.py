@@ -5,7 +5,7 @@ The archive holds `parquet/<name>` for every *.parquet file and MANIFEST.tsv, in
 timestamps, uid/gid 0 and mode 0644, gzip level 9 and no stored file name, so the same export always gives the
 same SHA-256. Every member is read back and compared with its source.
 
-    python tools/pack_parquet_archive.py work/v210_rebuild/parquet work/v210_rebuild/microrhododb_v2.1.0_parquet.tar.gz
+    python tools/pack_parquet_archive.py work/v220_rebuild/parquet work/v220_rebuild/microrhododb_v2.2.0_parquet.tar.gz
 """
 import argparse
 import gzip

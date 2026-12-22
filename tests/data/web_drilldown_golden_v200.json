@@ -1,5 +1,5 @@
 {
- "db_sha256": "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46",
+ "db_sha256": "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24",
  "description": "DB-derived golden accession sets for every Statistics/Home drilldown and the Search -> Browse clade",
  "accession_hash": "sha256 of sorted source_acc joined by newline",
  "items": [
@@ -136,8 +136,8 @@
    "id": "membership_status_counted",
    "key": "typeI_member_core",
    "population": "counted_records",
-   "n": 2615,
-   "sha256": "2a0873ff5292de4a462bf42af6255c08b6dd197a9072ed9f910582a7d5fe48c5"
+   "n": 2614,
+   "sha256": "2fabfe3f47ab7e876179c6327e55688c236c9fd98d82dec0fa5bf2ece2b5c5db"
   },
   {
    "kind": "distribution",
@@ -192,144 +192,144 @@
    "id": "evidence_level_counted",
    "key": "E1",
    "population": "counted_records",
-   "n": 76,
-   "sha256": "cc0ed121c04e6416735bcdec9acc54e215f58b56278406f74903eed1bfbdcf3a"
+   "n": 117,
+   "sha256": "888398895ed14d5c212f2ffcf30c226a30429865bfddbdd356901fd429ff3ad7"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_counted",
    "key": "E2",
    "population": "counted_records",
-   "n": 100,
-   "sha256": "f88c37712f888ef5d8d42b36601538b2f56725e776d600111d22fbe387436e2f"
+   "n": 139,
+   "sha256": "2d88c2b8f3e4e9fbe0b373a73a9c9cfaf87e8660c6f7f3259b0fcba2e69d3857"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_counted",
    "key": "E3",
    "population": "counted_records",
-   "n": 1147,
-   "sha256": "b330a7191ac93547f2ceb2d7ff8f02c80c6d250d401d75a709852b9b2e8185ea"
+   "n": 1318,
+   "sha256": "156494d1a7d6dc2635a626fe5b5975efbc3b57aa603307348b52fdc22d2537e6"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_counted",
    "key": "E4",
    "population": "counted_records",
-   "n": 985,
-   "sha256": "325cf7f9b481aeb95dd1fb3599fb079dcb040b57cb87bbfff1222a884d84e777"
+   "n": 711,
+   "sha256": "773db44d4795b686eba2284c507c16ffe0fa39183e310a4da69285962313539e"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_counted",
    "key": "E5",
    "population": "counted_records",
-   "n": 2985,
-   "sha256": "a4878ddb0d5f32beadc63e615934032d8de3a5d03582ecda7fd0e662bb65d40d"
+   "n": 3007,
+   "sha256": "d7ec2779371c31c6f92bae354ba90696769d4f5327fe6a5c6f8863b3e0b4a27e"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_all",
    "key": "E1",
    "population": "all_records",
-   "n": 79,
-   "sha256": "ca715fa6099ef119e637bd35baa7612a914e835f24755f684d93ab9b4d6ba5d7"
+   "n": 120,
+   "sha256": "1046ec9c794d305b5f1d0bde4ac1ede2b30b4b7371555702f64f799509011e11"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_all",
    "key": "E2",
    "population": "all_records",
-   "n": 103,
-   "sha256": "88f1c0f5d3705c100e1f82aca34de126926559db88b0392263cd677907b42c22"
+   "n": 142,
+   "sha256": "0b3ad091c025fec0e288b57e9817c797131ba8ad984577eea5cc4f5cad3cca9c"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_all",
    "key": "E3",
    "population": "all_records",
-   "n": 1147,
-   "sha256": "b330a7191ac93547f2ceb2d7ff8f02c80c6d250d401d75a709852b9b2e8185ea"
+   "n": 1318,
+   "sha256": "156494d1a7d6dc2635a626fe5b5975efbc3b57aa603307348b52fdc22d2537e6"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_all",
    "key": "E4",
    "population": "all_records",
-   "n": 985,
-   "sha256": "325cf7f9b481aeb95dd1fb3599fb079dcb040b57cb87bbfff1222a884d84e777"
+   "n": 711,
+   "sha256": "773db44d4795b686eba2284c507c16ffe0fa39183e310a4da69285962313539e"
   },
   {
    "kind": "distribution",
    "id": "evidence_level_all",
    "key": "E5",
    "population": "all_records",
-   "n": 2985,
-   "sha256": "a4878ddb0d5f32beadc63e615934032d8de3a5d03582ecda7fd0e662bb65d40d"
+   "n": 3008,
+   "sha256": "50febe3fd52fb401e70bb54472fb6f9feb9cc8b8ea2359a93485d0f5cdd17f38"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "anion_pump",
    "population": "counted_records",
-   "n": 152,
-   "sha256": "9fcbb06cafa98d013c717e44d46aa34e29f185eba7965a5b6965a501e7255be4"
+   "n": 160,
+   "sha256": "365d2e2c2132b86ddb2a553fed9e161507666939c773f48736f7f12281fc1fbd"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "enzyme_rhodopsin",
    "population": "counted_records",
-   "n": 14,
-   "sha256": "465dae74c17707beb37800c8b34dc99ba3cc546dfe9fd00e6f36d89ca4a38d32"
+   "n": 20,
+   "sha256": "a9055dce6cff4dc48741ad6208105569218e430c00f48f0e552e9272edf169fb"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "light_gated_channel",
    "population": "counted_records",
-   "n": 92,
-   "sha256": "bf85931c4d634ef6578f567fda9a2b06ca02420d759c79ce657f5c734ae16eb2"
+   "n": 67,
+   "sha256": "cafc2f4fe8011dec8100173e0b036eb9b0ca1f00293b953392da620f55bbb270"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "photoreceptor_unassigned",
    "population": "counted_records",
-   "n": 5,
-   "sha256": "7d0f83bbb423bf448358fe2aa31e420d2444260ef177df6282c4eec271b54419"
+   "n": 7,
+   "sha256": "a25290bdb97436ad95ac556ea0fb5075c117837c70cea3a869ef7997b44dc135"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "proton_pump",
    "population": "counted_records",
-   "n": 1652,
-   "sha256": "808832bda43c424ae9aba4af6e60e351ace5795bb650cb146ddd6898f4516613"
+   "n": 1665,
+   "sha256": "06f6b3acb6290dfded46be048c1db5d26f38d03542eade8d01dfe1117c6d9bac"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "proton_pump_inward",
    "population": "counted_records",
-   "n": 3,
-   "sha256": "4ba7f51c4879fe7a18f348a1738dc808743328dabab1dcf995c2d75ffe29e748"
+   "n": 4,
+   "sha256": "5d9fe7807e6bda274cc90468040dc109c473c75a5a415cd431df824200540dc5"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "sensory",
    "population": "counted_records",
-   "n": 220,
-   "sha256": "9df39c1af0d4dbd70ccb0a2ad2422201981dabb598d7dd983d67b47adc1e2137"
+   "n": 215,
+   "sha256": "65ff8cdea04e5f30c806f2aa2d61be74432861fda61e2a754f499692e01d8a23"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "sensory_like",
    "population": "counted_records",
-   "n": 96,
-   "sha256": "9c5eb27f85244adec829834e0855ef2de9764a3f9073e9fac67a8737b686f78b"
+   "n": 73,
+   "sha256": "33dd05eca344e73f2357d342d96b9fe1dda611c6754d1b0adf6cea0fe40f84a0"
   },
   {
    "kind": "distribution",
@@ -345,15 +345,15 @@
    "key": "unassigned",
    "population": "counted_records",
    "n": 439,
-   "sha256": "c7ba45a498e08bffbaa4c2f9bbe4065ea88fabe38ad33dfe828cb00da9f3094f"
+   "sha256": "954f55fc3cd3b4d40f9eb7134ed73eb21b896b547b293fbf0c951a4e068263af"
   },
   {
    "kind": "distribution",
    "id": "func_class_counted",
    "key": "unresolved",
    "population": "counted_records",
-   "n": 2546,
-   "sha256": "cb3d4916a7b19495b903b3b5b7bc73e19a8d5982695b19abb19e36be22e5de21"
+   "n": 2568,
+   "sha256": "8272cb79515a2364b61197b645f5cb9749b022d655e5fd4cde3d77bace44587e"
   },
   {
    "kind": "distribution",
@@ -368,8 +368,8 @@
    "id": "tax_domain_counted",
    "key": "Bacteria",
    "population": "counted_records",
-   "n": 1414,
-   "sha256": "42d3488b382a7c582171f624a6848cbe87c49be6228cc7e2d2f2a4cc6385a9dc"
+   "n": 1413,
+   "sha256": "e7c97640d3b84da7d1d160ec90754d34f997013eed01cf6fa476d05590887143"
   },
   {
    "kind": "distribution",
@@ -504,8 +504,8 @@
    "id": "ncbi_phylum_counted",
    "key": "Cyanobacteriota",
    "population": "counted_records",
-   "n": 49,
-   "sha256": "99e21298333456c58016eaa09f8b127e672f69ddeecd941a008b6952289e7240"
+   "n": 48,
+   "sha256": "7c46f0fcf46ba326192d8311d7be94192ed44aae3ec13116861201be7de7cbf6"
   },
   {
    "kind": "distribution",
@@ -3280,8 +3280,8 @@
    "id": "helixC_motif_counted",
    "key": "TSD",
    "population": "counted_records",
-   "n": 8,
-   "sha256": "0ff35cc0675914114a1b704aef88481d515b0dca69e0415c2f966601c483ea8a"
+   "n": 7,
+   "sha256": "db8ca24539285202e908367b14aa52a24e6139e70149fc8ab495e653761188b3"
   },
   {
    "kind": "distribution",
@@ -3515,11 +3515,33 @@
    "id": "evidence_by_membership_group_counted",
    "key": [
     "candidate",
+    "E1"
+   ],
+   "population": "counted_records",
+   "n": 8,
+   "sha256": "51b77e9221ad7782d7b058bb90097132a1b6e5ee2b0f95258d47760beeb2f088"
+  },
+  {
+   "kind": "crosstab",
+   "id": "evidence_by_membership_group_counted",
+   "key": [
+    "candidate",
+    "E2"
+   ],
+   "population": "counted_records",
+   "n": 2,
+   "sha256": "3cb507b4fdac6c03c04ee282c8442e916e71d0f95c0d085efbc87ffd75784d69"
+  },
+  {
+   "kind": "crosstab",
+   "id": "evidence_by_membership_group_counted",
+   "key": [
+    "candidate",
     "E5"
    ],
    "population": "counted_records",
-   "n": 1341,
-   "sha256": "68fda9e8cd6cae2cd6c3c826811c1b929084a7ff4c0e5f170e12cb1b89223992"
+   "n": 1331,
+   "sha256": "8acc21c6d829db677cbedf77bf4661ca7981ba0f310d3e454a76c73502599567"
   },
   {
    "kind": "crosstab",
@@ -3529,8 +3551,8 @@
     "E1"
    ],
    "population": "counted_records",
-   "n": 76,
-   "sha256": "cc0ed121c04e6416735bcdec9acc54e215f58b56278406f74903eed1bfbdcf3a"
+   "n": 107,
+   "sha256": "29b1192ae49c83728a28ab7babe0bd8b0f416622b2310eec35acc5e76d4c4efe"
   },
   {
    "kind": "crosstab",
@@ -3540,8 +3562,8 @@
     "E2"
    ],
    "population": "counted_records",
-   "n": 100,
-   "sha256": "f88c37712f888ef5d8d42b36601538b2f56725e776d600111d22fbe387436e2f"
+   "n": 137,
+   "sha256": "68bcc076bc993c2299f8031ce5646e2e240c9fc4c5f80593787f640f20cdd7d3"
   },
   {
    "kind": "crosstab",
@@ -3551,8 +3573,8 @@
     "E3"
    ],
    "population": "counted_records",
-   "n": 1147,
-   "sha256": "b330a7191ac93547f2ceb2d7ff8f02c80c6d250d401d75a709852b9b2e8185ea"
+   "n": 1318,
+   "sha256": "156494d1a7d6dc2635a626fe5b5975efbc3b57aa603307348b52fdc22d2537e6"
   },
   {
    "kind": "crosstab",
@@ -3562,8 +3584,8 @@
     "E4"
    ],
    "population": "counted_records",
-   "n": 985,
-   "sha256": "325cf7f9b481aeb95dd1fb3599fb079dcb040b57cb87bbfff1222a884d84e777"
+   "n": 711,
+   "sha256": "773db44d4795b686eba2284c507c16ffe0fa39183e310a4da69285962313539e"
   },
   {
    "kind": "crosstab",
@@ -3573,8 +3595,19 @@
     "E5"
    ],
    "population": "counted_records",
-   "n": 684,
-   "sha256": "d92c68a65e7157017f2925d404f2308951490a37ca1b740aa4a5fb1e98c3d085"
+   "n": 718,
+   "sha256": "8dbe22d43863b28953d97b59949111479deb84e78a015c46201137c4ceeecc97"
+  },
+  {
+   "kind": "crosstab",
+   "id": "evidence_by_membership_group_counted",
+   "key": [
+    "outgroup",
+    "E1"
+   ],
+   "population": "counted_records",
+   "n": 2,
+   "sha256": "666c7cd7af5826a1dd95a878199b89ed31b181c7c41a159cc2a4e1d5ef1827f7"
   },
   {
    "kind": "crosstab",
@@ -3584,8 +3617,8 @@
     "E5"
    ],
    "population": "counted_records",
-   "n": 353,
-   "sha256": "a020e5513be66dbbe61f83d5f3eb96b0ae9547f6a821e98ee93e9cae006ef160"
+   "n": 351,
+   "sha256": "ecd578e76f53c09e0d00a8b77800def151d8f951131c857ecef4eed1280f667c"
   },
   {
    "kind": "crosstab",
@@ -3619,8 +3652,8 @@
    "id": "e1_counted",
    "key": null,
    "population": "counted_records",
-   "n": 76,
-   "sha256": "cc0ed121c04e6416735bcdec9acc54e215f58b56278406f74903eed1bfbdcf3a"
+   "n": 117,
+   "sha256": "888398895ed14d5c212f2ffcf30c226a30429865bfddbdd356901fd429ff3ad7"
   },
   {
    "kind": "search",

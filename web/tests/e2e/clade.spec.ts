@@ -40,13 +40,13 @@ test.describe("Clade Explorer pages", () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test("MR_CLD5_009: 2 subclades, 1 counted E1 record, formal assignments apart from placements", async ({ page, watch }) => {
+  test("MR_CLD5_009: 2 subclades, 4 counted E1 records, formal assignments apart from placements", async ({ page, watch }) => {
     await page.goto("#/clade/MR_CLD5_009");
     const cp = page.getByTestId("clade-page");
     await expect(cp.getByTestId("clade-robustness")).toHaveText("None");
     await expect(cp.getByTestId("clade-subclades").locator("tbody tr")).toHaveCount(2);
-    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(1);
-    await expect(cp.getByTestId("clade-ne1")).toContainText("1");
+    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(4);
+    await expect(cp.getByTestId("clade-ne1")).toContainText("4");
     // formal assignments (tips + placements passing QC) are shown apart from the placement table
     await expect(cp.getByTestId("clade-formal-total")).toHaveText("877");
     await expect(cp.getByTestId("clade-formal-tips")).toHaveText("48");
@@ -105,12 +105,12 @@ test.describe("Clade Explorer pages", () => {
   test("MR_CLD5_010 names the engineered E1 record excluded from the official count", async ({ page, watch }) => {
     await page.goto("#/clade/MR_CLD5_010");
     const cp = page.getByTestId("clade-page");
-    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(8);
-    await expect(cp.getByTestId("clade-ne1")).toContainText("7");
-    await expect(cp.getByTestId("clade-consensus-ne1")).toContainText("7");
+    await expect(cp.getByTestId("clade-e1").locator("tbody tr")).toHaveCount(10);
+    await expect(cp.getByTestId("clade-ne1")).toContainText("9");
+    await expect(cp.getByTestId("clade-consensus-ne1")).toContainText("9");
     const ex = cp.getByTestId("clade-e1-excluded");
-    await expect(ex).toContainText("8 E1 records");
-    await expect(ex).toContainText("7 are counts-eligible");
+    await expect(ex).toContainText("10 E1 records");
+    await expect(ex).toContainText("9 are counts-eligible");
     await expect(ex).toContainText("A0A8X6EH36");
     await expect(ex).toContainText("MRDB003178");
     await expect(ex).toContainText("engineered");

@@ -7,7 +7,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 export interface Watch {
   errors: string[];
   requests: string[];
-  /** Data files requested relative to data/v2.1.0/ (e.g. "summary.json", "records/MRDB000001.json"). */
+  /** Data files requested relative to data/v2.2.0/ (e.g. "summary.json", "records/MRDB000001.json"). */
   dataFiles: () => string[];
 }
 
@@ -17,7 +17,7 @@ export const IDENTIFY_HEALTH_URL = "https://microrhododb.org/api/health";
 export async function mockIdentifyHealth(page: Page): Promise<void> {
   await page.route(IDENTIFY_HEALTH_URL, (route) => route.fulfill({
     headers: { "Access-Control-Allow-Origin": "*" },
-    json: { accepting_jobs: false, dataset_release: "2.1.0", release_tag: "v2.1.0", fasta_limits: {} },
+    json: { accepting_jobs: false, dataset_release: "2.2.0", release_tag: "v2.2.0", fasta_limits: {} },
   }));
 }
 
@@ -47,7 +47,7 @@ export { expect };
 
 /** Fetch a JSON data file from the served release directory (the same file the app reads). */
 export async function dataJson<T>(page: Page, rel: string): Promise<T> {
-  const r = await page.request.get(`data/v2.1.0/${rel}`);
+  const r = await page.request.get(`data/v2.2.0/${rel}`);
   expect(r.ok()).toBe(true);
   return (await r.json()) as T;
 }

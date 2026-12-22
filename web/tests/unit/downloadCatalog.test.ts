@@ -15,16 +15,16 @@ const read = (path: string) => readFileSync(resolve(repo, path), "utf8");
 it("publishes checksummed release paths and tracked direct downloads", () => {
   const pins = read("BINARIES.md");
   const data = JSON.parse(read(`web/public/data/${RELEASE_LABEL}/downloads.json`));
-  // The Database section offers all seven v2.1.0 release assets: the sequences FASTA, the core and audit files, the
+  // The Database section offers all seven v2.2.0 release assets: the sequences FASTA, the core and audit files, the
   // Parquet archive, both dictionaries and MicroRhodoDB-Env v0.3.0, a separate database that the website does not read.
   expect(databaseFiles.map((file) => file.path)).toEqual([
-    "microrhododb_v2.1.0_sequences.fasta", "db/microrhododb_v2.1.0.sqlite", "db/microrhododb_v2.1.0_audit.sqlite", "microrhododb_v2.1.0_parquet.tar.gz",
-    "data_dictionary_v210.tsv", "data_dictionary_audit_v210.tsv", "db/microrhododb_env_v0.3.0.sqlite",
+    "microrhododb_v2.2.0_sequences.fasta", "db/microrhododb_v2.2.0.sqlite", "db/microrhododb_v2.2.0_audit.sqlite", "microrhododb_v2.2.0_parquet.tar.gz",
+    "data_dictionary_v220.tsv", "data_dictionary_audit_v220.tsv", "db/microrhododb_env_v0.3.0.sqlite",
   ]);
   expect(data.release_files.map((file: {path: string}) => file.path)).toEqual(databaseFiles.map((file) => file.path));
   for (const file of data.release_files) {
     expect(pins).toContain(`| \`releases/${RELEASE_LABEL}/${file.path}\` | ${file.bytes} | \`${file.sha256}\` |`);
-    expect(file.url).toMatch(/releases\/download\/v2\.1\.0\//);
+    expect(file.url).toMatch(/releases\/download\/v2\.2\.0\//);
   }
   const tracked = new Set(execFileSync("git", ["ls-files"], { cwd: repo, encoding: "utf8" }).split("\n"));
   for (const file of databaseFiles) expect(tracked.has(`releases/${RELEASE_LABEL}/${file.path}`), file.path).toBe(false);
@@ -39,7 +39,7 @@ it("matches the published archive and identification bundle pins", () => {
   for (const set of referenceSets) {
     expect(binaries).toContain(`| \`${referenceSetAsset(set.level)}\` | ${set.records} | ${set.bytes} | \`${set.sha256}\` |`);
   }
-  expect(databaseCommand.command).toBe("pip install microrhododb==2.1.0");
+  expect(databaseCommand.command).toBe("pip install microrhododb==2.2.0");
   for (const archive of [detection, reference, ...structureAssets]) {
     expect(binaries).toContain(`| \`${archive.name}\` | ${archive.bytes} | \`${archive.sha256}\` |`);
   }

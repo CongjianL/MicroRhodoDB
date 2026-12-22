@@ -42,7 +42,7 @@
      "type": "object"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     }
    },
    "required": [
@@ -839,7 +839,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "rows": {
      "items": {
@@ -893,7 +893,7 @@
      "$ref": "#/$defs/CladeRule"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "display": {
      "type": "string"
@@ -972,10 +972,10 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "path": {
-     "const": "data/v2.1.0/"
+     "const": "data/v2.2.0/"
     },
     "schema_version": {
      "const": "1.6.0"
@@ -993,7 +993,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "website_version": {
      "type": "string"
@@ -1006,7 +1006,7 @@
      "additionalProperties": false,
      "properties": {
       "tag": {
-       "const": "v2.1.0"
+       "const": "v2.2.0"
       },
       "url": {
        "type": "string",
@@ -1347,7 +1347,7 @@
      "type": "array"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "e1": {
      "items": {
@@ -1637,7 +1637,7 @@
    ],
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "edge_map": {
      "additionalProperties": {
@@ -2089,7 +2089,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "exporter_git_commit": {
      "type": "string"
@@ -2237,7 +2237,7 @@
      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "exporter": {
      "additionalProperties": false,
@@ -2323,7 +2323,7 @@
      "additionalProperties": false,
      "properties": {
       "file": {
-       "const": "microrhododb_v2.1.0.sqlite"
+       "const": "microrhododb_v2.2.0.sqlite"
       },
       "opened_read_only": {
        "const": true
@@ -2394,7 +2394,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "first_release": {
      "type": "string"
@@ -2818,7 +2818,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "inactive_links": {
      "items": {
@@ -3054,7 +3054,7 @@
      ]
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "rows": {
      "items": {
@@ -3310,7 +3310,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "grid": {
      "items": {
@@ -4067,7 +4067,7 @@
      "type": "string"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "pdb": {
      "additionalProperties": {
@@ -4544,7 +4544,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "denominators": {
      "additionalProperties": {
@@ -4578,7 +4578,7 @@
       "additionalProperties": false,
       "properties": {
        "dataset_release": {
-        "const": "2.1.0"
+        "const": "2.2.0"
        },
        "denominator": {
         "additionalProperties": false,
@@ -4662,7 +4662,7 @@
       "additionalProperties": false,
       "properties": {
        "dataset_release": {
-        "const": "2.1.0"
+        "const": "2.2.0"
        },
        "denominator": {
         "anyOf": [
@@ -4785,7 +4785,7 @@
         "type": "object"
        },
        "dataset_release": {
-        "const": "2.1.0"
+        "const": "2.2.0"
        },
        "cells": {
         "type": "array",
@@ -4846,7 +4846,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "n_disagree": {
      "type": "integer"
@@ -4945,7 +4945,7 @@
    "additionalProperties": false,
    "properties": {
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "tips": {
      "items": {
@@ -5197,7 +5197,7 @@
      "type": "array"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "evidence_level": {
      "items": {
@@ -5348,7 +5348,7 @@
      "type": "string"
     },
     "dataset_release": {
-     "const": "2.1.0"
+     "const": "2.2.0"
     },
     "funnel": {
      "items": {
@@ -5376,27 +5376,27 @@
  },
  "$id": "https://congjianl.github.io/MicroRhodoDB/schemas/web-data-1.0.0.json",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "MicroRhodoDB website static data, schema 1.0.0 (dataset v2.1.0)",
+ "title": "MicroRhodoDB website static data, schema 1.0.0 (dataset v2.2.0)",
  "x-files": {
   "current.json": "Current",
-  "v2.1.0/accessions.json": "Accessions",
-  "v2.1.0/clades.json": "Clades",
-  "v2.1.0/downloads.json": "Downloads",
-  "v2.1.0/evidence-index.json": "EvidenceIndex",
-  "v2.1.0/export_manifest.json": "ExportManifest",
-  "v2.1.0/manifest.json": "Manifest",
-  "v2.1.0/phylogeny/clade_tips.json": "CladeTips",
-  "v2.1.0/phylogeny/explorer.json": "Explorer",
-  "v2.1.0/phylogeny/robustness.json": "Robustness",
-  "v2.1.0/phylogeny/support_audit.json": "SupportAudit",
-  "v2.1.0/phylogeny/tips.json": "Tips",
-  "v2.1.0/phylogeny/tree_stats.json": "TreeStats",
-  "v2.1.0/publications.json": "Publications",
-  "v2.1.0/records-index.json": "RecordsIndex",
-  "v2.1.0/records/*.json": "MrdbEntry",
-  "v2.1.0/structures-index.json": "StructuresIndex",
-  "v2.1.0/summary.json": "Summary",
-  "v2.1.0/vocabulary.json": "Vocabulary",
-  "v2.1.0/watchlist.json": "Watchlist"
+  "v2.2.0/accessions.json": "Accessions",
+  "v2.2.0/clades.json": "Clades",
+  "v2.2.0/downloads.json": "Downloads",
+  "v2.2.0/evidence-index.json": "EvidenceIndex",
+  "v2.2.0/export_manifest.json": "ExportManifest",
+  "v2.2.0/manifest.json": "Manifest",
+  "v2.2.0/phylogeny/clade_tips.json": "CladeTips",
+  "v2.2.0/phylogeny/explorer.json": "Explorer",
+  "v2.2.0/phylogeny/robustness.json": "Robustness",
+  "v2.2.0/phylogeny/support_audit.json": "SupportAudit",
+  "v2.2.0/phylogeny/tips.json": "Tips",
+  "v2.2.0/phylogeny/tree_stats.json": "TreeStats",
+  "v2.2.0/publications.json": "Publications",
+  "v2.2.0/records-index.json": "RecordsIndex",
+  "v2.2.0/records/*.json": "MrdbEntry",
+  "v2.2.0/structures-index.json": "StructuresIndex",
+  "v2.2.0/summary.json": "Summary",
+  "v2.2.0/vocabulary.json": "Vocabulary",
+  "v2.2.0/watchlist.json": "Watchlist"
  }
 }

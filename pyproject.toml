@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "microrhododb"
-version = "2.1.0"
-description = "Read-only Python API for records and source entries in the MicroRhodoDB v2.1.0 Type-I microbial rhodopsin knowledgebase"
+version = "2.2.0"
+description = "Read-only Python API for records and source entries in the MicroRhodoDB v2.2.0 Type-I microbial rhodopsin knowledgebase"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -16,7 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 # identification (mrdb-identify) also needs HMMER 3.4, DIAMOND 2.1.10, MAFFT 7.526 and EPA-ng 0.3.8 on PATH, which
 # pip cannot install: use workflow/envs/identify.yml (conda) or the container image
-identify = ["mrdb-identify==2.1.0"]
+identify = ["mrdb-identify==2.2.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

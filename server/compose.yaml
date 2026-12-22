@@ -17,7 +17,7 @@ services:
     init: true
     environment:
       MRDB_DATA: /data
-      MRDB_RELEASE: ${MRDB_RELEASE:-v2.1.0}
+      MRDB_RELEASE: ${MRDB_RELEASE:-v2.2.0}
       # Match MRDB_CPUS and MRDB_THREADS if changing the service's allocation.
       MRDB_THREADS: "${MRDB_THREADS:-2}"
       MRDB_TM: "${MRDB_TM:-tmbed}"

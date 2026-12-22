@@ -27,6 +27,7 @@ describe("legacy oracle", () => {
   const fieldsOf = (o: LegacyFilter) => [
     ...(o.s ? ["membership_status"] : []), ...(o.e ? ["evidence_level"] : []), ...(o.f ? ["func_class"] : []),
     ...(o.fx ? ["call_conflict"] : []), ...(o.q.trim() ? ["helixC_motif", "clade_name"] : []),
+    ...(o.fg ? [] : ["is_engineered"]),   // without fg, engineered constructs are hidden (MRDB002830 since v2.2.0)
   ];
   const check = (o: LegacyFilter) => {
     const fields = fieldsOf(o);
@@ -43,8 +44,9 @@ describe("legacy oracle", () => {
   });
 
   it("single controls match (all statuses, evidence, functions, domains, flags)", () => {
-    // few records have a changed status, level or class, so the comparison covers nearly all of them
-    for (const [f, n] of [["membership_status", 100], ["evidence_level", 100], ["func_class", 100]] as const) {
+    // few records have a changed status, level or class, so the comparison covers nearly all of them (v2.2.0 corrects
+    // the calls of 367 records: 385 source entries change level and 100 class)
+    for (const [f, n] of [["membership_status", 100], ["evidence_level", 400], ["func_class", 120]] as const) {
       expect([...changed.values()].filter((x) => x.has(f)).length, f).toBeLessThan(n);
     }
     const statuses = [...new Set(R.map((r) => String(r.membership_status)))];

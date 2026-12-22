@@ -920,7 +920,7 @@ rule parquet_v210:
         "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
         "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"
 
-# ================================================================ v2.2.0 (target all_v220; in preparation, not released)
+# ================================================================ v2.2.0 release (target all_v220)
 # Corrected function calls: the immutable v2.1.0 core and audit, the signed decisions and their evidence in curation/v220/.
 #   snakemake -s workflow/Snakefile -c 4 all_v220 --config v210_core=... v210_audit=... v170_db=... \
 #     v220_release_date=YYYY-MM-DD
@@ -940,7 +940,8 @@ V220_LIBS = V170_LIBS + [
 
 rule all_v220:
     input:
-        f"{V220_OUT}/.tests_v220_passed"
+        f"{V220_OUT}/.tests_v220_passed",
+        f"{V220_OUT}/parquet"
 
 rule rebuild_v220:
     input:
@@ -985,3 +986,15 @@ rule test_v220:
         "MRDB_DB220={input.core:q} MRDB_AUDIT220={input.audit:q} MRDB_BASE_DB210={input.core210:q} "
         "MRDB_BASE_AUDIT210={input.audit210:q} MRDB_LOSSLESS220={input.lossless:q} "
         "python -m pytest -q {input.tests:q} {input.rules:q}"
+
+rule parquet_v220:
+    input:
+        core=rules.rebuild_v220.output.core, script=f"{V200_SRC}/export_parquet_v200.py",
+        lib=f"{V200_SRC}/v200_lib.py", tests=f"{RP}tests/test_parquet_v200.py"
+    output:
+        directory(f"{V220_OUT}/parquet")
+    conda:
+        "envs/export.yml"
+    shell:
+        "python {input.script:q} --core {input.core:q} --out-dir {output:q} && "
+        "MRDB_DB200={input.core:q} MRDB_PARQUET200={output:q} python {input.tests:q}"

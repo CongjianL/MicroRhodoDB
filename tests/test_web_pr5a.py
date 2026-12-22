@@ -3,7 +3,7 @@
 Run from the repository root:
     pytest -q tests/test_web_pr5a.py
 
-* D3: summary.json is reconciled against the frozen v2.1.0 SQLite with a keyed comparison
+* D3: summary.json is reconciled against the frozen v2.2.0 SQLite with a keyed comparison
   (59 SQL-replayed items + 1 independently derived item), and adversarial mutations of the exported
   distributions, crosstabs and metrics -- swapped category counts, swapped crosstab cells, renamed
   null categories, duplicate keys, extra zero categories -- are each rejected.
@@ -26,9 +26,9 @@ sys.path.insert(0, str(REPO / "web/scripts"))
 import pr5a_drilldown_golden as G  # noqa: E402
 import summary_reconcile as R  # noqa: E402
 
-DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.1.0/db/microrhododb_v2.1.0.sqlite")
-DATA = REPO / "web/public/data/v2.1.0"
-DB_SHA = "f915f77ecd4da074f9fa584d5eb6803e489fb4f093346051584b36bd4ccf1d46"
+DB = Path(os.environ.get("MRDB_DB200") or os.environ.get("MRDB_DB") or REPO / "releases/v2.2.0/db/microrhododb_v2.2.0.sqlite")
+DATA = REPO / "web/public/data/v2.2.0"
+DB_SHA = "c1f31709cdc6d0ac7d66963db01acc9064e781324fd623cef19e2b3bb54f4f24"
 GOLDEN = REPO / "tests/data/web_drilldown_golden_v200.json"
 
 
@@ -141,7 +141,7 @@ def test_mutation_metric_value_detected(con, summary):
 
 def test_frozen_denominators_unchanged(summary):
     d = {k: v["value"] for k, v in summary["denominators"].items()}
-    assert (d["all_records"], d["counted_records"], d["mrdb_accessions"], d["members_candidates"]) == (5299, 5293, 5299, 4339)
+    assert (d["all_records"], d["counted_records"], d["mrdb_accessions"], d["members_candidates"]) == (5299, 5292, 5299, 4339)
 
 
 # ---------------------------------------------------------------- D1/D2/D4 drilldown accession sets

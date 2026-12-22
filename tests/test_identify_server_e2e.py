@@ -1,5 +1,5 @@
 """Online equals local (docs/adr/0002): an identification job on the server, with the real runner and an
-identification bundle (v2.1.0, the release served, and v1.7.0), gives the verdict file and TSV that `mrdb-identify` gives when run directly on that bundle.
+identification bundle (v2.2.0, the release served, and v1.7.0), gives the verdict file and TSV that `mrdb-identify` gives when run directly on that bundle.
 
 Needs the pinned tools (workflow/envs/identify.yml), fastapi/uvicorn/httpx (server/pyproject.toml) and the
 bundle, taken from the first of:
@@ -34,7 +34,7 @@ from mrdb_identify import bundle as B  # noqa: E402
 from mrdb_server.app import create_app  # noqa: E402
 from mrdb_server.settings import Settings  # noqa: E402
 
-E5_RECORDS = {"v2.1.0": 5173, "v1.7.0": 5191}   # release tag -> size of the E5 reference set
+E5_RECORDS = {"v2.2.0": 5172, "v1.7.0": 5191}   # release tag -> size of the E5 reference set
 QUERIES = REPO / "tests" / "data" / "identify" / "queries.faa"
 TOOLS = ("hmmalign", "hmmsearch", "diamond", "mafft", "epa-ng")
 pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="pinned tools not on PATH")
