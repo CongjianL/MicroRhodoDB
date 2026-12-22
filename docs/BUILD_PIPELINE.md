@@ -38,6 +38,8 @@ export MRDB_AUDIT=work/v210_rebuild/db/microrhododb_v2.1.0_audit.sqlite
 
 The release date is the build date stored in the database; with 2026-12-20 the files have the checksums in `BINARIES.md`.
 
+v2.2.0 is in preparation and not released. It is built from the two v2.1.0 files (`pipeline/v220/README.md`).
+
 `MRDB_DB` selects the core file. Only audit queries require `MRDB_AUDIT`.
 The query package ships without either database. See [the data model](DATA_MODEL.md)
 for the full build, including Parquet exports.
