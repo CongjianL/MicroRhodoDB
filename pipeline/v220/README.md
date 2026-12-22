@@ -21,15 +21,32 @@ All three paths are needed: without them the workflow rebuilds v2.1.0 and the re
 
 - `curation_v220_signed.tsv`: one signed row per changed cell. V220-C1 is the 17-record decision sheet of 2026-12-21.
   MRDB003515 was reviewed and keeps its call, so it has no row. V220-C2 is the 61-record sheet of the same day (other
-  clades: 58 records at E4 and 3 at E5).
+  clades: 58 records at E4 and 3 at E5). V220-C3 is the function-review sheet of 2026-12-22 (116 approved rows, 10 on
+  hold): it sets the call of 55 records (44 new E1, among them TcaR, MRDB001825, which V220-C1 had set to E4 by the
+  group rule) and adds two gene-model flags. A later decision may change a cell
+  again, starting from the value an earlier one set.
+- `evidence_edits_v220_signed.tsv` (V220-C3-E...): signed edits of existing evidence rows, applied after the new evidence,
+  each only if the row holds the old value. `row_key` names the row (`measurement_id=12;publication_id=15`); `(row)`
+  removes a row or adds a row of a key-only table (a PDB link). An empty cell is NULL, the token `''` an empty string.
+  The edits correct measurements, move them to the entry of the tested protein, mark citations that test nothing as
+  context (`counts_as_support` 0), and move PDB links with their entry's representative structure. A v1.7.0 row they
+  remove is kept in `audit.v170_row_change` and `audit.value_history`, so v1.7.0 is still reconstructed exactly.
 - `evidence/` also holds one negative result: CfRhPDE2 (MRDB000549) was tested three times without activity. Its entry has no
   `exp_class` and is not E1-eligible, and its three links do not count as support.
-- `evidence/`: the papers and measurements behind the new E1 records, one file per table. Quotes are verbatim.
+- `evidence/`: the papers and measurements behind the new E1 records, negative results and new wavelengths, one file per
+  table, and two new PDB entries (`pdb_structure.tsv`). Quotes are verbatim.
 - `definitions_v220.tsv`: new vocabulary.
 - `e2_hits_v220.tsv`: MMseqs2 hits against the E1 records. After a decision that adds or withdraws an E1 record, run
   `function_calls_v220.py hits` again; `test_e2_hits_are_those_of_the_release` fails until then.
 
 To add a signed set, append its rows (V220-C3, ...) and, for new E1 records, their evidence.
+
+V220-C3 adds the experimental class `ion_channel` (a light-gated channel whose ion the paper could not resolve), which
+calls `light_gated_channel`; `function_calls_v220.py` adds it to the class table of the v1.6.0 library at import.
+
+Its new E1 records change E2 transfers and clade consensus elsewhere: the build's follow-up sets 1,573 cells of records
+that no decision names (194 E4 calls of MR_CLD5_009 become E3; SlGHR ends the consensus of MR_CLD5_010.01). The test
+`test_unsigned_calls_are_those_of_the_rules` checks every such call against the rules.
 
 A call set by a signed decision is not recomputed. The curated rules `MR_CLD5_B01_TSD_TSA_anion_pump` and
 `DTG_DTS_proton_pump_branch` take their class from the clade or branch, so agreement with the clade is no second line of
@@ -45,4 +62,5 @@ known exceptions, as `V210_SIGNED_RECORDS` does here for v2.1.0. Without them th
 published calls".
 
 The build also stops if the E1 records that can transfer to a signed call change: a new one, one of another class, or one
-that is gone. A signed E2 call that the rules confirm passes.
+that is gone. A signed E2 call that the rules confirm passes, and so does a signed E2 call that every such E1 record agrees
+with (V220-C3 signs two E2 calls the ladder cannot give, for records outside the core membership).
