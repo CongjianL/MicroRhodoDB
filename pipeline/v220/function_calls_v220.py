@@ -12,7 +12,8 @@ A record whose call a signed decision sets keeps it. The rules alone would undo 
   - the withdrawn calls would come back from their v1.4 labels.
 
 The build stops if the E1 records that can transfer to such a call change (a new one, one of another class, or one that is
-gone); the curator then decides. A signed E2 call that the rules confirm, and a signed E1 call, pass.
+gone); the curator then decides. A signed E1 call, a signed E2 call that the rules confirm, and a signed E2 call that all
+those E1 records agree with pass.
 
 E2 needs the MMseqs2 hits of every record against the E1 records, frozen in curation/v220/e2_hits_v220.tsv:
 
@@ -28,6 +29,12 @@ sys.path.insert(0, str(ROOT / "pipeline" / "v160"))
 sys.path.insert(0, str(ROOT / "pipeline" / "v210"))
 import function_calls_v210 as v210  # noqa: E402
 from mrdb_v160_lib import conflict, conflict_exact, e2_search  # noqa: E402
+import mrdb_v160_lib  # noqa: E402
+
+# v2.2.0 adds one experimental class: a light-gated channel whose ion the paper could not resolve (V220-C3). It calls
+# light_gated_channel like the other channel classes; the v1.6.0 library keeps its own table for older releases.
+mrdb_v160_lib.EXP2V14.setdefault("ion_channel", "light_gated_channel")
+mrdb_v160_lib.EXP2ASSERTION.setdefault("ion_channel", "light-gated ion channel (ion not resolved)")
 
 HITS = ROOT / "curation" / "v220" / "e2_hits_v220.tsv"
 GROUP_RULE = "MR_CLD5_B01_TSD_TSA_anion_pump"
@@ -55,6 +62,13 @@ def donors(rows, hits, clade):
     return out
 
 
+def agrees(row, donors):
+    """A signed E2 call that every E1 record able to transfer to it agrees with (V220-C3 signs E2 calls the ladder cannot
+    give, for records outside the core membership)."""
+    return row["evidence_level"] == "E2" and bool(donors) and all(
+        mrdb_v160_lib.EXP2V14[c] == row["func_class"] for _, c in donors)
+
+
 def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     """([(mrdb_acc, field, old, new)], consensus). before/after: v210.records() without and with the decisions."""
     old, _ = v210.calls(before, entries, old_hits, *clades)
@@ -68,7 +82,8 @@ def follow_up(before, after, entries, old_hits, new_hits, clades, signed):
     for acc, r in after.items():
         call = dict(new[acc])
         if acc in signed or acc in fixed:
-            confirmed = r["evidence_level"] == "E1" or transfer(r) and transfer(r) == transfer(call)
+            confirmed = (r["evidence_level"] == "E1" or transfer(r) and transfer(r) == transfer(call)
+                         or agrees(r, donors_after.get(acc)))
             if donors_after.get(acc) != donors_before.get(acc) and not confirmed:
                 raise ValueError(f"{acc}: the E1 records that can transfer to this signed call changed")
             call = {"clade_function": call["clade_function"]}

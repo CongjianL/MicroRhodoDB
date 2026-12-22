@@ -946,9 +946,10 @@ rule rebuild_v220:
     input:
         core=V210_CORE, audit=V210_AUDIT, script=f"{V220_SRC}/build_v220.py", calls=f"{V220_SRC}/function_calls_v220.py",
         libs=V220_LIBS, decisions=f"{V220_CUR}/curation_v220_signed.tsv",
+        edits=f"{V220_CUR}/evidence_edits_v220_signed.tsv",
         definitions=f"{V220_CUR}/definitions_v220.tsv", old_hits=f"{V210_CUR}/e2_hits_v210.tsv",
         hits=f"{V220_CUR}/e2_hits_v220.tsv", evidence=expand(f"{V220_CUR}/evidence/{{table}}.tsv", table=[
-            "publication", "characterized_entry", "measurement", "measurement_publication"])
+            "publication", "pdb_structure", "characterized_entry", "measurement", "measurement_publication"])
     output:
         core=f"{V220_OUT}/db/microrhododb_v2.2.0.sqlite", audit=f"{V220_OUT}/db/microrhododb_v2.2.0_audit.sqlite",
         dd=f"{V220_OUT}/data_dictionary_v220.tsv", dda=f"{V220_OUT}/data_dictionary_audit_v220.tsv",
@@ -958,7 +959,7 @@ rule rebuild_v220:
     shell:
         "test -n '{params.date}' || {{ echo 'set --config v220_release_date=YYYY-MM-DD' >&2; exit 1; }}; "
         "python {input.script:q} --core {input.core:q} --audit {input.audit:q} --decisions {input.decisions:q} "
-        "--out-core {output.core:q} --out-audit {output.audit:q} --release-date {params.date} "
+        "--edits {input.edits:q} --out-core {output.core:q} --out-audit {output.audit:q} --release-date {params.date} "
         "--dict-tsv {output.dd:q} --audit-dict-tsv {output.dda:q} --log {output.log:q}"
 
 rule lossless_v220:
@@ -976,6 +977,7 @@ rule test_v220:
         audit210=V210_AUDIT, lossless=rules.lossless_v220.output.report, tests=f"{RP}tests/test_v220_release.py",
         rules=f"{RP}tests/test_v220_function_calls.py", libs=V220_LIBS, build=f"{V220_SRC}/build_v220.py",
         calls=f"{V220_SRC}/function_calls_v220.py", decisions=f"{V220_CUR}/curation_v220_signed.tsv",
+        edits=f"{V220_CUR}/evidence_edits_v220_signed.tsv",
         hits=f"{V220_CUR}/e2_hits_v220.tsv", trees=expand(f"{RP}refpkg/MR_RT_005/tree/run{{n}}.treefile", n=[1, 2, 3])
     output:
         touch(f"{V220_OUT}/.tests_v220_passed")
