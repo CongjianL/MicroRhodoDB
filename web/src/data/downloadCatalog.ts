@@ -81,7 +81,7 @@ export const referenceSetLabel = (level: string) => level === "E1" ? level : `E1
 
 export const IDENTIFY_VERSION = "2.2.0";
 export const installCommands = [
-  { label: "Conda (includes the tools; Bioconda may still offer 2.1.0, which cannot fetch the v2.2.0 bundle: check mrdb-identify --version, or use one of the other installations)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
+  { label: "Conda (includes the tools)", command: "conda install -c conda-forge -c bioconda mrdb-identify" },
   { label: "Linux environment and Python package", command: `curl -fsSLO https://raw.githubusercontent.com/CongjianL/MicroRhodoDB/main/workflow/envs/identify.yml
 conda env create -f identify.yml
 conda activate mrdb-identify

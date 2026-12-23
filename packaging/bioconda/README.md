@@ -23,10 +23,15 @@ and EPA-ng 0.3.8. MAFFT 7.526 comes from conda-forge. See the
    See [Bioconda's contribution workflow](https://bioconda.github.io/contributor/workflow.html)
    for the review and build checks.
 
-The recipe was submitted as [bioconda-recipes#73456](https://github.com/bioconda/bioconda-recipes/pull/73456),
-first with version 1.7.3 and now with 2.1.0 and the digest of its published sdist.
+The recipe was added to Bioconda with version 2.1.0 in
+[bioconda-recipes#73456](https://github.com/bioconda/bioconda-recipes/pull/73456). Version 2.2.0 is
+[bioconda-recipes#73839](https://github.com/bioconda/bioconda-recipes/pull/73839), opened by Bioconda's bot.
 
 ## Update the recipe
+
+When a new version reaches PyPI, Bioconda's bot opens a PR that changes only `version` and
+`source.sha256`. Check that its digest matches the PyPI sdist, and copy the change here. If the
+dependencies or tool pins changed, update that PR or open one from your fork instead.
 
 For a new upstream release, update `version` and `source.sha256` from the published
 PyPI sdist and reset `build.number` to `0`. Match the Python range and dependencies

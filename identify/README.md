@@ -2,9 +2,7 @@
 
 Identify protein sequences against a frozen MicroRhodoDB release.
 
-Install the CLI from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng. Bioconda may still offer 2.1.0 for a
-while, which cannot fetch the v2.2.0 bundle; check `mrdb-identify --version`, and until it reports 2.2.0 use the PyPI
-installation below or the container image `ghcr.io/congjianl/mrdb-identify:2.2.0`.
+Install the CLI from Bioconda together with HMMER, DIAMOND, MAFFT and EPA-ng.
 
 ```sh
 conda install -c conda-forge -c bioconda mrdb-identify
